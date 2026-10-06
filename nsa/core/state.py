@@ -92,12 +92,15 @@ class ProvenanceState:
     kind: StateKind = field(default=StateKind.PROVENANCE, init=False)
 
     def extend(self, *, source: Optional[str] = None, transformation: Optional[str] = None,
-               evidence_id: Optional[str] = None) -> "ProvenanceState":
+               evidence_id: Optional[str] = None, max_entries: int = 32) -> "ProvenanceState":
+        new_sources = self.sources + ((source,) if source else ())
+        new_transformations = self.transformations + ((transformation,) if transformation else ())
+        new_evidence_ids = self.evidence_ids + ((evidence_id,) if evidence_id else ())
         return replace(
             self,
-            sources=self.sources + ((source,) if source else ()),
-            transformations=self.transformations + ((transformation,) if transformation else ()),
-            evidence_ids=self.evidence_ids + ((evidence_id,) if evidence_id else ()),
+            sources=new_sources[-max_entries:] if len(new_sources) > max_entries else new_sources,
+            transformations=new_transformations[-max_entries:] if len(new_transformations) > max_entries else new_transformations,
+            evidence_ids=new_evidence_ids[-max_entries:] if len(new_evidence_ids) > max_entries else new_evidence_ids,
         )
 
 
@@ -170,7 +173,7 @@ class CanonicalState:
             "risk": self.soft.risk,
             "confidence": self.soft.confidence,
             "resource_pressure": self.soft.resource_pressure,
-            "sources": self.provenance.sources,
+            "sources": self.provenance.sources[-16:] if len(self.provenance.sources) > 16 else self.provenance.sources,
             "active_goal": self.goals.active_goal,
         }
 
