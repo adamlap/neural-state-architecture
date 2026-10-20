@@ -27,7 +27,10 @@ from nsa.core.state import CanonicalState, GoalState, HardState, ProvenanceState
 from nsa.core.transition import TransitionProposal, TransitionReceipt, TransitionValidator, state_digest, proposal_digest
 from nsa.core.capabilities import CapabilityAuthority, CapabilityToken, TrustThermodynamicsVector, TrustTier
 from nsa.core.capability_constraints import CapabilityConstraintEvaluator, ConstraintContext, ConstraintDecision
-from nsa.core.state_codec import SCHEMA_VERSION, decode_state, dumps_state, encode_state, round_trip
+from nsa.core.state_codec import (
+    LEGACY_SCHEMA_VERSION, SCHEMA_VERSION, decode_state, dumps_state,
+    encode_state, migrate_state_payload, round_trip,
+)
 from nsa.cognition import (
     ActionCandidate, ActionSelector, BeliefUpdater, InformationGainModel, PredictionError,
     Predictor, Prediction, DeliberationDecision, InformationNeed, InformationSeekingPlanner,
@@ -42,7 +45,7 @@ try:
     from importlib.metadata import PackageNotFoundError, version as _pkg_version
     __version__ = _pkg_version("neural-state-architecture")
 except PackageNotFoundError:  # running from a source checkout that is not installed
-    __version__ = "0.7.0"
+    __version__ = "0.8.0"
 
 _LAZY = {
     "NSA": ("nsa.agent", "NSA"), "NSARuntime": ("nsa.agent", "NSARuntime"),
@@ -98,7 +101,7 @@ __all__ = sorted(set([
     "AsyncCognitiveCycleResult", "AsyncCognitiveOrchestrator", "AsyncEffect", "TrajectoryJournal", "record_to_dict", "CallableEffect", "EffectReceipt", "TwoPhaseExecutor",
     "CanonicalState", "SemanticState", "HardState", "SoftState", "ProvenanceState", "GoalState", "StateTransition", "StateKind",
     "TransitionProposal", "TransitionReceipt", "TransitionValidator", "state_digest", "proposal_digest", "CapabilityAuthority", "CapabilityToken",
-    "TrustThermodynamicsVector", "TrustTier", "CapabilityConstraintEvaluator", "ConstraintContext", "ConstraintDecision", "SCHEMA_VERSION", "decode_state",
+    "TrustThermodynamicsVector", "TrustTier", "CapabilityConstraintEvaluator", "ConstraintContext", "ConstraintDecision", "LEGACY_SCHEMA_VERSION", "SCHEMA_VERSION", "decode_state", "migrate_state_payload",
     "dumps_state", "encode_state", "round_trip", "ActionCandidate", "ActionSelector", "BeliefUpdater", "InformationGainModel", "PredictionError", "Predictor",
     "Prediction", "DeliberationDecision", "InformationNeed", "InformationSeekingPlanner", "UncertaintyDrivenDeliberator", "CognitiveContext", "CognitiveModel",
     "CognitiveProposal", "InformationNeedProposal", "ToolRegistry", "ToolSpec", "Decision", "SecurityDecision", "NSAPolicy", "PolicyRule", "PolicyCompiler",

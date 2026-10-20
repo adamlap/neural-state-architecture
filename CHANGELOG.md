@@ -3,7 +3,7 @@
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/). Versions
 before 0.6.0 were not documented here; see git history.
 
-## [Unreleased]
+## [0.8.0] - 2026-10-20
 
 ### Added
 
@@ -50,6 +50,8 @@ before 0.6.0 were not documented here; see git history.
 
 ### Fixed
 
+- Provenance `sources` / `transformations` are bounded rolling windows (memory blowup in long-running hosts).
+- `migrate_state_payload` and `LEGACY_SCHEMA_VERSION` are exported from `nsa` again.
 - `auto_checkpoint` wrote a format that `load_state` could not read; it now uses `save()`.
 - A backend raising `TypeError` was retried without `state`, calling the model twice.
 - Missing `Mapping` import in `nsa.runtime.inference.ollama`.
