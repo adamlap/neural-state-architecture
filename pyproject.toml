@@ -40,6 +40,10 @@ research = [
     "transformers>=4.40.0",
     "numpy>=1.24.0,<3.0.0",
 ]
+harness = [
+    "fastapi>=0.115.0",
+    "uvicorn>=0.30.0",
+]
 server = [
     "torch>=2.5.0",
     "transformers>=4.40.0",
