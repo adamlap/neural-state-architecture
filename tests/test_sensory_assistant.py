@@ -120,3 +120,92 @@ def test_server_builds_without_ollama_and_reports_error_only_on_ask(monkeypatch)
         a.ask("anything?")
     with pytest.raises(ConnectionError):                          # failure is not cached; the next ask retries
         a.ask("again?")
+
+
+# ---- autonomous thought ----
+from nsa.server.assistant import ThoughtTrigger
+
+
+def test_trigger_integrates_leaks_fires_and_has_a_refractory_period():
+    t = ThoughtTrigger(threshold=1.0, half_life=2.0, min_interval=20.0)
+    assert not t.drive(0.4, 0.0) and not t.drive(0.4, 0.1)
+    assert t.drive(0.4, 0.2)                          # 1.2 >= 1.0 -> fires, resets
+    assert t.level(0.2) == 0.0
+    assert not t.drive(2.0, 5.0)                      # refractory: accumulates but cannot fire
+    assert t.drive(0.0, 25.0) is False                # leaked away by now (decayed, below threshold)
+    slow = ThoughtTrigger()
+    assert not any(slow.drive(0.05, i * 2.0) for i in range(50))   # tiny drive that leaks faster than it arrives never fires
+
+
+def make(autonomous=True, clock=None, backend=None):
+    now = [100.0]
+    a = SensoryAssistant(backend or FakeBackend(), autonomous=autonomous, think_min_interval=20.0, clock=clock or (lambda: now[0]), spawn=lambda fn: fn())
+    return a, now
+
+
+def test_surprising_events_make_the_model_think_and_calm_ones_do_not():
+    a, now = make()
+    for i in range(30):                                # calm, repetitive, well predicted
+        now[0] += 0.2
+        a.record(ev(now[0], "still scene", prediction_error=0.02, novelty=0.0))
+    assert not a.thoughts and not a.backend.prompts
+    for i in range(6):                                 # a burst of surprising, changing events
+        now[0] += 0.2
+        a.record(ev(now[0], f"movement in the {['centre', 'upper-left'][i % 2]}", prediction_error=0.8, novelty=0.7))
+    assert len(a.thoughts) == 1 and a.thoughts[0]["text"].startswith("It saw")
+    assert "What startled you" in a.backend.prompts[0] and "still scene x30" in a.backend.prompts[0]
+    assert a.runtime.lines_for("thought", 3)           # the thought is in NSA memory and retrievable
+    assert a.thoughts_since(0) and a.thoughts_since(a.thoughts[-1]["id"]) == []
+
+
+def test_thinking_can_be_switched_off_and_failures_back_off():
+    a, now = make(autonomous=False)
+    for i in range(10):
+        now[0] += 0.2
+        a.record(ev(now[0], f"movement {i}", prediction_error=0.9, novelty=0.9))
+    assert not a.thoughts and not a.backend.prompts
+
+    class Down(FakeBackend):
+        def generate(self, prompt, *, state=None, **kw):
+            raise ConnectionError("ollama is not running")
+
+    b, now = make(backend=Down())
+    for i in range(10):
+        now[0] += 0.2
+        b.record(ev(now[0], f"movement {i}", prediction_error=0.9, novelty=0.9))
+    assert not b.thoughts and "ollama is not running" in b.status()["thinking_error"] and b.status()["thinking"] is False
+    assert b.trigger.blocked_until >= now[0] + 50       # does not retry on every spike
+
+
+@pytest.mark.asyncio
+async def test_thoughts_endpoint_and_toggle():
+    pytest.importorskip("fastapi")
+    httpx = pytest.importorskip("httpx")
+    from nsa.runtime.cce_persistent_state import PersistentCognitiveState
+    from nsa.runtime.operating_runtime import NSAOperatingRuntime
+    from nsa.server.operating_api import create_app
+
+    a, now = make()
+    for i in range(8):
+        now[0] += 0.2
+        a.record(ev(now[0], f"movement {i}", prediction_error=0.9, novelty=0.9))
+    app = create_app(NSAOperatingRuntime(PersistentCognitiveState(8)), assistant=a)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        rows = (await client.get("/thoughts")).json()
+        assert len(rows) == 1 and rows[0]["reason"]
+        assert (await client.get(f"/thoughts?since={rows[0]['id']}")).json() == []
+        assert (await client.post("/assistant/thinking", json={"enabled": False})).json() == {"autonomous": False}
+        st = (await client.get("/assistant")).json()
+        assert st["autonomous"] is False and {"potential", "threshold", "thoughts"} <= set(st)
+
+
+def test_thought_strips_an_echoed_prompt():
+    class Echo(FakeBackend):
+        def generate(self, prompt, *, state=None, **kw):
+            return prompt + " Something moved at the lower-right."
+
+    a, now = make(backend=Echo())
+    for i in range(8):
+        now[0] += 0.2
+        a.record(ev(now[0], f"movement {i}", prediction_error=0.9, novelty=0.9))
+    assert a.thoughts[0]["text"] == "Something moved at the lower-right."

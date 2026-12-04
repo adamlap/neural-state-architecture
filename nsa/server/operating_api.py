@@ -28,6 +28,10 @@ class SignalInput(BaseModel):
     metadata: dict[str, Any] = Field(default_factory=dict, max_length=16)
 
 
+class ThinkingInput(BaseModel):
+    enabled: bool
+
+
 class AskInput(BaseModel):
     question: str = Field(min_length=1, max_length=500)
 
@@ -144,6 +148,20 @@ def create_app(runtime: NSAOperatingRuntime, *, api_token: str | None = None, as
         authorize(authorization)
         return assistant.status() if assistant is not None else {"enabled": False, "log": []}
 
+    @app.get("/thoughts")
+    def thoughts(since: int = 0, authorization: str | None = Header(default=None)) -> list[dict[str, Any]]:
+        """Thoughts the language model produced on its own when the core was startled (newest last)."""
+        authorize(authorization)
+        return assistant.thoughts_since(since) if assistant is not None else []
+
+    @app.post("/assistant/thinking")
+    def set_thinking(body: ThinkingInput, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        authorize(authorization)
+        if assistant is None:
+            raise HTTPException(status_code=503, detail="No language model is attached.")
+        assistant.autonomous = body.enabled
+        return {"autonomous": assistant.autonomous}
+
     @app.post("/ask")
     def ask(body: AskInput, authorization: str | None = Header(default=None)) -> dict[str, Any]:
         """Ask the language model about what the sensors reported (a plain ``def``: runs in a worker thread, never blocks the sensory loop)."""
@@ -238,6 +256,10 @@ input{font:inherit;background:#0d131b;color:var(--txt);border:1px solid var(--li
 <div class="card"><div class="k">Webcam &rarr; vision</div><video id="vid" muted playsinline style="width:100%;border-radius:8px;margin:8px 0;display:none;background:#000"></video><div class="d">5 frames per second. Each is compared with the previous one on a 3&times;3 grid, so the core is told in words where it moved (&ldquo;movement in the upper-left&rdquo;), plus brightness jumps and total scene changes. It also gets an 8&times;8 grayscale thumbnail as numbers.</div><p><button id="bCam" onclick="toggleCam()">Start webcam</button> <span class="d" id="camInfo"></span></p></div>
 <div class="card"><div class="k">Microphone &rarr; audio</div><div class="bar" style="height:14px;margin:12px 0"><i id="lvl" style="left:0;width:0;background:var(--ok)"></i></div><div class="d">32 frequency bands, 10 per second, labelled silence / quiet / voice-like / loud / sudden loud (a rough band-energy rule, not speech recognition).</div><p><button id="bMic" onclick="toggleMic()">Start microphone</button> <span class="d" id="micInfo"></span></p></div>
 <div class="card"><div class="k">Text &rarr; text</div><input id="txt" placeholder="Type something and press Enter" style="width:100%;margin:8px 0" onkeydown="if(event.key==='Enter')sendText()"><div class="d">The core gets 32 hashed numbers; the language model (below) reads the actual words from the log.</div><p><button onclick="sendText()">Send text</button> <span class="d" id="txtInfo"></span></p></div></div>
+<h2>Its own thoughts</h2><p class="sub">The core adds up surprise like a neuron adding up input. When the total crosses the line it wakes the language model, which writes one short thought about what just happened and remembers it. While the scene is calm nothing fires and the model is not called. Thoughts are text only: they cannot change anything.</p>
+<div class="card"><div class="k" id="thInfo">&hellip;</div><div class="row"><span class="n">Tension</span><div class="bar"><i id="pot" style="left:0;width:0;background:var(--warn)"></i></div><span class="num" id="potNum"></span></div>
+<label style="font-size:13.5px"><input type="checkbox" id="auto" checked onchange="setThinking(this.checked)" style="width:auto"> Let it think on its own (calls the language model at most once per 20 s)</label>
+<div id="thoughts" style="margin-top:10px"><div class="empty">No thoughts yet. Move in front of the camera.</div></div></div>
 <h2>Ask about what it saw</h2><p class="sub">The language model is not run per signal. It reads only the compressed sensor log below (plus older lines NSA retrieves for your question) when you ask.</p>
 <div class="card"><div class="k" id="asstInfo">Language model: checking&hellip;</div>
 <div style="display:flex;gap:8px;margin:8px 0"><input id="q" style="flex:1" placeholder="e.g. What moved in the last minute? Did I say anything?" onkeydown="if(event.key==='Enter')ask()"><button class="go" id="bAsk" onclick="ask()">Ask</button></div>
@@ -322,11 +344,16 @@ async function pollActivity(){try{const a=await api('/activity?since='+lastId+'&
  const mini=(n,x)=>'<span class="mini">'+n+'<span class="bar"><i style="left:0;width:'+Math.min(100,x*100)+'%;background:var(--acc)"></i></span></span>';
  $('feed').innerHTML=feedRows.slice().reverse().slice(0,25).map(e=>'<div class="feed-row '+(e.selected?'sel':'ign')+'"><span class="tag">'+(e.selected?'attended':'ignored')+'</span><span>'+esc(e.text)+'</span><span>'+mini('surprise',e.prediction_error)+mini('novelty',e.novelty)+'</span></div>').join('')}catch(e){}}
 // ---- language layer ----
-async function pollAssistant(){try{const a=await api('/assistant');$('asstInfo').textContent=a.enabled?'Language model: '+a.model+' ('+a.episodes+' events logged, '+a.questions_answered+' questions answered)':'Language model: not attached (start the server without --no-assistant)';$('bAsk').disabled=!a.enabled;if(a.log.length)$('slog').textContent=a.log.join('\\n')}catch(e){}}
+async function pollAssistant(){try{const a=await api('/assistant');$('asstInfo').textContent=a.enabled?'Language model: '+a.model+' ('+a.episodes+' events logged, '+a.questions_answered+' questions answered)':'Language model: not attached (start the server without --no-assistant)';$('bAsk').disabled=!a.enabled;if(a.enabled){$('pot').style.width=Math.min(100,a.potential/a.threshold*100)+'%';$('potNum').textContent=Math.round(a.potential/a.threshold*100)+'%';$('thInfo').textContent=a.thinking?'Thinking now...':(a.thinking_error?'Last attempt failed: '+a.thinking_error:a.thoughts+' thoughts so far');$('auto').checked=a.autonomous}
+ if(a.log.length)$('slog').textContent=a.log.join('\\n')}catch(e){}}
+let lastThought=0,thoughtRows=[];
+async function pollThoughts(){try{const t=await api('/thoughts?since='+lastThought);if(!t.length)return;lastThought=t[t.length-1].id;thoughtRows=thoughtRows.concat(t).slice(-15);
+ $('thoughts').innerHTML=thoughtRows.slice().reverse().map(x=>'<div class="feed-row sel" style="grid-template-columns:70px 1fr"><span class="tag">'+new Date(x.t*1000).toLocaleTimeString()+'</span><span>'+esc(x.text)+'<div class="d">triggered by: '+esc(x.reason)+' &middot; '+x.seconds+' s</div></span></div>').join('')}catch(e){}}
+async function setThinking(on){try{await api('/assistant/thinking',{method:'POST',body:JSON.stringify({enabled:on})})}catch(e){}}
 async function ask(){const q=$('q').value.trim();if(!q)return;$('bAsk').disabled=true;$('answer').className='';$('answer').textContent='Thinking... (the first question loads the model and can take a minute)';
  try{const r=await api('/ask',{method:'POST',body:JSON.stringify({question:q})});$('answer').textContent=r.answer+'\\n\\n('+r.model+', '+r.seconds+' s)';$('ctxText').textContent='Recent log:\\n'+(r.recent_log.join('\\n')||'(none)')+(r.retrieved.length?'\\n\\nOlder lines NSA retrieved:\\n'+r.retrieved.join('\\n'):'');$('ctx').style.display='block'}
  catch(e){$('answer').className='err';$('answer').textContent=e.message}finally{$('bAsk').disabled=false}}
-refresh();pollAssistant();setInterval(refresh,1000);setInterval(pollActivity,700);setInterval(pollAssistant,2000);
+refresh();pollAssistant();setInterval(refresh,1000);setInterval(pollActivity,700);setInterval(pollAssistant,1000);setInterval(pollThoughts,1500);
 </script></body></html>"""
 
 

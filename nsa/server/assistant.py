@@ -22,6 +22,40 @@ SYSTEM_HINT = (
 )
 
 
+THINK_HINT = (
+    "You are the inner voice of a sensor system that was just startled by something. Using only the log below, "
+    "write one or two short first-person sentences: what changed, what you think it means, and whether it needs attention. "
+    "Do not invent details that are not in the log. If this is the same as your previous thought, say it is unchanged."
+)
+
+
+class ThoughtTrigger:
+    """Leaky integrate-and-fire unit that decides *when* the language model should think.
+
+    Every labelled sensor event adds ``drive`` (surprise above a dead zone, plus a bonus when the sensor's label changes).
+    The potential leaks away with ``half_life`` seconds; when it crosses ``threshold`` the unit fires once and then stays
+    silent for ``min_interval`` seconds (refractory period). A still scene adds nothing, so nothing fires and the model is not called.
+    """
+
+    def __init__(self, threshold: float = 1.0, half_life: float = 2.0, min_interval: float = 20.0) -> None:
+        self.threshold, self.half_life, self.min_interval = threshold, half_life, min_interval
+        self.potential, self._last, self.blocked_until = 0.0, None, 0.0
+
+    def level(self, now: float) -> float:
+        return self.potential if self._last is None else self.potential * 0.5 ** (max(0.0, now - self._last) / self.half_life)
+
+    def drive(self, amount: float, now: float) -> bool:
+        self.potential = min(2 * self.threshold, self.level(now) + max(0.0, amount))
+        self._last = now
+        if self.potential >= self.threshold and now >= self.blocked_until:
+            self.potential, self.blocked_until = 0.0, now + self.min_interval
+            return True
+        return False
+
+    def hold(self, until: float) -> None:
+        self.blocked_until = max(self.blocked_until, until)
+
+
 def _clock(ts: float) -> str:
     return time.strftime("%H:%M:%S", time.localtime(ts))
 
@@ -29,16 +63,25 @@ def _clock(ts: float) -> str:
 class SensoryAssistant:
     """Compresses sensor events into episodes, stores them in NSA memory, and answers questions about them."""
 
-    def __init__(self, backend: Any, *, recent_seconds: float = 120.0, recent_max: int = 15, retrieve: int = 6, clock: Callable[[], float] = time.time) -> None:
+    def __init__(self, backend: Any, *, recent_seconds: float = 120.0, recent_max: int = 15, retrieve: int = 6, clock: Callable[[], float] = time.time,
+                 autonomous: bool = True, think_min_interval: float = 20.0, spawn: Optional[Callable[[Callable[[], None]], None]] = None) -> None:
         self.backend = backend
         self.model = str(getattr(backend, "model", getattr(backend, "model_name", "unknown")))
         self.recent_seconds, self.recent_max, self.retrieve, self._clock = recent_seconds, recent_max, retrieve, clock
-        self.runtime = NSARuntime(backend, config=RuntimeConfig(auto_tune=True, retrieve_lines=retrieve, untrusted_sources=("sensor",)))
+        self.runtime = NSARuntime(backend, config=RuntimeConfig(auto_tune=True, retrieve_lines=retrieve, untrusted_sources=("sensor", "thought")))
         self.episodes: deque[dict[str, Any]] = deque(maxlen=2000)     # finished episodes, oldest first
         self._open: Optional[dict[str, Any]] = None
         self._pending: deque[dict[str, Any]] = deque(maxlen=20000)    # events waiting for the lock (a question may be in progress)
         self._lock = threading.Lock()
         self.questions_answered = 0
+        self.autonomous = autonomous
+        self.trigger = ThoughtTrigger(min_interval=think_min_interval)
+        self.thoughts: deque[dict[str, Any]] = deque(maxlen=200)
+        self.thinking_error = ""
+        self._thinking = False
+        self._thought_id = 0
+        self._last_label: dict[str, str] = {}
+        self._spawn = spawn or (lambda fn: threading.Thread(target=fn, daemon=True, name="nsa-thought").start())
 
     # ---- ingest (cheap, never blocks on a model call) ----
     def record(self, entry: dict[str, Any]) -> None:
@@ -46,11 +89,63 @@ class SensoryAssistant:
         if not entry.get("label"):
             return
         self._pending.append(entry)
+        self._maybe_think(entry)
         if self._lock.acquire(blocking=False):
             try:
                 self._flush()
             finally:
                 self._lock.release()
+
+    # ---- autonomous thought: the core decides when the model is worth waking ----
+    def _maybe_think(self, e: dict[str, Any]) -> None:
+        changed = self._last_label.get(e["source"]) not in (None, e["label"])
+        self._last_label[e["source"]] = e["label"]
+        surprise = max(float(e.get("prediction_error", 0.0)), float(e.get("novelty", 0.0)))
+        drive = max(0.0, surprise - 0.3) + (0.25 if changed else 0.0)
+        if drive <= 0.0 or not self.trigger.drive(drive, self._clock()) or not self.autonomous or self._thinking:
+            return
+        self._thinking = True
+        reason = f"{e['label']} ({e['source']})"
+        self._spawn(lambda: self.think(reason))
+
+    def digest(self, window: float, now: Optional[float] = None) -> list[str]:
+        """What each sensor reported in the last ``window`` seconds, as counts (robust to flickering labels)."""
+        now = self._clock() if now is None else now
+        eps = [e for e in self.episodes if now - e["end"] <= window] + ([self._open] if self._open is not None and now - self._open["end"] <= window else [])
+        by: dict[str, dict[str, int]] = {}
+        for e in eps:
+            by.setdefault(e["source"], {})
+            by[e["source"]][e["label"]] = by[e["source"]].get(e["label"], 0) + e["count"]
+        return [f"{src}: " + ", ".join(f"{lab} x{n}" for lab, n in sorted(c.items(), key=lambda kv: -kv[1])[:5]) for src, c in by.items()]
+
+    def think(self, reason: str) -> Optional[dict[str, Any]]:
+        """Write one short thought about what just happened and remember it. Called in a worker thread when the trigger fires."""
+        started = time.perf_counter()
+        try:
+            with self._lock:
+                self._flush()
+                recent = self.digest(30.0)
+                mine = [t["text"] for t in list(self.thoughts)[-3:]]
+                prompt = "\n".join([THINK_HINT, f"What startled you: {reason}", "Last 30 seconds (what each sensor reported, with counts):", *(recent or ["(nothing)"]),
+                                    *(["Your previous thoughts:", *mine] if mine else []), "Your thought:"])
+                text = self.runtime.step(prompt, auto_memory=False, remember_prompt=False).text
+                text = (text.rsplit("Your thought:", 1)[-1] if "Your thought:" in text else text).strip()      # some models echo the prompt
+                if not text:
+                    return None
+                now = self._clock()
+                self._thought_id += 1
+                thought = {"id": self._thought_id, "t": now, "reason": reason, "text": text, "seconds": round(time.perf_counter() - started, 2)}
+                self.thoughts.append(thought)
+                self.runtime.observe(f"[{_clock(now)}] thought: {text}", source="thought", extract=False, index_lines=True)
+                self.thinking_error = ""
+                return thought
+        except Exception as exc:  # model server down or missing: stay quiet for a minute instead of retrying on every spike
+            lines = [ln.strip() for ln in str(exc).splitlines() if any(c.isalpha() for c in ln)]
+            self.thinking_error = (lines[0] if lines else exc.__class__.__name__)[:200]
+            self.trigger.hold(self._clock() + 60.0)
+            return None
+        finally:
+            self._thinking = False
 
     def _flush(self) -> None:
         while self._pending:
@@ -99,7 +194,12 @@ class SensoryAssistant:
 
     def status(self) -> dict[str, Any]:
         return {"enabled": True, "model": self.model, "episodes": len(self.episodes) + (1 if self._open else 0), "pending": len(self._pending),
-                "questions_answered": self.questions_answered, "log": self.log(12)}
+                "questions_answered": self.questions_answered, "log": self.log(12), "autonomous": self.autonomous, "thinking": self._thinking,
+                "potential": round(self.trigger.level(self._clock()), 3), "threshold": self.trigger.threshold, "thinking_error": self.thinking_error,
+                "thoughts": len(self.thoughts)}
+
+    def thoughts_since(self, since: int = 0) -> list[dict[str, Any]]:
+        return [t for t in list(self.thoughts) if t["id"] > since]
 
     def recent_lines(self) -> list[str]:
         now = self._clock()
@@ -117,7 +217,9 @@ class SensoryAssistant:
             retrieved = [ln for ln in self.runtime.lines_for(question, self.retrieve) if ln not in recent]
             prompt = "\n".join([
                 SYSTEM_HINT,
+                "Summary of the last minute (counts per sensor):", *(self.digest(60.0) or ["(nothing)"]),
                 "Recent log (newest last):", *(recent or ["(nothing observed in the last two minutes)"]),
+                *(["Your own recent thoughts:", *[t["text"] for t in list(self.thoughts)[-2:]]] if self.thoughts else []),
                 *(["Older log lines related to the question:", *retrieved] if retrieved else []),
                 f"Question: {question}",
             ])
