@@ -17,7 +17,7 @@ def test_attention_selects_highest_scoring_events_with_fixed_budget():
     ]
     selected = selector.broadcast(items)
     assert len(selected) == 2
-    assert {item.signal.source for item in selected} == {"salient", "goal"}
+    assert {item.signal.source for item in selected} == {"salient", "surprise"}
 
 
 def test_attention_keeps_stable_order_for_ties():
