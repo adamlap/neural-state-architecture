@@ -171,8 +171,8 @@ def replay_experiment(
     runtime: NSAOperatingRuntime,
 ) -> tuple[OperatingRuntimeStep, ...]:
     """Replay a verified recording through a fresh, ready manual-step runtime."""
-    if runtime.lifecycle.value != "ready":
-        raise RuntimeError("replay requires a ready runtime")
+    if runtime.lifecycle.value != "ready" or runtime.metrics().processed_batches:
+        raise RuntimeError("replay requires a fresh, ready runtime with no prior steps")
     _, batches = read_experiment(path)
     return tuple(runtime.step(batch.signals, dt=batch.dt) for batch in batches)
 
