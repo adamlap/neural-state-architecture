@@ -73,6 +73,10 @@ These are interpretable baseline adapters, not learned semantic encoders. The
 association baseline compares overlapping numeric prefixes and therefore must
 not be interpreted as a validated shared cross-modal embedding space.
 
+- `SalienceCompetition`: bounded competitive selection over sensory salience,
+  prediction error, goal relevance and novelty. It limits global broadcasts
+  without requiring local sensory processing to discard events.
+
 ## Build sequence
 
 1. **Foundation (this PR):** typed continuous signals, bounded asynchronous
