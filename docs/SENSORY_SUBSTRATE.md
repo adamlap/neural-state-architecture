@@ -60,15 +60,28 @@ than an unbounded event history.
 predicts the next vector, measures RMS prediction error, and marks errors above
 a configured threshold as surprising. It is not yet a learned neural predictor.
 
+## Implemented sensor adapters
+
+- `FrameFeatureEncoder`: fixed-grid RGB pooling and frame-change features from
+  packed RGB8 frames. No imaging framework is required.
+- `AudioFeatureEncoder`: temporal PCM envelope, RMS, peak and zero-crossing
+  features. It does not transcribe speech.
+- `TemporalAssociator`: bounded co-occurrence tracking between distinct
+  modalities and sources.
+
+These are interpretable baseline adapters, not learned semantic encoders. The
+association baseline compares overlapping numeric prefixes and therefore must
+not be interpreted as a validated shared cross-modal embedding space.
+
 ## Build sequence
 
 1. **Foundation (this PR):** typed continuous signals, bounded asynchronous
    fan-out, persistent trailing field, transparent predictive-error baseline,
    deterministic tests.
-2. **Adapters:** pluggable image/audio encoders; no hard dependency on a single
-   pretrained model. Start with offline image/audio samples before live capture.
-3. **Association:** correlate cross-modal events in time and learn shared
-   associations without converting modalities to language.
+2. **Adapters:** fixed-grid RGB and PCM feature baselines implemented; next add
+   optional learned image/audio encoders and live device adapters.
+3. **Association:** bounded temporal co-occurrence baseline implemented; next
+   add learned alignment, event identity and delayed-association tasks.
 4. **Attention:** salience competition and adaptive event propagation; preserve
    low-level local processing while limiting global broadcasts.
 5. **Cognitive bridge:** convert selected observations into governed CCE
