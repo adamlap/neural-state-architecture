@@ -93,7 +93,7 @@ def create_app(runtime: NSAOperatingRuntime, *, api_token: str | None = None) ->
         return {"lifecycle": runtime.lifecycle.value}
 
     @app.post("/signals", status_code=202)
-    def publish(
+    async def publish(
         signal: SignalInput,
         authorization: str | None = Header(default=None),
     ) -> dict[str, int]:
