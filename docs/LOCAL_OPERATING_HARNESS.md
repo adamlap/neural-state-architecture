@@ -54,9 +54,8 @@ Example signal:
 ```
 
 The vector is a feature representation, not a raw image or semantic
-understanding. A camera/microphone capture process and calibrated encoders are
-not included yet. Keep device capture in separate adapters that publish
-validated `NeuralSignal` values.
+understanding. Optional camera/microphone capture loops are included below;
+the encoders are low-level baselines, not calibrated or semantic models.
 
 ## Region telemetry
 
