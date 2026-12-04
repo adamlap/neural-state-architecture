@@ -76,7 +76,7 @@ def create_app(runtime: NSAOperatingRuntime, *, api_token: str | None = None) ->
         return _jsonable(runtime.region_snapshots())
 
     @app.post("/runtime/start")
-    def start(authorization: str | None = Header(default=None)) -> dict[str, str]:
+    async def start(authorization: str | None = Header(default=None)) -> dict[str, str]:
         authorize(authorization)
         if runtime.lifecycle is RuntimeLifecycle.READY:
             runtime.start()
