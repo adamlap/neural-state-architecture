@@ -2,7 +2,7 @@ name: NSA tests
 
 on:
   push:
-    branches: [main, research/holographic-state-field]
+    branches: [main, research/holographic-state-field, "feat/continuous-sensory-substrate"]
   pull_request:
   workflow_dispatch:
     inputs:
