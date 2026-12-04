@@ -340,7 +340,7 @@ def main() -> None:
     parser.add_argument("--dimension", type=int, default=32, help="CCE soft-state dimension")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8766)
-    parser.add_argument("--model", default=os.environ.get("NSA_ASSISTANT_MODEL", "qwen2.5:1.5b"), help="local Ollama model that answers questions about the sensor log")
+    parser.add_argument("--model", default=os.environ.get("NSA_ASSISTANT_MODEL", "qwen2.5:3b"), help="local Ollama model that answers questions about the sensor log")
     parser.add_argument("--no-assistant", action="store_true", help="run the sensory core only, without the language layer")
     args = parser.parse_args()
     token = os.environ.get("NSA_API_TOKEN")
