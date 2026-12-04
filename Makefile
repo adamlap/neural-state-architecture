@@ -89,7 +89,7 @@ demo: ## Run the deterministic state-aware runtime demo
 serve: serve-ollama ## Start the default local Ollama server
 
 serve-operating: ## Start the inference-independent NSA operating runtime and dashboard on localhost:8765
-	@if [ "$(UV_EXISTS)" = "yes" ]; then PYTHONPATH=. $(UV) run --python $(UV_PYTHON) --no-project python -m nsa.server.operating_api --dimension ${NSA_STATE_DIMENSION:-32} --host ${NSA_HOST:-127.0.0.1} --port ${NSA_OPERATING_PORT:-8765}; else PYTHONPATH=. $(PYTHON) -m nsa.server.operating_api --dimension ${NSA_STATE_DIMENSION:-32} --host ${NSA_HOST:-127.0.0.1} --port ${NSA_OPERATING_PORT:-8765}; fi
+	@if [ "$(UV_EXISTS)" = "yes" ]; then PYTHONPATH=. $(UV) run --python $(UV_PYTHON) --no-project python -m nsa.server.operating_api --dimension $${NSA_STATE_DIMENSION:-32} --host $${NSA_HOST:-127.0.0.1} --port $${NSA_OPERATING_PORT:-8765}; else PYTHONPATH=. $(PYTHON) -m nsa.server.operating_api --dimension $${NSA_STATE_DIMENSION:-32} --host $${NSA_HOST:-127.0.0.1} --port $${NSA_OPERATING_PORT:-8765}; fi
 
 serve-cce: serve-ollama ## Backwards-compatible CCE server alias
 
