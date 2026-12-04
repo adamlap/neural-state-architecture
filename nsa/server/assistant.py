@@ -15,6 +15,10 @@ from collections import deque
 from typing import Any, Callable, Optional
 
 from nsa.agent import NSARuntime, RuntimeConfig
+from nsa.sensory.percepts import PerceptLibrary
+from nsa.server.context import BASELINE, TimescaleContext
+from nsa.server.expectations import ExpectationBook
+from nsa.server.phrases import PHRASE_RE, content_words, matches
 
 SYSTEM_HINT = (
     "You are the language layer of a sensor system. The log below was written by its sensors "
@@ -27,23 +31,15 @@ THINK_HINT = (
     "You are the inner voice of a sensor system that was just startled by something. Using only the log below, "
     "write one or two short first-person sentences: what changed, what you think it means, and whether it needs attention. "
     "Do not invent details that are not in the log. If this is the same as your previous thought, say it is unchanged. "
-    "Only if something specific should be watched for next, add a last line of the form 'WATCH: <two to five words>' (for example 'WATCH: person left')."
+    "Only if something specific should be watched for next, add a last line of the form 'WATCH: <two to five words>' (for example 'WATCH: person left'). "
+    "If you can predict what will happen next, add a line 'EXPECT: <event> within <N> seconds' or 'EXPECT: no <event> for <N> seconds'; you will only be woken again if the prediction fails."
 )
 
-_STOP = {"the", "a", "an", "to", "in", "on", "of", "is", "are", "if", "when", "again", "for", "any", "it", "that", "and", "or", "at", "frame", "scene"}
-_SYN = {"leaves": "left", "leave": "left", "leaving": "left", "gone": "left", "exits": "left", "exit": "left", "appears": "appeared", "appear": "appeared", "arrives": "appeared", "arrive": "appeared",
-        "enters": "appeared", "enter": "appeared", "new": "appeared", "moves": "moved", "move": "moved", "moving": "moved", "movement": "moved", "motion": "moved"}
 MAX_WATCHES = 5
 MODEL_WATCH_TTL = 300.0
 
 
-def _canon(word: str) -> str:
-    word = _SYN.get(word, word)
-    return word[:-1] if len(word) > 3 and word.endswith("s") else word
-
-
-def _content_words(text: str) -> list[str]:
-    return [_canon(w) for w in re.findall(r"[a-z0-9]+", text.lower()) if w not in _STOP]
+_content_words = content_words
 
 
 class ThoughtTrigger:
@@ -81,7 +77,7 @@ class SensoryAssistant:
     """Compresses sensor events into episodes, stores them in NSA memory, and answers questions about them."""
 
     def __init__(self, backend: Any, *, recent_seconds: float = 120.0, recent_max: int = 15, retrieve: int = 6, clock: Callable[[], float] = time.time,
-                 autonomous: bool = True, think_min_interval: float = 20.0, spawn: Optional[Callable[[Callable[[], None]], None]] = None) -> None:
+                 autonomous: bool = True, think_min_interval: float = 20.0, habituate: bool = True, habituation_threshold: float = 0.8, verify_every: int = 6, spawn: Optional[Callable[[Callable[[], None]], None]] = None) -> None:
         self.backend = backend
         self.model = str(getattr(backend, "model", getattr(backend, "model_name", "unknown")))
         self.recent_seconds, self.recent_max, self.retrieve, self._clock = recent_seconds, recent_max, retrieve, clock
@@ -100,6 +96,16 @@ class SensoryAssistant:
         self._last_label: dict[str, str] = {}
         self.watches: dict[int, dict[str, Any]] = {}
         self._watch_id = 0
+        self.habituate, self.verify_every = habituate, verify_every
+        self.percepts = PerceptLibrary(threshold=habituation_threshold)
+        self.expectations = ExpectationBook(self._clock)
+        self.context = TimescaleContext()
+        self.model_calls = 0
+        self.familiar_reuses = 0
+        self._owed: deque[tuple[str, bool]] = deque(maxlen=5)
+        self._notes: deque[str] = deque(maxlen=200)
+        self._resolved: deque[tuple[float, str]] = deque(maxlen=20)
+        self._xlock = threading.Lock()
         self._spawn = spawn or (lambda fn: threading.Thread(target=fn, daemon=True, name="nsa-thought").start())
 
     # ---- ingest (cheap, never blocks on a model call) ----
@@ -108,6 +114,8 @@ class SensoryAssistant:
         if not entry.get("label"):
             return
         self._pending.append(entry)
+        self.context.observe(entry)
+        self._settle_expectations(entry)
         self._maybe_think(entry)
         if self._lock.acquire(blocking=False):
             try:
@@ -129,9 +137,40 @@ class SensoryAssistant:
             drive += 0.7
         if drive <= 0.0 or not self.trigger.drive(drive, self._clock()) or not self.autonomous or self._thinking:
             return
+        self._wake(f"{e['label']} ({e['source']})" + (f", watching for: {watch['phrase']}" if watch is not None else ""), fresh=watch is not None)
+
+    def _wake(self, reason: str, fresh: bool = False, force: bool = False) -> None:
+        """Start a thought in a worker thread. ``force`` queues the request if one is already running (used for broken expectations)."""
+        if self._thinking:
+            if force:
+                self._owed.append((reason, fresh))
+            return
         self._thinking = True
-        reason = f"{e['label']} ({e['source']})" + (f", watching for: {watch['phrase']}" if watch is not None else "")
-        self._spawn(lambda: self.think(reason))
+        self._spawn(lambda: self.think(reason, fresh))
+
+    # ---- expectations: predictions scored without a model; only a violation wakes it ----
+    def _settle_expectations(self, entry: Optional[dict[str, Any]] = None) -> None:
+        with self._xlock:
+            resolved = self.expectations.on_event(entry["label"], str(entry.get("detail", "")), float(entry["t"])) if entry is not None else []
+            resolved += self.expectations.tick(self._clock())
+        for x in resolved:
+            now = self._clock()
+            line = f"[{_clock(now)}] expectation {x['status']}: {'no ' if x['negative'] else ''}{x['phrase']}"
+            self._notes.append(line)
+            self._resolved.append((now, line.split("] ", 1)[1]))
+            if x["status"] == "violated" and self.autonomous:
+                self._wake(f"expectation broken: {'no ' if x['negative'] else ''}{x['phrase']}", fresh=True, force=True)
+
+    def _fingerprint(self, window: float = 15.0) -> dict[str, float]:
+        """What is going on right now as a sparse feature vector: counts of non-baseline labels per sensor (habitual background is left out)."""
+        now = self._clock()
+        eps = [e for e in self.episodes if now - e["end"] <= window] + ([self._open] if self._open is not None and now - self._open["end"] <= window else [])
+        fp: dict[str, float] = {}
+        for e in eps:
+            if e["label"] not in BASELINE:
+                k = f"{e['source']}|{e['label']}"
+                fp[k] = fp.get(k, 0.0) + e["count"]
+        return fp
 
     # ---- watches: what the model (or the user) asked the sensors to pay extra attention to ----
     def add_watch(self, phrase: str, by: str = "user") -> dict[str, Any]:
@@ -140,7 +179,7 @@ class SensoryAssistant:
         phrase = " ".join(phrase.strip().lower().split())
         now = self._clock()
         self._prune_watches(now)
-        if not re.fullmatch(r"[a-z0-9][a-z0-9 \-]{2,59}", phrase) or len(phrase.split()) > 6:
+        if not re.fullmatch(PHRASE_RE, phrase) or len(phrase.split()) > 6:
             return {"accepted": False, "phrase": phrase[:60], "reason": "must be 3-60 plain characters (letters, digits, spaces), at most 6 words"}
         words = _content_words(phrase)
         if not words:
@@ -164,10 +203,8 @@ class SensoryAssistant:
     def match_watch(self, label: str, detail: str = "") -> Optional[dict[str, Any]]:
         """The first active watch whose content words (at least half, and at least one) all appear in the event text."""
         self._prune_watches(self._clock())
-        have = set(_content_words(f"{label} {detail}"))
         for w in self.watches.values():
-            need = w["words"]
-            if sum(1 for x in need if x in have) >= max(1, (len(need) + 1) // 2) and need[0] in have:
+            if matches(w["words"], label, detail):
                 return w
         return None
 
@@ -181,25 +218,46 @@ class SensoryAssistant:
             by[e["source"]][e["label"]] = by[e["source"]].get(e["label"], 0) + e["count"]
         return [f"{src}: " + ", ".join(f"{lab} x{n}" for lab, n in sorted(c.items(), key=lambda kv: -kv[1])[:5]) for src, c in by.items()]
 
-    def think(self, reason: str) -> Optional[dict[str, Any]]:
+    def think(self, reason: str, fresh: bool = False) -> Optional[dict[str, Any]]:
         """Write one short thought about what just happened and remember it. Called in a worker thread when the trigger fires."""
         started = time.perf_counter()
         try:
             with self._lock:
                 self._flush()
+                fp = self._fingerprint() if self.habituate else {}
+                seen, sim = (self.percepts.match(fp) if fp and not fresh else (None, 0.0))
+                if seen is not None and seen.since_verified < self.verify_every:          # habituated: recognised, so no model call
+                    now = self._clock()
+                    self.percepts.reinforce(seen, fp, now)
+                    self.familiar_reuses += 1
+                    self._thought_id += 1
+                    thought = {"id": self._thought_id, "t": now, "reason": reason, "text": seen.name, "seconds": 0.0, "familiar": True, "percept": seen.id, "seen": seen.count, "similarity": round(sim, 2)}
+                    self.thoughts.append(thought)
+                    self.runtime.observe(f"[{_clock(now)}] thought (familiar): {seen.name}", source="thought", extract=False, index_lines=True)
+                    return thought
                 recent = self.digest(30.0)
                 mine = [t["text"] for t in list(self.thoughts)[-3:]]
+                with self._xlock:
+                    open_x = [f"{'no ' if x['negative'] else ''}{x['phrase']} (by {_clock(x['deadline'])})" for x in self.expectations.listing() if x["status"] == "pending"]
+                ctx = self.context.summary(self._clock())
+                done = [txt for t, txt in self._resolved if self._clock() - t <= 60.0]
                 prompt = "\n".join([THINK_HINT, f"What startled you: {reason}", "Last 30 seconds (what each sensor reported, with counts):", *(recent or ["(nothing)"]),
-                                    *(["Your previous thoughts:", *mine] if mine else []), "Your thought:"])
+                                    *(["Over longer timescales:", *ctx] if ctx else []), *(["Open expectations:", *open_x] if open_x else []),
+                                    *(["Just resolved:", *done] if done else []), *(["Your previous thoughts:", *mine] if mine else []), "Your thought:"])
                 text = self.runtime.step(prompt, auto_memory=False, remember_prompt=False).text
+                self.model_calls += 1
                 text = (text.rsplit("Your thought:", 1)[-1] if "Your thought:" in text else text).strip()      # some models echo the prompt
-                request = None
+                request = prediction = None
                 kept = []
                 for ln in text.splitlines():
                     m = re.match(r"\s*WATCH:\s*(.+)", ln, re.I)
+                    x = re.match(r"\s*EXPECT:\s*(.+)", ln, re.I)
                     if m and request is None:
                         request = self.add_watch(m.group(1).strip(" .'\""), by="model")
-                    elif not m:
+                    elif x and prediction is None:
+                        with self._xlock:
+                            prediction = self.expectations.add(x.group(1), by="model")
+                    elif not m and not x:
                         kept.append(ln)
                 text = "\n".join(kept).strip()
                 if not text:
@@ -209,6 +267,15 @@ class SensoryAssistant:
                 thought = {"id": self._thought_id, "t": now, "reason": reason, "text": text, "seconds": round(time.perf_counter() - started, 2)}
                 if request is not None:
                     thought["watch"] = request
+                if prediction is not None:
+                    thought["expect"] = prediction
+                if fp and not fresh and not re.search(r"unchanged|same as", text, re.I):       # remember what this situation was, for next time
+                    if seen is not None:
+                        seen.name, seen.since_verified = text, 0
+                        self.percepts.reinforce(seen, fp, now)
+                        seen.since_verified = 0
+                    else:
+                        self.percepts.add(fp, text, now)
                 self.thoughts.append(thought)
                 self.runtime.observe(f"[{_clock(now)}] thought: {text}", source="thought", extract=False, index_lines=True)
                 self.thinking_error = ""
@@ -220,8 +287,13 @@ class SensoryAssistant:
             return None
         finally:
             self._thinking = False
+            if self._owed:
+                reason2, fresh2 = self._owed.popleft()
+                self._wake(reason2, fresh2)
 
     def _flush(self) -> None:
+        while self._notes:
+            self.runtime.observe(self._notes.popleft(), source="thought", extract=False, index_lines=True)
         while self._pending:
             e = self._pending.popleft()
             key = (e["source"], e["label"])
@@ -267,6 +339,14 @@ class SensoryAssistant:
         return lines[-limit:]
 
     def status(self) -> dict[str, Any]:
+        self._settle_expectations()
+        with self._xlock:
+            expecting = self.expectations.listing()
+        return {"expectations": expecting, "context": self.context.summary(self._clock()),
+                "habituation": {"percepts": len(self.percepts), "model_calls": self.model_calls, "familiar": self.familiar_reuses},
+                **self._status_core()}
+
+    def _status_core(self) -> dict[str, Any]:
         return {"enabled": True, "model": self.model, "episodes": len(self.episodes) + (1 if self._open else 0), "pending": len(self._pending),
                 "questions_answered": self.questions_answered, "log": self.log(12), "autonomous": self.autonomous, "thinking": self._thinking,
                 "potential": round(self.trigger.level(self._clock()), 3), "threshold": self.trigger.threshold, "thinking_error": self.thinking_error,
@@ -293,6 +373,7 @@ class SensoryAssistant:
             prompt = "\n".join([
                 SYSTEM_HINT,
                 "Summary of the last minute (counts per sensor):", *(self.digest(60.0) or ["(nothing)"]),
+                *(["Over longer timescales:", *self.context.summary(self._clock())] if self.context.summary(self._clock()) else []),
                 "Recent log (newest last):", *(recent or ["(nothing observed in the last two minutes)"]),
                 *(["Your own recent thoughts:", *[t["text"] for t in list(self.thoughts)[-2:]]] if self.thoughts else []),
                 *(["Older log lines related to the question:", *retrieved] if retrieved else []),
