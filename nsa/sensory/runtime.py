@@ -10,7 +10,7 @@ import asyncio
 import inspect
 from dataclasses import dataclass
 from time import monotonic
-from typing import Awaitable, Callable
+from typing import Callable
 
 from nsa.sensory.attention import AttentionCandidate, AttentionResult, SalienceCompetition
 from nsa.sensory.bus import BusClosedError, NeuralSubscription
