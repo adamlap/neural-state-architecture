@@ -2,7 +2,7 @@ name: NSA tests
 
 on:
   push:
-    branches: [main, research/holographic-state-field]
+    branches: [main, research/holographic-state-field, "feat/continuous-sensory-substrate"]
   pull_request:
   workflow_dispatch:
     inputs:
@@ -29,7 +29,8 @@ on:
 
 concurrency:
   group: nsa-tests-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Preserve an in-flight validation run when a newer PR event is queued.
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -43,11 +44,14 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
-          cache: pip
-      - name: Install test dependencies
+      - name: Install CPU-only PyTorch
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e ".[dev,research]"
+          # The default PyPI wheel pulls several gigabytes of CUDA libraries.
+          # CI has no GPU, so use the official CPU wheel and keep the suite lean.
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Install test dependencies
+        run: python -m pip install -e ".[dev,research]"
       - name: Lint for undefined names and syntax errors
         run: |
           python -m pip install ruff
