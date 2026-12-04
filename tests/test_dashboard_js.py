@@ -14,13 +14,23 @@ const js = require('fs').readFileSync(0, 'utf8');
 const document = {createElement: () => ({getContext: () => ({drawImage() {}, getImageData: () => ({data: cur})})})};
 let cur = null;
 const grab = (a, b) => js.slice(js.indexOf(a), js.indexOf(b));
-eval(grab('const cv2=', 'let micStream') + grab('function posName', 'let objModel') + ';globalThis.analyseFrame=analyseFrame;globalThis.objectEvents=objectEvents;');
-const frame = fn => { const d = new Uint8ClampedArray(768 * 4); for (let y = 0; y < 24; y++) for (let x = 0; x < 32; x++) { const v = fn(x, y), i = (y * 32 + x) * 4; d[i] = d[i+1] = d[i+2] = v; d[i+3] = 255 } return d };
+eval(grab('const AW=', 'let micStream') + grab('function posName', 'let objModel') + ';globalThis.analyseFrame=analyseFrame;globalThis.resetPerception=()=>{prevG=null;bg=null;fgHist.length=0;vel=[0,0]};globalThis.objectEvents=objectEvents;');
+const W0 = 80, H0 = 60;
+const frame = fn => { const d = new Uint8ClampedArray(W0 * H0 * 4); for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++) { const v = fn(x, y), i = (y * W0 + x) * 4; d[i] = d[i+1] = d[i+2] = v; d[i+3] = 255 } return d };
 const base = frame(() => 100), run = f => { cur = base; analyseFrame(); cur = f; return analyseFrame().label };
 const out = {
-  still: run(base), upperLeft: run(frame((x, y) => x < 10 && y < 8 ? 200 : 100)), lowerRight: run(frame((x, y) => x > 21 && y > 15 ? 200 : 100)),
+  still: run(base), upperLeft: run(frame((x, y) => x < 26 && y < 20 ? 200 : 100)), lowerRight: run(frame((x, y) => x > 53 && y > 39 ? 200 : 100)),
   brighter: run(frame(() => 150)), whole: run(frame((x, y) => (x + y) % 2 ? 170 : 30)),
 };
+// waving: a bar that jumps left/right every frame vs a bar sweeping steadily one way
+const bar = x0 => frame((x, y) => x >= x0 && x < x0 + 15 && y > 10 && y < 50 ? 220 : 100);
+const reset = () => { resetPerception(); cur = base; analyseFrame() };
+reset(); let waveLabel = '';
+for (let i = 0; i < 10; i++) { cur = bar(i % 2 ? 8 : 55); waveLabel = analyseFrame().label }
+out.waving = waveLabel;
+reset(); let sweepLabel = '', sweepDetail = '';
+for (let i = 0; i < 10; i++) { cur = bar(2 + i * 6); const r = analyseFrame(); sweepLabel = r.label; sweepDetail = r.detail }
+out.sweep = sweepLabel; out.sweepDetail = sweepDetail;
 const st = {}, P = (cls, x, score = 0.9) => ({class: cls, score, bbox: [x, 100, 80, 200]}), W = 640, H = 480, lab = e => e.map(v => v.label + '|' + v.detail);
 const seq = [];
 seq.push(lab(objectEvents([P('person', 50)], st, W, H)));        // first sighting: not yet reported
@@ -45,6 +55,8 @@ def test_browser_perception_logic():
     out = json.loads(res.stdout)
     assert out["still"] == "still scene" and out["upperLeft"] == "movement in the upper-left" and out["lowerRight"] == "movement in the lower-right"
     assert out["brighter"] == "lights got brighter" and out["whole"] == "scene changed completely"
+    assert out["waving"] == "repeated side-to-side movement" and out["sweep"] != "repeated side-to-side movement"
+    assert "moving right" in out["sweepDetail"]
     o = out["objects"]
     assert o[0] == [] and o[1] == ["person appeared|on the left"] and o[2] == [] and o[3] == ["person moved to the right|from the left"]
     assert o[4] == ["person appeared|now 2 in view"] and o[5] == []

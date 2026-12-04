@@ -18,6 +18,7 @@ from nsa.agent import NSARuntime, RuntimeConfig
 from nsa.sensory.percepts import PerceptLibrary
 from nsa.server.context import BASELINE, TimescaleContext
 from nsa.server.expectations import ExpectationBook
+from nsa.server.expectations import parse as parse_expectation
 from nsa.server.phrases import PHRASE_RE, content_words, matches
 
 SYSTEM_HINT = (
@@ -27,13 +28,28 @@ SYSTEM_HINT = (
 )
 
 
-THINK_HINT = (
-    "You are the inner voice of a sensor system that was just startled by something. Using only the log below, "
-    "write one or two short first-person sentences: what changed, what you think it means, and whether it needs attention. "
-    "Do not invent details that are not in the log. If this is the same as your previous thought, say it is unchanged. "
-    "Only if something specific should be watched for next, add a last line of the form 'WATCH: <two to five words>' (for example 'WATCH: person left'). "
-    "If you can predict what will happen next, add a line 'EXPECT: <event> within <N> seconds' or 'EXPECT: no <event> for <N> seconds'; you will only be woken again if the prediction fails."
+THINK_SYSTEM = (
+    "You are the inner voice of a camera-and-microphone system. You never see the picture, only a short text log of what the sensors detected. "
+    "Reply with ONE plain first-person sentence saying what you think is going on, in your own words, using the specifics in the log (where, how much, how often). "
+    "Do not repeat the log, do not write headings or labels such as 'What changed', and do not repeat an earlier thought. "
+    "If the log cannot tell what is moving, say you cannot tell. Examples of good replies:\n"
+    "- Something large crossed the middle of the view and the lights came on, so someone may have walked in.\n"
+    "- Just two quick movements in the upper-left in a long calm stretch, probably nothing.\n"
+    "- Steady movement along the bottom edge for several seconds, maybe a pet or someone's feet.\n"
 )
+# Only offered to larger models: a 3B model given this option wrote only the extra line (measured), so small models get the plain one-sentence task.
+THINK_EXTRAS = (
+    "Only when it would really help, after the sentence you may add ONE extra line: 'WATCH: <thing from the log> <what to look for>' (for example 'WATCH: person left') "
+    "or a prediction 'EXPECT: <event> within <N> seconds' / 'EXPECT: no <event> for <N> seconds' (you are only woken again if the prediction fails). "
+    "The thing named must be something the log has already mentioned. Never write 'no event', 'more movement' or other vague phrases."
+)
+GENERIC = {"no", "not", "none", "event", "events", "more", "something", "anything", "activity", "thing", "things", "change", "changes", "else", "nothing", "other", "again", "any"}
+_BAD_THOUGHT = re.compile(r"what changed|what it means|whether (this|it) needs|what startled|last 30 seconds|sensors reported|log of the last|your one sentence", re.I)
+
+
+def _words(text: str) -> set[str]:
+    return set(re.findall(r"[a-z]+", text.lower()))
+
 
 MAX_WATCHES = 5
 MODEL_WATCH_TTL = 300.0
@@ -77,7 +93,7 @@ class SensoryAssistant:
     """Compresses sensor events into episodes, stores them in NSA memory, and answers questions about them."""
 
     def __init__(self, backend: Any, *, recent_seconds: float = 120.0, recent_max: int = 15, retrieve: int = 6, clock: Callable[[], float] = time.time,
-                 autonomous: bool = True, think_min_interval: float = 20.0, habituate: bool = True, habituation_threshold: float = 0.8, verify_every: int = 6, settle_seconds: float = 0.0, spawn: Optional[Callable[[Callable[[], None]], None]] = None) -> None:
+                 autonomous: bool = True, model_requests: Optional[bool] = None, think_min_interval: float = 20.0, habituate: bool = True, habituation_threshold: float = 0.8, verify_every: int = 6, settle_seconds: float = 0.0, spawn: Optional[Callable[[Callable[[], None]], None]] = None) -> None:
         self.backend = backend
         self.model = str(getattr(backend, "model", getattr(backend, "model_name", "unknown")))
         self.recent_seconds, self.recent_max, self.retrieve, self._clock = recent_seconds, recent_max, retrieve, clock
@@ -97,11 +113,20 @@ class SensoryAssistant:
         self.watches: dict[int, dict[str, Any]] = {}
         self._watch_id = 0
         self.habituate, self.verify_every, self.settle_seconds = habituate, verify_every, settle_seconds
+        if model_requests is None:                                   # watches/expectations written by the model: only for models measured to follow the extra instruction
+            from nsa.autotune import detect_model_size
+            try:
+                model_requests = (detect_model_size(backend) or 0.0) >= 7.0
+            except Exception:
+                model_requests = False
+        self.model_requests = bool(model_requests)
         self._due: Optional[tuple[float, str, bool]] = None
         self.percepts = PerceptLibrary(threshold=habituation_threshold)
         self.expectations = ExpectationBook(self._clock)
         self.context = TimescaleContext()
         self.model_calls = 0
+        self.rejected = 0
+        self._vocab: set[str] = set()
         self.familiar_reuses = 0
         self._owed: deque[tuple[str, bool]] = deque(maxlen=5)
         self._notes: deque[str] = deque(maxlen=200)
@@ -116,6 +141,7 @@ class SensoryAssistant:
             return
         self._pending.append(entry)
         self.context.observe(entry)
+        self._vocab.update(content_words(str(entry["label"])))
         self._run_due()
         self._settle_expectations(entry)
         self._maybe_think(entry)
@@ -171,6 +197,15 @@ class SensoryAssistant:
             self._resolved.append((now, line.split("] ", 1)[1]))
             if x["status"] == "violated" and self.autonomous:
                 self._wake(f"expectation broken: {'no ' if x['negative'] else ''}{x['phrase']}", fresh=True, force=True)
+
+    def _ungrounded(self, phrase: str) -> Optional[str]:
+        """Why a *model-requested* watch or expectation is refused: it must name something the sensors have actually reported, not a vague phrase."""
+        words = content_words(phrase)
+        if not words or words[0] in GENERIC or all(w in GENERIC for w in words):
+            return "too vague: it must name a specific thing from the log"
+        if words[0] not in self._vocab:
+            return f"'{words[0]}' has not been reported by any sensor"
+        return None
 
     def _fingerprint(self, window: float = 15.0) -> dict[str, float]:
         """What is going on right now as a sparse feature vector: counts of non-baseline labels per sensor (habitual background is left out)."""
@@ -252,26 +287,44 @@ class SensoryAssistant:
                     open_x = [f"{'no ' if x['negative'] else ''}{x['phrase']} (by {_clock(x['deadline'])})" for x in self.expectations.listing() if x["status"] == "pending"]
                 ctx = self.context.summary(self._clock())
                 done = [txt for t, txt in self._resolved if self._clock() - t <= 60.0]
-                prompt = "\n".join([THINK_HINT, f"What startled you: {reason}", "Last 30 seconds (what each sensor reported, with counts):", *(recent or ["(nothing)"]),
-                                    *(["Over longer timescales:", *ctx] if ctx else []), *(["Open expectations:", *open_x] if open_x else []),
-                                    *(["Just resolved:", *done] if done else []), *(["Your previous thoughts:", *mine] if mine else []), "Your thought:"])
-                text = self.runtime.step(prompt, auto_memory=False, remember_prompt=False).text
+                prompt = "\n".join(["Log of the last 30 seconds (counts per sensor):", *(f"- {ln}" for ln in (recent or ["nothing"])),
+                                    *(["Longer context:", *(f"- {c}" for c in ctx)] if ctx else []), *(["Predictions still open:", *(f"- {x}" for x in open_x)] if open_x else []),
+                                    *(["Just resolved:", *(f"- {d}" for d in done)] if done else []), *(["Earlier thoughts (do not repeat):", *(f"- {m}" for m in mine)] if mine else []),
+                                    f"Just now: {reason}", "Your one sentence:"])
+                # Thoughts are text-only and untrusted, so they go straight to the model with a constant system prompt; the NSA runtime wrapper (state dump, action protocol) made small models echo it.
+                out = self.backend.generate(prompt, system=THINK_SYSTEM + (" " + THINK_EXTRAS if self.model_requests else ""), temperature=0.4, max_tokens=160)
+                text = str(getattr(out, "text", out))
                 self.model_calls += 1
-                text = (text.rsplit("Your thought:", 1)[-1] if "Your thought:" in text else text).strip()      # some models echo the prompt
+                for marker in ("Your one sentence:", "Your thought:"):
+                    text = text.rsplit(marker, 1)[-1]                      # some models echo the prompt
+                text = text.strip()
                 request = prediction = None
                 kept = []
                 for ln in text.splitlines():
-                    m = re.match(r"\s*WATCH:\s*(.+)", ln, re.I)
-                    x = re.match(r"\s*EXPECT:\s*(.+)", ln, re.I)
+                    m = re.search(r"\bWATCH:\s*(.+)", ln, re.I)
+                    x = re.search(r"\bEXPECT:\s*(.+)", ln, re.I)
+                    head = re.split(r"[;,]?\s*\b(?:WATCH|EXPECT):", ln, flags=re.I)[0].strip()
+                    if head and (m or x):
+                        kept.append(head)                                     # the sentence written before an inline WATCH/EXPECT stays
                     if m and request is None:
-                        request = self.add_watch(m.group(1).strip(" .'\""), by="model")
+                        phrase = m.group(1).strip(" .'\"")
+                        why = self._ungrounded(phrase)
+                        request = {"accepted": False, "phrase": phrase[:60], "reason": why} if why else self.add_watch(phrase, by="model")
                     elif x and prediction is None:
+                        parsed = parse_expectation(x.group(1))
+                        why = self._ungrounded(parsed[0]) if parsed else None
                         with self._xlock:
-                            prediction = self.expectations.add(x.group(1), by="model")
+                            prediction = {"accepted": False, "phrase": parsed[0], "text": x.group(1)[:80], "reason": why} if why else self.expectations.add(x.group(1), by="model")
                     elif not m and not x:
                         kept.append(ln)
-                text = "\n".join(kept).strip()
-                if not text:
+                text = " ".join(" ".join(kept).split())
+                sentences = re.split(r"(?<=[.!?])\s+", text)
+                text = " ".join(sentences[:2]).strip()                    # one or two sentences, whatever the model wrote
+                if not text or _BAD_THOUGHT.search(text):
+                    self.rejected += 1
+                    return None
+                if any(len(_words(text) & _words(m)) / max(1, len(_words(text) | _words(m))) >= 0.8 for m in mine):
+                    self.rejected += 1                                    # said before: not a new thought
                     return None
                 now = self._clock()
                 self._thought_id += 1
@@ -355,7 +408,7 @@ class SensoryAssistant:
         with self._xlock:
             expecting = self.expectations.listing()
         return {"expectations": expecting, "context": self.context.summary(self._clock()),
-                "habituation": {"percepts": len(self.percepts), "model_calls": self.model_calls, "familiar": self.familiar_reuses},
+                "habituation": {"percepts": len(self.percepts), "model_calls": self.model_calls, "familiar": self.familiar_reuses, "rejected": self.rejected},
                 **self._status_core()}
 
     def _status_core(self) -> dict[str, Any]:

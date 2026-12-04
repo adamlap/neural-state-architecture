@@ -77,12 +77,12 @@ def test_context_reports_activity_over_timescales_and_recurring_events():
 class Scripted:
     model = "scripted"
 
-    def __init__(self, reply="Someone walked past."):
-        self.reply, self.prompts = reply, []
+    def __init__(self, reply="Someone walked past.", replies=None):
+        self.reply, self.replies, self.prompts = reply, replies, []
 
     def generate(self, prompt, *, state=None, **kw):
         self.prompts.append(prompt)
-        return self.reply
+        return self.replies[min(len(self.prompts) - 1, len(self.replies) - 1)] if self.replies else self.reply
 
 
 def burst(a, now, labels, start):
@@ -99,11 +99,13 @@ def calm(a, now, start, seconds):
 
 def make(backend=None, **kw):
     now = [100.0]
-    return SensoryAssistant(backend or Scripted(), clock=lambda: now[0], spawn=lambda fn: fn(), think_min_interval=20.0, **kw), now
+    a = SensoryAssistant(backend or Scripted(), clock=lambda: now[0], spawn=lambda fn: fn(), think_min_interval=20.0, **kw)
+    a._vocab.update({"person", "left", "appeared", "dog"})         # things the sensors have "already reported"
+    return a, now
 
 
 def test_habituation_second_time_is_free_and_changed_situation_calls_the_model():
-    a, now = make()
+    a, now = make(Scripted(replies=["Someone walked past.", "The lights changed near the door."]))
     walk = ["movement in the left", "movement in the centre", "movement in the right"] * 8
     door = ["lights got brighter", "movement in the upper-right"] * 12
     burst(a, now, walk, 100.0); calm(a, now, 110.0, 40)
@@ -116,13 +118,13 @@ def test_habituation_second_time_is_free_and_changed_situation_calls_the_model()
 
 
 def test_habituation_reverifies_and_can_be_off():
-    a, now = make(verify_every=2)
+    a, now = make(Scripted(replies=["Someone walked past.", "A person strolled by.", "Somebody crossed the room."]), verify_every=2)
     walk = ["movement in the left", "movement in the centre", "movement in the right"] * 8
     t = 100.0
     for _ in range(6):
         burst(a, now, walk, t); calm(a, now, t + 10, 40); t += 60
     assert a.model_calls == 2 and a.familiar_reuses == 4                       # call, reuse, reuse, call (re-verify), reuse, reuse
-    b, now = make(habituate=False)
+    b, now = make(Scripted(replies=["Someone walked past.", "A person strolled by.", "Somebody crossed the room."]), habituate=False)
     t = 100.0
     for _ in range(3):
         burst(b, now, walk, t); calm(b, now, t + 10, 40); t += 60
@@ -162,6 +164,30 @@ def test_context_reaches_the_prompt_and_status():
     backend = Scripted()
     a, now = make(backend)
     burst(a, now, ["movement in the left", "movement in the centre"] * 6, 100.0)
-    assert "Over longer timescales:" in backend.prompts[0]
+    assert "Longer context:" in backend.prompts[0]
     st = a.status()
     assert st["context"] and st["habituation"]["model_calls"] == 1 and st["habituation"]["percepts"] == 1
+
+
+def test_vague_or_invented_requests_from_the_model_are_refused_but_grounded_ones_pass():
+    backend = Scripted(replies=["Something moved.\nWATCH: no event for 30 seconds", "Again.\nWATCH: unicorn appeared", "Someone left?\nWATCH: person left"])
+    a, now = make(backend, habituate=False)
+    t = 100.0
+    for i in range(3):
+        burst(a, now, ["movement in the left", "movement in the centre", "movement in the right"] * 8, t)
+        calm(a, now, t + 10, 40)
+        t += 60
+    reasons = [x.get("watch", {}) for x in a.thoughts]
+    assert [w["accepted"] for w in reasons] == [False, False, True]
+    assert "vague" in reasons[0]["reason"] and "unicorn" in reasons[1]["reason"]
+
+
+def test_template_echoes_and_repeats_are_rejected_not_stored():
+    backend = Scripted(replies=["What changed: nothing. What it means: x.", "Someone waved at the camera.", "Someone waved at the camera!"])
+    a, now = make(backend, habituate=False)
+    t = 100.0
+    for i in range(3):
+        burst(a, now, ["movement in the left", "movement in the centre", "movement in the right"] * 8, t)
+        calm(a, now, t + 10, 40)
+        t += 60
+    assert [x["text"] for x in a.thoughts] == ["Someone waved at the camera."] and a.rejected == 2

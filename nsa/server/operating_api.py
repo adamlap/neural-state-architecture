@@ -278,7 +278,7 @@ input{font:inherit;background:#0d131b;color:var(--txt);border:1px solid var(--li
 <div id="note" class="empty"></div>
 <h2>Live sensors</h2><p class="sub">Turn on your webcam or microphone, or type text. The browser reduces what it sees and hears to small lists of numbers and sends only those; no image or sound ever leaves this page. The runtime must be running.</p>
 <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
-<div class="card"><div class="k">Webcam &rarr; vision</div><video id="vid" muted playsinline style="width:100%;border-radius:8px;margin:8px 0;display:none;background:#000"></video><div class="d">5 frames per second. Each is compared with the previous one on a 3&times;3 grid, so the core is told in words where it moved (&ldquo;movement in the upper-left&rdquo;), plus brightness jumps and total scene changes. It also gets an 8&times;8 grayscale thumbnail as numbers.</div><p><button id="bCam" onclick="toggleCam()">Start webcam</button> <span class="d" id="camInfo"></span></p></div>
+<div class="card"><div class="k">Webcam &rarr; vision</div><div id="vwrap" style="position:relative;display:none;margin:8px 0"><video id="vid" muted playsinline style="width:100%;border-radius:8px;display:block;background:#000"></video><canvas id="ovl" width="320" height="240" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none"></canvas></div><div class="d">5 frames per second at 80&times;60. Each frame is compared with the previous one and with a slowly learned background, so the core is told in words where things moved (position, size, direction), repeated side-to-side motion (waving), brightness jumps and scene changes. The overlay shows what it detects: orange = changing cells, green box = the foreground object. It also gets a 16&times;12 grayscale thumbnail as numbers.</div><p><button id="bCam" onclick="toggleCam()">Start webcam</button> <button onclick="saveSnapshot()" title="Writes one small JPEG to logs/operating/snapshots on this computer so it can be inspected while tuning">Save debug snapshot</button> <span class="d" id="camInfo"></span></p></div>
 <div class="card"><div class="k">Microphone &rarr; audio</div><div class="bar" style="height:14px;margin:12px 0"><i id="lvl" style="left:0;width:0;background:var(--ok)"></i></div><div class="d">32 frequency bands, 10 per second, labelled silence / quiet / voice-like / loud / sudden loud (a rough band-energy rule, not speech recognition).</div><p><button id="bMic" onclick="toggleMic()">Start microphone</button> <span class="d" id="micInfo"></span></p></div>
 <div class="card"><div class="k">Objects (optional)</div><div class="d" style="margin-top:8px">Names what the camera sees (person, cup, phone&hellip;) and reports when one appears, moves to another side, or leaves. Runs a small model inside this page on your webcam; no image leaves the browser. Turning it on downloads the model (about 6 MB) once from public CDNs (jsDelivr, Google storage). Needs the webcam on.</div><p><button id="bObj" onclick="toggleObjects()">Turn on object detection</button> <span class="d" id="objInfo"></span></p></div>
 <div class="card"><div class="k">Text &rarr; text</div><input id="txt" placeholder="Type something and press Enter" style="width:100%;margin:8px 0" onkeydown="if(event.key==='Enter')sendText()"><div class="d">The core gets 32 hashed numbers; the language model (below) reads the actual words from the log.</div><p><button onclick="sendText()">Send text</button> <span class="d" id="txtInfo"></span></p></div></div>
@@ -332,24 +332,49 @@ async function send(source,modality,values,salience,meta){if(!running){$('note')
  if(busy[source]){skipped[modality]++;return false}busy[source]=true;
  try{await api('/signals',{method:'POST',body:JSON.stringify({source,modality,values,timestamp:Date.now()/1000,salience:Math.max(0,Math.min(1,salience)),sequence:SQ[modality]++,metadata:meta||{}})});sent[modality]++;return true}
  catch(e){$('note').className='err';$('note').textContent='Sensor send failed: '+e.message;return false}finally{busy[source]=false}}
-let camStream=null,camTimer=null,prevFrame=null;const cv=document.createElement('canvas');cv.width=cv.height=8;const cx=cv.getContext('2d',{willReadFrequently:true});
-async function toggleCam(){if(camStream){clearInterval(camTimer);camStream.getTracks().forEach(t=>t.stop());camStream=null;prevFrame=null;prevG=null;$('vid').style.display='none';$('bCam').textContent='Start webcam';$('camInfo').textContent='';return}
+let camStream=null,camTimer=null,prevFrame=null;const cv=document.createElement('canvas');cv.width=16;cv.height=12;const cx=cv.getContext('2d',{willReadFrequently:true});
+async function toggleCam(){if(camStream){clearInterval(camTimer);camStream.getTracks().forEach(t=>t.stop());camStream=null;prevFrame=null;prevG=null;bg=null;fgHist=[];$('vwrap').style.display='none';$('bCam').textContent='Start webcam';$('camInfo').textContent='';return}
  if(!await ensureRunning())return;try{camStream=await navigator.mediaDevices.getUserMedia({video:{width:320,height:240}})}catch(e){$('camInfo').textContent='Blocked: '+e.message;return}
- const v=$('vid');v.srcObject=camStream;v.style.display='block';await v.play();$('bCam').textContent='Stop webcam';
- camTimer=setInterval(()=>{cx.drawImage(v,0,0,8,8);const d=cx.getImageData(0,0,8,8).data,g=[];for(let i=0;i<d.length;i+=4)g.push((0.299*d[i]+0.587*d[i+1]+0.114*d[i+2])/255);
-  const ev=analyseFrame(v);prevFrame=g;
-  send('webcam','vision',g.map(x=>x*2-1),0.15+ev.motion*8,{label:ev.label,detail:ev.detail,amount:ev.motion}).then(()=>{$('camInfo').textContent='sent '+sent.vision+' - '+ev.label+(ev.detail?' ('+ev.detail+')':'')+(skipped.vision?', skipped '+skipped.vision:'')})},200)}
-// Perception: compare each frame with the previous one on a 3x3 grid and say in words WHERE and HOW MUCH it changed (no model, no image leaves the page)
-const cv2=document.createElement('canvas');cv2.width=32;cv2.height=24;const cx2=cv2.getContext('2d',{willReadFrequently:true});
-const RN=['upper-left','upper-middle','upper-right','middle-left','centre','middle-right','lower-left','lower-middle','lower-right'];let prevG=null,prevMean=0;
-function analyseFrame(v){cx2.drawImage(v,0,0,32,24);const d=cx2.getImageData(0,0,32,24).data,g=new Float32Array(768);let mean=0;for(let i=0;i<768;i++){g[i]=(0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2])/255;mean+=g[i]}mean/=768;
- let r={label:'still scene',detail:'',motion:0};
- if(prevG){const cells=new Array(9).fill(0);let tot=0;for(let y=0;y<24;y++)for(let x=0;x<32;x++){const df=Math.abs(g[y*32+x]-prevG[y*32+x]);tot+=df;cells[Math.floor(y/8)*3+Math.min(2,Math.floor(x/10.67))]+=df}
-  const motion=tot/768,cm=cells.map(c=>c/85.3),active=cm.filter(c=>c>0.05).length,db=mean-prevMean;r.motion=motion;
-  if(Math.abs(db)>0.1){r.label=db>0?'lights got brighter':'lights got darker';r.detail=(Math.abs(db)*100).toFixed(0)+'% change'}
-  else if(motion>0.2){r.label='scene changed completely';r.detail=(motion*100).toFixed(0)+'% of pixels'}
-  else if(active>=7){r.label='movement across the whole frame';r.detail=(motion*100).toFixed(0)+'% change'}
-  else if(active>=1){const top=cm.indexOf(Math.max(...cm));r.label='movement in the '+RN[top];r.detail=Math.round(active/9*100)+'% of frame'}}
+ const v=$('vid');v.srcObject=camStream;$('vwrap').style.display='block';await v.play();$('bCam').textContent='Stop webcam';
+ camTimer=setInterval(()=>{cx.drawImage(v,0,0,16,12);const d=cx.getImageData(0,0,16,12).data,g=[];for(let i=0;i<d.length;i+=4)g.push((0.299*d[i]+0.587*d[i+1]+0.114*d[i+2])/255);
+  const ev=analyseFrame(v);prevFrame=g;drawOverlay(ev);
+  send('webcam','vision',g.map(x=>x*2-1),0.15+ev.motion*8,{label:ev.label,detail:ev.detail,amount:ev.motion}).then(()=>{$('camInfo').textContent='sent '+sent.vision+' - '+ev.label+(ev.detail?' ('+ev.detail+')':'')+(skipped.vision?', skipped '+skipped.vision:'')});
+  if(++dbgN%10===0)dbg('perception',{label:ev.label,detail:ev.detail,motion:+ev.motion.toFixed(4),fg:ev.fg,v:ev.v})},200)}
+let dbgN=0;
+function dbg(kind,data){try{fetch('/debug/client',{method:'POST',headers:hdr(),body:JSON.stringify({kind,data})}).catch(()=>{})}catch(e){}}
+window.addEventListener('error',e=>dbg('js_error',{msg:String(e.message),line:e.lineno,src:String(e.filename||'').slice(-40)}));
+window.addEventListener('unhandledrejection',e=>dbg('js_error',{msg:'unhandled rejection: '+String(e.reason&&e.reason.message||e.reason)}));
+async function saveSnapshot(){const v=$('vid');if(!camStream){$('camInfo').textContent='Start the webcam first.';return}const c=document.createElement('canvas');c.width=320;c.height=240;c.getContext('2d').drawImage(v,0,0,320,240);
+ try{const r=await api('/debug/snapshot',{method:'POST',body:JSON.stringify({data:c.toDataURL('image/jpeg',0.7)})});$('camInfo').textContent='Saved '+r.path}catch(e){$('camInfo').textContent='Snapshot failed: '+e.message}}
+function drawOverlay(r){const c=$('ovl');if(!c)return;const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);
+ if(r.cells){const cw=c.width/GX,ch=c.height/GY;r.cells.forEach((m,i)=>{if(m>0.03){g.fillStyle='rgba(255,170,0,'+Math.min(0.55,m*2)+')';g.fillRect((i%GX)*cw,Math.floor(i/GX)*ch,cw,ch)}})}
+ if(r.box){g.strokeStyle='#5fd38d';g.lineWidth=2;g.strokeRect(r.box[0]*c.width,r.box[1]*c.height,(r.box[2]-r.box[0])*c.width,(r.box[3]-r.box[1])*c.height)}
+ g.fillStyle='#fff';g.shadowColor='#000';g.shadowBlur=3;g.font='12px sans-serif';g.fillText(r.label+(r.detail?' - '+r.detail:''),6,c.height-8)}
+// Perception: 80x60 gray frames. Frame difference says WHERE things change (centroid of the change, share of cells), a slowly learned background says WHAT is in front of it
+// (foreground box + centroid, tracked frame to frame for direction and for waving = horizontal velocity flipping sign). No model, no image leaves the page.
+const AW=80,AH=60,GX=8,GY=6;const cv2=document.createElement('canvas');cv2.width=AW;cv2.height=AH;const cx2=cv2.getContext('2d',{willReadFrequently:true});
+const RN=['upper-left','upper-middle','upper-right','middle-left','centre','middle-right','lower-left','lower-middle','lower-right'];let prevG=null,prevMean=0,bg=null,fgHist=[],vel=[0,0];
+// waving = the foreground object's horizontal step flipping direction again and again
+function reversals(h){const v=h.filter(e=>e&&Math.abs(e[2])>0.02).map(e=>e[2]);let flips=0;for(let i=1;i<v.length;i++)if(Math.sign(v[i])!==Math.sign(v[i-1]))flips++;return flips}
+function analyseFrame(v){cx2.drawImage(v,0,0,AW,AH);const d=cx2.getImageData(0,0,AW,AH).data,N=AW*AH,g=new Float32Array(N);let mean=0;for(let i=0;i<N;i++){g[i]=(0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2])/255;mean+=g[i]}mean/=N;
+ const r={label:'still scene',detail:'',motion:0,cells:null,box:null,fg:null,v:[0,0]};
+ if(!prevG){prevG=g;bg=Float32Array.from(g);prevMean=mean;return r}
+ const cells=new Array(GX*GY).fill(0),db=mean-prevMean;let tot=0,sx=0,sy=0,n=0,fx=0,fy=0,x0=AW,x1=0,y0=AH,y1=0;
+ if(Math.abs(db)>0.1)bg=Float32Array.from(g);
+ for(let y=0;y<AH;y++)for(let x=0;x<AW;x++){const i=y*AW+x,df=Math.abs(g[i]-prevG[i]);tot+=df;sx+=x*df;sy+=y*df;cells[Math.floor(y/10)*GX+Math.floor(x/10)]+=df;
+  const isfg=Math.abs(g[i]-bg[i])>0.1;if(isfg){n++;fx+=x;fy+=y;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}bg[i]+=(isfg?0.003:0.05)*(g[i]-bg[i])}
+ r.motion=tot/N;r.cells=cells.map(c=>c/100);
+ if(n>=0.01*N){const cxn=fx/n/AW,cyn=fy/n/AH,last=fgHist[fgHist.length-1],dx=last?cxn-last[0]:0,dy=last?cyn-last[1]:0;vel=last?[0.5*vel[0]+0.5*dx,0.5*vel[1]+0.5*dy]:[0,0];
+  r.fg={cx:+cxn.toFixed(2),cy:+cyn.toFixed(2),frac:+(n/N).toFixed(3)};r.box=[x0/AW,y0/AH,(x1+1)/AW,(y1+1)/AH];fgHist.push([cxn,cyn,dx,dy])}else{fgHist.push(null);vel=[0,0]}
+ if(fgHist.length>14)fgHist.shift();r.v=[+vel[0].toFixed(3),+vel[1].toFixed(3)];
+ const active=cells.filter(c=>c/100>0.05).length,dcx=tot>0?sx/tot/AW:0.5,dcy=tot>0?sy/tot/AH:0.5,name=RN[Math.min(2,Math.floor(dcy*3))*3+Math.min(2,Math.floor(dcx*3))],
+  sp=Math.hypot(vel[0],vel[1]),dirw=sp>0.02?(Math.abs(vel[0])>=Math.abs(vel[1])?(vel[0]>0?'moving right':'moving left'):(vel[1]>0?'moving down':'moving up')):'',
+  where='x '+dcx.toFixed(2)+', y '+dcy.toFixed(2)+' - '+Math.round(active/(GX*GY)*100)+'% of frame';
+ if(Math.abs(db)>0.1){r.label=db>0?'lights got brighter':'lights got darker';r.detail=(Math.abs(db)*100).toFixed(0)+'% change'}
+ else if(r.motion>0.2){r.label='scene changed completely';r.detail=(r.motion*100).toFixed(0)+'% of pixels'}
+ else if(reversals(fgHist)>=3&&r.motion>0.01){r.label='repeated side-to-side movement';r.detail='like waving, '+where}
+ else if(active>=0.6*GX*GY){r.label='movement across the whole frame';r.detail=(r.motion*100).toFixed(0)+'% change'}
+ else if(active>=1){r.label='movement in the '+name;r.detail=where+(dirw?' - '+dirw:'')}
  prevG=g;prevMean=mean;return r}
 let micStream=null,micTimer=null,actx=null;
 async function toggleMic(){if(micStream){clearInterval(micTimer);micStream.getTracks().forEach(t=>t.stop());actx.close();micStream=null;$('lvl').style.width='0';$('bMic').textContent='Start microphone';$('micInfo').textContent='';return}

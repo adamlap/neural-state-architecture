@@ -153,7 +153,7 @@ def test_surprising_events_make_the_model_think_and_calm_ones_do_not():
         now[0] += 0.2
         a.record(ev(now[0], f"movement in the {['centre', 'upper-left'][i % 2]}", prediction_error=0.8, novelty=0.7))
     assert len(a.thoughts) == 1 and a.thoughts[0]["text"].startswith("It saw")
-    assert "What startled you" in a.backend.prompts[0] and "still scene x30" in a.backend.prompts[0]
+    assert "Just now:" in a.backend.prompts[0] and "still scene x30" in a.backend.prompts[0]
     assert a.runtime.lines_for("thought", 3)           # the thought is in NSA memory and retrievable
     assert a.thoughts_since(0) and a.thoughts_since(a.thoughts[-1]["id"]) == []
 
@@ -236,9 +236,11 @@ def test_model_watches_expire_user_watches_do_not():
 def test_watch_raises_drive_and_model_can_request_one_in_a_thought():
     class Asks(FakeBackend):
         def generate(self, prompt, *, state=None, **kw):
-            return "Someone is at the door.\nWATCH: person left"
+            self.prompts.append(prompt)
+            return "Someone is at the door.\nWATCH: person left" if len(self.prompts) == 1 else "The person on the left has gone."
 
     a, now = make(backend=Asks())
+    a._vocab.update({"person", "left"})
     for i in range(8):
         now[0] += 0.2
         a.record(ev(now[0], f"movement {i}", prediction_error=0.9, novelty=0.9))
