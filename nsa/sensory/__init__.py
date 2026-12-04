@@ -1,0 +1,10 @@
+"""Continuous, modality-neutral sensory substrate for NSA."""
+from nsa.sensory.bus import BackpressurePolicy, BusClosedError, NeuralEventBus, NeuralSubscription
+from nsa.sensory.dynamics import FieldSnapshot, PredictionResult, PredictiveRegion, TrailingField
+from nsa.sensory.signals import Modality, NeuralSignal
+
+__all__ = [
+    "BackpressurePolicy", "BusClosedError", "NeuralEventBus", "NeuralSubscription",
+    "FieldSnapshot", "PredictionResult", "PredictiveRegion", "TrailingField",
+    "Modality", "NeuralSignal",
+]
