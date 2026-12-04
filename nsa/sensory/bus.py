@@ -20,9 +20,10 @@ class BusClosedError(RuntimeError):
 
 @dataclass(slots=True)
 class _Subscription:
-    queue: asyncio.Queue[NeuralSignal]
+    queue: asyncio.Queue[NeuralSignal | None]
     policy: BackpressurePolicy
     dropped: int = 0
+    closed: bool = False
 
 
 class NeuralSubscription:
@@ -37,9 +38,12 @@ class NeuralSubscription:
         return self._state.dropped
 
     async def get(self) -> NeuralSignal:
-        if self._closed:
+        if self._closed or self._state.closed:
             raise BusClosedError("subscription is closed")
-        return await self._state.queue.get()
+        signal = await self._state.queue.get()
+        if signal is None:
+            raise BusClosedError("subscription is closed")
+        return signal
 
     async def __aiter__(self) -> AsyncIterator[NeuralSignal]:
         while not self._closed:
@@ -86,7 +90,22 @@ class NeuralEventBus:
         return NeuralSubscription(self, key, state)
 
     def unsubscribe(self, key: int) -> None:
-        self._subscriptions.pop(key, None)
+        state = self._subscriptions.pop(key, None)
+        if state is not None:
+            self._close_subscription(state)
+
+    @staticmethod
+    def _close_subscription(state: _Subscription) -> None:
+        if state.closed:
+            return
+        state.closed = True
+        # Discard pending data and wake a consumer blocked in get().
+        while not state.queue.empty():
+            try:
+                state.queue.get_nowait()
+            except asyncio.QueueEmpty:
+                break
+        state.queue.put_nowait(None)
 
     def publish(self, signal: NeuralSignal) -> int:
         """Fan out one signal; return the number of subscribers that accepted it."""
@@ -110,7 +129,11 @@ class NeuralEventBus:
         return accepted
 
     def close(self) -> None:
+        if self._closed:
+            return
         self._closed = True
+        for state in tuple(self._subscriptions.values()):
+            self._close_subscription(state)
         self._subscriptions.clear()
 
     @property
