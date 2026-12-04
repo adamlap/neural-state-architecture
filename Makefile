@@ -39,7 +39,7 @@ OLLAMA_HOST ?= 127.0.0.1:11434
         benchmark benchmark-nsa63 benchmark-nsa64 benchmark-ollama benchmark-research-v1 benchmark-research-v2 benchmark-research-v3 benchmark-research-v4 \
         benchmark-nsa64-ollama benchmark-nsa64-ollama-smoke \
         residency residency-smoke residency-benchmark residency-full \
-        benchmark-live evidence research
+        benchmark-live evidence research install-harness serve-operating test-harness
 
 help: ## Show the supported developer commands
 	@printf '\nNSA developer commands\n\n'
@@ -48,6 +48,9 @@ help: ## Show the supported developer commands
 	@printf '  make test          Run the complete regression suite\n'
 	@printf '  make demo          Run the deterministic runtime demo\n'
 	@printf '  make serve         Start the NSA Ollama-compatible server\n'
+	@printf '  make serve-operating  Start the continuous sensory runtime + local dashboard\n'
+	@printf '  make install-harness  Install optional local API/dashboard dependencies\n'
+	@printf '  make test-harness     Run the operating harness regression tests\n'
 	@printf '  make benchmark     Run the primary NSA 6.4 research benchmark\n  make benchmark-research-v1  Run the falsifiable state/memory research benchmark\n  make benchmark-research-v2  Run the selective persistent-memory benchmark\n  make benchmark-research-v3  Run the temporal canonical-memory benchmark\n  make benchmark-research-v4  Run the temporal semantics/retrieval-attribution benchmark\n'
 	@printf '  make research      Validate evidence and run the primary benchmark\n'
 	@printf '  make build         Build wheel and source distribution\n\n'
@@ -57,6 +60,12 @@ install: ## Install the NSA runtime package
 
 install-dev: ## Install runtime and development dependencies
 	@if [ "$(UV_EXISTS)" = "yes" ]; then $(UV) venv --python 3.12 --allow-existing $(UV_VENV) && $(UV) pip install --python $(UV_PYTHON) -e '.[ml,dev]'; else $(PYTHON) -m pip install -e '.[ml,dev]'; fi
+
+install-harness: ## Install the optional HTTP dashboard and physical sensor capture dependencies
+	@if [ "$(UV_EXISTS)" = "yes" ]; then $(UV) venv --python 3.12 --allow-existing $(UV_VENV) && $(UV) pip install --python $(UV_PYTHON) -e '.[harness,capture]'; else $(PYTHON) -m pip install -e '.[harness,capture]'; fi
+
+test-harness: ## Run local operating API and sensory harness tests
+	$(PYTHON) -m pytest -q tests/test_operating_api.py tests/test_region_snapshots.py tests/test_sensory_runtime.py tests/test_experiment_recorder.py
 
 test: ## Run the complete regression suite
 	@if [ "$(UV_EXISTS)" = "yes" ]; then $(UV) run --python $(UV_PYTHON) --no-project python -m pytest -q; else $(PYTHON) -m pytest -q; fi
@@ -78,6 +87,9 @@ demo: ## Run the deterministic state-aware runtime demo
 # -------------- Serving ------------------
 # =========================================
 serve: serve-ollama ## Start the default local Ollama server
+
+serve-operating: ## Start the inference-independent NSA operating runtime and dashboard on localhost:8765
+	@if [ "$(UV_EXISTS)" = "yes" ]; then PYTHONPATH=. $(UV) run --python $(UV_PYTHON) --no-project python -m nsa.server.operating_api --dimension ${NSA_STATE_DIMENSION:-32} --host ${NSA_HOST:-127.0.0.1} --port ${NSA_OPERATING_PORT:-8765}; else PYTHONPATH=. $(PYTHON) -m nsa.server.operating_api --dimension ${NSA_STATE_DIMENSION:-32} --host ${NSA_HOST:-127.0.0.1} --port ${NSA_OPERATING_PORT:-8765}; fi
 
 serve-cce: serve-ollama ## Backwards-compatible CCE server alias
 
