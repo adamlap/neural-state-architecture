@@ -32,6 +32,10 @@ class ThinkingInput(BaseModel):
     enabled: bool
 
 
+class WatchInput(BaseModel):
+    phrase: str = Field(min_length=1, max_length=80)
+
+
 class AskInput(BaseModel):
     question: str = Field(min_length=1, max_length=500)
 
@@ -162,6 +166,22 @@ def create_app(runtime: NSAOperatingRuntime, *, api_token: str | None = None, as
         assistant.autonomous = body.enabled
         return {"autonomous": assistant.autonomous}
 
+    @app.post("/watches")
+    def add_watch(body: WatchInput, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        """Ask the sensory core to pay extra attention to events whose label matches this phrase."""
+        authorize(authorization)
+        if assistant is None:
+            raise HTTPException(status_code=503, detail="No language layer is attached.")
+        result = assistant.add_watch(body.phrase, by="user")
+        if not result["accepted"]:
+            raise HTTPException(status_code=422, detail=result["reason"])
+        return result
+
+    @app.delete("/watches/{watch_id}")
+    def remove_watch(watch_id: int, authorization: str | None = Header(default=None)) -> dict[str, bool]:
+        authorize(authorization)
+        return {"removed": assistant is not None and assistant.remove_watch(watch_id)}
+
     @app.post("/ask")
     def ask(body: AskInput, authorization: str | None = Header(default=None)) -> dict[str, Any]:
         """Ask the language model about what the sensors reported (a plain ``def``: runs in a worker thread, never blocks the sensory loop)."""
@@ -199,6 +219,11 @@ def create_app(runtime: NSAOperatingRuntime, *, api_token: str | None = None, as
         authorization: str | None = Header(default=None),
     ) -> dict[str, int]:
         authorize(authorization)
+        salience, metadata = signal.salience, dict(signal.metadata)
+        if assistant is not None and isinstance(metadata.get("label"), str):
+            watch = assistant.match_watch(metadata["label"], str(metadata.get("detail", "")))
+            if watch is not None:                       # a watch raises attention for matching events: the model's request steers the sensory core
+                salience, metadata["watched"] = max(salience, 0.95), watch["phrase"]
         try:
             typed = NeuralSignal(
                 source=signal.source,
@@ -206,9 +231,9 @@ def create_app(runtime: NSAOperatingRuntime, *, api_token: str | None = None, as
                 values=tuple(signal.values),
                 timestamp=signal.timestamp,
                 confidence=signal.confidence,
-                salience=signal.salience,
+                salience=salience,
                 sequence=signal.sequence,
-                metadata=signal.metadata,
+                metadata=metadata,
             )
             accepted = runtime.publish(typed)
         except RuntimeError as exc:
@@ -255,10 +280,13 @@ input{font:inherit;background:#0d131b;color:var(--txt);border:1px solid var(--li
 <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
 <div class="card"><div class="k">Webcam &rarr; vision</div><video id="vid" muted playsinline style="width:100%;border-radius:8px;margin:8px 0;display:none;background:#000"></video><div class="d">5 frames per second. Each is compared with the previous one on a 3&times;3 grid, so the core is told in words where it moved (&ldquo;movement in the upper-left&rdquo;), plus brightness jumps and total scene changes. It also gets an 8&times;8 grayscale thumbnail as numbers.</div><p><button id="bCam" onclick="toggleCam()">Start webcam</button> <span class="d" id="camInfo"></span></p></div>
 <div class="card"><div class="k">Microphone &rarr; audio</div><div class="bar" style="height:14px;margin:12px 0"><i id="lvl" style="left:0;width:0;background:var(--ok)"></i></div><div class="d">32 frequency bands, 10 per second, labelled silence / quiet / voice-like / loud / sudden loud (a rough band-energy rule, not speech recognition).</div><p><button id="bMic" onclick="toggleMic()">Start microphone</button> <span class="d" id="micInfo"></span></p></div>
+<div class="card"><div class="k">Objects (optional)</div><div class="d" style="margin-top:8px">Names what the camera sees (person, cup, phone&hellip;) and reports when one appears, moves to another side, or leaves. Runs a small model inside this page on your webcam; no image leaves the browser. Turning it on downloads the model (about 6 MB) once from public CDNs (jsDelivr, Google storage). Needs the webcam on.</div><p><button id="bObj" onclick="toggleObjects()">Turn on object detection</button> <span class="d" id="objInfo"></span></p></div>
 <div class="card"><div class="k">Text &rarr; text</div><input id="txt" placeholder="Type something and press Enter" style="width:100%;margin:8px 0" onkeydown="if(event.key==='Enter')sendText()"><div class="d">The core gets 32 hashed numbers; the language model (below) reads the actual words from the log.</div><p><button onclick="sendText()">Send text</button> <span class="d" id="txtInfo"></span></p></div></div>
 <h2>Its own thoughts</h2><p class="sub">The core adds up surprise like a neuron adding up input. When the total crosses the line it wakes the language model, which writes one short thought about what just happened and remembers it. While the scene is calm nothing fires and the model is not called. Thoughts are text only: they cannot change anything.</p>
 <div class="card"><div class="k" id="thInfo">&hellip;</div><div class="row"><span class="n">Tension</span><div class="bar"><i id="pot" style="left:0;width:0;background:var(--warn)"></i></div><span class="num" id="potNum"></span></div>
 <label style="font-size:13.5px"><input type="checkbox" id="auto" checked onchange="setThinking(this.checked)" style="width:auto"> Let it think on its own (calls the language model at most once per 20 s)</label>
+<div class="k" style="margin-top:12px">Watching for <span style="opacity:.7">(the model can ask for these; they only make matching events win attention, and its requests expire after 5 min)</span></div><div id="watches" class="d" style="margin:4px 0"></div>
+<div style="display:flex;gap:8px;margin:6px 0"><input id="wph" style="flex:1" placeholder="e.g. person left" onkeydown="if(event.key==='Enter')addWatch()"><button onclick="addWatch()">Watch</button></div><span class="d" id="wErr"></span>
 <div id="thoughts" style="margin-top:10px"><div class="empty">No thoughts yet. Move in front of the camera.</div></div></div>
 <h2>Ask about what it saw</h2><p class="sub">The language model is not run per signal. It reads only the compressed sensor log below (plus older lines NSA retrieves for your question) when you ask.</p>
 <div class="card"><div class="k" id="asstInfo">Language model: checking&hellip;</div>
@@ -328,6 +356,28 @@ async function toggleMic(){if(micStream){clearInterval(micTimer);micStream.getTr
  micTimer=setInterval(()=>{an.getByteFrequencyData(buf);const bands=[],per=Math.floor(buf.length/32);for(let b=0;b<32;b++){let t=0;for(let i=0;i<per;i++)t+=buf[b*per+i];bands.push(t/per/255)}
   const level=bands.reduce((a,b)=>a+b,0)/32;$('lvl').style.width=Math.min(100,level*250)+'%';
   const ev=analyseAudio(bands,level);send('microphone','audio',bands,level*4,{label:ev.label,detail:ev.detail,amount:level}).then(()=>{$('micInfo').textContent='sent '+sent.audio+(skipped.audio?', skipped '+skipped.audio:'')})},100)}
+// ---- objects: pure event logic (tested in node) + lazy-loaded coco-ssd ----
+function posName(b,w,h){const cx=(b[0]+b[2]/2)/w,cy=(b[1]+b[3]/2)/h;return{col:cx<.33?'left':cx>.66?'right':'centre',row:cy<.33?'upper':cy>.66?'lower':'middle',cx,cy}}
+function objectEvents(preds,st,w,h){const ev=[],best={},count={};
+ for(const p of preds){if(p.score<0.6)continue;count[p.class]=(count[p.class]||0)+1;if(!best[p.class]||p.score>best[p.class].score)best[p.class]=p}
+ for(const c of Object.keys(best)){const s=st[c]=st[c]||{seen:0,miss:0,present:false,col:'',n:0},b=best[c],pn=posName(b.bbox,w,h);s.seen++;s.miss=0;
+  const base={cls:c,cx:pn.cx,cy:pn.cy,size:b.bbox[2]*b.bbox[3]/(w*h),score:b.score};
+  if(!s.present&&s.seen>=2){s.present=true;s.col=pn.col;s.n=count[c];ev.push(Object.assign({label:c+' appeared',detail:'on the '+pn.col+(count[c]>1?', '+count[c]+' in view':'')},base))}
+  else if(s.present&&count[c]>s.n){ev.push(Object.assign({label:c+' appeared',detail:'now '+count[c]+' in view'},base));s.n=count[c]}
+  else if(s.present&&count[c]<s.n){ev.push(Object.assign({label:c+' left',detail:count[c]+' still in view'},base));s.n=count[c]}
+  else if(s.present&&pn.col!==s.col){ev.push(Object.assign({label:c+' moved to the '+pn.col,detail:'from the '+s.col},base));s.col=pn.col}}
+ for(const c of Object.keys(st)){if(best[c])continue;const s=st[c];s.seen=0;s.miss++;if(s.present&&s.miss>=3){s.present=false;s.n=0;ev.push({label:c+' left',detail:'last seen on the '+s.col,cls:c,cx:0,cy:0,size:0,score:0})}}
+ return ev}
+let objModel=null,objTimer=null,objBusy=false;const objState={};
+function loadScript(src){return new Promise((ok,bad)=>{const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=()=>bad(Error('could not load '+src));document.head.appendChild(t)})}
+async function toggleObjects(){if(objTimer){clearInterval(objTimer);objTimer=null;$('bObj').textContent='Turn on object detection';$('objInfo').textContent='';return}
+ if(!camStream){$('objInfo').textContent='Start the webcam first.';return}
+ try{if(!objModel){$('objInfo').textContent='Downloading model...';await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js');objModel=await cocoSsd.load({base:'lite_mobilenet_v2'})}}
+ catch(e){$('objInfo').textContent='Could not load the model: '+e.message;return}
+ $('bObj').textContent='Turn off object detection';$('objInfo').textContent='running';const v=$('vid');
+ objTimer=setInterval(async()=>{if(objBusy||!camStream)return;objBusy=true;try{const preds=await objModel.detect(v);const evs=objectEvents(preds,objState,v.videoWidth,v.videoHeight);
+  $('objInfo').textContent=preds.filter(p=>p.score>=0.6).map(p=>p.class).join(', ')||'nothing recognised';
+  for(const e of evs){const h=hash(e.cls);await send('webcam-objects','vision',[((h&255)/127.5)-1,(((h>>8)&255)/127.5)-1,(((h>>16)&255)/127.5)-1,(((h>>24)&255)/127.5)-1,e.cx,e.cy,e.size,e.score],0.85,{label:e.label,detail:e.detail,discrete:true})}}finally{objBusy=false}},700)}
 let avgLevel=0;
 function analyseAudio(bands,level){const sum=bands.reduce((a,b)=>a+b,0),low=bands.slice(0,6).reduce((a,b)=>a+b,0)/(sum||1);let label,detail=(level*100).toFixed(0)+'% loudness';
  if(level-avgLevel>0.15)label='a sudden loud sound';else if(level<0.02){label='silence';detail=''}else if(level>0.25)label='loud sound';else if(low>0.6&&level>0.05)label='voice-like sound';else label='quiet background sound';
@@ -345,10 +395,13 @@ async function pollActivity(){try{const a=await api('/activity?since='+lastId+'&
  $('feed').innerHTML=feedRows.slice().reverse().slice(0,25).map(e=>'<div class="feed-row '+(e.selected?'sel':'ign')+'"><span class="tag">'+(e.selected?'attended':'ignored')+'</span><span>'+esc(e.text)+'</span><span>'+mini('surprise',e.prediction_error)+mini('novelty',e.novelty)+'</span></div>').join('')}catch(e){}}
 // ---- language layer ----
 async function pollAssistant(){try{const a=await api('/assistant');$('asstInfo').textContent=a.enabled?'Language model: '+a.model+' ('+a.episodes+' events logged, '+a.questions_answered+' questions answered)':'Language model: not attached (start the server without --no-assistant)';$('bAsk').disabled=!a.enabled;if(a.enabled){$('pot').style.width=Math.min(100,a.potential/a.threshold*100)+'%';$('potNum').textContent=Math.round(a.potential/a.threshold*100)+'%';$('thInfo').textContent=a.thinking?'Thinking now...':(a.thinking_error?'Last attempt failed: '+a.thinking_error:a.thoughts+' thoughts so far');$('auto').checked=a.autonomous}
+ if(a.enabled){$('watches').innerHTML=a.watches.length?a.watches.map(w=>'<span class="tag" style="margin-right:8px">'+esc(w.phrase)+' ('+w.by+', '+w.hits+' hits) <a href="#" onclick="delWatch('+w.id+');return false" style="color:var(--bad)">remove</a></span>').join(''):'Nothing.'}
  if(a.log.length)$('slog').textContent=a.log.join('\\n')}catch(e){}}
 let lastThought=0,thoughtRows=[];
 async function pollThoughts(){try{const t=await api('/thoughts?since='+lastThought);if(!t.length)return;lastThought=t[t.length-1].id;thoughtRows=thoughtRows.concat(t).slice(-15);
- $('thoughts').innerHTML=thoughtRows.slice().reverse().map(x=>'<div class="feed-row sel" style="grid-template-columns:70px 1fr"><span class="tag">'+new Date(x.t*1000).toLocaleTimeString()+'</span><span>'+esc(x.text)+'<div class="d">triggered by: '+esc(x.reason)+' &middot; '+x.seconds+' s</div></span></div>').join('')}catch(e){}}
+ $('thoughts').innerHTML=thoughtRows.slice().reverse().map(x=>'<div class="feed-row sel" style="grid-template-columns:70px 1fr"><span class="tag">'+new Date(x.t*1000).toLocaleTimeString()+'</span><span>'+esc(x.text)+'<div class="d">triggered by: '+esc(x.reason)+' &middot; '+x.seconds+' s'+(x.watch?' &middot; asked to watch "'+esc(x.watch.phrase)+'": '+(x.watch.accepted?'accepted':'refused ('+esc(x.watch.reason)+')'):'')+'</div></span></div>').join('')}catch(e){}}
+async function addWatch(){const p=$('wph').value.trim();if(!p)return;try{await api('/watches',{method:'POST',body:JSON.stringify({phrase:p})});$('wph').value='';$('wErr').textContent=''}catch(e){$('wErr').textContent=e.message}pollAssistant()}
+async function delWatch(id){try{await api('/watches/'+id,{method:'DELETE'})}catch(e){}pollAssistant()}
 async function setThinking(on){try{await api('/assistant/thinking',{method:'POST',body:JSON.stringify({enabled:on})})}catch(e){}}
 async function ask(){const q=$('q').value.trim();if(!q)return;$('bAsk').disabled=true;$('answer').className='';$('answer').textContent='Thinking... (the first question loads the model and can take a minute)';
  try{const r=await api('/ask',{method:'POST',body:JSON.stringify({question:q})});$('answer').textContent=r.answer+'\\n\\n('+r.model+', '+r.seconds+' s)';$('ctxText').textContent='Recent log:\\n'+(r.recent_log.join('\\n')||'(none)')+(r.retrieved.length?'\\n\\nOlder lines NSA retrieved:\\n'+r.retrieved.join('\\n'):'');$('ctx').style.display='block'}

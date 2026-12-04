@@ -8,6 +8,7 @@ retrieves for the question. The model never sees raw frames and is never called 
 """
 from __future__ import annotations
 
+import re
 import threading
 import time
 from collections import deque
@@ -25,8 +26,24 @@ SYSTEM_HINT = (
 THINK_HINT = (
     "You are the inner voice of a sensor system that was just startled by something. Using only the log below, "
     "write one or two short first-person sentences: what changed, what you think it means, and whether it needs attention. "
-    "Do not invent details that are not in the log. If this is the same as your previous thought, say it is unchanged."
+    "Do not invent details that are not in the log. If this is the same as your previous thought, say it is unchanged. "
+    "Only if something specific should be watched for next, add a last line of the form 'WATCH: <two to five words>' (for example 'WATCH: person left')."
 )
+
+_STOP = {"the", "a", "an", "to", "in", "on", "of", "is", "are", "if", "when", "again", "for", "any", "it", "that", "and", "or", "at", "frame", "scene"}
+_SYN = {"leaves": "left", "leave": "left", "leaving": "left", "gone": "left", "exits": "left", "exit": "left", "appears": "appeared", "appear": "appeared", "arrives": "appeared", "arrive": "appeared",
+        "enters": "appeared", "enter": "appeared", "new": "appeared", "moves": "moved", "move": "moved", "moving": "moved", "movement": "moved", "motion": "moved"}
+MAX_WATCHES = 5
+MODEL_WATCH_TTL = 300.0
+
+
+def _canon(word: str) -> str:
+    word = _SYN.get(word, word)
+    return word[:-1] if len(word) > 3 and word.endswith("s") else word
+
+
+def _content_words(text: str) -> list[str]:
+    return [_canon(w) for w in re.findall(r"[a-z0-9]+", text.lower()) if w not in _STOP]
 
 
 class ThoughtTrigger:
@@ -81,6 +98,8 @@ class SensoryAssistant:
         self._thinking = False
         self._thought_id = 0
         self._last_label: dict[str, str] = {}
+        self.watches: dict[int, dict[str, Any]] = {}
+        self._watch_id = 0
         self._spawn = spawn or (lambda fn: threading.Thread(target=fn, daemon=True, name="nsa-thought").start())
 
     # ---- ingest (cheap, never blocks on a model call) ----
@@ -102,11 +121,55 @@ class SensoryAssistant:
         self._last_label[e["source"]] = e["label"]
         surprise = max(float(e.get("prediction_error", 0.0)), float(e.get("novelty", 0.0)))
         drive = max(0.0, surprise - 0.3) + (0.25 if changed else 0.0)
+        if e.get("discrete") and e["source"] != "keyboard":       # perception already decided this is an event ("person appeared"); typed text goes to /ask instead
+            drive += 1.0
+        watch = self.match_watch(e["label"], str(e.get("detail", "")))
+        if watch is not None:
+            watch["hits"] += 1
+            drive += 0.7
         if drive <= 0.0 or not self.trigger.drive(drive, self._clock()) or not self.autonomous or self._thinking:
             return
         self._thinking = True
-        reason = f"{e['label']} ({e['source']})"
+        reason = f"{e['label']} ({e['source']})" + (f", watching for: {watch['phrase']}" if watch is not None else "")
         self._spawn(lambda: self.think(reason))
+
+    # ---- watches: what the model (or the user) asked the sensors to pay extra attention to ----
+    def add_watch(self, phrase: str, by: str = "user") -> dict[str, Any]:
+        """Register a watch. NSA-side limits apply to every requester: short plain phrases, at most ``MAX_WATCHES`` active, and a watch the
+        model asked for expires after ``MODEL_WATCH_TTL`` seconds. A watch can only raise attention for matching labels; it cannot do anything else."""
+        phrase = " ".join(phrase.strip().lower().split())
+        now = self._clock()
+        self._prune_watches(now)
+        if not re.fullmatch(r"[a-z0-9][a-z0-9 \-]{2,59}", phrase) or len(phrase.split()) > 6:
+            return {"accepted": False, "phrase": phrase[:60], "reason": "must be 3-60 plain characters (letters, digits, spaces), at most 6 words"}
+        words = _content_words(phrase)
+        if not words:
+            return {"accepted": False, "phrase": phrase, "reason": "no content words to match"}
+        if any(w["words"] == words for w in self.watches.values()):
+            return {"accepted": False, "phrase": phrase, "reason": "already watching for this"}
+        if len(self.watches) >= MAX_WATCHES:
+            return {"accepted": False, "phrase": phrase, "reason": f"already {MAX_WATCHES} active watches"}
+        self._watch_id += 1
+        w = {"id": self._watch_id, "phrase": phrase, "words": words, "by": by, "created": now, "expires": now + MODEL_WATCH_TTL if by == "model" else None, "hits": 0}
+        self.watches[w["id"]] = w
+        return {"accepted": True, **{k: w[k] for k in ("id", "phrase", "by", "expires")}}
+
+    def remove_watch(self, watch_id: int) -> bool:
+        return self.watches.pop(watch_id, None) is not None
+
+    def _prune_watches(self, now: float) -> None:
+        for wid in [i for i, w in self.watches.items() if w["expires"] is not None and now >= w["expires"]]:
+            del self.watches[wid]
+
+    def match_watch(self, label: str, detail: str = "") -> Optional[dict[str, Any]]:
+        """The first active watch whose content words (at least half, and at least one) all appear in the event text."""
+        self._prune_watches(self._clock())
+        have = set(_content_words(f"{label} {detail}"))
+        for w in self.watches.values():
+            need = w["words"]
+            if sum(1 for x in need if x in have) >= max(1, (len(need) + 1) // 2) and need[0] in have:
+                return w
+        return None
 
     def digest(self, window: float, now: Optional[float] = None) -> list[str]:
         """What each sensor reported in the last ``window`` seconds, as counts (robust to flickering labels)."""
@@ -130,11 +193,22 @@ class SensoryAssistant:
                                     *(["Your previous thoughts:", *mine] if mine else []), "Your thought:"])
                 text = self.runtime.step(prompt, auto_memory=False, remember_prompt=False).text
                 text = (text.rsplit("Your thought:", 1)[-1] if "Your thought:" in text else text).strip()      # some models echo the prompt
+                request = None
+                kept = []
+                for ln in text.splitlines():
+                    m = re.match(r"\s*WATCH:\s*(.+)", ln, re.I)
+                    if m and request is None:
+                        request = self.add_watch(m.group(1).strip(" .'\""), by="model")
+                    elif not m:
+                        kept.append(ln)
+                text = "\n".join(kept).strip()
                 if not text:
                     return None
                 now = self._clock()
                 self._thought_id += 1
                 thought = {"id": self._thought_id, "t": now, "reason": reason, "text": text, "seconds": round(time.perf_counter() - started, 2)}
+                if request is not None:
+                    thought["watch"] = request
                 self.thoughts.append(thought)
                 self.runtime.observe(f"[{_clock(now)}] thought: {text}", source="thought", extract=False, index_lines=True)
                 self.thinking_error = ""
@@ -196,7 +270,8 @@ class SensoryAssistant:
         return {"enabled": True, "model": self.model, "episodes": len(self.episodes) + (1 if self._open else 0), "pending": len(self._pending),
                 "questions_answered": self.questions_answered, "log": self.log(12), "autonomous": self.autonomous, "thinking": self._thinking,
                 "potential": round(self.trigger.level(self._clock()), 3), "threshold": self.trigger.threshold, "thinking_error": self.thinking_error,
-                "thoughts": len(self.thoughts)}
+                "thoughts": len(self.thoughts),
+                "watches": [{k: w[k] for k in ("id", "phrase", "by", "hits", "expires")} for w in self.watches.values()]}
 
     def thoughts_since(self, since: int = 0) -> list[dict[str, Any]]:
         return [t for t in list(self.thoughts) if t["id"] > since]

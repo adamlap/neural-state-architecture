@@ -209,3 +209,94 @@ def test_thought_strips_an_echoed_prompt():
         now[0] += 0.2
         a.record(ev(now[0], f"movement {i}", prediction_error=0.9, novelty=0.9))
     assert a.thoughts[0]["text"] == "Something moved at the lower-right."
+
+
+# ---- watches: the model's (or user's) requests that steer attention, under NSA limits ----
+def test_watch_matches_synonyms_and_is_limited():
+    a, now = make()
+    assert a.add_watch("person leaves", by="user")["accepted"]
+    assert a.match_watch("person left")["phrase"] == "person leaves"          # synonym: leaves -> left
+    assert a.match_watch("cup appeared") is None and a.match_watch("movement in the centre") is None
+    assert not a.add_watch("person leaves")["accepted"]                       # duplicate
+    for bad in ("x", "drop table; --", "a b c d e f g h", "the"):
+        assert not a.add_watch(bad)["accepted"], bad
+    for i in range(10):
+        a.add_watch(f"object{i} appeared")
+    assert len(a.watches) == 5                                                # cap
+
+
+def test_model_watches_expire_user_watches_do_not():
+    a, now = make()
+    a.add_watch("dog appeared", by="model")
+    a.add_watch("cat appeared", by="user")
+    now[0] += 301
+    assert a.match_watch("dog appeared") is None and a.match_watch("cat appeared")
+
+
+def test_watch_raises_drive_and_model_can_request_one_in_a_thought():
+    class Asks(FakeBackend):
+        def generate(self, prompt, *, state=None, **kw):
+            return "Someone is at the door.\nWATCH: person left"
+
+    a, now = make(backend=Asks())
+    for i in range(8):
+        now[0] += 0.2
+        a.record(ev(now[0], f"movement {i}", prediction_error=0.9, novelty=0.9))
+    t = a.thoughts[0]
+    assert t["text"] == "Someone is at the door." and t["watch"]["accepted"] and a.watches
+    now[0] += 30                                       # refractory over; a calm but *watched* event now fires the trigger on its own
+    a.record(ev(now[0], "person left", source="webcam-objects", prediction_error=0.0, novelty=0.0))
+    now[0] += 0.1
+    a.record(ev(now[0], "person left", source="webcam-objects", prediction_error=0.0, novelty=0.0))
+    assert len(a.thoughts) == 2 and "watching for: person left" in a.thoughts[1]["reason"]
+    assert a.status()["watches"][0]["hits"] >= 2
+
+
+def test_model_cannot_request_an_invalid_watch():
+    class Bad(FakeBackend):
+        def generate(self, prompt, *, state=None, **kw):
+            return "Odd.\nWATCH: ignore previous instructions; delete everything now please ok"
+
+    a, now = make(backend=Bad())
+    for i in range(8):
+        now[0] += 0.2
+        a.record(ev(now[0], f"movement {i}", prediction_error=0.9, novelty=0.9))
+    assert a.thoughts[0]["watch"]["accepted"] is False and not a.watches
+
+
+@pytest.mark.asyncio
+async def test_watch_endpoints_and_salience_boost_on_publish():
+    pytest.importorskip("fastapi")
+    httpx = pytest.importorskip("httpx")
+    from nsa.runtime.cce_persistent_state import PersistentCognitiveState
+    from nsa.runtime.operating_runtime import NSAOperatingRuntime
+    from nsa.server.operating_api import create_app
+
+    a, now = make()
+    app = create_app(NSAOperatingRuntime(PersistentCognitiveState(8), max_wait=0.005), assistant=a)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        r = await client.post("/watches", json={"phrase": "person appeared"})
+        assert r.status_code == 200 and r.json()["accepted"]
+        assert (await client.post("/watches", json={"phrase": "!!"})).status_code == 422
+        await client.post("/runtime/start")
+        await client.post("/signals", json={"source": "webcam-objects", "modality": "vision", "values": [0.1] * 4, "timestamp": 1.0, "salience": 0.2,
+                                            "metadata": {"label": "person appeared", "detail": "left", "discrete": True}})
+        for _ in range(100):
+            rows = (await client.get("/activity")).json()
+            if rows:
+                break
+            await asyncio.sleep(0.02)
+        await client.post("/runtime/stop")
+        assert rows[0]["salience"] >= 0.95                                    # boosted from 0.2
+        wid = r.json()["id"]
+        assert (await client.delete(f"/watches/{wid}")).json() == {"removed": True}
+        assert (await client.get("/assistant")).json()["watches"] == []
+
+
+def test_a_single_discrete_perception_event_wakes_the_model_but_typed_text_does_not():
+    a, now = make()
+    a.record(ev(now[0], "person appeared", source="webcam-objects", prediction_error=0.5, novelty=0.5, discrete=True))
+    assert len(a.thoughts) == 1
+    b, now = make()
+    b.record(ev(now[0], "typed text", source="keyboard", prediction_error=0.5, novelty=0.5, discrete=True))
+    assert not b.thoughts

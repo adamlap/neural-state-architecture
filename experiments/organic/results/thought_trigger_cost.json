@@ -1,0 +1,123 @@
+{
+ "rows": [
+  {
+   "seed": 0,
+   "events": 9,
+   "nsa_calls": 9,
+   "nsa_caught": 9,
+   "nsa_caught_by_kind[caught,total]": {
+    "burst": [
+     6,
+     6
+    ],
+    "sudden": [
+     3,
+     3
+    ]
+   },
+   "nsa_calm_calls": 0,
+   "periodic_same_budget_caught_mean": 0.4,
+   "periodic_calm_calls_mean": 8,
+   "every_frame_calls": 3000,
+   "every_frame_caught": 9
+  },
+  {
+   "seed": 1,
+   "events": 9,
+   "nsa_calls": 9,
+   "nsa_caught": 7,
+   "nsa_caught_by_kind[caught,total]": {
+    "burst": [
+     4,
+     6
+    ],
+    "sudden": [
+     3,
+     3
+    ]
+   },
+   "nsa_calm_calls": 2,
+   "periodic_same_budget_caught_mean": 0.67,
+   "periodic_calm_calls_mean": 7.8,
+   "every_frame_calls": 3000,
+   "every_frame_caught": 9
+  },
+  {
+   "seed": 2,
+   "events": 9,
+   "nsa_calls": 9,
+   "nsa_caught": 5,
+   "nsa_caught_by_kind[caught,total]": {
+    "burst": [
+     2,
+     6
+    ],
+    "sudden": [
+     3,
+     3
+    ]
+   },
+   "nsa_calm_calls": 4,
+   "periodic_same_budget_caught_mean": 0.57,
+   "periodic_calm_calls_mean": 7.9,
+   "every_frame_calls": 3000,
+   "every_frame_caught": 9
+  },
+  {
+   "seed": 3,
+   "events": 9,
+   "nsa_calls": 9,
+   "nsa_caught": 8,
+   "nsa_caught_by_kind[caught,total]": {
+    "burst": [
+     5,
+     6
+    ],
+    "sudden": [
+     3,
+     3
+    ]
+   },
+   "nsa_calm_calls": 1,
+   "periodic_same_budget_caught_mean": 0.57,
+   "periodic_calm_calls_mean": 7.8,
+   "every_frame_calls": 3000,
+   "every_frame_caught": 9
+  },
+  {
+   "seed": 4,
+   "events": 9,
+   "nsa_calls": 9,
+   "nsa_caught": 9,
+   "nsa_caught_by_kind[caught,total]": {
+    "burst": [
+     6,
+     6
+    ],
+    "sudden": [
+     3,
+     3
+    ]
+   },
+   "nsa_calm_calls": 0,
+   "periodic_same_budget_caught_mean": 0.6,
+   "periodic_calm_calls_mean": 7.7,
+   "every_frame_calls": 3000,
+   "every_frame_caught": 9
+  }
+ ],
+ "summary": {
+  "seeds": 5,
+  "events": 45,
+  "nsa_calls": 45,
+  "nsa_caught": 38,
+  "nsa_calm_calls": 7,
+  "periodic_caught_mean": 2.8,
+  "every_frame_calls": 15000,
+  "estimated_model_minutes": {
+   "nsa": 0.8,
+   "every_frame": 250.0
+  },
+  "note": "per 10-minute scene; model seconds are an estimate (5 s/call), the stub model was not timed"
+ }
+}
