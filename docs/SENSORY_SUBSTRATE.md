@@ -76,6 +76,11 @@ not be interpreted as a validated shared cross-modal embedding space.
 - `SalienceCompetition`: bounded competitive selection over sensory salience,
   prediction error, goal relevance and novelty. It limits global broadcasts
   without requiring local sensory processing to discard events.
+- `SensoryCCEProposalBridge`: accepts only selected attention results and
+  creates a deterministic signed-hash projection into a typed CCE feedback
+  proposal. It does not mutate CCE state; the caller must pass the proposal
+  through the existing `GovernedCognitiveFeedback` budget and validation.
+  This projection is a routing baseline, not a learned semantic embedding.
 
 ## Build sequence
 
@@ -88,8 +93,9 @@ not be interpreted as a validated shared cross-modal embedding space.
    add learned alignment, event identity and delayed-association tasks.
 4. **Attention:** salience competition and adaptive event propagation; preserve
    low-level local processing while limiting global broadcasts.
-5. **Cognitive bridge:** convert selected observations into governed CCE
-   proposals; model requests/query interfaces are asynchronous and optional.
+5. **Cognitive bridge:** implemented proposal-only bridge from selected
+   attention results into the existing governed CCE feedback path; model
+   requests/query interfaces remain asynchronous and optional.
 6. **Experiments:** compare continuous frame/feature polling, event thresholds,
    predictive error, trailing-field timescales and text-description baselines.
 7. **Spiking research:** only after a strong rate/event baseline, add optional
