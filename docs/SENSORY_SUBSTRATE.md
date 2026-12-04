@@ -82,7 +82,7 @@ not be interpreted as a validated shared cross-modal embedding space.
   through the existing `GovernedCognitiveFeedback` budget and validation.
   This projection is a routing baseline, not a learned semantic embedding.
 
-## Build sequence
+### Runtime orchestration\n\n`SensoryRuntime` consumes the event bus without invoking an LLM. It maintains independent local predictive regions and trailing fields per `(source, modality)`, updates every event, and applies top-k attention only to downstream/global proposals. Optional goal relevance can influence selection. The CCE bridge remains proposal-only; callers retain responsibility for passing proposals through governed feedback. The async runner batches events by count or a short collection window and exits cleanly when its subscription closes.\n\n## Build sequence
 
 1. **Foundation (this PR):** typed continuous signals, bounded asynchronous
    fan-out, persistent trailing field, transparent predictive-error baseline,
@@ -93,12 +93,12 @@ not be interpreted as a validated shared cross-modal embedding space.
    add learned alignment, event identity and delayed-association tasks.
 4. **Attention:** salience competition and adaptive event propagation; preserve
    low-level local processing while limiting global broadcasts.
-5. **Cognitive bridge:** implemented proposal-only bridge from selected
+5. **Runtime:** event-driven local processing, bounded batching and top-k attention orchestration implemented.\n6. **Cognitive bridge:** implemented proposal-only bridge from selected
    attention results into the existing governed CCE feedback path; model
    requests/query interfaces remain asynchronous and optional.
-6. **Experiments:** compare continuous frame/feature polling, event thresholds,
+7. **Experiments:** compare continuous frame/feature polling, event thresholds,
    predictive error, trailing-field timescales and text-description baselines.
-7. **Spiking research:** only after a strong rate/event baseline, add optional
+8. **Spiking research:** only after a strong rate/event baseline, add optional
    LIF populations and temporal/rate coding as an ablation, not a prerequisite.
 
 ## Hypotheses and falsifiable measurements
