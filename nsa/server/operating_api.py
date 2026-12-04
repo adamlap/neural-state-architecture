@@ -28,6 +28,8 @@ class SignalInput(BaseModel):
 
 
 def _jsonable(value: Any) -> Any:
+    if hasattr(value, "tolist") and callable(value.tolist):
+        return value.tolist()
     if hasattr(value, "__dataclass_fields__"):
         from dataclasses import asdict
         return _jsonable(asdict(value))
