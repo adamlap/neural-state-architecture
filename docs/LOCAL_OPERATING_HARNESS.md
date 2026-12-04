@@ -9,10 +9,10 @@ Install the lightweight optional dependency group:
 
 ```bash
 pip install -e ".[harness]"
-python -m nsa.server.operating_api --dimension 32 --host 127.0.0.1 --port 8765
+python -m nsa.server.operating_api --dimension 32 --host 127.0.0.1 --port 8766
 ```
 
-Open `http://127.0.0.1:8765/`. The standalone process creates an empty
+Open `http://127.0.0.1:8766/`. The standalone process creates an empty
 `PersistentCognitiveState` and a fresh `NSAOperatingRuntime`; click **Start
 runtime** before publishing events.
 

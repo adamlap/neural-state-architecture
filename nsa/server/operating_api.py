@@ -172,7 +172,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run the NSA local operating harness")
     parser.add_argument("--dimension", type=int, default=32, help="CCE soft-state dimension")
     parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--port", type=int, default=8766)
     args = parser.parse_args()
     token = os.environ.get("NSA_API_TOKEN")
     if args.host not in {"127.0.0.1", "localhost", "::1"} and not token:
