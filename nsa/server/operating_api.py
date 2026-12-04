@@ -7,6 +7,7 @@ This API accepts numeric feature vectors; device capture adapters are separate.
 from __future__ import annotations
 
 import hmac
+from collections import deque
 from typing import Any
 
 from fastapi import FastAPI, Header, HTTPException
@@ -42,12 +43,57 @@ def _jsonable(value: Any) -> Any:
     return value
 
 
+
+def _describe(e: dict[str, Any]) -> str:
+    """One plain-language sentence for an activity entry (rule based; no model involved)."""
+    why = []
+    if e["novelty"] >= 0.5:
+        why.append("a pattern it has not seen before")
+    if e["prediction_error"] >= 0.5:
+        why.append("something it did not predict")
+    if e["salience"] >= 0.7 and not why:
+        why.append("a high-importance signal")
+    cause = " and ".join(why) if why else "a routine, well-predicted signal"
+    if e["selected"]:
+        moved = f" and moved the internal state by {e['state_change']:.3f}" if e["state_change"] is not None else ""
+        if not why:
+            return f"{e['source']} ({e['modality']}): {cause}; attention was not scarce in this batch, so it was still passed on{moved}."
+        return f"{e['source']} ({e['modality']}): {cause}; it won attention (rank {e['rank']}){moved}."
+    return f"{e['source']} ({e['modality']}): {cause}; not important enough to win attention, so it was processed locally only."
+
+
+def _install_activity_log(runtime: NSAOperatingRuntime, size: int = 300):
+    """Record, per processed event, what the core made of it; returns (deque, next_id getter). Chains any existing ``on_step`` hook."""
+    log: deque = deque(maxlen=size)
+    counter = [0]
+    previous = runtime.on_step
+
+    def tap(step):
+        selected_feedback = iter(step.feedback)
+        uncertainty = float(runtime.snapshot().uncertainty)
+        obs = {id(o.signal): o for o in step.sensory.observations}
+        for att in step.sensory.attention:
+            sig = att.candidate.signal
+            fb = next(selected_feedback, None) if att.selected else None
+            counter[0] += 1
+            entry = {"id": counter[0], "t": sig.timestamp, "source": sig.source, "modality": sig.modality.value, "salience": float(sig.salience),
+                     "prediction_error": float(att.candidate.prediction_error), "novelty": float(att.candidate.novelty), "score": float(att.score),
+                     "rank": int(att.rank), "selected": bool(att.selected), "state_change": float(fb.clipped_norm) if fb is not None else None, "uncertainty": uncertainty}
+            entry["text"] = _describe(entry)
+            log.append(entry)
+        return previous(step) if previous is not None else None
+
+    runtime.on_step = tap
+    return log
+
+
 def create_app(runtime: NSAOperatingRuntime, *, api_token: str | None = None) -> FastAPI:
     """Create an API around an existing runtime; does not start it automatically."""
     if api_token is not None and len(api_token) < 24:
         raise ValueError("api_token must contain at least 24 characters")
 
     app = FastAPI(title="NSA Local Control", version="0.1.0")
+    activity_log = _install_activity_log(runtime)
 
     def authorize(authorization: str | None) -> None:
         if api_token is None:
@@ -71,6 +117,12 @@ def create_app(runtime: NSAOperatingRuntime, *, api_token: str | None = None) ->
     def state(authorization: str | None = Header(default=None)) -> dict[str, Any]:
         authorize(authorization)
         return _jsonable(runtime.snapshot())
+
+    @app.get("/activity")
+    def activity(since: int = 0, limit: int = 60, authorization: str | None = Header(default=None)) -> list[dict[str, Any]]:
+        """What the core made of each recent event: how unexpected/novel it was, whether it won attention, and how far it moved the state."""
+        authorize(authorization)
+        return [e for e in list(activity_log) if e["id"] > since][-max(1, min(limit, 300)):]
 
     @app.get("/regions")
     def regions(authorization: str | None = Header(default=None)) -> list[dict[str, Any]]:
@@ -143,6 +195,7 @@ button:hover:not(:disabled){background:#2d4260}button:disabled{opacity:.4;cursor
 table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}th{color:var(--dim);font-weight:500}
 .empty{color:var(--dim);padding:10px 0}.err{color:var(--bad)}details{margin-top:22px;color:var(--dim)}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
 input{font:inherit;background:#0d131b;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.feed-row{display:grid;grid-template-columns:62px 1fr 150px;gap:10px;align-items:center;padding:7px 10px;border-left:4px solid var(--line);background:var(--card);border-radius:6px;margin-bottom:5px;font-size:13.5px}.feed-row.sel{border-left-color:var(--ok)}.feed-row.ign{opacity:.62}.tag{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--dim)}.mini{display:flex;gap:6px;align-items:center;font-size:11.5px;color:var(--dim)}.mini .bar{height:6px;width:60px;flex:none}@media(max-width:640px){.feed-row{grid-template-columns:1fr}}
 </style></head><body>
 <h1>Neural State Architecture</h1>
 <p class="sub">A live view of the signal-processing core. It takes in numeric signals (vision, audio, text&hellip;), decides which ones matter, and updates an internal state. It does not run a language model.</p>
@@ -155,6 +208,9 @@ input{font:inherit;background:#0d131b;color:var(--txt);border:1px solid var(--li
 <div class="card"><div class="k">Microphone &rarr; audio</div><div class="bar" style="height:14px;margin:12px 0"><i id="lvl" style="left:0;width:0;background:var(--ok)"></i></div><div class="d">32 frequency bands, 10 per second. Salience = loudness.</div><p><button id="bMic" onclick="toggleMic()">Start microphone</button> <span class="d" id="micInfo"></span></p></div>
 <div class="card"><div class="k">Text &rarr; text</div><input id="txt" placeholder="Type something and press Enter" style="width:100%;margin:8px 0" onkeydown="if(event.key==='Enter')sendText()"><div class="d">Words are hashed into 32 numbers (no language model involved).</div><p><button onclick="sendText()">Send text</button> <span class="d" id="txtInfo"></span></p></div></div>
 <h2>What is happening</h2><p class="sub">Counts since the server started.</p><div class="grid" id="cards"></div>
+<h2>What the core is reacting to</h2><p class="sub">Every signal is processed locally; signals compete for <b>attention</b> within each batch (up to 8 win), and winners change the internal state. When only a few signals arrive at once, all of them win; the competition shows when several sensors send together. The feed explains each one in words. This is the core's signal-level reasoning, not a language model's thoughts.</p>
+<div class="card"><div class="k">Right now</div><div id="focus" class="d" style="font-size:14px;color:var(--txt);margin-top:4px">No activity yet.</div></div>
+<div id="feed" style="margin-top:10px"></div>
 <h2>Internal state</h2><p class="sub">Each bar is one of the 32 numbers of that layer: right of the centre is positive, left is negative. All zero means nothing has been processed yet.</p>
 <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))"><div class="card"><div class="k">Uncertainty</div><div class="v" id="unc">&ndash;</div><div class="d">100% = the system knows nothing yet; it falls as signals are processed.</div></div>
 <div class="card"><div class="k">Updates applied to the state</div><div class="v" id="upd">&ndash;</div><div class="d" id="elapsed"></div></div></div>
@@ -203,7 +259,15 @@ async function toggleMic(){if(micStream){clearInterval(micTimer);micStream.getTr
 function hash(w){let h=2166136261;for(const c of w){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
 async function sendText(){const t=$('txt').value.trim();if(!t)return;const v=new Array(32).fill(0);for(const w of t.toLowerCase().match(/[\p{L}\p{N}']+/gu)||[]){const h=hash(w);v[h%32]+=(h&0x80000000)?-1:1}
  const n=Math.hypot(...v)||1;const ok=await send('keyboard','text',v.map(x=>x/n),0.8);$('txtInfo').textContent=ok?'sent':'not sent (is the runtime running?)';if(ok)$('txt').value=''}
-refresh();setInterval(refresh,1000);
+
+// ---- activity feed: what the core made of each signal ----
+let lastId=0,feedRows=[];
+async function pollActivity(){try{const a=await api('/activity?since='+lastId+'&limit=60');if(!a.length)return;lastId=a[a.length-1].id;feedRows=feedRows.concat(a).slice(-40);
+ const sel=feedRows.filter(e=>e.selected),recent=feedRows.slice(-20);const by={};recent.forEach(e=>{(by[e.source]=by[e.source]||{n:0,s:0,pe:0});by[e.source].n++;by[e.source].s+=e.selected?1:0;by[e.source].pe+=e.prediction_error});
+ $('focus').innerHTML=Object.entries(by).map(([k,v])=>'<b>'+k+'</b>: attended to '+v.s+' of its last '+v.n+' signals, average surprise '+(v.pe/v.n).toFixed(2)).join('<br>')+(sel.length?'<br><br>Latest: '+sel[sel.length-1].text:'');
+ const mini=(n,x)=>'<span class="mini">'+n+'<span class="bar"><i style="left:0;width:'+Math.min(100,x*100)+'%;background:var(--acc)"></i></span></span>';
+ $('feed').innerHTML=feedRows.slice().reverse().slice(0,25).map(e=>'<div class="feed-row '+(e.selected?'sel':'ign')+'"><span class="tag">'+(e.selected?'attended':'ignored')+'</span><span>'+e.text+'</span><span>'+mini('surprise',e.prediction_error)+mini('novelty',e.novelty)+'</span></div>').join('')}catch(e){}}
+refresh();setInterval(refresh,1000);setInterval(pollActivity,700);
 </script></body></html>"""
 
 

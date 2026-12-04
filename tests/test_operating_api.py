@@ -90,3 +90,31 @@ async def test_dashboard_sensor_vectors_are_accepted_and_page_has_sensor_control
             r = await client.post("/signals", json={"source": source, "modality": modality, "values": [0.1] * n, "timestamp": 1.0, "salience": 0.5, "sequence": 0})
             assert r.status_code == 202, (source, r.text)
         await client.post("/runtime/stop")
+
+
+@pytest.mark.asyncio
+async def test_activity_feed_explains_each_processed_signal():
+    pytest.importorskip("fastapi")
+    httpx = pytest.importorskip("httpx")
+    from nsa.runtime.cce_persistent_state import PersistentCognitiveState
+    from nsa.runtime.operating_runtime import NSAOperatingRuntime
+    from nsa.server.operating_api import create_app
+
+    seen = []
+    runtime = NSAOperatingRuntime(PersistentCognitiveState(8), max_wait=0.005, on_step=seen.append)      # an existing hook must keep working
+    app = create_app(runtime)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        assert (await client.get("/activity")).json() == []
+        await client.post("/runtime/start")
+        for i in range(5):
+            await client.post("/signals", json={"source": "cam", "modality": "vision", "values": [0.1 * (i + 1)] * 4, "timestamp": 1.0 + i, "salience": 0.9, "sequence": i})
+        for _ in range(100):
+            rows = (await client.get("/activity")).json()
+            if len(rows) >= 5:
+                break
+            await asyncio.sleep(0.02)
+        await client.post("/runtime/stop")
+    assert len(rows) == 5 and seen
+    assert [r["id"] for r in rows] == sorted(r["id"] for r in rows)
+    r = rows[-1]
+    assert {"source", "modality", "salience", "prediction_error", "novelty", "selected", "state_change", "text"} <= set(r) and r["source"] in r["text"]
