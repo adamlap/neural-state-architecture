@@ -78,7 +78,7 @@ class SalienceCompetition:
                 candidate=candidate,
                 score=score,
                 rank=rank,
-                selected=rank < self.capacity,
+                selected=rank <= self.capacity,
             )
             for rank, (score, _, candidate) in enumerate(scored, start=1)
         )
