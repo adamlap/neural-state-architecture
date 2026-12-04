@@ -25,7 +25,11 @@ class SignalInput(BaseModel):
     confidence: float = Field(default=1.0, ge=0.0, le=1.0)
     salience: float = Field(default=0.5, ge=0.0, le=1.0)
     sequence: int = Field(default=0, ge=0)
-    metadata: dict[str, Any] = Field(default_factory=dict)
+    metadata: dict[str, Any] = Field(default_factory=dict, max_length=16)
+
+
+class AskInput(BaseModel):
+    question: str = Field(min_length=1, max_length=500)
 
 
 def _jsonable(value: Any) -> Any:
@@ -46,6 +50,7 @@ def _jsonable(value: Any) -> Any:
 
 def _describe(e: dict[str, Any]) -> str:
     """One plain-language sentence for an activity entry (rule based; no model involved)."""
+    head = f"{e['source']} saw: {e['label']}" + (f" ({e['detail']})" if e.get("detail") else "") if e.get("label") else f"{e['source']} ({e['modality']})"
     why = []
     if e["novelty"] >= 0.5:
         why.append("a pattern it has not seen before")
@@ -57,12 +62,12 @@ def _describe(e: dict[str, Any]) -> str:
     if e["selected"]:
         moved = f" and moved the internal state by {e['state_change']:.3f}" if e["state_change"] is not None else ""
         if not why:
-            return f"{e['source']} ({e['modality']}): {cause}; attention was not scarce in this batch, so it was still passed on{moved}."
-        return f"{e['source']} ({e['modality']}): {cause}; it won attention (rank {e['rank']}){moved}."
-    return f"{e['source']} ({e['modality']}): {cause}; not important enough to win attention, so it was processed locally only."
+            return f"{head}: {cause}; attention was not scarce in this batch, so it was still passed on{moved}."
+        return f"{head}: {cause}; it won attention (rank {e['rank']}){moved}."
+    return f"{head}: {cause}; not important enough to win attention, so it was processed locally only."
 
 
-def _install_activity_log(runtime: NSAOperatingRuntime, size: int = 300):
+def _install_activity_log(runtime: NSAOperatingRuntime, size: int = 300, assistant: Any = None):
     """Record, per processed event, what the core made of it; returns (deque, next_id getter). Chains any existing ``on_step`` hook."""
     log: deque = deque(maxlen=size)
     counter = [0]
@@ -79,21 +84,30 @@ def _install_activity_log(runtime: NSAOperatingRuntime, size: int = 300):
             entry = {"id": counter[0], "t": sig.timestamp, "source": sig.source, "modality": sig.modality.value, "salience": float(sig.salience),
                      "prediction_error": float(att.candidate.prediction_error), "novelty": float(att.candidate.novelty), "score": float(att.score),
                      "rank": int(att.rank), "selected": bool(att.selected), "state_change": float(fb.clipped_norm) if fb is not None else None, "uncertainty": uncertainty}
+            meta = sig.metadata or {}
+            label = meta.get("label")
+            if isinstance(label, str) and label.strip():
+                entry["label"] = label.strip()[:120]
+                entry["detail"] = str(meta.get("detail", ""))[:160]
+                entry["amount"] = float(meta["amount"]) if isinstance(meta.get("amount"), (int, float)) else 0.0
+                entry["discrete"] = bool(meta.get("discrete", False))
             entry["text"] = _describe(entry)
             log.append(entry)
+            if assistant is not None and "label" in entry:
+                assistant.record(entry)
         return previous(step) if previous is not None else None
 
     runtime.on_step = tap
     return log
 
 
-def create_app(runtime: NSAOperatingRuntime, *, api_token: str | None = None) -> FastAPI:
+def create_app(runtime: NSAOperatingRuntime, *, api_token: str | None = None, assistant: Any = None) -> FastAPI:
     """Create an API around an existing runtime; does not start it automatically."""
     if api_token is not None and len(api_token) < 24:
         raise ValueError("api_token must contain at least 24 characters")
 
     app = FastAPI(title="NSA Local Control", version="0.1.0")
-    activity_log = _install_activity_log(runtime)
+    activity_log = _install_activity_log(runtime, assistant=assistant)
 
     def authorize(authorization: str | None) -> None:
         if api_token is None:
@@ -123,6 +137,23 @@ def create_app(runtime: NSAOperatingRuntime, *, api_token: str | None = None) ->
         """What the core made of each recent event: how unexpected/novel it was, whether it won attention, and how far it moved the state."""
         authorize(authorization)
         return [e for e in list(activity_log) if e["id"] > since][-max(1, min(limit, 300)):]
+
+    @app.get("/assistant")
+    def assistant_status(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        """Whether a language model is attached, and the sensor log it will read."""
+        authorize(authorization)
+        return assistant.status() if assistant is not None else {"enabled": False, "log": []}
+
+    @app.post("/ask")
+    def ask(body: AskInput, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        """Ask the language model about what the sensors reported (a plain ``def``: runs in a worker thread, never blocks the sensory loop)."""
+        authorize(authorization)
+        if assistant is None:
+            raise HTTPException(status_code=503, detail="No language model is attached. Start the server without --no-assistant.")
+        try:
+            return assistant.ask(body.question)
+        except Exception as exc:  # model server down, model missing, timeout
+            raise HTTPException(status_code=502, detail=f"The language model could not answer: {exc}") from exc
 
     @app.get("/regions")
     def regions(authorization: str | None = Header(default=None)) -> list[dict[str, Any]]:
@@ -204,9 +235,15 @@ input{font:inherit;background:#0d131b;color:var(--txt);border:1px solid var(--li
 <div id="note" class="empty"></div>
 <h2>Live sensors</h2><p class="sub">Turn on your webcam or microphone, or type text. The browser reduces what it sees and hears to small lists of numbers and sends only those; no image or sound ever leaves this page. The runtime must be running.</p>
 <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
-<div class="card"><div class="k">Webcam &rarr; vision</div><video id="vid" muted playsinline style="width:100%;border-radius:8px;margin:8px 0;display:none;background:#000"></video><div class="d">8&times;8 grayscale thumbnail, 5 per second. Salience = how much the picture changed (motion).</div><p><button id="bCam" onclick="toggleCam()">Start webcam</button> <span class="d" id="camInfo"></span></p></div>
-<div class="card"><div class="k">Microphone &rarr; audio</div><div class="bar" style="height:14px;margin:12px 0"><i id="lvl" style="left:0;width:0;background:var(--ok)"></i></div><div class="d">32 frequency bands, 10 per second. Salience = loudness.</div><p><button id="bMic" onclick="toggleMic()">Start microphone</button> <span class="d" id="micInfo"></span></p></div>
-<div class="card"><div class="k">Text &rarr; text</div><input id="txt" placeholder="Type something and press Enter" style="width:100%;margin:8px 0" onkeydown="if(event.key==='Enter')sendText()"><div class="d">Words are hashed into 32 numbers (no language model involved).</div><p><button onclick="sendText()">Send text</button> <span class="d" id="txtInfo"></span></p></div></div>
+<div class="card"><div class="k">Webcam &rarr; vision</div><video id="vid" muted playsinline style="width:100%;border-radius:8px;margin:8px 0;display:none;background:#000"></video><div class="d">5 frames per second. Each is compared with the previous one on a 3&times;3 grid, so the core is told in words where it moved (&ldquo;movement in the upper-left&rdquo;), plus brightness jumps and total scene changes. It also gets an 8&times;8 grayscale thumbnail as numbers.</div><p><button id="bCam" onclick="toggleCam()">Start webcam</button> <span class="d" id="camInfo"></span></p></div>
+<div class="card"><div class="k">Microphone &rarr; audio</div><div class="bar" style="height:14px;margin:12px 0"><i id="lvl" style="left:0;width:0;background:var(--ok)"></i></div><div class="d">32 frequency bands, 10 per second, labelled silence / quiet / voice-like / loud / sudden loud (a rough band-energy rule, not speech recognition).</div><p><button id="bMic" onclick="toggleMic()">Start microphone</button> <span class="d" id="micInfo"></span></p></div>
+<div class="card"><div class="k">Text &rarr; text</div><input id="txt" placeholder="Type something and press Enter" style="width:100%;margin:8px 0" onkeydown="if(event.key==='Enter')sendText()"><div class="d">The core gets 32 hashed numbers; the language model (below) reads the actual words from the log.</div><p><button onclick="sendText()">Send text</button> <span class="d" id="txtInfo"></span></p></div></div>
+<h2>Ask about what it saw</h2><p class="sub">The language model is not run per signal. It reads only the compressed sensor log below (plus older lines NSA retrieves for your question) when you ask.</p>
+<div class="card"><div class="k" id="asstInfo">Language model: checking&hellip;</div>
+<div style="display:flex;gap:8px;margin:8px 0"><input id="q" style="flex:1" placeholder="e.g. What moved in the last minute? Did I say anything?" onkeydown="if(event.key==='Enter')ask()"><button class="go" id="bAsk" onclick="ask()">Ask</button></div>
+<div id="answer" style="font-size:15px;white-space:pre-wrap"></div>
+<details id="ctx" style="display:none"><summary>What the model was given</summary><pre id="ctxText"></pre></details>
+<div class="k" style="margin-top:12px">Sensor log (what the model reads, newest last)</div><pre id="slog" style="margin:4px 0 0">Nothing yet. Turn on a sensor.</pre></div>
 <h2>What is happening</h2><p class="sub">Counts since the server started.</p><div class="grid" id="cards"></div>
 <h2>What the core is reacting to</h2><p class="sub">Every signal is processed locally; signals compete for <b>attention</b> within each batch (up to 8 win), and winners change the internal state. When only a few signals arrive at once, all of them win; the competition shows when several sensors send together. The feed explains each one in words. This is the core's signal-level reasoning, not a language model's thoughts.</p>
 <div class="card"><div class="k">Right now</div><div id="focus" class="d" style="font-size:14px;color:var(--txt);margin-top:4px">No activity yet.</div></div>
@@ -218,7 +255,7 @@ input{font:inherit;background:#0d131b;color:var(--txt);border:1px solid var(--li
 <h2>Active sensory regions</h2><p class="sub">Sources that recently sent signals the core is tracking.</p><div id="regions"></div>
 <details><summary>Raw data and API token</summary><p>API token (only needed if the server was started with one): <input id="token" type="password"> <button onclick="saveToken()">Save</button></p><pre id="raw"></pre></details>
 <script>
-const $=id=>document.getElementById(id);let seq=0;$('token').value=localStorage.getItem('nsaToken')||'';
+const $=id=>document.getElementById(id);const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let seq=0;$('token').value=localStorage.getItem('nsaToken')||'';
 function saveToken(){localStorage.setItem('nsaToken',$('token').value);refresh()}
 function hdr(){const t=localStorage.getItem('nsaToken');const h={'Content-Type':'application/json'};if(t)h.Authorization='Bearer '+t;return h}
 async function api(path,opt){const r=await fetch(path,Object.assign({headers:hdr()},opt||{}));if(!r.ok){let d='';try{d=(await r.json()).detail}catch(e){}throw Error(r.status+' '+(d||r.statusText))}return r.json()}
@@ -233,41 +270,62 @@ $('bStart').disabled=L!=='ready';$('bTest').disabled=!run;$('bStop').disabled=L=
 $('cards').innerHTML=CARDS.map(c=>'<div class="card"><div class="k">'+c[0]+'</div><div class="v">'+m[c[1]]+'</div><div class="d">'+c[2]+'</div></div>').join('');
 $('unc').textContent=(s.uncertainty*100).toFixed(0)+'%';$('upd').textContent=s.update_count;$('elapsed').textContent='Server up for '+m.elapsed_seconds.toFixed(0)+' s.';
 $('vecs').innerHTML=bars(['Working memory','What the core is currently holding in mind.'],s.working)+bars(['Self state','The core\\'s estimate of its own condition.'],s.self_state)+bars(['Goal','The direction it is currently pursuing.'],s.goal);
-$('regions').innerHTML=r.length?'<table><tr><th>Source</th><th>Kind</th><th>Signal size</th><th>Updates</th><th>Last seen</th></tr>'+r.map(x=>'<tr><td>'+x.source+'</td><td>'+x.modality+'</td><td>'+x.dimension+' numbers</td><td>'+x.updates+'</td><td>'+Math.max(0,Date.now()/1000-x.last_timestamp).toFixed(0)+' s ago</td></tr>').join('')+'</table>':'<div class="empty">None yet. Start the runtime and send some signals.</div>';
+$('regions').innerHTML=r.length?'<table><tr><th>Source</th><th>Kind</th><th>Signal size</th><th>Updates</th><th>Last seen</th></tr>'+r.map(x=>'<tr><td>'+esc(x.source)+'</td><td>'+esc(x.modality)+'</td><td>'+x.dimension+' numbers</td><td>'+x.updates+'</td><td>'+Math.max(0,Date.now()/1000-x.last_timestamp).toFixed(0)+' s ago</td></tr>').join('')+'</table>':'<div class="empty">None yet. Start the runtime and send some signals.</div>';
 $('raw').textContent=JSON.stringify({metrics:m,state:s,regions:r},null,2)}catch(e){$('life').textContent='Cannot reach the server';$('why').textContent=String(e.message||e)}}
 
 // ---- live sensors: capture in the browser, send only small numeric vectors ----
 let running=false;const SQ={vision:0,audio:0,text:0},busy={},sent={vision:0,audio:0,text:0},skipped={vision:0,audio:0,text:0};
-async function send(source,modality,values,salience){if(!running){return false}
+async function send(source,modality,values,salience,meta){if(!running){return false}
  if(busy[source]){skipped[modality]++;return false}busy[source]=true;
- try{await api('/signals',{method:'POST',body:JSON.stringify({source,modality,values,timestamp:Date.now()/1000,salience:Math.max(0,Math.min(1,salience)),sequence:SQ[modality]++})});sent[modality]++;return true}
+ try{await api('/signals',{method:'POST',body:JSON.stringify({source,modality,values,timestamp:Date.now()/1000,salience:Math.max(0,Math.min(1,salience)),sequence:SQ[modality]++,metadata:meta||{}})});sent[modality]++;return true}
  catch(e){$('note').className='err';$('note').textContent='Sensor send failed: '+e.message;return false}finally{busy[source]=false}}
 let camStream=null,camTimer=null,prevFrame=null;const cv=document.createElement('canvas');cv.width=cv.height=8;const cx=cv.getContext('2d',{willReadFrequently:true});
-async function toggleCam(){if(camStream){clearInterval(camTimer);camStream.getTracks().forEach(t=>t.stop());camStream=null;prevFrame=null;$('vid').style.display='none';$('bCam').textContent='Start webcam';$('camInfo').textContent='';return}
+async function toggleCam(){if(camStream){clearInterval(camTimer);camStream.getTracks().forEach(t=>t.stop());camStream=null;prevFrame=null;prevG=null;$('vid').style.display='none';$('bCam').textContent='Start webcam';$('camInfo').textContent='';return}
  try{camStream=await navigator.mediaDevices.getUserMedia({video:{width:320,height:240}})}catch(e){$('camInfo').textContent='Blocked: '+e.message;return}
  const v=$('vid');v.srcObject=camStream;v.style.display='block';await v.play();$('bCam').textContent='Stop webcam';
  camTimer=setInterval(()=>{cx.drawImage(v,0,0,8,8);const d=cx.getImageData(0,0,8,8).data,g=[];for(let i=0;i<d.length;i+=4)g.push((0.299*d[i]+0.587*d[i+1]+0.114*d[i+2])/255);
-  let motion=0;if(prevFrame){for(let i=0;i<64;i++)motion+=Math.abs(g[i]-prevFrame[i]);motion/=64}prevFrame=g;
-  send('webcam','vision',g.map(x=>x*2-1),0.15+motion*8).then(()=>{$('camInfo').textContent='sent '+sent.vision+', motion '+(motion*100).toFixed(1)+'%'+(skipped.vision?', skipped '+skipped.vision:'')})},200)}
+  const ev=analyseFrame(v);prevFrame=g;
+  send('webcam','vision',g.map(x=>x*2-1),0.15+ev.motion*8,{label:ev.label,detail:ev.detail,amount:ev.motion}).then(()=>{$('camInfo').textContent='sent '+sent.vision+' - '+ev.label+(ev.detail?' ('+ev.detail+')':'')+(skipped.vision?', skipped '+skipped.vision:'')})},200)}
+// Perception: compare each frame with the previous one on a 3x3 grid and say in words WHERE and HOW MUCH it changed (no model, no image leaves the page)
+const cv2=document.createElement('canvas');cv2.width=32;cv2.height=24;const cx2=cv2.getContext('2d',{willReadFrequently:true});
+const RN=['upper-left','upper-middle','upper-right','middle-left','centre','middle-right','lower-left','lower-middle','lower-right'];let prevG=null,prevMean=0;
+function analyseFrame(v){cx2.drawImage(v,0,0,32,24);const d=cx2.getImageData(0,0,32,24).data,g=new Float32Array(768);let mean=0;for(let i=0;i<768;i++){g[i]=(0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2])/255;mean+=g[i]}mean/=768;
+ let r={label:'still scene',detail:'',motion:0};
+ if(prevG){const cells=new Array(9).fill(0);let tot=0;for(let y=0;y<24;y++)for(let x=0;x<32;x++){const df=Math.abs(g[y*32+x]-prevG[y*32+x]);tot+=df;cells[Math.floor(y/8)*3+Math.min(2,Math.floor(x/10.67))]+=df}
+  const motion=tot/768,cm=cells.map(c=>c/85.3),active=cm.filter(c=>c>0.05).length,db=mean-prevMean;r.motion=motion;
+  if(Math.abs(db)>0.1){r.label=db>0?'lights got brighter':'lights got darker';r.detail=(Math.abs(db)*100).toFixed(0)+'% change'}
+  else if(motion>0.2){r.label='scene changed completely';r.detail=(motion*100).toFixed(0)+'% of pixels'}
+  else if(active>=7){r.label='movement across the whole frame';r.detail=(motion*100).toFixed(0)+'% change'}
+  else if(active>=1){const top=cm.indexOf(Math.max(...cm));r.label='movement in the '+RN[top];r.detail=Math.round(active/9*100)+'% of frame'}}
+ prevG=g;prevMean=mean;return r}
 let micStream=null,micTimer=null,actx=null;
 async function toggleMic(){if(micStream){clearInterval(micTimer);micStream.getTracks().forEach(t=>t.stop());actx.close();micStream=null;$('lvl').style.width='0';$('bMic').textContent='Start microphone';$('micInfo').textContent='';return}
  try{micStream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){$('micInfo').textContent='Blocked: '+e.message;return}
  actx=new AudioContext();const an=actx.createAnalyser();an.fftSize=1024;actx.createMediaStreamSource(micStream).connect(an);const buf=new Uint8Array(an.frequencyBinCount);$('bMic').textContent='Stop microphone';
  micTimer=setInterval(()=>{an.getByteFrequencyData(buf);const bands=[],per=Math.floor(buf.length/32);for(let b=0;b<32;b++){let t=0;for(let i=0;i<per;i++)t+=buf[b*per+i];bands.push(t/per/255)}
   const level=bands.reduce((a,b)=>a+b,0)/32;$('lvl').style.width=Math.min(100,level*250)+'%';
-  send('microphone','audio',bands,level*4).then(()=>{$('micInfo').textContent='sent '+sent.audio+(skipped.audio?', skipped '+skipped.audio:'')})},100)}
+  const ev=analyseAudio(bands,level);send('microphone','audio',bands,level*4,{label:ev.label,detail:ev.detail,amount:level}).then(()=>{$('micInfo').textContent='sent '+sent.audio+(skipped.audio?', skipped '+skipped.audio:'')})},100)}
+let avgLevel=0;
+function analyseAudio(bands,level){const sum=bands.reduce((a,b)=>a+b,0),low=bands.slice(0,6).reduce((a,b)=>a+b,0)/(sum||1);let label,detail=(level*100).toFixed(0)+'% loudness';
+ if(level-avgLevel>0.15)label='a sudden loud sound';else if(level<0.02){label='silence';detail=''}else if(level>0.25)label='loud sound';else if(low>0.6&&level>0.05)label='voice-like sound';else label='quiet background sound';
+ avgLevel=0.7*avgLevel+0.3*level;return{label,detail}}
 function hash(w){let h=2166136261;for(const c of w){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
-async function sendText(){const t=$('txt').value.trim();if(!t)return;const v=new Array(32).fill(0);for(const w of t.toLowerCase().match(/[\p{L}\p{N}']+/gu)||[]){const h=hash(w);v[h%32]+=(h&0x80000000)?-1:1}
- const n=Math.hypot(...v)||1;const ok=await send('keyboard','text',v.map(x=>x/n),0.8);$('txtInfo').textContent=ok?'sent':'not sent (is the runtime running?)';if(ok)$('txt').value=''}
+async function sendText(){const t=$('txt').value.trim();if(!t)return;const v=new Array(32).fill(0);for(const w of t.toLowerCase().match(/[\\p{L}\\p{N}']+/gu)||[]){const h=hash(w);v[h%32]+=(h&0x80000000)?-1:1}
+ const n=Math.hypot(...v)||1;const ok=await send('keyboard','text',v.map(x=>x/n),0.8,{label:'typed text',detail:t.slice(0,100),discrete:true});$('txtInfo').textContent=ok?'sent':'not sent (is the runtime running?)';if(ok)$('txt').value=''}
 
 // ---- activity feed: what the core made of each signal ----
 let lastId=0,feedRows=[];
 async function pollActivity(){try{const a=await api('/activity?since='+lastId+'&limit=60');if(!a.length)return;lastId=a[a.length-1].id;feedRows=feedRows.concat(a).slice(-40);
  const sel=feedRows.filter(e=>e.selected),recent=feedRows.slice(-20);const by={};recent.forEach(e=>{(by[e.source]=by[e.source]||{n:0,s:0,pe:0});by[e.source].n++;by[e.source].s+=e.selected?1:0;by[e.source].pe+=e.prediction_error});
- $('focus').innerHTML=Object.entries(by).map(([k,v])=>'<b>'+k+'</b>: attended to '+v.s+' of its last '+v.n+' signals, average surprise '+(v.pe/v.n).toFixed(2)).join('<br>')+(sel.length?'<br><br>Latest: '+sel[sel.length-1].text:'');
+ $('focus').innerHTML=Object.entries(by).map(([k,v])=>'<b>'+esc(k)+'</b>: attended to '+v.s+' of its last '+v.n+' signals, average surprise '+(v.pe/v.n).toFixed(2)).join('<br>')+(sel.length?'<br><br>Latest: '+esc(sel[sel.length-1].text):'');
  const mini=(n,x)=>'<span class="mini">'+n+'<span class="bar"><i style="left:0;width:'+Math.min(100,x*100)+'%;background:var(--acc)"></i></span></span>';
- $('feed').innerHTML=feedRows.slice().reverse().slice(0,25).map(e=>'<div class="feed-row '+(e.selected?'sel':'ign')+'"><span class="tag">'+(e.selected?'attended':'ignored')+'</span><span>'+e.text+'</span><span>'+mini('surprise',e.prediction_error)+mini('novelty',e.novelty)+'</span></div>').join('')}catch(e){}}
-refresh();setInterval(refresh,1000);setInterval(pollActivity,700);
+ $('feed').innerHTML=feedRows.slice().reverse().slice(0,25).map(e=>'<div class="feed-row '+(e.selected?'sel':'ign')+'"><span class="tag">'+(e.selected?'attended':'ignored')+'</span><span>'+esc(e.text)+'</span><span>'+mini('surprise',e.prediction_error)+mini('novelty',e.novelty)+'</span></div>').join('')}catch(e){}}
+// ---- language layer ----
+async function pollAssistant(){try{const a=await api('/assistant');$('asstInfo').textContent=a.enabled?'Language model: '+a.model+' ('+a.episodes+' events logged, '+a.questions_answered+' questions answered)':'Language model: not attached (start the server without --no-assistant)';$('bAsk').disabled=!a.enabled;if(a.log.length)$('slog').textContent=a.log.join('\\n')}catch(e){}}
+async function ask(){const q=$('q').value.trim();if(!q)return;$('bAsk').disabled=true;$('answer').className='';$('answer').textContent='Thinking... (the first question loads the model and can take a minute)';
+ try{const r=await api('/ask',{method:'POST',body:JSON.stringify({question:q})});$('answer').textContent=r.answer+'\\n\\n('+r.model+', '+r.seconds+' s)';$('ctxText').textContent='Recent log:\\n'+(r.recent_log.join('\\n')||'(none)')+(r.retrieved.length?'\\n\\nOlder lines NSA retrieved:\\n'+r.retrieved.join('\\n'):'');$('ctx').style.display='block'}
+ catch(e){$('answer').className='err';$('answer').textContent=e.message}finally{$('bAsk').disabled=false}}
+refresh();pollAssistant();setInterval(refresh,1000);setInterval(pollActivity,700);setInterval(pollAssistant,2000);
 </script></body></html>"""
 
 
@@ -282,12 +340,18 @@ def main() -> None:
     parser.add_argument("--dimension", type=int, default=32, help="CCE soft-state dimension")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8766)
+    parser.add_argument("--model", default=os.environ.get("NSA_ASSISTANT_MODEL", "qwen2.5:1.5b"), help="local Ollama model that answers questions about the sensor log")
+    parser.add_argument("--no-assistant", action="store_true", help="run the sensory core only, without the language layer")
     args = parser.parse_args()
     token = os.environ.get("NSA_API_TOKEN")
     if args.host not in {"127.0.0.1", "localhost", "::1"} and not token:
         parser.error("NSA_API_TOKEN is required when binding beyond loopback")
     runtime = NSAOperatingRuntime(PersistentCognitiveState(args.dimension))
-    uvicorn.run(create_app(runtime, api_token=token), host=args.host, port=args.port)
+    assistant = None
+    if not args.no_assistant:
+        from nsa.server.assistant import build_ollama_assistant
+        assistant = build_ollama_assistant(args.model)
+    uvicorn.run(create_app(runtime, api_token=token, assistant=assistant), host=args.host, port=args.port)
 
 
 if __name__ == "__main__":
