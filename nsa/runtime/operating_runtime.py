@@ -8,6 +8,7 @@ by this runtime.
 from __future__ import annotations
 
 import asyncio
+import inspect
 from dataclasses import dataclass
 from enum import Enum
 from time import monotonic
@@ -133,8 +134,11 @@ class NSAOperatingRuntime:
         """Process a batch deterministically without starting background tasks."""
         if self.lifecycle is not RuntimeLifecycle.READY:
             raise RuntimeError("manual step is only available while runtime is ready")
+        elapsed = self.feedback_dt if dt is None else float(dt)
+        if elapsed < 0.0:
+            raise ValueError("dt must be >= 0")
         result = self.sensory.process_batch(list(signals))
-        return self._apply_result(result, self.feedback_dt if dt is None else dt)
+        return self._apply_result(result, elapsed)
 
     def start(self) -> asyncio.Task[None]:
         """Start the asynchronous event consumer; must be called in an event loop."""
@@ -156,7 +160,7 @@ class NSAOperatingRuntime:
         step = self._apply_result(result, dt)
         if self.on_step is not None:
             callback_result = self.on_step(step)
-            if asyncio.iscoroutine(callback_result):
+            if inspect.isawaitable(callback_result):
                 await callback_result
 
     def _apply_result(self, result: SensoryBatchResult, dt: float) -> OperatingRuntimeStep:
@@ -176,14 +180,21 @@ class NSAOperatingRuntime:
         """Stop the consumer, close the event bus and make the instance terminal."""
         if self.lifecycle is RuntimeLifecycle.STOPPED:
             return
-        if self.lifecycle is RuntimeLifecycle.READY:
-            await self.subscription.close()
-        else:
-            await self.sensory.stop()
-        self.bus.close()
-        if self._task is not None:
-            await self._task
-        self.lifecycle = RuntimeLifecycle.STOPPED
+        try:
+            if self.lifecycle is RuntimeLifecycle.READY:
+                await self.subscription.close()
+            else:
+                await self.sensory.stop()
+            self.bus.close()
+            if self._task is not None:
+                await self._task
+        finally:
+            self.bus.close()
+            self.lifecycle = RuntimeLifecycle.STOPPED
+
+    def region_snapshots(self):
+        """Return detached telemetry for each active source/modality region."""
+        return self.sensory.region_snapshots()
 
     def snapshot(self) -> CognitiveStateSnapshot:
         """Return a detached snapshot of the persistent soft cognitive state."""
