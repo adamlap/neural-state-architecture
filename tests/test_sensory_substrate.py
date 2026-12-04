@@ -81,3 +81,21 @@ def test_bus_closes_and_unsubscribes():
     bus.close()
     with pytest.raises(Exception):
         bus.subscribe()
+
+
+def test_bus_close_wakes_a_blocked_consumer():
+    bus = NeuralEventBus()
+    subscription = bus.subscribe()
+
+    async def consume_until_closed():
+        async def close_soon():
+            await asyncio.sleep(0)
+            bus.close()
+
+        closer = asyncio.create_task(close_soon())
+        with pytest.raises(Exception):
+            await subscription.get()
+        await closer
+
+    asyncio.run(consume_until_closed())
+\n
