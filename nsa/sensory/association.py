@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import sqrt
+from math import isfinite, sqrt
 
 from nsa.sensory.signals import NeuralSignal
 
@@ -41,7 +41,12 @@ class TemporalAssociator:
 
     def __init__(self, *, window_seconds: float = 0.5, learning_rate: float = 0.2,
                  max_pending: int = 128, max_associations: int = 512):
-        if window_seconds < 0 or not 0.0 < learning_rate <= 1.0:
+        if (
+            not isfinite(window_seconds)
+            or not isfinite(learning_rate)
+            or window_seconds < 0
+            or not 0.0 < learning_rate <= 1.0
+        ):
             raise ValueError("invalid temporal window or learning rate")
         if max_pending < 1 or max_associations < 1:
             raise ValueError("capacities must be >= 1")
