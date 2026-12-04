@@ -40,6 +40,8 @@ Consciousness is not claimed. The first four are efficiency and capability claim
 
 ## New ideas to develop
 
+*Status update: A (habituation), B (expectations) and C (two timescales) are built; see `HABITUATION_EXPECTATIONS.md` for what was and was not measured. D-F and the embedding step remain.*
+
 ### A. Habituation: distil slow understanding into fast percepts (the most original, most testable)
 
 Keep a *percept library*: prototypes in substrate-feature space (the vectors the regions already compute). When a frame or event is far from every prototype (novelty), the **slow path** runs once: a vision-capable model (or, with labels only, the language model) names it and the prototype is stored with that name. Afterwards the **fast path** matches the prototype and emits the name for free, with no model call.

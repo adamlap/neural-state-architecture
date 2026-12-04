@@ -77,7 +77,7 @@ class SensoryAssistant:
     """Compresses sensor events into episodes, stores them in NSA memory, and answers questions about them."""
 
     def __init__(self, backend: Any, *, recent_seconds: float = 120.0, recent_max: int = 15, retrieve: int = 6, clock: Callable[[], float] = time.time,
-                 autonomous: bool = True, think_min_interval: float = 20.0, habituate: bool = True, habituation_threshold: float = 0.8, verify_every: int = 6, spawn: Optional[Callable[[Callable[[], None]], None]] = None) -> None:
+                 autonomous: bool = True, think_min_interval: float = 20.0, habituate: bool = True, habituation_threshold: float = 0.8, verify_every: int = 6, settle_seconds: float = 0.0, spawn: Optional[Callable[[Callable[[], None]], None]] = None) -> None:
         self.backend = backend
         self.model = str(getattr(backend, "model", getattr(backend, "model_name", "unknown")))
         self.recent_seconds, self.recent_max, self.retrieve, self._clock = recent_seconds, recent_max, retrieve, clock
@@ -96,7 +96,8 @@ class SensoryAssistant:
         self._last_label: dict[str, str] = {}
         self.watches: dict[int, dict[str, Any]] = {}
         self._watch_id = 0
-        self.habituate, self.verify_every = habituate, verify_every
+        self.habituate, self.verify_every, self.settle_seconds = habituate, verify_every, settle_seconds
+        self._due: Optional[tuple[float, str, bool]] = None
         self.percepts = PerceptLibrary(threshold=habituation_threshold)
         self.expectations = ExpectationBook(self._clock)
         self.context = TimescaleContext()
@@ -115,6 +116,7 @@ class SensoryAssistant:
             return
         self._pending.append(entry)
         self.context.observe(entry)
+        self._run_due()
         self._settle_expectations(entry)
         self._maybe_think(entry)
         if self._lock.acquire(blocking=False):
@@ -146,7 +148,16 @@ class SensoryAssistant:
                 self._owed.append((reason, fresh))
             return
         self._thinking = True
+        if self.settle_seconds > 0 and not force:       # let the situation unfold for a few seconds so the thought (and its fingerprint) sees more than the first frame
+            self._due = (self._clock() + self.settle_seconds, reason, fresh)
+            return
         self._spawn(lambda: self.think(reason, fresh))
+
+    def _run_due(self) -> None:
+        due = self._due
+        if due is not None and self._clock() >= due[0]:
+            self._due = None
+            self._spawn(lambda: self.think(due[1], due[2]))
 
     # ---- expectations: predictions scored without a model; only a violation wakes it ----
     def _settle_expectations(self, entry: Optional[dict[str, Any]] = None) -> None:
@@ -339,6 +350,7 @@ class SensoryAssistant:
         return lines[-limit:]
 
     def status(self) -> dict[str, Any]:
+        self._run_due()
         self._settle_expectations()
         with self._xlock:
             expecting = self.expectations.listing()
@@ -405,7 +417,7 @@ class LazyOllamaBackend:
 
 def build_ollama_assistant(model: str) -> SensoryAssistant:
     """Assistant on a local Ollama model; Ollama is only contacted when a question is asked."""
-    return SensoryAssistant(LazyOllamaBackend(model))
+    return SensoryAssistant(LazyOllamaBackend(model), settle_seconds=3.0)
 
 
 __all__ = ["LazyOllamaBackend", "SensoryAssistant", "build_ollama_assistant"]

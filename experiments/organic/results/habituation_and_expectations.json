@@ -1,0 +1,165 @@
+{
+ "habituation": {
+  "4 distinct situations": {
+   "always call, no settle": {
+    "occurrences": 60,
+    "thoughts": 60,
+    "model_calls": 60,
+    "familiar": 0,
+    "percepts": 0,
+    "accuracy_all": 0.8,
+    "calls_first_half": 30,
+    "calls_second_half": 30
+   },
+   "always call, settle 3s": {
+    "occurrences": 60,
+    "thoughts": 60,
+    "model_calls": 60,
+    "familiar": 0,
+    "percepts": 0,
+    "accuracy_all": 0.99,
+    "calls_first_half": 30,
+    "calls_second_half": 30
+   },
+   "habituation 0.8, no settle": {
+    "occurrences": 60,
+    "thoughts": 60,
+    "model_calls": 26.4,
+    "familiar": 33.6,
+    "percepts": 26.2,
+    "accuracy_all": 0.8,
+    "accuracy_familiar": 0.86,
+    "calls_first_half": 18.4,
+    "calls_second_half": 8
+   },
+   "habituation 0.6, settle 3s": {
+    "occurrences": 60,
+    "thoughts": 60,
+    "model_calls": 9.8,
+    "familiar": 50.2,
+    "percepts": 4,
+    "accuracy_all": 1.0,
+    "accuracy_familiar": 1.0,
+    "calls_first_half": 6.6,
+    "calls_second_half": 3.2
+   },
+   "habituation 0.8, settle 3s": {
+    "occurrences": 60,
+    "thoughts": 60,
+    "model_calls": 10.4,
+    "familiar": 49.6,
+    "percepts": 5.2,
+    "accuracy_all": 1.0,
+    "accuracy_familiar": 1.0,
+    "calls_first_half": 7,
+    "calls_second_half": 3.4
+   },
+   "habituation 0.9, settle 3s": {
+    "occurrences": 60,
+    "thoughts": 60,
+    "model_calls": 14.8,
+    "familiar": 45.2,
+    "percepts": 11,
+    "accuracy_all": 1.0,
+    "accuracy_familiar": 1.0,
+    "calls_first_half": 9,
+    "calls_second_half": 5.8
+   }
+  },
+  "with a confusable 5th": {
+   "always call, no settle": {
+    "occurrences": 60,
+    "thoughts": 60,
+    "model_calls": 60,
+    "familiar": 0,
+    "percepts": 0,
+    "accuracy_all": 0.7,
+    "calls_first_half": 30,
+    "calls_second_half": 30
+   },
+   "always call, settle 3s": {
+    "occurrences": 60,
+    "thoughts": 60,
+    "model_calls": 60,
+    "familiar": 0,
+    "percepts": 0,
+    "accuracy_all": 0.96,
+    "calls_first_half": 30,
+    "calls_second_half": 30
+   },
+   "habituation 0.8, no settle": {
+    "occurrences": 60,
+    "thoughts": 60,
+    "model_calls": 25,
+    "familiar": 35,
+    "percepts": 24.8,
+    "accuracy_all": 0.7,
+    "accuracy_familiar": 0.71,
+    "calls_first_half": 18.2,
+    "calls_second_half": 6.8
+   },
+   "habituation 0.6, settle 3s": {
+    "occurrences": 60,
+    "thoughts": 60,
+    "model_calls": 10,
+    "familiar": 50,
+    "percepts": 4,
+    "accuracy_all": 0.81,
+    "accuracy_familiar": 0.77,
+    "calls_first_half": 5.8,
+    "calls_second_half": 4.2
+   },
+   "habituation 0.8, settle 3s": {
+    "occurrences": 60,
+    "thoughts": 60,
+    "model_calls": 11.4,
+    "familiar": 48.6,
+    "percepts": 6.4,
+    "accuracy_all": 0.83,
+    "accuracy_familiar": 0.8,
+    "calls_first_half": 7.2,
+    "calls_second_half": 4.2
+   },
+   "habituation 0.9, settle 3s": {
+    "occurrences": 60,
+    "thoughts": 60,
+    "model_calls": 15,
+    "familiar": 45,
+    "percepts": 11.6,
+    "accuracy_all": 0.93,
+    "accuracy_familiar": 0.92,
+    "calls_first_half": 9.2,
+    "calls_second_half": 5.8
+   }
+  }
+ },
+ "expectations": {
+  "detector flicker 0/min": {
+   "expectations": 40,
+   "truly_violated": 19.4,
+   "model_calls": 19.4,
+   "wrong_outcomes": 0,
+   "mean_delay_s": 0.05,
+   "periodic_same_budget_mean_delay_s": 31.96,
+   "every_frame_calls": 6152
+  },
+  "detector flicker 2/min": {
+   "expectations": 40,
+   "truly_violated": 19.4,
+   "model_calls": 18.6,
+   "wrong_outcomes": 8,
+   "mean_delay_s": 0.05,
+   "periodic_same_budget_mean_delay_s": 31.96,
+   "every_frame_calls": 6152
+  },
+  "detector flicker 6/min": {
+   "expectations": 40,
+   "truly_violated": 19.4,
+   "model_calls": 20.8,
+   "wrong_outcomes": 15.8,
+   "mean_delay_s": 0.04,
+   "periodic_same_budget_mean_delay_s": 31.96,
+   "every_frame_calls": 6152
+  }
+ }
+}
