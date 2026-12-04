@@ -68,3 +68,25 @@ async def test_authenticated_api_controls_runtime_and_serializes_state():
         assert regions.json()[0]["source"] == "camera-test"
         stopped = await client.post("/runtime/stop", headers=headers)
         assert stopped.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_dashboard_sensor_vectors_are_accepted_and_page_has_sensor_controls():
+    """The page's webcam (64 values), microphone (32) and text (32) vectors are valid signals; the controls exist."""
+    pytest.importorskip("fastapi")
+    httpx = pytest.importorskip("httpx")
+    from nsa.runtime.cce_persistent_state import PersistentCognitiveState
+    from nsa.runtime.operating_runtime import NSAOperatingRuntime
+    from nsa.server.operating_api import create_app
+
+    runtime = NSAOperatingRuntime(PersistentCognitiveState(8), max_wait=0.005)
+    app = create_app(runtime)
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        page = (await client.get("/")).text
+        assert all(tag in page for tag in ("toggleCam", "toggleMic", "sendText", "getUserMedia"))
+        assert (await client.post("/runtime/start")).json() == {"lifecycle": "running"}
+        for source, modality, n in (("webcam", "vision", 64), ("microphone", "audio", 32), ("keyboard", "text", 32)):
+            r = await client.post("/signals", json={"source": source, "modality": modality, "values": [0.1] * n, "timestamp": 1.0, "salience": 0.5, "sequence": 0})
+            assert r.status_code == 202, (source, r.text)
+        await client.post("/runtime/stop")

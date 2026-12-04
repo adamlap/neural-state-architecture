@@ -149,6 +149,11 @@ input{font:inherit;background:#0d131b;color:var(--txt);border:1px solid var(--li
 <div class="banner"><div class="dot" id="dot"></div><div><b id="life">Connecting&hellip;</b></div><div class="why" id="why"></div>
 <button class="go" id="bStart" onclick="control('start')">Start</button><button id="bTest" onclick="testSignals()">Send 20 test signals</button><button id="bStop" onclick="control('stop')">Stop for good</button></div>
 <div id="note" class="empty"></div>
+<h2>Live sensors</h2><p class="sub">Turn on your webcam or microphone, or type text. The browser reduces what it sees and hears to small lists of numbers and sends only those; no image or sound ever leaves this page. The runtime must be running.</p>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+<div class="card"><div class="k">Webcam &rarr; vision</div><video id="vid" muted playsinline style="width:100%;border-radius:8px;margin:8px 0;display:none;background:#000"></video><div class="d">8&times;8 grayscale thumbnail, 5 per second. Salience = how much the picture changed (motion).</div><p><button id="bCam" onclick="toggleCam()">Start webcam</button> <span class="d" id="camInfo"></span></p></div>
+<div class="card"><div class="k">Microphone &rarr; audio</div><div class="bar" style="height:14px;margin:12px 0"><i id="lvl" style="left:0;width:0;background:var(--ok)"></i></div><div class="d">32 frequency bands, 10 per second. Salience = loudness.</div><p><button id="bMic" onclick="toggleMic()">Start microphone</button> <span class="d" id="micInfo"></span></p></div>
+<div class="card"><div class="k">Text &rarr; text</div><input id="txt" placeholder="Type something and press Enter" style="width:100%;margin:8px 0" onkeydown="if(event.key==='Enter')sendText()"><div class="d">Words are hashed into 32 numbers (no language model involved).</div><p><button onclick="sendText()">Send text</button> <span class="d" id="txtInfo"></span></p></div></div>
 <h2>What is happening</h2><p class="sub">Counts since the server started.</p><div class="grid" id="cards"></div>
 <h2>Internal state</h2><p class="sub">Each bar is one of the 32 numbers of that layer: right of the centre is positive, left is negative. All zero means nothing has been processed yet.</p>
 <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))"><div class="card"><div class="k">Uncertainty</div><div class="v" id="unc">&ndash;</div><div class="d">100% = the system knows nothing yet; it falls as signals are processed.</div></div>
@@ -166,7 +171,7 @@ async function testSignals(){try{for(let i=0;i<20;i++){const v=Array.from({lengt
 const CARDS=[['Signals received','published_events','Signals sent to the core by sensors or this page.'],['Signals processed','processed_events','Signals the core has finished looking at.'],['Signals judged important','selected_events','Processed signals that were salient enough to act on.'],['State updates made','proposals_applied','Changes actually written to the internal state.'],['Signals dropped','dropped_events','Signals discarded because the core was overloaded. Should stay 0.']];
 function bars(name,arr){const rows=arr.map((x,i)=>{const w=Math.min(50,Math.abs(x)*50);const st=x>=0?'left:50%;width:'+w+'%;background:var(--acc)':'right:50%;width:'+w+'%;background:var(--warn)';return '<div class="row"><span class="n">#'+i+'</span><div class="bar"><i style="'+st+'"></i></div><span class="num">'+x.toFixed(2)+'</span></div>'}).join('');const nz=arr.filter(x=>Math.abs(x)>1e-9).length;return '<div class="card"><div class="k">'+name[0]+' <span style="opacity:.7">('+(nz?nz+' of '+arr.length+' active':'all zero')+')</span></div><div class="d">'+name[1]+'</div><details><summary>show values</summary>'+rows+'</details></div>'}
 async function refresh(){try{const [m,r,s]=await Promise.all([api('/metrics'),api('/regions'),api('/state')]);
-const L=m.lifecycle,run=L==='running';const info={ready:['var(--warn)','Ready, not started','Nothing is being processed. Press Start, then Send test signals.'],running:['var(--ok)','Running','Listening for signals and updating the state.'],stopped:['var(--bad)','Stopped','Stopping is permanent for this server process: to run again, restart it with  make serve-operating.']}[L]||['var(--dim)',L,''];
+const L=m.lifecycle,run=L==='running';running=run;const info={ready:['var(--warn)','Ready, not started','Nothing is being processed. Press Start, then Send test signals.'],running:['var(--ok)','Running','Listening for signals and updating the state.'],stopped:['var(--bad)','Stopped','Stopping is permanent for this server process: to run again, restart it with  make serve-operating.']}[L]||['var(--dim)',L,''];
 $('dot').style.background=info[0];$('life').textContent=info[1];$('why').textContent=m.last_error?('Error: '+m.last_error):info[2];
 $('bStart').disabled=L!=='ready';$('bTest').disabled=!run;$('bStop').disabled=L==='stopped';
 $('cards').innerHTML=CARDS.map(c=>'<div class="card"><div class="k">'+c[0]+'</div><div class="v">'+m[c[1]]+'</div><div class="d">'+c[2]+'</div></div>').join('');
@@ -174,6 +179,30 @@ $('unc').textContent=(s.uncertainty*100).toFixed(0)+'%';$('upd').textContent=s.u
 $('vecs').innerHTML=bars(['Working memory','What the core is currently holding in mind.'],s.working)+bars(['Self state','The core\\'s estimate of its own condition.'],s.self_state)+bars(['Goal','The direction it is currently pursuing.'],s.goal);
 $('regions').innerHTML=r.length?'<table><tr><th>Source</th><th>Kind</th><th>Signal size</th><th>Updates</th><th>Last seen</th></tr>'+r.map(x=>'<tr><td>'+x.source+'</td><td>'+x.modality+'</td><td>'+x.dimension+' numbers</td><td>'+x.updates+'</td><td>'+Math.max(0,Date.now()/1000-x.last_timestamp).toFixed(0)+' s ago</td></tr>').join('')+'</table>':'<div class="empty">None yet. Start the runtime and send some signals.</div>';
 $('raw').textContent=JSON.stringify({metrics:m,state:s,regions:r},null,2)}catch(e){$('life').textContent='Cannot reach the server';$('why').textContent=String(e.message||e)}}
+
+// ---- live sensors: capture in the browser, send only small numeric vectors ----
+let running=false;const SQ={vision:0,audio:0,text:0},busy={},sent={vision:0,audio:0,text:0},skipped={vision:0,audio:0,text:0};
+async function send(source,modality,values,salience){if(!running){return false}
+ if(busy[source]){skipped[modality]++;return false}busy[source]=true;
+ try{await api('/signals',{method:'POST',body:JSON.stringify({source,modality,values,timestamp:Date.now()/1000,salience:Math.max(0,Math.min(1,salience)),sequence:SQ[modality]++})});sent[modality]++;return true}
+ catch(e){$('note').className='err';$('note').textContent='Sensor send failed: '+e.message;return false}finally{busy[source]=false}}
+let camStream=null,camTimer=null,prevFrame=null;const cv=document.createElement('canvas');cv.width=cv.height=8;const cx=cv.getContext('2d',{willReadFrequently:true});
+async function toggleCam(){if(camStream){clearInterval(camTimer);camStream.getTracks().forEach(t=>t.stop());camStream=null;prevFrame=null;$('vid').style.display='none';$('bCam').textContent='Start webcam';$('camInfo').textContent='';return}
+ try{camStream=await navigator.mediaDevices.getUserMedia({video:{width:320,height:240}})}catch(e){$('camInfo').textContent='Blocked: '+e.message;return}
+ const v=$('vid');v.srcObject=camStream;v.style.display='block';await v.play();$('bCam').textContent='Stop webcam';
+ camTimer=setInterval(()=>{cx.drawImage(v,0,0,8,8);const d=cx.getImageData(0,0,8,8).data,g=[];for(let i=0;i<d.length;i+=4)g.push((0.299*d[i]+0.587*d[i+1]+0.114*d[i+2])/255);
+  let motion=0;if(prevFrame){for(let i=0;i<64;i++)motion+=Math.abs(g[i]-prevFrame[i]);motion/=64}prevFrame=g;
+  send('webcam','vision',g.map(x=>x*2-1),0.15+motion*8).then(()=>{$('camInfo').textContent='sent '+sent.vision+', motion '+(motion*100).toFixed(1)+'%'+(skipped.vision?', skipped '+skipped.vision:'')})},200)}
+let micStream=null,micTimer=null,actx=null;
+async function toggleMic(){if(micStream){clearInterval(micTimer);micStream.getTracks().forEach(t=>t.stop());actx.close();micStream=null;$('lvl').style.width='0';$('bMic').textContent='Start microphone';$('micInfo').textContent='';return}
+ try{micStream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){$('micInfo').textContent='Blocked: '+e.message;return}
+ actx=new AudioContext();const an=actx.createAnalyser();an.fftSize=1024;actx.createMediaStreamSource(micStream).connect(an);const buf=new Uint8Array(an.frequencyBinCount);$('bMic').textContent='Stop microphone';
+ micTimer=setInterval(()=>{an.getByteFrequencyData(buf);const bands=[],per=Math.floor(buf.length/32);for(let b=0;b<32;b++){let t=0;for(let i=0;i<per;i++)t+=buf[b*per+i];bands.push(t/per/255)}
+  const level=bands.reduce((a,b)=>a+b,0)/32;$('lvl').style.width=Math.min(100,level*250)+'%';
+  send('microphone','audio',bands,level*4).then(()=>{$('micInfo').textContent='sent '+sent.audio+(skipped.audio?', skipped '+skipped.audio:'')})},100)}
+function hash(w){let h=2166136261;for(const c of w){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+async function sendText(){const t=$('txt').value.trim();if(!t)return;const v=new Array(32).fill(0);for(const w of t.toLowerCase().match(/[\p{L}\p{N}']+/gu)||[]){const h=hash(w);v[h%32]+=(h&0x80000000)?-1:1}
+ const n=Math.hypot(...v)||1;const ok=await send('keyboard','text',v.map(x=>x/n),0.8);$('txtInfo').textContent=ok?'sent':'not sent (is the runtime running?)';if(ok)$('txt').value=''}
 refresh();setInterval(refresh,1000);
 </script></body></html>"""
 
