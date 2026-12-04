@@ -72,3 +72,42 @@ supplied `dt`, then use `replay_experiment` against a fresh runtime. The
 SHA-256 chain detects accidental or malicious modification of the file, but
 does not authenticate its author. Reproducibility still requires matching
 runtime code, configuration and numerical environment.
+
+## Optional physical sensor capture
+
+Install device support separately from the core and API:
+
+```bash
+pip install -e ".[capture]"
+```
+
+A host process can connect live devices directly to the runtime:
+
+```python
+import asyncio
+from nsa.runtime.cce_persistent_state import PersistentCognitiveState
+from nsa.runtime.operating_runtime import NSAOperatingRuntime
+from nsa.sensory.capture import CameraCapture, MicrophoneCapture
+
+async def main():
+    runtime = NSAOperatingRuntime(PersistentCognitiveState(32))
+    runtime.start()
+    camera = CameraCapture(device=0, fps=2.0, width=320, height=240)
+    microphone = MicrophoneCapture(sample_rate=16_000, window_seconds=0.25)
+    camera_task = asyncio.create_task(camera.run(runtime.publish))
+    microphone_task = asyncio.create_task(microphone.run(runtime.publish))
+    try:
+        await asyncio.sleep(30)
+    finally:
+        camera.stop()
+        microphone.stop()
+        await asyncio.gather(camera_task, microphone_task)
+        await runtime.stop()
+
+asyncio.run(main())
+```
+
+Camera capture requires an accessible OpenCV camera device; microphone capture
+requires a working PortAudio input device. Device enumeration and calibration
+remain host-specific. Capture runs locally and emits low-level numeric features;
+no raw media is sent to the API and no cloud service is contacted.
