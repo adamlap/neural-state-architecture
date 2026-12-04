@@ -56,4 +56,4 @@ prototype/results/*
 # Model Checkpoints & Weights
 *.pt
 *.pth
-*.safetensors
+*.safetensorslogs/

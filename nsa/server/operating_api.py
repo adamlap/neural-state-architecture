@@ -7,6 +7,7 @@ This API accepts numeric feature vectors; device capture adapters are separate.
 from __future__ import annotations
 
 import hmac
+from pathlib import Path
 from collections import deque
 from typing import Any
 
@@ -34,6 +35,15 @@ class ThinkingInput(BaseModel):
 
 class WatchInput(BaseModel):
     phrase: str = Field(min_length=1, max_length=80)
+
+
+class ClientLog(BaseModel):
+    kind: str = Field(min_length=1, max_length=40)
+    data: Any = None
+
+
+class SnapshotInput(BaseModel):
+    data: str = Field(max_length=600_000)
 
 
 class AskInput(BaseModel):
@@ -75,7 +85,7 @@ def _describe(e: dict[str, Any]) -> str:
     return f"{head}: {cause}; not important enough to win attention, so it was processed locally only."
 
 
-def _install_activity_log(runtime: NSAOperatingRuntime, size: int = 300, assistant: Any = None):
+def _install_activity_log(runtime: NSAOperatingRuntime, size: int = 300, assistant: Any = None, debug: Any = None):
     """Record, per processed event, what the core made of it; returns (deque, next_id getter). Chains any existing ``on_step`` hook."""
     log: deque = deque(maxlen=size)
     counter = [0]
@@ -101,6 +111,8 @@ def _install_activity_log(runtime: NSAOperatingRuntime, size: int = 300, assista
                 entry["discrete"] = bool(meta.get("discrete", False))
             entry["text"] = _describe(entry)
             log.append(entry)
+            if debug is not None and (entry.get("label") != "still scene" or debug.sample_still()):
+                debug.write("signal", **{k: (round(v, 3) if isinstance(v, float) else v) for k, v in entry.items() if k not in ("text", "id")})
             if assistant is not None and "label" in entry:
                 assistant.record(entry)
         return previous(step) if previous is not None else None
@@ -109,13 +121,15 @@ def _install_activity_log(runtime: NSAOperatingRuntime, size: int = 300, assista
     return log
 
 
-def create_app(runtime: NSAOperatingRuntime, *, api_token: str | None = None, assistant: Any = None) -> FastAPI:
+def create_app(runtime: NSAOperatingRuntime, *, api_token: str | None = None, assistant: Any = None, debug: Any = None) -> FastAPI:
     """Create an API around an existing runtime; does not start it automatically."""
     if api_token is not None and len(api_token) < 24:
         raise ValueError("api_token must contain at least 24 characters")
 
     app = FastAPI(title="NSA Local Control", version="0.1.0")
-    activity_log = _install_activity_log(runtime, assistant=assistant)
+    activity_log = _install_activity_log(runtime, assistant=assistant, debug=debug)
+    if assistant is not None:
+        assistant.debug = debug
 
     def authorize(authorization: str | None) -> None:
         if api_token is None:
@@ -181,6 +195,36 @@ def create_app(runtime: NSAOperatingRuntime, *, api_token: str | None = None, as
     def remove_watch(watch_id: int, authorization: str | None = Header(default=None)) -> dict[str, bool]:
         authorize(authorization)
         return {"removed": assistant is not None and assistant.remove_watch(watch_id)}
+
+    @app.post("/debug/client")
+    def debug_client(body: ClientLog, authorization: str | None = Header(default=None)) -> dict[str, bool]:
+        """Browser-side perception summaries and JavaScript errors, written to the session log."""
+        authorize(authorization)
+        if debug is not None:
+            debug.write("client_" + body.kind[:30], **{"data": body.data})
+        return {"logged": debug is not None}
+
+    @app.post("/debug/snapshot")
+    def debug_snapshot(body: SnapshotInput, authorization: str | None = Header(default=None)) -> dict[str, str]:
+        """Save one small webcam JPEG on this computer (only when the user presses the button)."""
+        authorize(authorization)
+        if debug is None:
+            raise HTTPException(status_code=503, detail="Debug logging is off (--no-debug-log).")
+        try:
+            return {"path": debug.save_snapshot(body.data)}
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @app.get("/debug/tail")
+    def debug_tail(n: int = 100, authorization: str | None = Header(default=None)) -> list[str]:
+        authorize(authorization)
+        return debug.tail(n) if debug is not None else []
+
+    @app.get("/version")
+    def version() -> dict[str, str]:
+        """Hash of the page; in --dev mode the page reloads itself when this changes."""
+        import hashlib
+        return {"page": hashlib.sha1(_DASHBOARD.encode()).hexdigest()[:12]}
 
     @app.post("/ask")
     def ask(body: AskInput, authorization: str | None = Header(default=None)) -> dict[str, Any]:
@@ -435,8 +479,27 @@ async function setThinking(on){try{await api('/assistant/thinking',{method:'POST
 async function ask(){const q=$('q').value.trim();if(!q)return;$('bAsk').disabled=true;$('answer').className='';$('answer').textContent='Thinking... (the first question loads the model and can take a minute)';
  try{const r=await api('/ask',{method:'POST',body:JSON.stringify({question:q})});$('answer').textContent=r.answer+'\\n\\n('+r.model+', '+r.seconds+' s)';$('ctxText').textContent='Recent log:\\n'+(r.recent_log.join('\\n')||'(none)')+(r.retrieved.length?'\\n\\nOlder lines NSA retrieved:\\n'+r.retrieved.join('\\n'):'');$('ctx').style.display='block'}
  catch(e){$('answer').className='err';$('answer').textContent=e.message}finally{$('bAsk').disabled=false}}
+let pageVer=null;async function pollVersion(){try{const r=await fetch('/version');const j=await r.json();if(pageVer===null)pageVer=j.page;else if(j.page!==pageVer)location.reload()}catch(e){}}
+setInterval(pollVersion,2000);pollVersion();
 refresh();pollAssistant();setInterval(refresh,1000);setInterval(pollActivity,700);setInterval(pollAssistant,1000);setInterval(pollThoughts,1500);
 </script></body></html>"""
+
+
+def build_app(dimension: int, model: str | None, debug_log: bool, token: str | None = None) -> FastAPI:
+    from nsa.runtime.cce_persistent_state import PersistentCognitiveState
+    from nsa.server.debuglog import DebugLog
+
+    assistant = None
+    if model:
+        from nsa.server.assistant import build_ollama_assistant
+        assistant = build_ollama_assistant(model)
+    return create_app(NSAOperatingRuntime(PersistentCognitiveState(dimension)), api_token=token, assistant=assistant, debug=DebugLog() if debug_log else None)
+
+
+def dev_app() -> FastAPI:
+    """Factory used by ``--dev`` (uvicorn reloads it when the code changes)."""
+    import os
+    return build_app(int(os.environ.get("NSA_DEV_DIMENSION", "32")), os.environ.get("NSA_DEV_MODEL") or None, os.environ.get("NSA_DEV_DEBUG", "1") == "1")
 
 
 def main() -> None:
@@ -451,17 +514,18 @@ def main() -> None:
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8766)
     parser.add_argument("--model", default=os.environ.get("NSA_ASSISTANT_MODEL", "qwen2.5:3b"), help="local Ollama model that answers questions about the sensor log")
+    parser.add_argument("--no-debug-log", action="store_true", help="do not write logs/operating/session-*.jsonl")
+    parser.add_argument("--dev", action="store_true", help="restart on code changes and reload the page (for development)")
     parser.add_argument("--no-assistant", action="store_true", help="run the sensory core only, without the language layer")
     args = parser.parse_args()
     token = os.environ.get("NSA_API_TOKEN")
     if args.host not in {"127.0.0.1", "localhost", "::1"} and not token:
         parser.error("NSA_API_TOKEN is required when binding beyond loopback")
-    runtime = NSAOperatingRuntime(PersistentCognitiveState(args.dimension))
-    assistant = None
-    if not args.no_assistant:
-        from nsa.server.assistant import build_ollama_assistant
-        assistant = build_ollama_assistant(args.model)
-    uvicorn.run(create_app(runtime, api_token=token, assistant=assistant), host=args.host, port=args.port)
+    if args.dev:
+        os.environ.update({"NSA_DEV_DIMENSION": str(args.dimension), "NSA_DEV_MODEL": "" if args.no_assistant else args.model, "NSA_DEV_DEBUG": "0" if args.no_debug_log else "1"})
+        uvicorn.run("nsa.server.operating_api:dev_app", factory=True, host=args.host, port=args.port, reload=True, reload_dirs=[str(Path(__file__).resolve().parents[1])])
+        return
+    uvicorn.run(build_app(args.dimension, None if args.no_assistant else args.model, not args.no_debug_log, token), host=args.host, port=args.port)
 
 
 if __name__ == "__main__":

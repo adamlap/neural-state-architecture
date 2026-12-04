@@ -39,7 +39,7 @@ OLLAMA_HOST ?= 127.0.0.1:11434
         benchmark benchmark-nsa63 benchmark-nsa64 benchmark-ollama benchmark-research-v1 benchmark-research-v2 benchmark-research-v3 benchmark-research-v4 \
         benchmark-nsa64-ollama benchmark-nsa64-ollama-smoke \
         residency residency-smoke residency-benchmark residency-full \
-        benchmark-live evidence research install-harness serve-operating test-harness
+        benchmark-live evidence research install-harness serve-operating serve-operating-dev test-harness
 
 help: ## Show the supported developer commands
 	@printf '\nNSA developer commands\n\n'
@@ -90,6 +90,9 @@ serve: serve-ollama ## Start the default local Ollama server
 
 serve-operating: ## Start the inference-independent NSA operating runtime and dashboard on localhost:8766
 	@if [ "$(UV_EXISTS)" = "yes" ]; then PYTHONPATH=. $(UV) run --python $(UV_PYTHON) --no-project python -m nsa.server.operating_api --dimension $${NSA_STATE_DIMENSION:-32} --host $${NSA_HOST:-127.0.0.1} --port $${NSA_OPERATING_PORT:-8766}; else PYTHONPATH=. $(PYTHON) -m nsa.server.operating_api --dimension $${NSA_STATE_DIMENSION:-32} --host $${NSA_HOST:-127.0.0.1} --port $${NSA_OPERATING_PORT:-8766}; fi
+
+serve-operating-dev: ## Same, with auto-restart on code changes, page auto-reload and a session log in logs/operating/
+	@if [ "$(UV_EXISTS)" = "yes" ]; then PYTHONPATH=. $(UV) run --python $(UV_PYTHON) --no-project python -m nsa.server.operating_api --dimension $${NSA_STATE_DIMENSION:-32} --host $${NSA_HOST:-127.0.0.1} --port $${NSA_OPERATING_PORT:-8766} --dev; else PYTHONPATH=. $(PYTHON) -m nsa.server.operating_api --dimension $${NSA_STATE_DIMENSION:-32} --host $${NSA_HOST:-127.0.0.1} --port $${NSA_OPERATING_PORT:-8766} --dev; fi
 
 serve-cce: serve-ollama ## Backwards-compatible CCE server alias
 

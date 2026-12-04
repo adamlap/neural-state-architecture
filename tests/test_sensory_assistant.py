@@ -302,3 +302,37 @@ def test_a_single_discrete_perception_event_wakes_the_model_but_typed_text_does_
     b, now = make()
     b.record(ev(now[0], "typed text", source="keyboard", prediction_error=0.5, novelty=0.5, discrete=True))
     assert not b.thoughts
+
+
+@pytest.mark.asyncio
+async def test_debug_log_records_signals_client_events_thoughts_and_snapshots(tmp_path):
+    pytest.importorskip("fastapi")
+    httpx = pytest.importorskip("httpx")
+    import base64
+    import json
+    from nsa.runtime.cce_persistent_state import PersistentCognitiveState
+    from nsa.runtime.operating_runtime import NSAOperatingRuntime
+    from nsa.server.debuglog import DebugLog
+    from nsa.server.operating_api import create_app
+
+    dbg = DebugLog(tmp_path)
+    a, now = make()
+    app = create_app(NSAOperatingRuntime(PersistentCognitiveState(8), max_wait=0.005), assistant=a, debug=dbg)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        await client.post("/runtime/start")
+        await client.post("/signals", json={"source": "webcam", "modality": "vision", "values": [0.1] * 4, "timestamp": 1.0, "salience": 0.9,
+                                            "metadata": {"label": "movement in the upper-left", "detail": "x 0.2"}})
+        assert (await client.post("/debug/client", json={"kind": "js_error", "data": {"msg": "boom"}})).json() == {"logged": True}
+        for _ in range(100):
+            if any('"signal"' in ln for ln in (await client.get("/debug/tail?n=50")).json()):
+                break
+            await asyncio.sleep(0.02)
+        await client.post("/runtime/stop")
+        a.ask("what moved?")
+        jpeg = "data:image/jpeg;base64," + base64.b64encode(b"\xff\xd8\xff fake").decode()
+        r = await client.post("/debug/snapshot", json={"data": jpeg})
+        assert r.status_code == 200 and r.json()["path"].endswith(".jpg")
+        assert (await client.post("/debug/snapshot", json={"data": "data:text/html;base64,AAAA"})).status_code == 422
+        assert len((await client.get("/version")).json()["page"]) == 12
+    kinds = [json.loads(ln)["kind"] for ln in dbg.path.read_text().splitlines()]
+    assert {"signal", "client_js_error", "ask"} <= set(kinds) and (tmp_path / "latest.jsonl").resolve() == dbg.path.resolve()

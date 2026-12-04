@@ -125,6 +125,8 @@ class SensoryAssistant:
         self.expectations = ExpectationBook(self._clock)
         self.context = TimescaleContext()
         self.model_calls = 0
+        self.debug: Any = None
+        self._last_status_log = 0.0
         self.rejected = 0
         self._vocab: set[str] = set()
         self.familiar_reuses = 0
@@ -194,6 +196,7 @@ class SensoryAssistant:
             now = self._clock()
             line = f"[{_clock(now)}] expectation {x['status']}: {'no ' if x['negative'] else ''}{x['phrase']}"
             self._notes.append(line)
+            self._log("expectation", status=x["status"], phrase=x["phrase"], negative=x["negative"])
             self._resolved.append((now, line.split("] ", 1)[1]))
             if x["status"] == "violated" and self.autonomous:
                 self._wake(f"expectation broken: {'no ' if x['negative'] else ''}{x['phrase']}", fresh=True, force=True)
@@ -321,9 +324,11 @@ class SensoryAssistant:
                 sentences = re.split(r"(?<=[.!?])\s+", text)
                 text = " ".join(sentences[:2]).strip()                    # one or two sentences, whatever the model wrote
                 if not text or _BAD_THOUGHT.search(text):
+                    self._log("thought_rejected", why="empty or template echo", text=text[:200])
                     self.rejected += 1
                     return None
                 if any(len(_words(text) & _words(m)) / max(1, len(_words(text) | _words(m))) >= 0.8 for m in mine):
+                    self._log("thought_rejected", why="repeat", text=text[:200])
                     self.rejected += 1                                    # said before: not a new thought
                     return None
                 now = self._clock()
@@ -341,12 +346,14 @@ class SensoryAssistant:
                     else:
                         self.percepts.add(fp, text, now)
                 self.thoughts.append(thought)
+                self._log("thought", **{k: v for k, v in thought.items() if k != "t"})
                 self.runtime.observe(f"[{_clock(now)}] thought: {text}", source="thought", extract=False, index_lines=True)
                 self.thinking_error = ""
                 return thought
         except Exception as exc:  # model server down or missing: stay quiet for a minute instead of retrying on every spike
             lines = [ln.strip() for ln in str(exc).splitlines() if any(c.isalpha() for c in ln)]
             self.thinking_error = (lines[0] if lines else exc.__class__.__name__)[:200]
+            self._log("thought_error", error=self.thinking_error)
             self.trigger.hold(self._clock() + 60.0)
             return None
         finally:
@@ -402,8 +409,19 @@ class SensoryAssistant:
             lines.append(self._line(cur) + " (now)")
         return lines[-limit:]
 
+    def _log(self, kind: str, **data: Any) -> None:
+        if self.debug is not None:
+            try:
+                self.debug.write(kind, **data)
+            except OSError:
+                pass
+
     def status(self) -> dict[str, Any]:
         self._run_due()
+        if self.debug is not None and time.time() - self._last_status_log >= 5.0:
+            self._last_status_log = time.time()
+            self._log("status", potential=round(self.trigger.level(self._clock()), 2), context=self.context.summary(self._clock()), model_calls=self.model_calls,
+                      familiar=self.familiar_reuses, rejected=self.rejected, percepts=len(self.percepts), watches=[w["phrase"] for w in self.watches.values()])
         self._settle_expectations()
         with self._xlock:
             expecting = self.expectations.listing()
@@ -446,6 +464,7 @@ class SensoryAssistant:
             ])
             result = self.runtime.step(prompt, auto_memory=False, remember_prompt=False)
             self.questions_answered += 1
+        self._log("ask", question=question, answer=result.text.strip()[:500], seconds=round(time.perf_counter() - started, 2), recent=recent[-5:], retrieved=retrieved[:3])
         return {"answer": result.text.strip(), "model": self.model, "seconds": round(time.perf_counter() - started, 2), "recent_log": recent, "retrieved": retrieved,
                 "blocked": bool(result.blocked)}
 
