@@ -30,6 +30,20 @@ class SensoryObservation:
 
 
 @dataclass(frozen=True, slots=True)
+class SensoryRegionSnapshot:
+    """Detached, read-only status for one source/modality processing region."""
+
+    source: str
+    modality: str
+    dimension: int
+    updates: int
+    last_timestamp: float | None
+    field: FieldSnapshot
+    mean_prediction_error: float
+    velocity: tuple[float, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class SensoryBatchResult:
     """One bounded processing batch and its optional CCE proposals."""
 
@@ -113,6 +127,24 @@ class SensoryRuntime:
         self.events_processed += len(observations)
         return SensoryBatchResult(observations, attention, proposals)
 
+    def region_snapshots(self) -> tuple[SensoryRegionSnapshot, ...]:
+        """Return immutable region telemetry without exposing mutable internals."""
+        snapshots = []
+        for (source, modality), (field, predictor) in sorted(self._regions.items()):
+            snapshots.append(
+                SensoryRegionSnapshot(
+                    source=source,
+                    modality=modality,
+                    dimension=field.dimension,
+                    updates=field.snapshot().updates,
+                    last_timestamp=self._last_timestamp.get((source, modality)),
+                    field=field.snapshot(),
+                    mean_prediction_error=float(predictor.mean_error),
+                    velocity=predictor.velocity,
+                )
+            )
+        return tuple(snapshots)
+
     async def run(
         self,
         on_batch: Callable[[SensoryBatchResult], object] | None = None,
@@ -164,4 +196,4 @@ class SensoryRuntime:
         await self.subscription.close()
 
 
-__all__ = ["SensoryObservation", "SensoryBatchResult", "SensoryRuntime"]
+__all__ = ["SensoryObservation", "SensoryRegionSnapshot", "SensoryBatchResult", "SensoryRuntime"]
