@@ -1,4 +1,6 @@
 """Tests for the lightweight NSA local control API."""
+import asyncio
+
 import pytest
 
 
@@ -59,7 +61,7 @@ async def test_authenticated_api_controls_runtime_and_serializes_state():
             },
         )
         assert published.status_code == 202
-        await __import__("asyncio").sleep(0.03)
+        await asyncio.sleep(0.03)
         metrics = await client.get("/metrics", headers=headers)
         assert metrics.json()["processed_events"] == 1
         regions = await client.get("/regions", headers=headers)
