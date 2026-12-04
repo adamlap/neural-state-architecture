@@ -107,3 +107,16 @@ async def test_ask_without_assistant_is_503_and_model_errors_are_502():
             r = await client.post("/ask", json={"question": "hi"})
             assert r.status_code == code
             assert (await client.get("/assistant")).json()["enabled"] is (assistant is not None)
+
+
+def test_server_builds_without_ollama_and_reports_error_only_on_ask(monkeypatch):
+    from nsa.server.assistant import build_ollama_assistant
+
+    monkeypatch.setenv("OLLAMA_HOST", "http://127.0.0.1:9")      # nothing listens here
+    a = build_ollama_assistant("qwen2.5:1.5b")                    # must not raise: Ollama is not required at startup
+    a.record(ev(1, "still scene"))
+    assert a.status()["enabled"] and a.status()["episodes"] == 1
+    with pytest.raises(ConnectionError):
+        a.ask("anything?")
+    with pytest.raises(ConnectionError):                          # failure is not cached; the next ask retries
+        a.ask("again?")

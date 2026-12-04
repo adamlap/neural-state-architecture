@@ -127,11 +127,27 @@ class SensoryAssistant:
                 "blocked": bool(result.blocked)}
 
 
+class LazyOllamaBackend:
+    """Connects to Ollama on the first question, so the server starts (and the sensory core runs) even when Ollama is not up yet.
+
+    A failed connection is retried on the next question instead of being remembered.
+    """
+
+    def __init__(self, model: str) -> None:
+        self.model = self.model_name = model
+        self._real: Any = None
+
+    def generate(self, prompt: str, *, state: Any = None, **kwargs: Any) -> str:
+        if self._real is None:
+            from nsa.runtime.inference.ollama import OllamaInferenceBackend
+
+            self._real = OllamaInferenceBackend(model_name=self.model, num_thread="auto", keep_alive="10m")
+        return self._real.generate(prompt, state=state, **kwargs)
+
+
 def build_ollama_assistant(model: str) -> SensoryAssistant:
-    """Assistant on a local Ollama model; the model is only contacted when a question is asked."""
-    from nsa.runtime.inference.ollama import OllamaInferenceBackend
-
-    return SensoryAssistant(OllamaInferenceBackend(model_name=model, num_thread="auto", keep_alive="10m"))
+    """Assistant on a local Ollama model; Ollama is only contacted when a question is asked."""
+    return SensoryAssistant(LazyOllamaBackend(model))
 
 
-__all__ = ["SensoryAssistant", "build_ollama_assistant"]
+__all__ = ["LazyOllamaBackend", "SensoryAssistant", "build_ollama_assistant"]
