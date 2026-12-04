@@ -98,4 +98,4 @@ def test_bus_close_wakes_a_blocked_consumer():
         await closer
 
     asyncio.run(consume_until_closed())
-\n
+
