@@ -115,8 +115,7 @@ def create_app(runtime: NSAOperatingRuntime, *, api_token: str | None = None) ->
         return {"accepted_subscribers": accepted}
 
     @app.get("/", response_class=None)
-    def dashboard(authorization: str | None = Header(default=None)):
-        authorize(authorization)
+    def dashboard():
         from fastapi.responses import HTMLResponse
         return HTMLResponse(_DASHBOARD)
 
@@ -135,12 +134,16 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#b9c9dc}
 small{color:#9eafc2}.error{color:#ff9b9b}
 </style></head><body><h1>Neural State Architecture</h1>
 <p><small>Continuous sensory substrate · local control plane</small></p>
-<button onclick="control('start')">Start runtime</button><button onclick="control('stop')">Stop runtime</button>
+<label>API token <input id="token" type="password" placeholder="Optional for localhost"></label>
+<button onclick="saveToken()">Save token</button><button onclick="control('start')">Start runtime</button><button onclick="control('stop')">Stop runtime</button>
 <div class="grid" id="cards"></div><h2>Active sensory regions</h2><pre id="regions">Loading…</pre>
 <h2>Cognitive soft state</h2><pre id="state">Loading…</pre><p id="status"></p>
 <script>
-async function get(path){const r=await fetch(path);if(!r.ok)throw Error(r.status+' '+r.statusText);return r.json()}
-async function control(action){try{await fetch('/runtime/'+action,{method:'POST'});await refresh()}catch(e){showError(e)}}
+document.getElementById('token').value=localStorage.getItem('nsaToken')||'';
+function saveToken(){localStorage.setItem('nsaToken',document.getElementById('token').value);refresh()}
+function headers(){const t=localStorage.getItem('nsaToken');return t?{'Authorization':'Bearer '+t}:{}}
+async function get(path){const r=await fetch(path,{headers:headers()});if(!r.ok)throw Error(r.status+' '+r.statusText);return r.json()}
+async function control(action){try{const r=await fetch('/runtime/'+action,{method:'POST',headers:headers()});if(!r.ok)throw Error(r.status+' '+r.statusText);await refresh()}catch(e){showError(e)}}
 function showError(e){document.getElementById('status').textContent=e;document.getElementById('status').className='error'}
 async function refresh(){try{
 const [m,r,s]=await Promise.all([get('/metrics'),get('/regions'),get('/state')]);
@@ -157,4 +160,27 @@ refresh();setInterval(refresh,1000);
 </script></body></html>"""
 
 
-__all__ = ["SignalInput", "create_app"]
+def main() -> None:
+    """Run the standalone local harness: python -m nsa.server.operating_api."""
+    import argparse
+    import os
+    import uvicorn
+    from nsa.runtime.cce_persistent_state import PersistentCognitiveState
+
+    parser = argparse.ArgumentParser(description="Run the NSA local operating harness")
+    parser.add_argument("--dimension", type=int, default=32, help="CCE soft-state dimension")
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8765)
+    args = parser.parse_args()
+    token = os.environ.get("NSA_API_TOKEN")
+    if args.host not in {"127.0.0.1", "localhost", "::1"} and not token:
+        parser.error("NSA_API_TOKEN is required when binding beyond loopback")
+    runtime = NSAOperatingRuntime(PersistentCognitiveState(args.dimension))
+    uvicorn.run(create_app(runtime, api_token=token), host=args.host, port=args.port)
+
+
+if __name__ == "__main__":
+    main()
+
+
+__all__ = ["SignalInput", "create_app", "main"]
