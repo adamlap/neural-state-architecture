@@ -30,9 +30,10 @@ SYSTEM_HINT = (
 
 THINK_SYSTEM = (
     "You are the inner voice of a camera-and-microphone system. You never see the picture, only a short text log of what the sensors detected. "
-    "Reply with ONE plain first-person sentence saying what you think is going on, in your own words, using the specifics in the log (where, how much, how often). "
+    "Reply with ONE plain first-person sentence saying what you think is going on, in your own words, based mainly on the summary the sensors wrote (where, which way, how long). "
     "Do not repeat the log, do not write headings or labels such as 'What changed', and do not repeat an earlier thought. "
-    "If the log cannot tell what is moving, say you cannot tell. Examples of good replies:\n"
+    "If the log cannot tell what is moving, say you cannot tell, and never guess what kind of thing it is (person, animal, object) unless the log names it. "
+    "'Heading right' means it travelled from left to right across the view. Examples of good replies:\n"
     "- Something large crossed the middle of the view and the lights came on, so someone may have walked in.\n"
     "- Just two quick movements in the upper-left in a long calm stretch, probably nothing.\n"
     "- Steady movement along the bottom edge for several seconds, maybe a pet or someone's feet.\n"
@@ -43,8 +44,11 @@ THINK_EXTRAS = (
     "or a prediction 'EXPECT: <event> within <N> seconds' / 'EXPECT: no <event> for <N> seconds' (you are only woken again if the prediction fails). "
     "The thing named must be something the log has already mentioned. Never write 'no event', 'more movement' or other vague phrases."
 )
+_GLOSS = {"repeated side-to-side movement": "repeated side-to-side movement (the way a hand waves)", "scene changed completely": "scene changed completely (camera moved or covered)"}
+_INVENTED = re.compile(r"\b(animals?|pets?|dogs?|cats?|birds?|children|kids?|cars?|vehicles?|crowds?|groups?|people|persons?)\b", re.I)
+DEFAULT_SETTLE = 5.0      # seconds a situation may unfold before the model reads it: waving needs ~3 s of motion to be recognised, a walk longer
 GENERIC = {"no", "not", "none", "event", "events", "more", "something", "anything", "activity", "thing", "things", "change", "changes", "else", "nothing", "other", "again", "any"}
-_BAD_THOUGHT = re.compile(r"what changed|what it means|whether (this|it) needs|what startled|last 30 seconds|sensors reported|log of the last|your one sentence", re.I)
+_BAD_THOUGHT = re.compile(r"what changed|what it means|whether (this|it) needs|what startled|last 30 seconds|sensors reported|log of the last|your one sentence|summary written by", re.I)
 
 
 def _words(text: str) -> set[str]:
@@ -159,6 +163,8 @@ class SensoryAssistant:
         self._last_label[e["source"]] = e["label"]
         surprise = max(float(e.get("prediction_error", 0.0)), float(e.get("novelty", 0.0)))
         drive = max(0.0, surprise - 0.3) + (0.25 if changed else 0.0)
+        if e["label"] not in BASELINE:                             # sustained activity adds up even when each frame is only mildly surprising (a small object crossing the room)
+            drive += 0.08
         if e.get("discrete") and e["source"] != "keyboard":       # perception already decided this is an event ("person appeared"); typed text goes to /ask instead
             drive += 1.0
         watch = self.match_watch(e["label"], str(e.get("detail", "")))
@@ -257,15 +263,70 @@ class SensoryAssistant:
                 return w
         return None
 
+    def narrative(self, window: float, now: Optional[float] = None) -> list[str]:
+        """Rule-based plain-language summary of what each sensor saw, written by the lower layers so the language model only has to interpret it."""
+        now = self._clock() if now is None else now
+        eps = [e for e in self.episodes if now - e["end"] <= window] + ([self._open] if self._open is not None and now - self._open["end"] <= window else [])
+        out: list[str] = []
+        by: dict[str, list[dict[str, Any]]] = {}
+        for e in eps:
+            by.setdefault(e["source"], []).append(e)
+        for src, items in by.items():
+            items.sort(key=lambda e: e["start"])
+            runs: list[list[dict[str, Any]]] = []
+            for e in items:
+                if e["label"] in BASELINE:
+                    continue
+                if e.get("discrete") or src == "keyboard":                  # one-shot events stand on their own line
+                    out.append(f"{src}: {e['label']}" + (f" ({e['detail']})" if e["detail"] else ""))
+                    continue
+                if runs and e["start"] - runs[-1][-1]["end"] < 3.0:
+                    runs[-1].append(e)
+                else:
+                    runs.append([e])
+            for run in runs[-3:]:
+                frames = sum(e["count"] for e in run)
+                span = max(run[-1]["end"] - run[0]["start"], 0.2 * frames)
+                dur = f"about {span:.0f} s" if span >= 1.5 else "briefly"
+                waving = sum(e["count"] for e in run if e["label"].startswith("repeated side-to-side"))
+                dirs: dict[str, int] = {}
+                for e in run:
+                    m = re.search(r"moving (left|right|up|down)", e["detail"])
+                    if m:
+                        dirs[m.group(1)] = dirs.get(m.group(1), 0) + e["count"]
+                regions = [m.group(1) for e in run for m in [re.search(r"movement in the ([a-z\-]+)", e["label"])] if m]
+                if waving >= 0.4 * frames:
+                    out.append(f"{src}: repeated side-to-side motion, the way a hand waves, {dur}")
+                elif dirs and max(dirs.values()) >= 0.4 * frames:
+                    d = max(dirs, key=dirs.get)
+                    path = f", from the {regions[0]} to the {regions[-1]} of the view" if len(regions) > 1 and regions[0] != regions[-1] else ""
+                    out.append(f"{src}: something moved {d}{path}, {dur}")
+                elif regions:
+                    common = max(set(regions), key=regions.count)
+                    out.append(f"{src}: movement mostly in the {common} of the view, {dur}")
+                else:
+                    out.append(f"{src}: {run[0]['label']}, {dur}")
+        return out
+
     def digest(self, window: float, now: Optional[float] = None) -> list[str]:
-        """What each sensor reported in the last ``window`` seconds, as counts (robust to flickering labels)."""
+        """What each sensor reported in the last ``window`` seconds, as counts (robust to flickering labels), with the dominant direction of travel when there was one."""
         now = self._clock() if now is None else now
         eps = [e for e in self.episodes if now - e["end"] <= window] + ([self._open] if self._open is not None and now - self._open["end"] <= window else [])
         by: dict[str, dict[str, int]] = {}
+        dirs: dict[tuple[str, str], dict[str, int]] = {}
         for e in eps:
             by.setdefault(e["source"], {})
             by[e["source"]][e["label"]] = by[e["source"]].get(e["label"], 0) + e["count"]
-        return [f"{src}: " + ", ".join(f"{lab} x{n}" for lab, n in sorted(c.items(), key=lambda kv: -kv[1])[:5]) for src, c in by.items()]
+            m = re.search(r"moving (left|right|up|down)", e["detail"])
+            if m:
+                d = dirs.setdefault((e["source"], e["label"]), {})
+                d[m.group(1)] = d.get(m.group(1), 0) + e["count"]
+
+        def part(src: str, lab: str, n: int) -> str:
+            d = dirs.get((src, lab))
+            return f"{_GLOSS.get(lab, lab)} x{n}" + (f" (heading {max(d, key=d.get)}, i.e. travelling to the {max(d, key=d.get)})" if d and max(d, key=d.get) in ("left", "right") else f" (heading {max(d, key=d.get)})" if d else "")
+
+        return [f"{src}: " + ", ".join(part(src, lab, n) for lab, n in sorted(c.items(), key=lambda kv: -kv[1])[:5]) for src, c in by.items()]
 
     def think(self, reason: str, fresh: bool = False) -> Optional[dict[str, Any]]:
         """Write one short thought about what just happened and remember it. Called in a worker thread when the trigger fires."""
@@ -290,14 +351,25 @@ class SensoryAssistant:
                     open_x = [f"{'no ' if x['negative'] else ''}{x['phrase']} (by {_clock(x['deadline'])})" for x in self.expectations.listing() if x["status"] == "pending"]
                 ctx = self.context.summary(self._clock())
                 done = [txt for t, txt in self._resolved if self._clock() - t <= 60.0]
-                prompt = "\n".join(["Log of the last 30 seconds (counts per sensor):", *(f"- {ln}" for ln in (recent or ["nothing"])),
+                story = self.narrative(30.0)
+                prompt = "\n".join(["What the sensors saw in the last 30 seconds (a summary written by their own processing):", *(f"- {ln}" for ln in (story or ["nothing notable"])),
+                                    "Detailed counts per sensor:", *(f"- {ln}" for ln in (recent or ["nothing"])),
                                     *(["Longer context:", *(f"- {c}" for c in ctx)] if ctx else []), *(["Predictions still open:", *(f"- {x}" for x in open_x)] if open_x else []),
                                     *(["Just resolved:", *(f"- {d}" for d in done)] if done else []), *(["Earlier thoughts (do not repeat):", *(f"- {m}" for m in mine)] if mine else []),
                                     f"Just now: {reason}", "Your one sentence:"])
                 # Thoughts are text-only and untrusted, so they go straight to the model with a constant system prompt; the NSA runtime wrapper (state dump, action protocol) made small models echo it.
-                out = self.backend.generate(prompt, system=THINK_SYSTEM + (" " + THINK_EXTRAS if self.model_requests else ""), temperature=0.4, max_tokens=160)
+                system = THINK_SYSTEM + (" " + THINK_EXTRAS if self.model_requests else "")
+                out = self.backend.generate(prompt, system=system, temperature=0.3, max_tokens=160)
                 text = str(getattr(out, "text", out))
                 self.model_calls += 1
+                body = re.split(r"\b(?:WATCH|EXPECT):", text, flags=re.I)[0]                    # the sentence only: WATCH/EXPECT lines are validated separately
+                invented = sorted({w.lower() for w in _INVENTED.findall(body) if w.lower() not in prompt.lower()})
+                if invented:                                              # grounding check: it named a kind of thing the log never mentioned; ask once more, firmly
+                    out = self.backend.generate(prompt + f"\nYour answer mentioned {', '.join(invented)}, which the sensors never reported. Say 'something' or 'someone' instead and answer again.\nYour one sentence:",
+                                                system=system, temperature=0.2, max_tokens=160)
+                    text = str(getattr(out, "text", out))
+                    self.model_calls += 1
+                    self._log("regenerated", invented=invented)
                 for marker in ("Your one sentence:", "Your thought:"):
                     text = text.rsplit(marker, 1)[-1]                      # some models echo the prompt
                 text = text.strip()
@@ -489,7 +561,7 @@ class LazyOllamaBackend:
 
 def build_ollama_assistant(model: str) -> SensoryAssistant:
     """Assistant on a local Ollama model; Ollama is only contacted when a question is asked."""
-    return SensoryAssistant(LazyOllamaBackend(model), settle_seconds=3.0)
+    return SensoryAssistant(LazyOllamaBackend(model), settle_seconds=DEFAULT_SETTLE)
 
 
 __all__ = ["LazyOllamaBackend", "SensoryAssistant", "build_ollama_assistant"]

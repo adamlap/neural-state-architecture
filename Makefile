@@ -94,6 +94,12 @@ serve-operating: ## Start the inference-independent NSA operating runtime and da
 serve-operating-dev: ## Same, with auto-restart on code changes, page auto-reload and a session log in logs/operating/
 	@if [ "$(UV_EXISTS)" = "yes" ]; then PYTHONPATH=. $(UV) run --python $(UV_PYTHON) --no-project python -m nsa.server.operating_api --dimension $${NSA_STATE_DIMENSION:-32} --host $${NSA_HOST:-127.0.0.1} --port $${NSA_OPERATING_PORT:-8766} --dev; else PYTHONPATH=. $(PYTHON) -m nsa.server.operating_api --dimension $${NSA_STATE_DIMENSION:-32} --host $${NSA_HOST:-127.0.0.1} --port $${NSA_OPERATING_PORT:-8766} --dev; fi
 
+arena: ## Score the sensing-to-thought pipeline on synthetic scenarios (no model, about 15 s) and flag regressions
+	@PYTHONPATH=. $(UV) run --python $(UV_PYTHON) --no-project python experiments/arena/arena.py --note "$(NOTE)"
+
+arena-language: ## Same plus real thoughts from a local model, judged by rules (MODEL=qwen2.5:3b)
+	@PYTHONPATH=. $(UV) run --python $(UV_PYTHON) --no-project python experiments/arena/arena.py --model $(or $(MODEL),qwen2.5:3b) --note "$(NOTE)"
+
 serve-cce: serve-ollama ## Backwards-compatible CCE server alias
 
 serve-ollama: ## Start the existing OpenAI/Ollama-compatible NSA server

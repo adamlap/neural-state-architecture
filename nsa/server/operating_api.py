@@ -382,7 +382,7 @@ async function toggleCam(){if(camStream){clearInterval(camTimer);camStream.getTr
  const v=$('vid');v.srcObject=camStream;$('vwrap').style.display='block';await v.play();$('bCam').textContent='Stop webcam';
  camTimer=setInterval(()=>{cx.drawImage(v,0,0,16,12);const d=cx.getImageData(0,0,16,12).data,g=[];for(let i=0;i<d.length;i+=4)g.push((0.299*d[i]+0.587*d[i+1]+0.114*d[i+2])/255);
   const ev=analyseFrame(v);prevFrame=g;drawOverlay(ev);
-  send('webcam','vision',g.map(x=>x*2-1),0.15+ev.motion*8,{label:ev.label,detail:ev.detail,amount:ev.motion}).then(()=>{$('camInfo').textContent='sent '+sent.vision+' - '+ev.label+(ev.detail?' ('+ev.detail+')':'')+(skipped.vision?', skipped '+skipped.vision:'')});
+  send('webcam','vision',g.map(x=>x*2-1),0.15+ev.motion*8,eventMeta(ev)).then(()=>{$('camInfo').textContent='sent '+sent.vision+' - '+ev.label+(ev.detail?' ('+ev.detail+')':'')+(skipped.vision?', skipped '+skipped.vision:'')});
   if(++dbgN%10===0)dbg('perception',{label:ev.label,detail:ev.detail,motion:+ev.motion.toFixed(4),fg:ev.fg,v:ev.v})},200)}
 let dbgN=0;
 function dbg(kind,data){try{fetch('/debug/client',{method:'POST',headers:hdr(),body:JSON.stringify({kind,data})}).catch(()=>{})}catch(e){}}
@@ -399,6 +399,7 @@ function drawOverlay(r){const c=$('ovl');if(!c)return;const g=c.getContext('2d')
 const AW=80,AH=60,GX=8,GY=6;const cv2=document.createElement('canvas');cv2.width=AW;cv2.height=AH;const cx2=cv2.getContext('2d',{willReadFrequently:true});
 const RN=['upper-left','upper-middle','upper-right','middle-left','centre','middle-right','lower-left','lower-middle','lower-right'];let prevG=null,prevMean=0,bg=null,fgHist=[],vel=[0,0];
 // waving = the foreground object's horizontal step flipping direction again and again
+function eventMeta(ev){return{label:ev.label,detail:ev.detail,amount:ev.motion,discrete:/^(lights|scene changed)/.test(ev.label)}}
 function reversals(h){const v=h.filter(e=>e&&Math.abs(e[2])>0.02).map(e=>e[2]);let flips=0;for(let i=1;i<v.length;i++)if(Math.sign(v[i])!==Math.sign(v[i-1]))flips++;return flips}
 function analyseFrame(v){cx2.drawImage(v,0,0,AW,AH);const d=cx2.getImageData(0,0,AW,AH).data,N=AW*AH,g=new Float32Array(N);let mean=0;for(let i=0;i<N;i++){g[i]=(0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2])/255;mean+=g[i]}mean/=N;
  const r={label:'still scene',detail:'',motion:0,cells:null,box:null,fg:null,v:[0,0]};
@@ -410,15 +411,18 @@ function analyseFrame(v){cx2.drawImage(v,0,0,AW,AH);const d=cx2.getImageData(0,0
  r.motion=tot/N;r.cells=cells.map(c=>c/100);
  if(n>=0.01*N){const cxn=fx/n/AW,cyn=fy/n/AH,last=fgHist[fgHist.length-1],dx=last?cxn-last[0]:0,dy=last?cyn-last[1]:0;vel=last?[0.5*vel[0]+0.5*dx,0.5*vel[1]+0.5*dy]:[0,0];
   r.fg={cx:+cxn.toFixed(2),cy:+cyn.toFixed(2),frac:+(n/N).toFixed(3)};r.box=[x0/AW,y0/AH,(x1+1)/AW,(y1+1)/AH];fgHist.push([cxn,cyn,dx,dy])}else{fgHist.push(null);vel=[0,0]}
- if(fgHist.length>14)fgHist.shift();r.v=[+vel[0].toFixed(3),+vel[1].toFixed(3)];
+ if(fgHist.length>14)fgHist.shift();
+ // slow walkers move less than a pixel per frame: average the foreground's displacement over the last 5 frames as well
+ const f0=fgHist[fgHist.length-6],f1=fgHist[fgHist.length-1];if(f0&&f1){const lv=[(f1[0]-f0[0])/5,(f1[1]-f0[1])/5];if(Math.hypot(lv[0],lv[1])>Math.hypot(vel[0],vel[1]))vel=lv}
+ r.v=[+vel[0].toFixed(3),+vel[1].toFixed(3)];
  const active=cells.filter(c=>c/100>0.05).length,dcx=tot>0?sx/tot/AW:0.5,dcy=tot>0?sy/tot/AH:0.5,name=RN[Math.min(2,Math.floor(dcy*3))*3+Math.min(2,Math.floor(dcx*3))],
-  sp=Math.hypot(vel[0],vel[1]),dirw=sp>0.02?(Math.abs(vel[0])>=Math.abs(vel[1])?(vel[0]>0?'moving right':'moving left'):(vel[1]>0?'moving down':'moving up')):'',
+  sp=Math.hypot(vel[0],vel[1]),dirw=sp>0.006?(Math.abs(vel[0])>=Math.abs(vel[1])?(vel[0]>0?'moving right':'moving left'):(vel[1]>0?'moving down':'moving up')):'',
   where='x '+dcx.toFixed(2)+', y '+dcy.toFixed(2)+' - '+Math.round(active/(GX*GY)*100)+'% of frame';
  if(Math.abs(db)>0.1){r.label=db>0?'lights got brighter':'lights got darker';r.detail=(Math.abs(db)*100).toFixed(0)+'% change'}
  else if(r.motion>0.2){r.label='scene changed completely';r.detail=(r.motion*100).toFixed(0)+'% of pixels'}
  else if(reversals(fgHist)>=3&&r.motion>0.01){r.label='repeated side-to-side movement';r.detail='like waving, '+where}
  else if(active>=0.6*GX*GY){r.label='movement across the whole frame';r.detail=(r.motion*100).toFixed(0)+'% change'}
- else if(active>=1){r.label='movement in the '+name;r.detail=where+(dirw?' - '+dirw:'')}
+ else if(active>=1||(r.fg&&sp>0.008)){const fgn=r.fg?RN[Math.min(2,Math.floor(r.fg.cy*3))*3+Math.min(2,Math.floor(r.fg.cx*3))]:name;r.label='movement in the '+(active>=1?name:fgn);r.detail=(active>=1?where:'x '+r.fg.cx.toFixed(2)+', y '+r.fg.cy.toFixed(2)+' - slow')+(dirw?' - '+dirw:'')}
  prevG=g;prevMean=mean;return r}
 let micStream=null,micTimer=null,actx=null;
 async function toggleMic(){if(micStream){clearInterval(micTimer);micStream.getTracks().forEach(t=>t.stop());actx.close();micStream=null;$('lvl').style.width='0';$('bMic').textContent='Start microphone';$('micInfo').textContent='';return}

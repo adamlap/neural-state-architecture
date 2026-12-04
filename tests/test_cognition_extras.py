@@ -118,13 +118,13 @@ def test_habituation_second_time_is_free_and_changed_situation_calls_the_model()
 
 
 def test_habituation_reverifies_and_can_be_off():
-    a, now = make(Scripted(replies=["Someone walked past.", "A person strolled by.", "Somebody crossed the room."]), verify_every=2)
+    a, now = make(Scripted(replies=["Someone walked past.", "Someone strolled by.", "Somebody crossed the room."]), verify_every=2)
     walk = ["movement in the left", "movement in the centre", "movement in the right"] * 8
     t = 100.0
     for _ in range(6):
         burst(a, now, walk, t); calm(a, now, t + 10, 40); t += 60
     assert a.model_calls == 2 and a.familiar_reuses == 4                       # call, reuse, reuse, call (re-verify), reuse, reuse
-    b, now = make(Scripted(replies=["Someone walked past.", "A person strolled by.", "Somebody crossed the room."]), habituate=False)
+    b, now = make(Scripted(replies=["Someone walked past.", "Someone strolled by.", "Somebody crossed the room."]), habituate=False)
     t = 100.0
     for _ in range(3):
         burst(b, now, walk, t); calm(b, now, t + 10, 40); t += 60
@@ -191,3 +191,23 @@ def test_template_echoes_and_repeats_are_rejected_not_stored():
         calm(a, now, t + 10, 40)
         t += 60
     assert [x["text"] for x in a.thoughts] == ["Someone waved at the camera."] and a.rejected == 2
+
+
+def test_narrative_summarises_waving_direction_and_discrete_events():
+    a, now = make()
+    t = 100.0
+    for i in range(30):                                                    # a person walking right across three regions
+        lab = ["movement in the middle-left", "movement in the centre", "movement in the middle-right"][i // 10]
+        a.record({"t": t + i * 0.2, "source": "webcam", "label": lab, "detail": "x 0.4, y 0.5 - 10% of frame - moving right", "selected": True, "prediction_error": 0.1, "novelty": 0.0})
+        now[0] = t + i * 0.2
+    story = a.narrative(30.0)
+    assert any("moved right, from the middle-left to the middle-right" in s for s in story)
+    t += 20
+    for i in range(20):
+        a.record({"t": t + i * 0.2, "source": "webcam", "label": "repeated side-to-side movement", "detail": "like waving", "selected": True, "prediction_error": 0.1, "novelty": 0.0})
+        now[0] = t + i * 0.2
+    a.record({"t": now[0] + 1, "source": "webcam", "label": "lights got brighter", "detail": "40% change", "selected": True, "prediction_error": 0.1, "novelty": 0.0, "discrete": True})
+    now[0] += 1
+    story = a.narrative(60.0)
+    assert any("repeated side-to-side motion, the way a hand waves" in s for s in story) and any("lights got brighter" in s for s in story)
+    assert a.narrative(1.0, now=now[0] + 500) == []

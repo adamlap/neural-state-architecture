@@ -237,7 +237,7 @@ def test_watch_raises_drive_and_model_can_request_one_in_a_thought():
     class Asks(FakeBackend):
         def generate(self, prompt, *, state=None, **kw):
             self.prompts.append(prompt)
-            return "Someone is at the door.\nWATCH: person left" if len(self.prompts) == 1 else "The person on the left has gone."
+            return "Someone is at the door.\nWATCH: person left" if len(self.prompts) == 1 else "Someone on the left has gone."
 
     a, now = make(backend=Asks())
     a._vocab.update({"person", "left"})

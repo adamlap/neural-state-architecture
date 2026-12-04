@@ -1,0 +1,27 @@
+# Arena: self-improvement loop and its log
+
+`make arena` (perception + pipeline, no model, about 15 s) and `make arena-language MODEL=qwen2.5:3b` (adds real thoughts judged by rules) run synthetic scenarios through the **real** code: the dashboard's JavaScript perception under node, the real operating runtime (real prediction error) and the real language layer. Each run is appended to `experiments/arena/history.jsonl` with the git revision, and the script flags any criterion that got worse than in the best earlier run.
+
+The loop: run, read the failures, change the code, run again, keep the change only if the score rises without regressions.
+
+Scenarios (5 seeds each, with jittered speed, size, contrast and phase so no single tuned example can pass): still, camera noise, slow light drift, brightness flicker, lights on/off, waving (0.8-1.6 Hz), walking right/left, slow walking, enter-and-stay, small fast object. Criteria cover perception (no false alarms, right direction, walking not mistaken for waving), the pipeline (never wakes the model on calm scenes, wakes it within 10 s of an event, recognises a repeated situation instead of re-asking) and, with a model, whether the thought matches what happened and avoids template echoes, invented groups or identities, and wrong direction.
+
+## Rounds
+
+| # | Change made because of a failure | Score |
+|---|---|---|
+| 1 | baseline (8 perception + 12 pipeline criteria) | 17/20 |
+| 2 | slow walkers missed: foreground-velocity movement fallback. Lights-on and scene changes never woke the model: marked as one-shot events. A small object crossing the room never woke the model: sustained activity adds trigger drive | 19/20 |
+| 3 | direction reported only 57% of the time: lower speed threshold | 20/20 |
+| 4 | arena hardened (5 seeds, jitter, 10 new criteria); slow walkers failed 3 of 5 seeds | 29/30 |
+| 5 | slow walkers: foreground displacement averaged over 5 frames | 30/30 |
+| 6 | first real-model run passed a lenient judge; a stricter judge (specific facts, no invented groups, direction) exposed that direction was missing from the log: direction added to the digest | 32/33 |
+| 7 | still inconsistent (3B said "walking" for waving, "people entering" for one walker): the lower layers now write a plain-language summary ("repeated side-to-side motion, the way a hand waves"; "something moved right, from the middle-left to the middle-right") that the model is asked to base its sentence on | 30-32/33 |
+| 8 | grounding check: a sentence naming a kind of thing the log never mentioned (animal, pet, group, people) is regenerated once, firmly | 28-31/33 |
+| 9 | thoughts fired before waving could be recognised: settle window 3 s to 5 s; latency measured from the event rather than the scenario start; judge accepts a correct "from the middle-left" | 31-33/33 |
+
+## What is solid and what is not
+
+- **Perception and pipeline: 30/30 criteria across 5 jittered seeds.** My first perception tuning fitted my own scenarios (20/20 became 29/30 as soon as I added jitter and new scenarios), so the hardened number is the one that counts. The frames are still synthetic (textured background, ellipses, simple noise). Real cameras add auto-exposure, compression, reflections, several people and clutter, none of which is modelled.
+- **Language is not reliable at 3B.** Over about nine real-model runs the three language criteria passed between 1 and 3 times per run (sampling noise). The failures are the model's: it guesses identities, invents durations, or describes only the first seconds. The summary, grounding retry and settle changes raised the typical result from roughly 1 of 3 to roughly 2 of 3. A larger model, or a deterministic template for the common cases, is the next lever. The keyword judge can be wrong in both directions.
+- The arena found a real timing bug in earlier work: a 20 s refractory period plus a 3 s settle made the model look before waving (which takes about 3 s to recognise) had been recognised.
