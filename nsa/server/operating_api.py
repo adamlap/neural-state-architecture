@@ -275,13 +275,14 @@ $('raw').textContent=JSON.stringify({metrics:m,state:s,regions:r},null,2)}catch(
 
 // ---- live sensors: capture in the browser, send only small numeric vectors ----
 let running=false;const SQ={vision:0,audio:0,text:0},busy={},sent={vision:0,audio:0,text:0},skipped={vision:0,audio:0,text:0};
-async function send(source,modality,values,salience,meta){if(!running){return false}
+async function ensureRunning(){if(running)return true;try{await api('/runtime/start',{method:'POST'});running=true;$('note').textContent='';return true}catch(e){$('note').className='err';$('note').textContent='Sensors need the runtime running, and it could not be started: '+e.message;return false}}
+async function send(source,modality,values,salience,meta){if(!running){$('note').className='err';$('note').textContent='The runtime is not running, so nothing is being sent. Press Start (turning a sensor on does this for you).';return false}
  if(busy[source]){skipped[modality]++;return false}busy[source]=true;
  try{await api('/signals',{method:'POST',body:JSON.stringify({source,modality,values,timestamp:Date.now()/1000,salience:Math.max(0,Math.min(1,salience)),sequence:SQ[modality]++,metadata:meta||{}})});sent[modality]++;return true}
  catch(e){$('note').className='err';$('note').textContent='Sensor send failed: '+e.message;return false}finally{busy[source]=false}}
 let camStream=null,camTimer=null,prevFrame=null;const cv=document.createElement('canvas');cv.width=cv.height=8;const cx=cv.getContext('2d',{willReadFrequently:true});
 async function toggleCam(){if(camStream){clearInterval(camTimer);camStream.getTracks().forEach(t=>t.stop());camStream=null;prevFrame=null;prevG=null;$('vid').style.display='none';$('bCam').textContent='Start webcam';$('camInfo').textContent='';return}
- try{camStream=await navigator.mediaDevices.getUserMedia({video:{width:320,height:240}})}catch(e){$('camInfo').textContent='Blocked: '+e.message;return}
+ if(!await ensureRunning())return;try{camStream=await navigator.mediaDevices.getUserMedia({video:{width:320,height:240}})}catch(e){$('camInfo').textContent='Blocked: '+e.message;return}
  const v=$('vid');v.srcObject=camStream;v.style.display='block';await v.play();$('bCam').textContent='Stop webcam';
  camTimer=setInterval(()=>{cx.drawImage(v,0,0,8,8);const d=cx.getImageData(0,0,8,8).data,g=[];for(let i=0;i<d.length;i+=4)g.push((0.299*d[i]+0.587*d[i+1]+0.114*d[i+2])/255);
   const ev=analyseFrame(v);prevFrame=g;
@@ -300,7 +301,7 @@ function analyseFrame(v){cx2.drawImage(v,0,0,32,24);const d=cx2.getImageData(0,0
  prevG=g;prevMean=mean;return r}
 let micStream=null,micTimer=null,actx=null;
 async function toggleMic(){if(micStream){clearInterval(micTimer);micStream.getTracks().forEach(t=>t.stop());actx.close();micStream=null;$('lvl').style.width='0';$('bMic').textContent='Start microphone';$('micInfo').textContent='';return}
- try{micStream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){$('micInfo').textContent='Blocked: '+e.message;return}
+ if(!await ensureRunning())return;try{micStream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){$('micInfo').textContent='Blocked: '+e.message;return}
  actx=new AudioContext();const an=actx.createAnalyser();an.fftSize=1024;actx.createMediaStreamSource(micStream).connect(an);const buf=new Uint8Array(an.frequencyBinCount);$('bMic').textContent='Stop microphone';
  micTimer=setInterval(()=>{an.getByteFrequencyData(buf);const bands=[],per=Math.floor(buf.length/32);for(let b=0;b<32;b++){let t=0;for(let i=0;i<per;i++)t+=buf[b*per+i];bands.push(t/per/255)}
   const level=bands.reduce((a,b)=>a+b,0)/32;$('lvl').style.width=Math.min(100,level*250)+'%';
@@ -310,7 +311,7 @@ function analyseAudio(bands,level){const sum=bands.reduce((a,b)=>a+b,0),low=band
  if(level-avgLevel>0.15)label='a sudden loud sound';else if(level<0.02){label='silence';detail=''}else if(level>0.25)label='loud sound';else if(low>0.6&&level>0.05)label='voice-like sound';else label='quiet background sound';
  avgLevel=0.7*avgLevel+0.3*level;return{label,detail}}
 function hash(w){let h=2166136261;for(const c of w){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
-async function sendText(){const t=$('txt').value.trim();if(!t)return;const v=new Array(32).fill(0);for(const w of t.toLowerCase().match(/[\\p{L}\\p{N}']+/gu)||[]){const h=hash(w);v[h%32]+=(h&0x80000000)?-1:1}
+async function sendText(){const t=$('txt').value.trim();if(!t)return;if(!await ensureRunning())return;const v=new Array(32).fill(0);for(const w of t.toLowerCase().match(/[\\p{L}\\p{N}']+/gu)||[]){const h=hash(w);v[h%32]+=(h&0x80000000)?-1:1}
  const n=Math.hypot(...v)||1;const ok=await send('keyboard','text',v.map(x=>x/n),0.8,{label:'typed text',detail:t.slice(0,100),discrete:true});$('txtInfo').textContent=ok?'sent':'not sent (is the runtime running?)';if(ok)$('txt').value=''}
 
 // ---- activity feed: what the core made of each signal ----
