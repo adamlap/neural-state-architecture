@@ -114,7 +114,7 @@ def create_app(runtime: NSAOperatingRuntime, *, api_token: str | None = None) ->
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         return {"accepted_subscribers": accepted}
 
-    @app.get("/", response_class=None)
+    @app.get("/")
     def dashboard():
         from fastapi.responses import HTMLResponse
         return HTMLResponse(_DASHBOARD)
