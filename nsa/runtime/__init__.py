@@ -14,6 +14,9 @@ from .phantom_maintenance import MaintenanceResult, PhantomMaintenanceLoop, main
 from .predictive_dynamics import PredictionMetrics, StatePredictor, prediction_metrics, train_predictor
 from .typed_runtime import NSATypedRuntime, RuntimeGeneration
 from .policy_runtime import NSAPolicyRuntime, PolicyRuntimeResult
+from .operating_runtime import (
+    NSAOperatingRuntime, OperatingRuntimeMetrics, OperatingRuntimeStep, RuntimeLifecycle,
+)
 
 __all__ = [
     "CCEStatus", "ContinuousCognitiveEngine", "ContinuousFieldStatus", "ContinuousStateField",
@@ -22,5 +25,6 @@ __all__ = [
     "SubstrateTransition", "SubstrateTransitionConfig", "PredictionMetrics", "StatePredictor",
     "prediction_metrics", "train_predictor", "AdaptiveSalienceGate", "SalienceDecision",
     "SalienceObservation", "MaintenanceResult", "PhantomMaintenanceLoop", "maintain",
-    "NSAPolicyRuntime", "PolicyRuntimeResult",
+    "NSAPolicyRuntime", "PolicyRuntimeResult", "NSAOperatingRuntime",
+    "OperatingRuntimeMetrics", "OperatingRuntimeStep", "RuntimeLifecycle",
 ]

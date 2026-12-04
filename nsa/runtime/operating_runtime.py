@@ -1,0 +1,219 @@
+"""Composable operating runtime for NSA's continuous sensory substrate.
+
+This is a lifecycle and integration boundary, not a second cognitive scheduler.
+It composes the canonical sensory event bus/runtime with the existing governed
+CCE soft-state feedback path. The model remains optional and is never invoked
+by this runtime.
+"""
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass
+from enum import Enum
+from time import monotonic
+from typing import Callable, Sequence
+
+from nsa.runtime.cce_governed_feedback import FeedbackResult, GovernedCognitiveFeedback
+from nsa.runtime.cce_persistent_state import CognitiveStateSnapshot, PersistentCognitiveState
+from nsa.sensory.attention import SalienceCompetition
+from nsa.sensory.bus import BackpressurePolicy, NeuralEventBus
+from nsa.sensory.cce_bridge import SensoryCCEProposalBridge
+from nsa.sensory.runtime import SensoryBatchResult, SensoryRuntime
+from nsa.sensory.signals import NeuralSignal
+
+
+class RuntimeLifecycle(str, Enum):
+    """One-way lifecycle for an operating-runtime instance."""
+
+    READY = "ready"
+    RUNNING = "running"
+    STOPPED = "stopped"
+
+
+@dataclass(frozen=True, slots=True)
+class OperatingRuntimeStep:
+    """Observable result of one deterministic or asynchronous runtime batch."""
+
+    sensory: SensoryBatchResult
+    feedback: tuple[FeedbackResult, ...]
+    elapsed_seconds: float
+
+
+@dataclass(frozen=True, slots=True)
+class OperatingRuntimeMetrics:
+    """Small, stable telemetry contract for the future harness UI/API."""
+
+    lifecycle: RuntimeLifecycle
+    published_events: int
+    accepted_publications: int
+    dropped_events: int
+    processed_events: int
+    processed_batches: int
+    selected_events: int
+    proposals_applied: int
+    last_batch_seconds: float
+    elapsed_seconds: float
+    last_error: str | None
+
+
+class NSAOperatingRuntime:
+    """Own the lifecycle and composition of NSA's event-driven substrate.
+
+    The runtime deliberately reuses existing components:
+    - NeuralEventBus supplies bounded event fan-out and backpressure.
+    - SensoryRuntime performs local prediction, trailing-field updates and
+      attention selection for every incoming event.
+    - GovernedCognitiveFeedback is the only path that can update persistent
+      CCE soft state from sensory proposals.
+
+    `step` provides deterministic manual execution for tests and experiments.
+    `start`/ `publish` provide continuous asynchronous execution. An instance
+    is single-use: after stop it cannot be restarted, which avoids ambiguous
+    queue and state-reset semantics. No LLM is required or invoked.
+    """
+
+    def __init__(
+        self,
+        state: PersistentCognitiveState,
+        *,
+        queue_capacity: int = 256,
+        backpressure: BackpressurePolicy = BackpressurePolicy.DROP_OLDEST,
+        attention_capacity: int = 8,
+        feedback_max_norm: float = 0.25,
+        time_constant: float = 0.5,
+        batch_size: int = 16,
+        max_wait: float = 0.01,
+        feedback_dt: float = 0.1,
+        on_step: Callable[[OperatingRuntimeStep], object] | None = None,
+    ) -> None:
+        if queue_capacity < 1 or batch_size < 1:
+            raise ValueError("queue_capacity and batch_size must be >= 1")
+        if attention_capacity < 1:
+            raise ValueError("attention_capacity must be >= 1")
+        if max_wait < 0.0 or feedback_dt < 0.0:
+            raise ValueError("max_wait and feedback_dt must be >= 0")
+        self.state = state
+        self.bus = NeuralEventBus(default_capacity=queue_capacity)
+        self.subscription = self.bus.subscribe(
+            capacity=queue_capacity, policy=backpressure
+        )
+        self.bridge = SensoryCCEProposalBridge(state.dimension)
+        self.feedback = GovernedCognitiveFeedback(state, max_norm=feedback_max_norm)
+        self.sensory = SensoryRuntime(
+            self.subscription,
+            attention=SalienceCompetition(capacity=attention_capacity),
+            cce_bridge=self.bridge,
+            time_constant=time_constant,
+        )
+        self.batch_size = int(batch_size)
+        self.max_wait = float(max_wait)
+        self.feedback_dt = float(feedback_dt)
+        self.on_step = on_step
+        self.lifecycle = RuntimeLifecycle.READY
+        self._task: asyncio.Task[None] | None = None
+        self._started_at: float | None = None
+        self._last_batch_at: float | None = None
+        self._last_batch_seconds = 0.0
+        self._accepted_publications = 0
+        self._selected_events = 0
+        self._proposals_applied = 0
+        self._last_error: str | None = None
+
+    def publish(self, signal: NeuralSignal) -> int:
+        """Publish one typed observation; returns the subscriber acceptance count."""
+        if self.lifecycle is RuntimeLifecycle.STOPPED:
+            raise RuntimeError("runtime has stopped")
+        accepted = self.bus.publish(signal)
+        self._accepted_publications += accepted
+        return accepted
+
+    def step(
+        self, signals: Sequence[NeuralSignal], *, dt: float | None = None
+    ) -> OperatingRuntimeStep:
+        """Process a batch deterministically without starting background tasks."""
+        if self.lifecycle is not RuntimeLifecycle.READY:
+            raise RuntimeError("manual step is only available while runtime is ready")
+        result = self.sensory.process_batch(list(signals))
+        return self._apply_result(result, self.feedback_dt if dt is None else dt)
+
+    def start(self) -> asyncio.Task[None]:
+        """Start the asynchronous event consumer; must be called in an event loop."""
+        if self.lifecycle is not RuntimeLifecycle.READY:
+            raise RuntimeError(f"cannot start runtime in {self.lifecycle.value} state")
+        self.lifecycle = RuntimeLifecycle.RUNNING
+        self._started_at = monotonic()
+        self._last_batch_at = self._started_at
+        self._task = asyncio.create_task(
+            self.sensory.run(self._handle_batch, batch_size=self.batch_size, max_wait=self.max_wait),
+            name="nsa-operating-runtime",
+        )
+        return self._task
+
+    async def _handle_batch(self, result: SensoryBatchResult) -> None:
+        now = monotonic()
+        dt = max(0.0, now - (self._last_batch_at or now))
+        self._last_batch_at = now
+        step = self._apply_result(result, dt)
+        if self.on_step is not None:
+            callback_result = self.on_step(step)
+            if asyncio.iscoroutine(callback_result):
+                await callback_result
+
+    def _apply_result(self, result: SensoryBatchResult, dt: float) -> OperatingRuntimeStep:
+        if dt < 0.0:
+            raise ValueError("dt must be >= 0")
+        started = monotonic()
+        feedback_results = tuple(
+            self.feedback.apply(proposal, dt=dt) for proposal in result.proposals
+        )
+        elapsed = monotonic() - started
+        self._selected_events += sum(item.selected for item in result.attention)
+        self._proposals_applied += len(feedback_results)
+        self._last_batch_seconds = elapsed
+        return OperatingRuntimeStep(result, feedback_results, elapsed)
+
+    async def stop(self) -> None:
+        """Stop the consumer, close the event bus and make the instance terminal."""
+        if self.lifecycle is RuntimeLifecycle.STOPPED:
+            return
+        if self.lifecycle is RuntimeLifecycle.READY:
+            await self.subscription.close()
+        else:
+            await self.sensory.stop()
+        self.bus.close()
+        if self._task is not None:
+            await self._task
+        self.lifecycle = RuntimeLifecycle.STOPPED
+
+    def snapshot(self) -> CognitiveStateSnapshot:
+        """Return a detached snapshot of the persistent soft cognitive state."""
+        return self.state.snapshot()
+
+    def metrics(self) -> OperatingRuntimeMetrics:
+        """Return an immutable metrics snapshot suitable for API serialization."""
+        elapsed = (
+            max(0.0, monotonic() - self._started_at)
+            if self._started_at is not None
+            else 0.0
+        )
+        return OperatingRuntimeMetrics(
+            lifecycle=self.lifecycle,
+            published_events=self.bus.published,
+            accepted_publications=self._accepted_publications,
+            dropped_events=self.subscription.dropped_count,
+            processed_events=self.sensory.events_processed,
+            processed_batches=self.sensory.batches_processed,
+            selected_events=self._selected_events,
+            proposals_applied=self._proposals_applied,
+            last_batch_seconds=self._last_batch_seconds,
+            elapsed_seconds=elapsed,
+            last_error=self._last_error,
+        )
+
+
+__all__ = [
+    "RuntimeLifecycle",
+    "OperatingRuntimeStep",
+    "OperatingRuntimeMetrics",
+    "NSAOperatingRuntime",
+]
