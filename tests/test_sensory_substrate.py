@@ -93,7 +93,7 @@ def test_bus_close_wakes_a_blocked_consumer():
             bus.close()
 
         closer = asyncio.create_task(close_soon())
-        with pytest.raises(Exception):
+        with pytest.raises(RuntimeError):
             await subscription.get()
         await closer
 
