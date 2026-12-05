@@ -191,6 +191,17 @@ def create_app(runtime: NSAOperatingRuntime, *, api_token: str | None = None, as
             raise HTTPException(status_code=422, detail=result["reason"])
         return result
 
+    @app.post("/teach")
+    def teach(body: WatchInput, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        """Name what is happening right now so System 1 recognises it next time without the model."""
+        authorize(authorization)
+        if assistant is None or not hasattr(assistant, "teach"):
+            raise HTTPException(status_code=503, detail="No language layer is attached.")
+        try:
+            return assistant.teach(body.phrase)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
+
     @app.delete("/watches/{watch_id}")
     def remove_watch(watch_id: int, authorization: str | None = Header(default=None)) -> dict[str, bool]:
         authorize(authorization)
@@ -333,6 +344,7 @@ input{font:inherit;background:#0d131b;color:var(--txt);border:1px solid var(--li
 <div class="k" style="margin-top:12px">Expecting <span style="opacity:.7">(predictions the model made; it is only woken again if one fails, so a correct prediction costs nothing)</span></div><div id="expecting" class="d" style="margin:4px 0">Nothing.</div>
 <div class="k" style="margin-top:12px">Watching for <span style="opacity:.7">(the model can ask for these; they only make matching events win attention, and its requests expire after 5 min)</span></div><div id="watches" class="d" style="margin:4px 0"></div>
 <div style="display:flex;gap:8px;margin:6px 0"><input id="wph" style="flex:1" placeholder="e.g. person left" onkeydown="if(event.key==='Enter')addWatch()"><button onclick="addWatch()">Watch</button></div><span class="d" id="wErr"></span>
+<div style="display:flex;gap:8px;margin:6px 0"><input id="tph" style="flex:1" placeholder="Teach it: what is happening right now? (e.g. making coffee)" onkeydown="if(event.key==='Enter')teachIt()"><button onclick="teachIt()" title="System 1 will recognise this situation next time without asking the model">Teach</button></div><span class="d" id="tErr"></span>
 <div id="thoughts" style="margin-top:10px"><div class="empty">No thoughts yet. Move in front of the camera.</div></div></div>
 <h2>Ask about what it saw</h2><p class="sub">The language model is not run per signal. It reads only the compressed sensor log below (plus older lines NSA retrieves for your question) when you ask.</p>
 <div class="card"><div class="k" id="asstInfo">Language model: checking&hellip;</div>
@@ -400,7 +412,8 @@ const AW=80,AH=60,GX=8,GY=6;const cv2=document.createElement('canvas');cv2.width
 const RN=['upper-left','upper-middle','upper-right','middle-left','centre','middle-right','lower-left','lower-middle','lower-right'];let prevG=null,prevMean=0,bg=null,fgHist=[],vel=[0,0];
 // waving = the foreground object's horizontal step flipping direction again and again
 function eventMeta(ev){return{label:ev.label,detail:ev.detail,amount:ev.motion,discrete:/^(lights|scene changed)/.test(ev.label)}}
-function reversals(h){const v=h.filter(e=>e&&Math.abs(e[2])>0.02).map(e=>e[2]);let flips=0;for(let i=1;i<v.length;i++)if(Math.sign(v[i])!==Math.sign(v[i-1]))flips++;return flips}
+function extent(h,k){const v=h.filter(e=>e).map(e=>e[k]);return v.length?Math.max(...v)-Math.min(...v):0}
+function reversals(h,k=2){const v=h.filter(e=>e&&Math.abs(e[k])>0.02).map(e=>e[k]);let flips=0;for(let i=1;i<v.length;i++)if(Math.sign(v[i])!==Math.sign(v[i-1]))flips++;return flips}
 function analyseFrame(v){cx2.drawImage(v,0,0,AW,AH);const d=cx2.getImageData(0,0,AW,AH).data,N=AW*AH,g=new Float32Array(N);let mean=0;for(let i=0;i<N;i++){g[i]=(0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2])/255;mean+=g[i]}mean/=N;
  const r={label:'still scene',detail:'',motion:0,cells:null,box:null,fg:null,v:[0,0]};
  if(!prevG){prevG=g;bg=Float32Array.from(g);prevMean=mean;return r}
@@ -420,7 +433,9 @@ function analyseFrame(v){cx2.drawImage(v,0,0,AW,AH);const d=cx2.getImageData(0,0
   where='x '+dcx.toFixed(2)+', y '+dcy.toFixed(2)+' - '+Math.round(active/(GX*GY)*100)+'% of frame';
  if(Math.abs(db)>0.1){r.label=db>0?'lights got brighter':'lights got darker';r.detail=(Math.abs(db)*100).toFixed(0)+'% change'}
  else if(r.motion>0.2){r.label='scene changed completely';r.detail=(r.motion*100).toFixed(0)+'% of pixels'}
- else if(reversals(fgHist)>=3&&r.motion>0.01){r.label='repeated side-to-side movement';r.detail='like waving, '+where}
+ else if(r.motion>0.01&&reversals(fgHist)>=3&&reversals(fgHist,3)>=3&&Math.min(extent(fgHist,0),extent(fgHist,1))>0.12){r.label='repeated irregular movement';r.detail='back and forth in both directions, '+where}
+ else if(r.motion>0.01&&reversals(fgHist,3)>=3&&extent(fgHist,1)>=1.5*extent(fgHist,0)){r.label='repeated up-and-down movement';r.detail='bouncing, '+where}
+ else if(r.motion>0.01&&reversals(fgHist)>=3){r.label='repeated side-to-side movement';r.detail='like waving, '+where}
  else if(active>=0.6*GX*GY){r.label='movement across the whole frame';r.detail=(r.motion*100).toFixed(0)+'% change'}
  else if(active>=1||(r.fg&&sp>0.008)){const fgn=r.fg?RN[Math.min(2,Math.floor(r.fg.cy*3))*3+Math.min(2,Math.floor(r.fg.cx*3))]:name;r.label='movement in the '+(active>=1?name:fgn);r.detail=(active>=1?where:'x '+r.fg.cx.toFixed(2)+', y '+r.fg.cy.toFixed(2)+' - slow')+(dirw?' - '+dirw:'')}
  prevG=g;prevMean=mean;return r}
@@ -470,14 +485,15 @@ async function pollActivity(){try{const a=await api('/activity?since='+lastId+'&
  $('feed').innerHTML=feedRows.slice().reverse().slice(0,25).map(e=>'<div class="feed-row '+(e.selected?'sel':'ign')+'"><span class="tag">'+(e.selected?'attended':'ignored')+'</span><span>'+esc(e.text)+'</span><span>'+mini('surprise',e.prediction_error)+mini('novelty',e.novelty)+'</span></div>').join('')}catch(e){}}
 // ---- language layer ----
 async function pollAssistant(){try{const a=await api('/assistant');$('asstInfo').textContent=a.enabled?'Language model: '+a.model+' ('+a.episodes+' events logged, '+a.questions_answered+' questions answered)':'Language model: not attached (start the server without --no-assistant)';$('bAsk').disabled=!a.enabled;if(a.enabled){$('pot').style.width=Math.min(100,a.potential/a.threshold*100)+'%';$('potNum').textContent=Math.round(a.potential/a.threshold*100)+'%';$('thInfo').textContent=a.thinking?'Thinking now...':(a.thinking_error?'Last attempt failed: '+a.thinking_error:a.thoughts+' thoughts so far');$('auto').checked=a.autonomous}
- if(a.enabled){const hb=a.habituation;$('ctxLines').innerHTML=(a.context.length?a.context.map(esc).join('<br>'):'Nothing yet.')+'<br><span style="opacity:.8">Habituation: '+hb.percepts+' situations learned; '+hb.model_calls+' model calls, '+hb.familiar+' thoughts recognised instead of re-asking.</span>';
+ if(a.enabled){const hb=a.habituation;$('ctxLines').innerHTML=(a.context.length?a.context.map(esc).join('<br>'):'Nothing yet.')+'<br><span style="opacity:.8">Habituation: '+hb.percepts+' situations learned; '+hb.model_calls+' model calls, '+hb.familiar+' thoughts recognised instead of re-asking.'+(a.system1?' System 1 (no model): '+a.system1.decisions+' instant answers, '+a.system1.abstentions+' passed to the model, '+a.system1.learned.length+' learned.':'')+'</span>';
  $('expecting').innerHTML=a.expectations.length?a.expectations.map(x=>'<div><b style="color:var(--'+(x.status==='violated'?'bad':x.status==='met'?'ok':'warn')+')">'+x.status+'</b> '+(x.negative?'no ':'')+esc(x.phrase)+(x.status==='pending'?' (by '+new Date(x.deadline*1000).toLocaleTimeString()+')':'')+'</div>').join(''):'Nothing.'}
  if(a.enabled){$('watches').innerHTML=a.watches.length?a.watches.map(w=>'<span class="tag" style="margin-right:8px">'+esc(w.phrase)+' ('+w.by+', '+w.hits+' hits) <a href="#" onclick="delWatch('+w.id+');return false" style="color:var(--bad)">remove</a></span>').join(''):'Nothing.'}
  if(a.log.length)$('slog').textContent=a.log.join('\\n')}catch(e){}}
 let lastThought=0,thoughtRows=[];
 async function pollThoughts(){try{const t=await api('/thoughts?since='+lastThought);if(!t.length)return;lastThought=t[t.length-1].id;thoughtRows=thoughtRows.concat(t).slice(-15);
- $('thoughts').innerHTML=thoughtRows.slice().reverse().map(x=>'<div class="feed-row sel" style="grid-template-columns:70px 1fr"><span class="tag">'+new Date(x.t*1000).toLocaleTimeString()+'</span><span>'+esc(x.text)+'<div class="d">triggered by: '+esc(x.reason)+' &middot; '+x.seconds+' s'+(x.familiar?' &middot; recognised from situation #'+x.percept+' seen '+x.seen+' times (no model call)':'')+(x.expect?' &middot; predicted "'+esc(x.expect.phrase||x.expect.text)+'": '+(x.expect.accepted?'accepted':'refused ('+esc(x.expect.reason)+')'):'')+(x.watch?' &middot; asked to watch "'+esc(x.watch.phrase)+'": '+(x.watch.accepted?'accepted':'refused ('+esc(x.watch.reason)+')'):'')+'</div></span></div>').join('')}catch(e){}}
+ $('thoughts').innerHTML=thoughtRows.slice().reverse().map(x=>'<div class="feed-row sel" style="grid-template-columns:70px 1fr"><span class="tag">'+new Date(x.t*1000).toLocaleTimeString()+'</span><span>'+esc(x.text)+'<div class="d">triggered by: '+esc(x.reason)+' &middot; '+(x.system===1?'System 1 ('+esc(x["class"])+', '+x.latency+' s after trigger, no model)':x.seconds+' s')+(x.familiar?' &middot; recognised from situation #'+x.percept+' seen '+x.seen+' times (no model call)':'')+(x.expect?' &middot; predicted "'+esc(x.expect.phrase||x.expect.text)+'": '+(x.expect.accepted?'accepted':'refused ('+esc(x.expect.reason)+')'):'')+(x.watch?' &middot; asked to watch "'+esc(x.watch.phrase)+'": '+(x.watch.accepted?'accepted':'refused ('+esc(x.watch.reason)+')'):'')+'</div></span></div>').join('')}catch(e){}}
 async function addWatch(){const p=$('wph').value.trim();if(!p)return;try{await api('/watches',{method:'POST',body:JSON.stringify({phrase:p})});$('wph').value='';$('wErr').textContent=''}catch(e){$('wErr').textContent=e.message}pollAssistant()}
+async function teachIt(){const p=$('tph').value.trim();if(!p)return;try{const r=await api('/teach',{method:'POST',body:JSON.stringify({phrase:p})});$('tph').value='';$('tErr').textContent='learned: '+r.text}catch(e){$('tErr').textContent=e.message}pollAssistant()}
 async function delWatch(id){try{await api('/watches/'+id,{method:'DELETE'})}catch(e){}pollAssistant()}
 async function setThinking(on){try{await api('/assistant/thinking',{method:'POST',body:JSON.stringify({enabled:on})})}catch(e){}}
 async function ask(){const q=$('q').value.trim();if(!q)return;$('bAsk').disabled=true;$('answer').className='';$('answer').textContent='Thinking... (the first question loads the model and can take a minute)';

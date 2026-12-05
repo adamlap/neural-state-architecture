@@ -1,0 +1,158 @@
+"""System 1: a fast, learnable layer between hard-coded reflexes and the language model.
+
+It turns the *shape* of what a sensor just did (waving, heading right, lights changed, ...) into a small feature vector, finds the nearest known situation and, if it
+is close enough and clearly ahead of the runner-up, answers immediately with a sentence. Otherwise it abstains and the language model (System 2) is asked.
+
+Known situations start from built-in prototypes with sentence templates, and grow from two sources: the language model's own answers to situations System 1 did not
+recognise, and a person teaching it ("this is me making coffee"). It never calls a model itself, so a decision costs microseconds, not seconds.
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from typing import Any, Mapping, Optional, Sequence
+
+FEATURES = ("wave", "updown", "irregular", "right", "left", "up", "down", "dx", "dy", "lights_up", "lights_down", "scene", "local")
+WEIGHTS = {"wave": 2.0, "updown": 2.0, "irregular": 2.0, "right": 1.5, "left": 1.5, "up": 1.2, "down": 1.2, "dx": 1.0, "dy": 1.0, "lights_up": 3.0, "lights_down": 3.0, "scene": 3.0, "local": 0.6}
+ONE_SHOT = {"lights_up", "lights_down", "scene"}
+
+
+def region_col(name: str) -> int:
+    return 0 if name.endswith("left") else 2 if name.endswith("right") else 1
+
+
+def region_row(name: str) -> int:
+    return 0 if name.startswith("upper") else 2 if name.startswith("lower") else 1
+
+
+def extract(run: Sequence[Mapping[str, Any]], discretes: Sequence[Mapping[str, Any]], now: float, recent: float = 2.4) -> tuple[dict[str, float], dict[str, Any]]:
+    """Features of the latest burst of activity: classified on its last ``recent`` seconds, described from the whole run."""
+    f = {k: 0.0 for k in FEATURES}
+    facts: dict[str, Any] = {"duration": 0.0, "first": None, "last": None, "frames": 0}
+    tail = [e for e in run if now - e["end"] <= recent] or [max(run, key=lambda e: e["end"])] if run else []
+    frames = sum(e["count"] for e in tail) or 1
+    for e in tail:
+        lab, w = e["label"], e["count"] / frames
+        if lab.startswith("repeated side-to-side"):
+            f["wave"] += w
+        elif lab.startswith("repeated up-and-down"):
+            f["updown"] += w
+        elif lab.startswith("repeated irregular"):
+            f["irregular"] += w
+        else:
+            m = re.search(r"moving (left|right|up|down)", e["detail"])
+            if m:
+                f[m.group(1)] += w
+    regions = [m.group(1) for e in run for m in [re.search(r"movement in the ([a-z\-]+)", e["label"])] if m]
+    if len(regions) > 1:
+        f["dx"] = (region_col(regions[-1]) - region_col(regions[0])) / 2.0
+        f["dy"] = (region_row(regions[-1]) - region_row(regions[0])) / 2.0
+    if run:
+        facts.update(duration=max(max(e["end"] for e in run) - min(e["start"] for e in run), 0.0), frames=sum(e["count"] for e in run), first=regions[0] if regions else None, last=regions[-1] if regions else None)
+    for e in discretes:
+        lab = e["label"]
+        if lab.startswith("lights got brighter"):
+            f["lights_up"] = 1.0
+        elif lab.startswith("lights got darker"):
+            f["lights_down"] = 1.0
+        elif lab.startswith("scene changed"):
+            f["scene"] = 1.0
+    if not any(f[k] for k in ("wave", "updown", "irregular", "right", "left", "up", "down", "lights_up", "lights_down", "scene")) and run:
+        f["local"] = 1.0
+    return f, facts
+
+
+@dataclass
+class Proto:
+    name: str
+    center: dict[str, float]
+    radius: float
+    text: str = ""                    # fixed sentence for learned prototypes; built-ins use ``template``
+    template: Optional[str] = None
+    source: str = "builtin"
+    count: int = 0
+    wins: int = 0
+    meta: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class Decision:
+    proto: Proto
+    confidence: float
+    distance: float
+    text: str
+
+
+def _say(template: str, facts: Mapping[str, Any]) -> str:
+    first, last = facts.get("first"), facts.get("last")
+    path = f", from the {first} to the {last} of the view" if first and last and first != last else " across the view"
+    return template.replace("{path}", path).replace("{where}", str(last or first or "view"))
+
+
+BUILTINS = (
+    Proto("waving", {"wave": 1.0}, 1.6, template="Something is moving repeatedly from side to side, the way a hand waves."),
+    Proto("up_and_down", {"updown": 1.0}, 1.6, template="Something is moving repeatedly up and down."),
+    Proto("moving_right", {"right": 1.0, "dx": 0.5}, 1.8, template="Something moved to the right{path}."),
+    Proto("moving_left", {"left": 1.0, "dx": -0.5}, 1.8, template="Something moved to the left{path}."),
+    Proto("moving_up", {"up": 1.0, "dy": -0.5}, 1.5, template="Something moved upward{path}."),
+    Proto("moving_down", {"down": 1.0, "dy": 0.5}, 1.5, template="Something moved downward{path}."),
+    Proto("lights_up", {"lights_up": 1.0}, 2.0, template="The lights just got brighter."),
+    Proto("lights_down", {"lights_down": 1.0}, 2.0, template="The lights just got darker."),
+    Proto("scene_change", {"scene": 1.0}, 2.0, template="The whole view changed at once, as if the camera was moved or covered."),
+    Proto("local_movement", {"local": 1.0}, 1.0, template="There was a little movement in the {where}."),
+)
+
+
+class System1:
+    def __init__(self, margin: float = 0.25, max_learned: int = 64) -> None:
+        self.protos: list[Proto] = [Proto(p.name, dict(p.center), p.radius, p.text, p.template, p.source) for p in BUILTINS]
+        self.margin, self.max_learned = margin, max_learned
+        self.decisions = self.abstentions = 0       # abstentions are counted by the caller, once per situation, not per frame
+
+    @staticmethod
+    def distance(a: Mapping[str, float], b: Mapping[str, float]) -> float:
+        return sum(WEIGHTS[k] * abs(a.get(k, 0.0) - b.get(k, 0.0)) for k in FEATURES)
+
+    def ranked(self, feats: Mapping[str, float]) -> list[tuple[float, Proto]]:
+        return sorted(((self.distance(feats, p.center), p) for p in self.protos), key=lambda x: (x[0], x[1].source == "builtin"))
+
+    def match(self, feats: Mapping[str, float]) -> Optional[tuple[float, Proto]]:
+        """The nearest known situation if it is inside its radius and clearly ahead of any other (a person's own teaching is never second-guessed); otherwise ``None``."""
+        if not any(feats.values()):
+            return None
+        ranked = self.ranked(feats)
+        d0, best = ranked[0]
+        if d0 > best.radius or (best.source != "user" and len(ranked) > 1 and ranked[1][0] - d0 < self.margin):
+            return None
+        return d0, best
+
+    def decide(self, feats: Mapping[str, float], facts: Mapping[str, Any]) -> Optional[Decision]:
+        """A decision, or ``None`` to ask System 2 (the language model)."""
+        m = self.match(feats)
+        if m is None:
+            return None
+        d0, best = m
+        best.count += 1
+        self.decisions += 1
+        text = _say(best.template, facts) if best.template else best.text
+        return Decision(best, round(max(0.0, 1.0 - d0 / best.radius), 3), round(d0, 3), text)
+
+    def learn(self, feats: Mapping[str, float], text: str, source: str, name: str = "") -> Proto:
+        """Remember a situation System 1 did not recognise, with the sentence someone (the language model, or a person) said about it."""
+        if not any(feats.values()):
+            raise ValueError("nothing to learn from an empty situation")
+        near = [p for p in self.protos if p.source != "builtin" and self.distance(feats, p.center) <= 0.4]
+        if near:                                                          # same situation again: update it instead of adding a duplicate
+            p = near[0]
+            p.center = {k: 0.8 * p.center.get(k, 0.0) + 0.2 * feats.get(k, 0.0) for k in FEATURES}
+            p.text, p.source = text, source
+            return p
+        learned = [p for p in self.protos if p.source != "builtin"]
+        if len(learned) >= self.max_learned:
+            self.protos.remove(min(learned, key=lambda p: p.count))
+        p = Proto(name or f"learned-{len(learned) + 1}", {k: v for k, v in feats.items() if v}, 0.7, text=text, source=source)
+        self.protos.append(p)
+        return p
+
+    def stats(self) -> dict[str, Any]:
+        return {"decisions": self.decisions, "abstentions": self.abstentions, "learned": [{"name": p.name, "text": p.text[:80], "source": p.source, "used": p.count} for p in self.protos if p.source != "builtin"]}

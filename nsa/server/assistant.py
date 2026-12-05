@@ -20,6 +20,8 @@ from nsa.server.context import BASELINE, TimescaleContext
 from nsa.server.expectations import ExpectationBook
 from nsa.server.expectations import parse as parse_expectation
 from nsa.server.phrases import PHRASE_RE, content_words, matches
+from nsa.server.system1 import ONE_SHOT, System1
+from nsa.server.system1 import extract as s1_extract
 
 SYSTEM_HINT = (
     "You are the language layer of a sensor system. The log below was written by its sensors "
@@ -97,7 +99,7 @@ class SensoryAssistant:
     """Compresses sensor events into episodes, stores them in NSA memory, and answers questions about them."""
 
     def __init__(self, backend: Any, *, recent_seconds: float = 120.0, recent_max: int = 15, retrieve: int = 6, clock: Callable[[], float] = time.time,
-                 autonomous: bool = True, model_requests: Optional[bool] = None, think_min_interval: float = 20.0, habituate: bool = True, habituation_threshold: float = 0.8, verify_every: int = 6, settle_seconds: float = 0.0, spawn: Optional[Callable[[Callable[[], None]], None]] = None) -> None:
+                 autonomous: bool = True, model_requests: Optional[bool] = None, think_min_interval: float = 20.0, habituate: bool = True, habituation_threshold: float = 0.8, verify_every: int = 6, settle_seconds: float = 0.0, system1: bool = False, spawn: Optional[Callable[[Callable[[], None]], None]] = None) -> None:
         self.backend = backend
         self.model = str(getattr(backend, "model", getattr(backend, "model_name", "unknown")))
         self.recent_seconds, self.recent_max, self.retrieve, self._clock = recent_seconds, recent_max, retrieve, clock
@@ -138,6 +140,8 @@ class SensoryAssistant:
         self._notes: deque[str] = deque(maxlen=200)
         self._resolved: deque[tuple[float, str]] = deque(maxlen=20)
         self._xlock = threading.Lock()
+        self.system1: Optional[System1] = System1() if system1 else None
+        self._s1_streak: tuple[str, int] = ("", 0)
         self._spawn = spawn or (lambda fn: threading.Thread(target=fn, daemon=True, name="nsa-thought").start())
 
     # ---- ingest (cheap, never blocks on a model call) ----
@@ -156,6 +160,9 @@ class SensoryAssistant:
                 self._flush()
             finally:
                 self._lock.release()
+        due = self._due
+        if due is not None and not due[2]:
+            self._system1_decide(due, final=False)
 
     # ---- autonomous thought: the core decides when the model is worth waking ----
     def _maybe_think(self, e: dict[str, Any]) -> None:
@@ -190,8 +197,73 @@ class SensoryAssistant:
     def _run_due(self) -> None:
         due = self._due
         if due is not None and self._clock() >= due[0]:
+            if self._system1_decide(due, final=True):
+                return
             self._due = None
             self._spawn(lambda: self.think(due[1], due[2]))
+
+    # ---- System 1: a learnable, model-free answer for situations it recognises; the language model (System 2) only gets the rest ----
+    def _s1_situation(self) -> tuple[dict[str, float], dict[str, Any]]:
+        now = self._clock()
+        eps = [e for e in self.episodes if now - e["end"] <= 30.0] + ([self._open] if self._open is not None and now - self._open["end"] <= 30.0 else [])
+        items = sorted((e for e in eps if e["source"] != "keyboard" and e["label"] not in BASELINE and not e.get("discrete")), key=lambda e: e["start"])
+        run: list[dict[str, Any]] = []
+        for e in items:
+            if run and e["start"] - max(x["end"] for x in run) >= 3.0:
+                run = []
+            run.append(e)
+        if run and now - max(x["end"] for x in run) > 3.0:
+            run = []
+        discretes = [e for e in eps if e.get("discrete") and e["source"] != "keyboard" and now - e["end"] <= 8.0]
+        return s1_extract(run, discretes, now)
+
+    def _system1_decide(self, due: tuple[float, str, bool], final: bool) -> bool:
+        """Answer without the model if the situation is recognised and stable. Returns True when a thought was emitted."""
+        if self.system1 is None or due[2] or not self._lock.acquire(blocking=False):
+            return False
+        try:
+            self._flush()
+            feats, facts = self._s1_situation()
+            dec = self.system1.decide(feats, facts)
+            if dec is not None and dec.proto.name == "local_movement" and not final:
+                dec = None                                         # a little movement may still turn into something recognisable: wait for the deadline
+            if dec is None:
+                self._s1_streak = ("", 0)
+                if final:
+                    self.system1.abstentions += 1
+                return False
+            n = self._s1_streak[1] + 1 if self._s1_streak[0] == dec.proto.name else 1
+            self._s1_streak = (dec.proto.name, n)
+            if dec.proto.name not in ONE_SHOT and not final and (n < 5 or facts.get("duration", 0.0) < 3.0):      # waving needs about 3 s to tell apart from the first sweep of a walk
+                return False
+            now = self._clock()
+            self._due, self._s1_streak = None, ("", 0)
+            self._thought_id += 1
+            thought = {"id": self._thought_id, "t": now, "reason": due[1], "text": dec.text, "seconds": 0.0, "system": 1, "class": dec.proto.name,
+                       "confidence": dec.confidence, "latency": round(now - (due[0] - self.settle_seconds), 2)}
+            self.thoughts.append(thought)
+            self._log("thought", **{k: v for k, v in thought.items() if k != "t"})
+            self.runtime.observe(f"[{_clock(now)}] thought (system 1, {dec.proto.name}): {dec.text}", source="thought", extract=False, index_lines=True)
+            self._thinking = False
+            return True
+        finally:
+            self._lock.release()
+
+    def teach(self, name: str) -> dict[str, Any]:
+        """The person names what is happening right now; System 1 will recognise it next time without the model."""
+        if self.system1 is None:
+            raise ValueError("System 1 is not enabled")
+        name = " ".join(name.split())[:80]
+        if not name:
+            raise ValueError("say what this is")
+        with self._lock:
+            self._flush()
+            feats, _ = self._s1_situation()
+            if not any(feats.values()):
+                raise ValueError("nothing is happening right now: do it, then teach it within a few seconds")
+            p = self.system1.learn(feats, f"This looks like {name}.", "user", name)
+        self._log("taught", name=name)
+        return {"name": p.name, "text": p.text}
 
     # ---- expectations: predictions scored without a model; only a violation wakes it ----
     def _settle_expectations(self, entry: Optional[dict[str, Any]] = None) -> None:
@@ -418,6 +490,10 @@ class SensoryAssistant:
                     else:
                         self.percepts.add(fp, text, now)
                 self.thoughts.append(thought)
+                if self.system1 is not None and not fresh and not re.search(r"unchanged|same as", text, re.I):
+                    s1f, _ = self._s1_situation()
+                    if any(s1f[k] for k in s1f if k != "local") and self.system1.match(s1f) is None:       # a situation System 1 did not know: it learns the model's answer
+                        thought["learned_by_system1"] = self.system1.learn(s1f, text, "model").name
                 self._log("thought", **{k: v for k, v in thought.items() if k != "t"})
                 self.runtime.observe(f"[{_clock(now)}] thought: {text}", source="thought", extract=False, index_lines=True)
                 self.thinking_error = ""
@@ -499,6 +575,7 @@ class SensoryAssistant:
             expecting = self.expectations.listing()
         return {"expectations": expecting, "context": self.context.summary(self._clock()),
                 "habituation": {"percepts": len(self.percepts), "model_calls": self.model_calls, "familiar": self.familiar_reuses, "rejected": self.rejected},
+                "system1": self.system1.stats() if self.system1 is not None else None,
                 **self._status_core()}
 
     def _status_core(self) -> dict[str, Any]:
@@ -561,7 +638,7 @@ class LazyOllamaBackend:
 
 def build_ollama_assistant(model: str) -> SensoryAssistant:
     """Assistant on a local Ollama model; Ollama is only contacted when a question is asked."""
-    return SensoryAssistant(LazyOllamaBackend(model), settle_seconds=DEFAULT_SETTLE)
+    return SensoryAssistant(LazyOllamaBackend(model), settle_seconds=DEFAULT_SETTLE, system1=True)
 
 
 __all__ = ["LazyOllamaBackend", "SensoryAssistant", "build_ollama_assistant"]
