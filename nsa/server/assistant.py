@@ -125,6 +125,8 @@ class SensoryAssistant:
         self._thinking = False
         self._thought_id = 0
         self._last_label: dict[str, str] = {}
+        self._seen: dict[str, dict[str, float]] = {}
+        self._act: dict[str, tuple[float, float]] = {}
         self.watches: dict[int, dict[str, Any]] = {}
         self._watch_id = 0
         self.habituate, self.verify_every, self.settle_seconds = habituate, verify_every, settle_seconds
@@ -180,12 +182,21 @@ class SensoryAssistant:
 
     # ---- autonomous thought: the core decides when the model is worth waking ----
     def _maybe_think(self, e: dict[str, Any]) -> None:
-        changed = self._last_label.get(e["source"]) not in (None, e["label"])
-        self._last_label[e["source"]] = e["label"]
+        src, lab, now = e["source"], e["label"], self._clock()
+        changed = self._last_label.get(src) not in (None, lab)
+        self._last_label[src] = lab
+        seen = self._seen.setdefault(src, {})
+        novel = changed and lab not in BASELINE and now - seen.get(lab, -1e9) > 10.0     # a label that keeps flipping back and forth (still <-> movement) is not news
+        seen[lab] = now
         surprise = max(float(e.get("prediction_error", 0.0)), float(e.get("novelty", 0.0)))
-        drive = max(0.0, surprise - 0.3) + (0.25 if changed else 0.0)
-        if e["label"] not in BASELINE:                             # sustained activity adds up even when each frame is only mildly surprising (a small object crossing the room)
-            drive += 0.08
+        drive = max(0.0, surprise - 0.3) + (0.25 if novel else 0.0)
+        if lab not in BASELINE:                                    # sustained activity adds up (a small object crossing the room), but adapts: after 10 s of continuous activity it adds nothing
+            run = self._act.get(src)
+            if run is None or now - run[1] > 3.0:
+                run = (now, now)
+            self._act[src] = (run[0], now)
+            if now - run[0] < 10.0:
+                drive += 0.08
         if e.get("discrete") and e["source"] != "keyboard":       # perception already decided this is an event ("person appeared"); typed text goes to /ask instead
             drive += 1.0
         watch = self.match_watch(e["label"], str(e.get("detail", "")))

@@ -73,6 +73,8 @@ def perception_criteria(res):
     add("bouncing: recognised as repeated up-and-down", bn >= 0.5, f"{bn:.2f}")
     cw = frac(res["circling"], lambda f: f["label"] == "repeated side-to-side movement", 12)
     add("circling: not mistaken for waving", cw <= 0.2, f"{cw:.2f}")
+    bl = frac(res["body_close"], lambda f: f["label"].startswith("lights"))
+    add("body close to the camera: not reported as lights", bl == 0, f"{bl:.2f}")
     for name, word, lo, hi in (("walking_right", "right", 5, 46), ("walking_left", "left", 5, 46), ("walking_slow", "right", 5, 50)):
         wk = [f for f in res[name][lo:hi] if MOVE.match(L(f))]
         right = frac(wk, lambda f: f"moving {word}" in f["detail"])

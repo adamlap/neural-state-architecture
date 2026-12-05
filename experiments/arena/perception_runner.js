@@ -35,6 +35,7 @@ S.enter_and_stay = r => { const v = J(r, 2.5, 4), stop = J(r, 25, 45), val = r()
 S.small_object = r => { const v = J(r, 1.4, 2.4), y0 = J(r, 12, 40); return Array.from({length: 40}, (_, i) => frame(r, {blobs: i < 5 ? [] : [[8 + (i - 5) * v, y0 + 6 * Math.sin(i / 3), 3, 3, 220]]})) };
 S.bouncing = r => { const f = J(r, 0.8, 1.6), amp = J(r, 10, 16), val = r() < 0.5 ? 40 : 200, ph = J(r, 0, 6), x = J(r, 36, 44); return Array.from({length: 50}, (_, i) => frame(r, {blobs: i < 5 ? [] : [[x, 30 + amp * Math.sin(ph + 2 * Math.PI * f * i / 5), J(r, 7, 9), J(r, 9, 11), val]]})) };
 S.circling = r => { const f = J(r, 0.5, 0.9), a = J(r, 14, 22), b = J(r, 10, 14), val = r() < 0.5 ? 40 : 200, ph = J(r, 0, 6); return Array.from({length: 50}, (_, i) => frame(r, {blobs: i < 5 ? [] : [[40 + a * Math.cos(ph + 2 * Math.PI * f * i / 5), 30 + b * Math.sin(ph + 2 * Math.PI * f * i / 5), 8, 11, val]]})) };
+S.body_close = r => { const val = r() < 0.5 ? 30 : 230, y = J(r, 28, 34); return Array.from({length: 50}, (_, i) => frame(r, {blobs: i < 25 ? [] : [[J(r, 36, 44) + 3 * Math.sin(i), y, J(r, 24, 30), J(r, 24, 28), val]]})) };
 const out = {};
 for (const seed of [7, 11, 23, 41, 59]) {
   out[seed] = {};

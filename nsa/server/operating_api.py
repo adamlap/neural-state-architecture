@@ -417,9 +417,9 @@ function reversals(h,k=2){const v=h.filter(e=>e&&Math.abs(e[k])>0.02).map(e=>e[k
 function analyseFrame(v){cx2.drawImage(v,0,0,AW,AH);const d=cx2.getImageData(0,0,AW,AH).data,N=AW*AH,g=new Float32Array(N);let mean=0;for(let i=0;i<N;i++){g[i]=(0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2])/255;mean+=g[i]}mean/=N;
  const r={label:'still scene',detail:'',motion:0,cells:null,box:null,fg:null,v:[0,0]};
  if(!prevG){prevG=g;bg=Float32Array.from(g);prevMean=mean;return r}
- const cells=new Array(GX*GY).fill(0),db=mean-prevMean;let tot=0,sx=0,sy=0,n=0,fx=0,fy=0,x0=AW,x1=0,y0=AH,y1=0;
+ const cells=new Array(GX*GY).fill(0),db=mean-prevMean;let tot=0,sx=0,sy=0,n=0,fx=0,fy=0,x0=AW,x1=0,y0=AH,y1=0,up=0,dn=0;
  if(Math.abs(db)>0.1)bg=Float32Array.from(g);
- for(let y=0;y<AH;y++)for(let x=0;x<AW;x++){const i=y*AW+x,df=Math.abs(g[i]-prevG[i]);tot+=df;sx+=x*df;sy+=y*df;cells[Math.floor(y/10)*GX+Math.floor(x/10)]+=df;
+ for(let y=0;y<AH;y++)for(let x=0;x<AW;x++){const i=y*AW+x,sd=g[i]-prevG[i],df=Math.abs(sd);if(sd>0.04)up++;else if(sd<-0.04)dn++;tot+=df;sx+=x*df;sy+=y*df;cells[Math.floor(y/10)*GX+Math.floor(x/10)]+=df;
   const isfg=Math.abs(g[i]-bg[i])>0.1;if(isfg){n++;fx+=x;fy+=y;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}bg[i]+=(isfg?0.003:0.05)*(g[i]-bg[i])}
  r.motion=tot/N;r.cells=cells.map(c=>c/100);
  if(n>=0.01*N){const cxn=fx/n/AW,cyn=fy/n/AH,last=fgHist[fgHist.length-1],dx=last?cxn-last[0]:0,dy=last?cyn-last[1]:0;vel=last?[0.5*vel[0]+0.5*dx,0.5*vel[1]+0.5*dy]:[0,0];
@@ -431,7 +431,7 @@ function analyseFrame(v){cx2.drawImage(v,0,0,AW,AH);const d=cx2.getImageData(0,0
  const active=cells.filter(c=>c/100>0.05).length,dcx=tot>0?sx/tot/AW:0.5,dcy=tot>0?sy/tot/AH:0.5,name=RN[Math.min(2,Math.floor(dcy*3))*3+Math.min(2,Math.floor(dcx*3))],
   sp=Math.hypot(vel[0],vel[1]),dirw=sp>0.006?(Math.abs(vel[0])>=Math.abs(vel[1])?(vel[0]>0?'moving right':'moving left'):(vel[1]>0?'moving down':'moving up')):'',
   where='x '+dcx.toFixed(2)+', y '+dcy.toFixed(2)+' - '+Math.round(active/(GX*GY)*100)+'% of frame';
- if(Math.abs(db)>0.1){r.label=db>0?'lights got brighter':'lights got darker';r.detail=(Math.abs(db)*100).toFixed(0)+'% change'}
+ if(Math.abs(db)>0.1&&Math.max(up,dn)>=0.5*N){r.label=db>0?'lights got brighter':'lights got darker';r.detail=(Math.abs(db)*100).toFixed(0)+'% change'}
  else if(r.motion>0.2){r.label='scene changed completely';r.detail=(r.motion*100).toFixed(0)+'% of pixels'}
  else if(r.motion>0.01&&reversals(fgHist)>=3&&reversals(fgHist,3)>=3&&Math.min(extent(fgHist,0),extent(fgHist,1))>0.12){r.label='repeated irregular movement';r.detail='back and forth in both directions, '+where}
  else if(r.motion>0.01&&reversals(fgHist,3)>=3&&extent(fgHist,1)>=1.5*extent(fgHist,0)){r.label='repeated up-and-down movement';r.detail='bouncing, '+where}
