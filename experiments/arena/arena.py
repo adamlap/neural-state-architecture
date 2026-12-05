@@ -37,7 +37,7 @@ from nsa.server.assistant import DEFAULT_SETTLE, SensoryAssistant  # noqa: E402
 from nsa.server.operating_api import _DASHBOARD, create_app  # noqa: E402
 
 logging.getLogger("httpx").setLevel(logging.WARNING)
-MOVE = re.compile(r"^(movement|repeated side-to-side|scene changed|lights)")
+MOVE = re.compile(r"^(movement|repeated|scene changed|lights)")
 
 
 def run_perception() -> dict[str, list[dict]]:
@@ -69,6 +69,10 @@ def perception_criteria(res):
         add(f"{name}: settles back to still", after >= 0.9, f"{after:.2f}")
     wv = frac(res["waving"], lambda f: L(f) == "repeated side-to-side movement", 12)
     add("waving: recognised as repeated side-to-side", wv >= 0.6, f"{wv:.2f}")
+    bn = frac(res["bouncing"], lambda f: f["label"] == "repeated up-and-down movement", 12)
+    add("bouncing: recognised as repeated up-and-down", bn >= 0.5, f"{bn:.2f}")
+    cw = frac(res["circling"], lambda f: f["label"] == "repeated side-to-side movement", 12)
+    add("circling: not mistaken for waving", cw <= 0.2, f"{cw:.2f}")
     for name, word, lo, hi in (("walking_right", "right", 5, 46), ("walking_left", "left", 5, 46), ("walking_slow", "right", 5, 50)):
         wk = [f for f in res[name][lo:hi] if MOVE.match(L(f))]
         right = frac(wk, lambda f: f"moving {word}" in f["detail"])
@@ -113,7 +117,7 @@ async def run_pipeline(frames_by_scenario, scenarios, model=None):
     for name in scenarios:
         now = [1000.0]
         backend = model or Oracle()
-        a = SensoryAssistant(backend, clock=lambda: now[0], spawn=lambda fn: fn(), think_min_interval=20.0, settle_seconds=DEFAULT_SETTLE)
+        a = SensoryAssistant(backend, clock=lambda: now[0], spawn=lambda fn: fn(), think_min_interval=20.0, settle_seconds=DEFAULT_SETTLE, system1=True)
         a._vocab.update({"movement", "moved", "lights", "left", "right"})
         if model is not None:
             class Printer:
@@ -168,17 +172,27 @@ def pipeline_criteria(res):
         c.append({"name": name, "ok": bool(ok), "detail": detail})
     for calm in ("still", "camera_noise", "slow_light_drift", "flicker_light"):
         add(f"{calm}: the model is never woken", res[calm]["model_calls"] == 0, f"{res[calm]['model_calls']} calls")
-    for ev in ("waving", "walking_right", "walking_left", "lights_on", "lights_off", "small_object", "enter_and_stay"):
+    for ev in ("waving", "walking_right", "walking_left", "lights_on", "lights_off", "small_object", "enter_and_stay", "bouncing", "circling"):
         r = res[ev]
         onset = ONSET[ev]
         first = [t["t"] - r["starts"][0] - onset for t in r["thoughts"] if t["t"] < r["starts"][0] + 30]
         add(f"{ev}: wakes the model within 10 s of the event", bool(first) and first[0] <= 10.0, f"first thought {first[0]:.1f}s after the event" if first else "none")
     w = res["waving"]
-    add("waving repeated: second time recognised, not re-asked", w["model_calls"] <= 1 and w["familiar"] >= 1, f"{w['model_calls']} calls, {w['familiar']} recognised")
+    add("waving repeated: second time recognised, not re-asked", w["model_calls"] == 0 or (w["model_calls"] <= 1 and w["familiar"] >= 1), f"{w['model_calls']} calls, {w['familiar']} recognised")
+    for ev, pat in S1_TEXT.items():
+        r = res[ev]
+        s1 = [t for t in r["thoughts"] if t.get("system") == 1]
+        ok = r["model_calls"] == 0 and len(s1) >= 2 and all(re.search(pat, t["text"], re.I) for t in s1)
+        lat = [t["t"] - r["starts"][0] - ONSET[ev] for t in r["thoughts"]][:1]
+        add(f"system 1 handles {ev} without the model", ok, f"{r['model_calls']} model calls, {len(s1)} instant thoughts, first {lat[0]:.1f}s after event" if lat else "no thought")
+        add(f"system 1 {ev}: answers within 6 s of the event", bool(lat) and lat[0] <= 6.0, f"{lat[0]:.1f}s" if lat else "none")
+    c_ = res["circling"]
+    add("circling (novel): escalates to the model, not mislabelled", c_["model_calls"] >= 1 and not any(t.get("system") == 1 and re.search(r"hand waves|moved to the|up and down", t["text"]) for t in c_["thoughts"]), f"{c_['model_calls']} calls; " + "; ".join(f"s{t.get('system', 2)}:{t['text'][:40]}" for t in c_["thoughts"][:2]))
     return c
 
 
-ONSET = {"waving": 1.0, "walking_right": 1.0, "walking_left": 1.0, "lights_on": 5.0, "lights_off": 5.0, "small_object": 1.0, "enter_and_stay": 2.0}   # seconds into each scenario when the event starts
+S1_TEXT = {"waving": r"side to side|waves", "walking_right": r"to the right", "walking_left": r"to the left", "lights_on": r"brighter", "lights_off": r"darker", "bouncing": r"up and down"}
+ONSET = {"bouncing": 1.0, "circling": 1.0, "waving": 1.0, "walking_right": 1.0, "walking_left": 1.0, "lights_on": 5.0, "lights_off": 5.0, "small_object": 1.0, "enter_and_stay": 2.0}   # seconds into each scenario when the event starts
 KEYWORDS = {"waving": r"wav|hand|arm|back and forth|side[- ]to[- ]side|swing|oscillat|shak", "walking_right": r"rightward|left to right|to the right|toward(s)? the (right|centre|center)|from the (middle-|upper-|lower-)?left|heading right|moved right|moving right|across", "lights_on": r"light|bright|lamp|illumin"}
 HALLUCINATION = re.compile(r"\b(group|several|crowd|multiple|two people|three|many|animal|dog|cat|pet|bird|car|vehicle)\b", re.I)
 WRONG_DIRECTION = {"walking_right": re.compile(r"from the right|toward the left|to the left|leftward", re.I)}

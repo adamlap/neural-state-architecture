@@ -7,6 +7,7 @@ before 0.6.0 were not documented here; see git history.
 
 ### Added
 
+- System 1 (`nsa/server/system1.py`): fast learnable layer between the hard-coded perception and the language model. Nearest-prototype over motion features (waving, up-and-down, direction, lights, scene change) answers with a sentence template and no model call, abstains when unsure, learns from the model's answers and from the dashboard's Teach box (`POST /teach`). Perception now separates up-and-down and irregular (circling) repetition from waving. Arena: bouncing/circling scenarios, 47/47.
 - Arena (`experiments/arena/`, `make arena`, `make arena-language`, `research/ARENA_LOG.md`): synthetic video scenarios (5 jittered seeds) run through the dashboard's real perception code, the real operating runtime and the language layer, scored by rules with a regression-flagging history. Perception and pipeline 30/30; real-model language criteria 1-3 of 3 per run at 3B.
 - Session log (`logs/operating/latest.jsonl`), JS-error and perception reporting from the page, opt-in debug snapshot, and `make serve-operating-dev` (auto-restart on code change, page auto-reload).
 - Webcam perception at 80x60: motion location, size and direction, slow-mover tracking, waving, foreground box and a live overlay; a 16x12 thumbnail goes to the core. Thought prompt: constant system prompt, rule-based sensor summary, quality gate, grounding retry, 5 s settle.

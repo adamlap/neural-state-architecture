@@ -19,9 +19,16 @@ Scenarios (5 seeds each, with jittered speed, size, contrast and phase so no sin
 | 7 | still inconsistent (3B said "walking" for waving, "people entering" for one walker): the lower layers now write a plain-language summary ("repeated side-to-side motion, the way a hand waves"; "something moved right, from the middle-left to the middle-right") that the model is asked to base its sentence on | 30-32/33 |
 | 8 | grounding check: a sentence naming a kind of thing the log never mentioned (animal, pet, group, people) is regenerated once, firmly | 28-31/33 |
 | 9 | thoughts fired before waving could be recognised: settle window 3 s to 5 s; latency measured from the event rather than the scenario start; judge accepts a correct "from the middle-left" | 31-33/33 |
+| 10 | System 1 (`nsa/server/system1.py`): a learnable nearest-prototype classifier over motion features answers waving, walking, bouncing and lights with a sentence template and no model call; it abstains on novel patterns (circling) and the model answers those, then System 1 learns the answer. New scenarios: bouncing, circling. Found on the way: episodes arrive out of order, so a run's end must be its latest end; waving needs 3 s before it can be told from a walk's first sweep | 47/47 (3 runs) |
 
 ## What is solid and what is not
 
 - **Perception and pipeline: 30/30 criteria across 5 jittered seeds.** My first perception tuning fitted my own scenarios (20/20 became 29/30 as soon as I added jitter and new scenarios), so the hardened number is the one that counts. The frames are still synthetic (textured background, ellipses, simple noise). Real cameras add auto-exposure, compression, reflections, several people and clutter, none of which is modelled.
 - **Language is not reliable at 3B.** Over about nine real-model runs the three language criteria passed between 1 and 3 times per run (sampling noise). The failures are the model's: it guesses identities, invents durations, or describes only the first seconds. The summary, grounding retry and settle changes raised the typical result from roughly 1 of 3 to roughly 2 of 3. A larger model, or a deterministic template for the common cases, is the next lever. The keyword judge can be wrong in both directions.
 - The arena found a real timing bug in earlier work: a 20 s refractory period plus a 3 s settle made the model look before waving (which takes about 3 s to recognise) had been recognised.
+
+## System 1 (round 10)
+
+- Per situation the model-call count for waving, walking left/right, bouncing, lights on/off is 0 (both repetitions), answered 0-4.5 s after the event; before, each took one call of several seconds. Circling (never seen) goes to the model once, and the second time System 1 answers from what it learned.
+- The criteria for System 1 were written by me with the prototypes and templates in the same sitting, and the frames are synthetic: this shows the mechanism works, not that it generalises. Prototype radii/weights have not been tuned on real recordings.
+- A learned answer is the model's sentence replayed verbatim, so a wrong model answer is repeated until someone re-teaches it (the Teach box overrides).
