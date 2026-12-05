@@ -32,3 +32,13 @@ Scenarios (5 seeds each, with jittered speed, size, contrast and phase so no sin
 - Per situation the model-call count for waving, walking left/right, bouncing, lights on/off is 0 (both repetitions), answered 0-4.5 s after the event; before, each took one call of several seconds. Circling (never seen) goes to the model once, and the second time System 1 answers from what it learned.
 - The criteria for System 1 were written by me with the prototypes and templates in the same sitting, and the frames are synthetic: this shows the mechanism works, not that it generalises. Prototype radii/weights have not been tuned on real recordings.
 - A learned answer is the model's sentence replayed verbatim, so a wrong model answer is repeated until someone re-teaches it (the Teach box overrides).
+
+## Real-session replay and the rest of the list (round 11)
+
+- `experiments/arena/replay.py` replays a recorded session through the language layer with a stub model. On the first real log (294 s, 849 signals, a person seated at the desk) the trigger alone would have called the model 10 times; with System 1 it calls it once. System 1 mostly said "a little movement in the centre" (suppressed when repeated), plus a few direction and waving answers. I have not checked those answers against what you actually did, so the number shows fewer calls, not that the answers were right.
+- Expectations now need a match to survive 2 s without being taken back ("person left" then "person appeared" cancels), which is the flicker fix. Tested with a scripted flicker; not measured against a live detector.
+- Sensor text is sanitised before it reaches memory or any prompt: control characters removed, 80 characters, and text that reads like an instruction ("ignore previous instructions", role tags) is withheld. Red-team tests cover label and detail injection. This is a pattern filter, so a paraphrased attack can pass; the real protection is still that the model cannot act and its output is untrusted.
+- Interoception: model latency and backlog are tracked (`status.self`); a slow model makes the trigger up to 4x more patient.
+- Sleep: idle consolidation compresses episodes older than 10 minutes into one summary line (raw episodes dropped). Not measured against question accuracy yet.
+- Embedding slot: `EmbeddingIndex` (cosine nearest name with abstention) exists and is tested on toy vectors. No embedding model is wired in, so nothing real was measured; that needs a browser model plus your recordings.
+- Reply length limit cut from 160 to 100 tokens; prefix caching is left to Ollama (the system prompt is already constant). Neither was benchmarked.

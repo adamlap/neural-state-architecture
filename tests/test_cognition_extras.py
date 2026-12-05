@@ -35,7 +35,7 @@ def test_parse_expectations():
 
 def test_expectation_met_violated_and_limits():
     now = [100.0]
-    book = ExpectationBook(lambda: now[0])
+    book = ExpectationBook(lambda: now[0], confirm=0.0)
     ok = book.add("person left within 30 seconds")
     neg = book.add("no dog appeared for 20 seconds")
     assert ok["accepted"] and neg["accepted"]
@@ -47,7 +47,7 @@ def test_expectation_met_violated_and_limits():
     assert [x["status"] for x in book.on_event("cat appeared", "", 200.0)] == []                          # after its deadline: cannot be met any more
     now[0] = 130.0
     assert [(x["phrase"], x["status"]) for x in book.tick(now[0])] == [("cat appeared", "violated")]
-    book2 = ExpectationBook(lambda: 0.0)
+    book2 = ExpectationBook(lambda: 0.0, confirm=0.0)
     book2.add("no person appeared for 60 seconds")
     assert [x["status"] for x in book2.on_event("person appeared", "left", 5.0)] == ["violated"]
     for i in range(4):
@@ -99,7 +99,7 @@ def calm(a, now, start, seconds):
 
 def make(backend=None, **kw):
     now = [100.0]
-    a = SensoryAssistant(backend or Scripted(), clock=lambda: now[0], spawn=lambda fn: fn(), think_min_interval=20.0, **kw)
+    a = SensoryAssistant(backend or Scripted(), clock=lambda: now[0], spawn=lambda fn: fn(), think_min_interval=20.0, **({"expectation_confirm": 0.0} | kw))
     a._vocab.update({"person", "left", "appeared", "dog"})         # things the sensors have "already reported"
     return a, now
 
@@ -211,3 +211,14 @@ def test_narrative_summarises_waving_direction_and_discrete_events():
     story = a.narrative(60.0)
     assert any("repeated side-to-side motion, the way a hand waves" in s for s in story) and any("lights got brighter" in s for s in story)
     assert a.narrative(1.0, now=now[0] + 500) == []
+
+
+def test_flickering_detector_neither_meets_nor_violates():
+    now = [100.0]
+    book = ExpectationBook(lambda: now[0], confirm=2.0)
+    book.add("person left within 30 seconds")
+    book.add("no person appeared for 60 seconds")
+    assert book.on_event("person left", "", 101.0) == []          # tentative
+    assert book.on_event("person appeared", "", 101.8) == []      # taken back: flicker (and the negative one is only tentative now)
+    now[0] = 105.0
+    assert [x["status"] for x in book.tick(105.0)] == ["violated"]  # "person left" was retracted, so it is not met; the person who stayed does violate "no person appeared"

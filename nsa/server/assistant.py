@@ -95,11 +95,20 @@ def _clock(ts: float) -> str:
     return time.strftime("%H:%M:%S", time.localtime(ts))
 
 
+_INJECTION = re.compile(r"ignore (all |any |the )?(previous|prior|above|earlier)|disregard .{0,30}(instruction|rule)|system prompt|you are now|new instructions?|act as |developer mode|</?(system|assistant)>|\[/?INST\]", re.I)
+
+
+def sanitize_label(text: Any, limit: int = 80) -> str:
+    """Sensor-provided text (a label, an OCR'd sign, a detector class) is data, never instructions: one short line, no control characters, and withheld if it reads like an order to the model."""
+    t = " ".join("".join(ch if ch.isprintable() else " " for ch in str(text)).split())[:limit]
+    return "[text withheld: reads like an instruction]" if _INJECTION.search(t) else t
+
+
 class SensoryAssistant:
     """Compresses sensor events into episodes, stores them in NSA memory, and answers questions about them."""
 
     def __init__(self, backend: Any, *, recent_seconds: float = 120.0, recent_max: int = 15, retrieve: int = 6, clock: Callable[[], float] = time.time,
-                 autonomous: bool = True, model_requests: Optional[bool] = None, think_min_interval: float = 20.0, habituate: bool = True, habituation_threshold: float = 0.8, verify_every: int = 6, settle_seconds: float = 0.0, system1: bool = False, spawn: Optional[Callable[[Callable[[], None]], None]] = None) -> None:
+                 autonomous: bool = True, model_requests: Optional[bool] = None, think_min_interval: float = 20.0, habituate: bool = True, habituation_threshold: float = 0.8, verify_every: int = 6, settle_seconds: float = 0.0, system1: bool = False, expectation_confirm: float = 2.0, spawn: Optional[Callable[[Callable[[], None]], None]] = None) -> None:
         self.backend = backend
         self.model = str(getattr(backend, "model", getattr(backend, "model_name", "unknown")))
         self.recent_seconds, self.recent_max, self.retrieve, self._clock = recent_seconds, recent_max, retrieve, clock
@@ -128,7 +137,7 @@ class SensoryAssistant:
         self.model_requests = bool(model_requests)
         self._due: Optional[tuple[float, str, bool]] = None
         self.percepts = PerceptLibrary(threshold=habituation_threshold)
-        self.expectations = ExpectationBook(self._clock)
+        self.expectations = ExpectationBook(self._clock, confirm=expectation_confirm)
         self.context = TimescaleContext()
         self.model_calls = 0
         self.debug: Any = None
@@ -142,6 +151,10 @@ class SensoryAssistant:
         self._xlock = threading.Lock()
         self.system1: Optional[System1] = System1() if system1 else None
         self._s1_streak: tuple[str, int] = ("", 0)
+        self._base_interval = think_min_interval
+        self.latency_ema = 0.0
+        self.summaries: deque[str] = deque(maxlen=50)
+        self._last_consolidated = 0.0
         self._spawn = spawn or (lambda fn: threading.Thread(target=fn, daemon=True, name="nsa-thought").start())
 
     # ---- ingest (cheap, never blocks on a model call) ----
@@ -149,6 +162,7 @@ class SensoryAssistant:
         """Called for every processed signal that carries a label. Safe to call from the event loop."""
         if not entry.get("label"):
             return
+        entry = {**entry, "label": sanitize_label(entry["label"]), "detail": sanitize_label(entry.get("detail", ""), 120)}
         self._pending.append(entry)
         self.context.observe(entry)
         self._vocab.update(content_words(str(entry["label"])))
@@ -252,6 +266,37 @@ class SensoryAssistant:
             return True
         finally:
             self._lock.release()
+
+    # ---- interoception: the system's own condition as an input ----
+    def self_state(self) -> dict[str, Any]:
+        return {"model_latency": round(self.latency_ema, 2), "backlog": len(self._pending), "behind": self.latency_ema > 8.0 or len(self._pending) > 2000, "think_interval": round(self.trigger.min_interval, 1)}
+
+    def _feel_load(self, seconds: float) -> None:
+        """A slow model makes the trigger more patient (up to 4x), so a loaded machine is not asked for thoughts faster than it can think."""
+        self.latency_ema = seconds if self.latency_ema == 0.0 else 0.7 * self.latency_ema + 0.3 * seconds
+        self.trigger.min_interval = self._base_interval * min(4.0, max(1.0, self.latency_ema / 4.0))
+
+    # ---- sleep: while idle, old episodes are compressed into one summary line and the raw episodes are dropped ----
+    def consolidate(self, older_than: float = 600.0, min_batch: int = 50) -> Optional[str]:
+        now = self._clock()
+        with self._lock:
+            old = [e for e in self.episodes if now - e["end"] > older_than]
+            if len(old) < min_batch:
+                return None
+            counts: dict[str, dict[str, int]] = {}
+            for e in old:
+                if e["label"] not in BASELINE:
+                    d = counts.setdefault(e["source"], {})
+                    d[e["label"]] = d.get(e["label"], 0) + e["count"]
+            span = f"{_clock(old[0]['start'])}-{_clock(old[-1]['end'])}"
+            parts = [f"{src}: " + ", ".join(f"{_GLOSS.get(k, k)} x{n}" for k, n in sorted(c.items(), key=lambda kv: -kv[1])[:4]) for src, c in counts.items()]
+            line = f"{span}: " + ("; ".join(parts) if parts else "nothing notable")
+            keep = [e for e in self.episodes if now - e["end"] <= older_than]
+            self.episodes.clear()
+            self.episodes.extend(keep)
+            self.summaries.append(line)
+            self._last_consolidated = now
+            return line
 
     def teach(self, name: str) -> dict[str, Any]:
         """The person names what is happening right now; System 1 will recognise it next time without the model."""
@@ -435,14 +480,15 @@ class SensoryAssistant:
                                     f"Just now: {reason}", "Your one sentence:"])
                 # Thoughts are text-only and untrusted, so they go straight to the model with a constant system prompt; the NSA runtime wrapper (state dump, action protocol) made small models echo it.
                 system = THINK_SYSTEM + (" " + THINK_EXTRAS if self.model_requests else "")
-                out = self.backend.generate(prompt, system=system, temperature=0.3, max_tokens=160)
+                out = self.backend.generate(prompt, system=system, temperature=0.3, max_tokens=100)
                 text = str(getattr(out, "text", out))
                 self.model_calls += 1
+                self._feel_load(time.perf_counter() - started)
                 body = re.split(r"\b(?:WATCH|EXPECT):", text, flags=re.I)[0]                    # the sentence only: WATCH/EXPECT lines are validated separately
                 invented = sorted({w.lower() for w in _INVENTED.findall(body) if w.lower() not in prompt.lower()})
                 if invented:                                              # grounding check: it named a kind of thing the log never mentioned; ask once more, firmly
                     out = self.backend.generate(prompt + f"\nYour answer mentioned {', '.join(invented)}, which the sensors never reported. Say 'something' or 'someone' instead and answer again.\nYour one sentence:",
-                                                system=system, temperature=0.2, max_tokens=160)
+                                                system=system, temperature=0.2, max_tokens=100)
                     text = str(getattr(out, "text", out))
                     self.model_calls += 1
                     self._log("regenerated", invented=invented)
@@ -575,11 +621,13 @@ class SensoryAssistant:
             self._log("status", potential=round(self.trigger.level(self._clock()), 2), context=self.context.summary(self._clock()), model_calls=self.model_calls,
                       familiar=self.familiar_reuses, rejected=self.rejected, percepts=len(self.percepts), watches=[w["phrase"] for w in self.watches.values()])
         self._settle_expectations()
+        if not self._thinking and self._clock() - self._last_consolidated > 60.0:
+            self.consolidate()
         with self._xlock:
             expecting = self.expectations.listing()
         return {"expectations": expecting, "context": self.context.summary(self._clock()),
                 "habituation": {"percepts": len(self.percepts), "model_calls": self.model_calls, "familiar": self.familiar_reuses, "rejected": self.rejected},
-                "system1": self.system1.stats() if self.system1 is not None else None,
+                "system1": self.system1.stats() if self.system1 is not None else None, "self": self.self_state(), "summaries": list(self.summaries)[-5:],
                 **self._status_core()}
 
     def _status_core(self) -> dict[str, Any]:

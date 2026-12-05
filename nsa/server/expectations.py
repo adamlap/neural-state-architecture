@@ -23,9 +23,22 @@ def parse(text: str) -> Optional[tuple[str, bool, float]]:
     return " ".join(m.group(2).lower().split()), bool(m.group(1)), seconds
 
 
+OPPOSITE = {"appeared": "left", "left": "appeared", "entered": "left", "arrived": "left", "brighter": "darker", "darker": "brighter"}
+
+
+def _retracts(first: str, later: str) -> bool:
+    """True if ``later`` undoes ``first``: the same thing with the opposite verb ("person appeared" then "person left")."""
+    a, b = first.lower().split(), later.lower().split()
+    return any(OPPOSITE.get(w) in b for w in a) and bool(set(a) & set(b) - set(OPPOSITE) - set(OPPOSITE.values()))
+
+
 class ExpectationBook:
-    def __init__(self, clock: Callable[[], float]) -> None:
+    """``confirm`` seconds: a matching event settles an expectation only if it is not undone within that time (a flickering detector reports "person left" then
+    "person appeared" a moment later; that must neither meet nor violate anything)."""
+
+    def __init__(self, clock: Callable[[], float], confirm: float = 2.0) -> None:
         self._clock = clock
+        self.confirm = confirm
         self.items: dict[int, dict[str, Any]] = {}
         self._next = 0
 
@@ -52,15 +65,28 @@ class ExpectationBook:
 
     def on_event(self, label: str, detail: str, now: float) -> list[dict[str, Any]]:
         """Resolve expectations that this event settles. Returns the ones that changed status."""
+        retracted = set()
+        for x in self.items.values():
+            t = x.get("tentative")
+            if t is not None and x["status"] == "pending" and _retracts(t[1], label):
+                x["tentative"] = None                              # the detector took it back
+                retracted.add(x["id"])
+        for x in self.items.values():
+            if x["status"] == "pending" and x.get("tentative") is None and (x["id"] not in retracted or all(w in label.lower() for w in x["words"])) and now <= x["deadline"] and matches(x["words"], label, detail):
+                x["tentative"] = (now, label)
+        return self._confirm(now)
+
+    def _confirm(self, now: float) -> list[dict[str, Any]]:
         out = []
         for x in self.items.values():
-            if x["status"] == "pending" and now <= x["deadline"] and matches(x["words"], label, detail):
-                x["status"], x["resolved"] = ("violated" if x["negative"] else "met"), now
+            t = x.get("tentative")
+            if x["status"] == "pending" and t is not None and now - t[0] >= self.confirm:
+                x["status"], x["resolved"] = ("violated" if x["negative"] else "met"), t[0]
                 out.append(x)
         return out
 
     def tick(self, now: float) -> list[dict[str, Any]]:
-        out = []
+        out = self._confirm(now)
         for x in self.items.values():
             if x["status"] == "pending" and now > x["deadline"]:
                 x["status"], x["resolved"] = ("met" if x["negative"] else "violated"), now

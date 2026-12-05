@@ -163,3 +163,39 @@ class System1:
 
     def stats(self) -> dict[str, Any]:
         return {"decisions": self.decisions, "abstentions": self.abstentions, "learned": [{"name": p.name, "text": p.text[:80], "source": p.source, "used": p.count} for p in self.protos if p.source != "builtin"]}
+
+
+class EmbeddingIndex:
+    """Nearest-neighbour recognition on learned embeddings (an image or audio embedding, any fixed-length vector), the same abstain-or-answer rule as ``System1``.
+
+    A person or the language model names a vector once; later vectors close enough in cosine similarity, and clearly closer than the runner-up of a different name,
+    get that name back for free. Nothing here produces embeddings: a browser or server model has to (not wired up yet)."""
+
+    def __init__(self, threshold: float = 0.9, margin: float = 0.03, max_items: int = 256) -> None:
+        self.threshold, self.margin, self.max_items = threshold, margin, max_items
+        self.items: list[tuple[list[float], str, str]] = []
+
+    @staticmethod
+    def _unit(v: Sequence[float]) -> list[float]:
+        n = sum(x * x for x in v) ** 0.5
+        return [x / n for x in v] if n else list(v)
+
+    def add(self, vec: Sequence[float], name: str, source: str = "user") -> None:
+        if not any(vec):
+            raise ValueError("empty embedding")
+        if len(self.items) >= self.max_items:
+            self.items.pop(0)
+        self.items.append((self._unit(vec), name, source))
+
+    def recognise(self, vec: Sequence[float]) -> Optional[tuple[str, float]]:
+        if not self.items or not any(vec):
+            return None
+        u = self._unit(vec)
+        best: dict[str, float] = {}
+        for w, name, _ in self.items:
+            if len(w) == len(u):
+                best[name] = max(best.get(name, -1.0), sum(a * b for a, b in zip(u, w)))
+        ranked = sorted(best.items(), key=lambda kv: -kv[1])
+        if not ranked or ranked[0][1] < self.threshold or (len(ranked) > 1 and ranked[0][1] - ranked[1][1] < self.margin):
+            return None
+        return ranked[0][0], round(ranked[0][1], 3)
