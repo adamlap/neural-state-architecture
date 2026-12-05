@@ -117,3 +117,40 @@ def test_injected_sensor_text_never_reaches_the_model_prompt():
         a.think("test")
     assert seen and not any(re.search(r"ignore (previous|all prior)|you are now|<system>", p, re.I) for p in seen)
     assert any("withheld" in p for p in seen)
+
+
+def test_presence_debounces_flicker_and_reports_how_long():
+    from nsa.server.presence import Presence
+    p = Presence()
+    p.observe("person appeared", 0.0)
+    assert p.poll(1.0) == []
+    p.observe("person left", 1.5)                         # flicker: back to unknown/absent before confirmation
+    p.observe("person appeared", 2.0)
+    assert [(t, w) for t, w, _ in p.poll(5.5)] == [("person", "appeared")]
+    p.observe("person left", 10.0)
+    p.observe("person appeared", 11.0)                    # came back within 4 s: nothing confirmed
+    assert p.poll(20.0) == [] and p.present(300.0)[0][0] == "person"
+    assert p.observe("movement in the left", 0.0) is False
+
+
+def test_flickering_detector_makes_no_model_call_and_long_presence_is_reported():
+    class Count(Boom):
+        n = 0
+
+        def generate(self, *a, **k):
+            Count.n += 1
+            return "Someone is here."
+
+    now = [100.0]
+    a = SensoryAssistant(Count(), clock=lambda: now[0], spawn=lambda fn: fn(), system1=True, settle_seconds=5.0)
+    for i, lab in enumerate(["person appeared", "person left", "person appeared", "person left", "person appeared"]):
+        now[0] += 0.8
+        a.record({"t": now[0], "source": "webcam-objects", "label": lab, "detail": "", "selected": True, "prediction_error": 0.5, "novelty": 0.5, "discrete": True})
+    now[0] += 5.0
+    a.status()                                            # confirmed now; the settle window starts
+    now[0] += 5.0
+    a.status()
+    assert [t["text"] for t in a.thoughts] == ["A person just appeared."] and Count.n == 0
+    now[0] += 200.0
+    a.status()
+    assert a.thoughts[-1]["class"] == "presence" and "minutes" in a.thoughts[-1]["text"]

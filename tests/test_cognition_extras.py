@@ -157,7 +157,9 @@ def test_met_expectation_costs_nothing_and_negative_one_is_violated_by_the_event
     burst(b, now, ["movement in the left", "movement in the centre"] * 6, 100.0)
     n = b.model_calls
     b.record({"t": 112.0, "source": "objects", "label": "person appeared", "detail": "left", "selected": True, "prediction_error": 0.0, "novelty": 0.0, "discrete": True})
-    assert b.model_calls > n and b.status()["expectations"][0]["status"] == "violated"
+    now[0] = 118.0                                                              # the detector's "appeared" is confirmed 3 s later, if it stays
+    assert b.status()["expectations"][0]["status"] == "violated" and b.model_calls > n
+    assert b.status()["expectations"][0]["status"] == "violated"
 
 
 def test_context_reaches_the_prompt_and_status():

@@ -19,6 +19,8 @@ from nsa.sensory.percepts import PerceptLibrary
 from nsa.server.context import BASELINE, TimescaleContext
 from nsa.server.expectations import ExpectationBook
 from nsa.server.expectations import parse as parse_expectation
+from nsa.server.presence import Presence
+from nsa.server.presence import parse as parse_presence
 from nsa.server.phrases import PHRASE_RE, content_words, matches
 from nsa.server.system1 import ONE_SHOT, System1
 from nsa.server.system1 import extract as s1_extract
@@ -153,7 +155,11 @@ class SensoryAssistant:
         self._xlock = threading.Lock()
         self.system1: Optional[System1] = System1() if system1 else None
         self._s1_streak: tuple[str, int] = ("", 0)
+        self._confirmed: deque[dict[str, Any]] = deque(maxlen=50)
         self._base_interval = think_min_interval
+        self.presence = Presence()
+        self._presence_src, self._presence_discrete = "webcam-objects", True
+        self._last_presence_thought = 0.0
         self.latency_ema = 0.0
         self.summaries: deque[str] = deque(maxlen=50)
         self._last_consolidated = 0.0
@@ -165,6 +171,14 @@ class SensoryAssistant:
         if not entry.get("label"):
             return
         entry = {**entry, "label": sanitize_label(entry["label"]), "detail": sanitize_label(entry.get("detail", ""), 120)}
+        if entry["source"] != "keyboard" and self.presence.observe(entry["label"], self._clock()):     # a detector's appear/leave is debounced first: only confirmed changes count as events
+            self._presence_src, self._presence_discrete = entry["source"], bool(entry.get("discrete"))
+            self._poll_presence()
+            return
+        self._poll_presence()
+        self._ingest(entry)
+
+    def _ingest(self, entry: dict[str, Any]) -> None:
         self._pending.append(entry)
         self.context.observe(entry)
         self._vocab.update(content_words(str(entry["label"])))
@@ -179,6 +193,36 @@ class SensoryAssistant:
         due = self._due
         if due is not None and not due[2]:
             self._system1_decide(due, final=False)
+
+    def _poll_presence(self) -> None:
+        now = self._clock()
+        for thing, what, t0 in self.presence.poll(now):
+            self._confirmed.append({"label": f"{thing} {what}", "end": now})
+            self._ingest({"t": t0, "source": self._presence_src, "label": f"{thing} {what}", "detail": "confirmed", "selected": True, "prediction_error": 0.9, "novelty": 0.9, "discrete": self._presence_discrete})
+        self._presence_thought(now)
+
+    def _presence_thought(self, now: float) -> None:
+        """While something stays in view and nothing else is happening, say so now and then (System 1, no model): "A person has been in view for 3 minutes"."""
+        if self.system1 is None or self._thinking or self._due is not None or now - self._last_presence_thought < 180.0:
+            return
+        if self.thoughts and now - self.thoughts[-1]["t"] < 60.0:
+            return
+        if any(now - run[1] < 20.0 for run in self._act.values()):
+            return
+        held = [(k, d) for k, d in self.presence.present(now) if d >= 120.0]
+        if not held or not self._lock.acquire(blocking=False):
+            return
+        try:
+            thing, secs = max(held, key=lambda kv: kv[1])
+            text = f"A {thing} has been in view for {secs / 60:.0f} minutes and has been mostly still."
+            self._last_presence_thought = now
+            self._thought_id += 1
+            thought = {"id": self._thought_id, "t": now, "reason": "presence", "text": text, "seconds": 0.0, "system": 1, "class": "presence", "confidence": 1.0, "latency": 0.0}
+            self.thoughts.append(thought)
+            self._log("thought", **{k: v for k, v in thought.items() if k != "t"})
+            self.runtime.observe(f"[{_clock(now)}] thought (system 1, presence): {text}", source="thought", extract=False, index_lines=True)
+        finally:
+            self._lock.release()
 
     # ---- autonomous thought: the core decides when the model is worth waking ----
     def _maybe_think(self, e: dict[str, Any]) -> None:
@@ -239,7 +283,8 @@ class SensoryAssistant:
             run.append(e)
         if run and now - max(x["end"] for x in run) > 3.0:
             run = []
-        discretes = [e for e in eps if e.get("discrete") and e["source"] != "keyboard" and now - e["end"] <= 8.0]
+        discretes = [e for e in eps if e.get("discrete") and e["source"] != "keyboard" and now - e["end"] <= 8.0 and parse_presence(e["label"]) is None]
+        discretes += [{"label": c["label"], "detail": "", "end": c["end"], "start": c["end"], "count": 1} for c in self._confirmed if now - c["end"] <= 8.0]
         return s1_extract(run, discretes, now)
 
     def _system1_decide(self, due: tuple[float, str, bool], final: bool) -> bool:
@@ -481,7 +526,7 @@ class SensoryAssistant:
                 mine = [t["text"] for t in list(self.thoughts)[-3:]]
                 with self._xlock:
                     open_x = [f"{'no ' if x['negative'] else ''}{x['phrase']} (by {_clock(x['deadline'])})" for x in self.expectations.listing() if x["status"] == "pending"]
-                ctx = self.context.summary(self._clock())
+                ctx = self.context.summary(self._clock()) + [f"a {k} has been in view for {d / 60:.0f} min" for k, d in self.presence.present(self._clock()) if d >= 60.0]
                 done = [txt for t, txt in self._resolved if self._clock() - t <= 60.0]
                 story = self.narrative(30.0)
                 prompt = "\n".join(["What the sensors saw in the last 30 seconds (a summary written by their own processing):", *(f"- {ln}" for ln in (story or ["nothing notable"])),
@@ -626,6 +671,7 @@ class SensoryAssistant:
                 pass
 
     def status(self) -> dict[str, Any]:
+        self._poll_presence()
         self._run_due()
         if self.debug is not None and time.time() - self._last_status_log >= 5.0:
             self._last_status_log = time.time()

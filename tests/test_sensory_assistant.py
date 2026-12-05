@@ -248,10 +248,10 @@ def test_watch_raises_drive_and_model_can_request_one_in_a_thought():
     assert t["text"] == "Someone is at the door." and t["watch"]["accepted"] and a.watches
     now[0] += 30                                       # refractory over; a calm but *watched* event now fires the trigger on its own
     a.record(ev(now[0], "person left", source="webcam-objects", prediction_error=0.0, novelty=0.0))
-    now[0] += 0.1
-    a.record(ev(now[0], "person left", source="webcam-objects", prediction_error=0.0, novelty=0.0))
+    now[0] += 5.0                                      # the detector's "left" is confirmed after 4 s if it stays
+    a.record(ev(now[0], "still scene", prediction_error=0.0, novelty=0.0))
     assert len(a.thoughts) == 2 and "watching for: person left" in a.thoughts[1]["reason"]
-    assert a.status()["watches"][0]["hits"] >= 2
+    assert a.status()["watches"][0]["hits"] >= 1
 
 
 def test_model_cannot_request_an_invalid_watch():
@@ -298,6 +298,9 @@ async def test_watch_endpoints_and_salience_boost_on_publish():
 def test_a_single_discrete_perception_event_wakes_the_model_but_typed_text_does_not():
     a, now = make()
     a.record(ev(now[0], "person appeared", source="webcam-objects", prediction_error=0.5, novelty=0.5, discrete=True))
+    assert not a.thoughts                              # debounced: a flickering detector is not an event yet
+    now[0] += 4.0
+    a.status()
     assert len(a.thoughts) == 1
     b, now = make()
     b.record(ev(now[0], "typed text", source="keyboard", prediction_error=0.5, novelty=0.5, discrete=True))
