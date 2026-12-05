@@ -238,6 +238,10 @@ class SensoryAssistant:
                 return False
             now = self._clock()
             self._due, self._s1_streak = None, ("", 0)
+            self._thinking = False
+            if self.thoughts and self.thoughts[-1]["text"] == dec.text and now - self.thoughts[-1]["t"] < 120.0 and dec.proto.name == "local_movement":
+                self._log("thought_rejected", why="system 1 repeat", text=dec.text)       # the same observation again is not a new thought
+                return True
             self._thought_id += 1
             thought = {"id": self._thought_id, "t": now, "reason": due[1], "text": dec.text, "seconds": 0.0, "system": 1, "class": dec.proto.name,
                        "confidence": dec.confidence, "latency": round(now - (due[0] - self.settle_seconds), 2)}

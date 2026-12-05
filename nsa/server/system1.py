@@ -12,9 +12,9 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Mapping, Optional, Sequence
 
-FEATURES = ("wave", "updown", "irregular", "right", "left", "up", "down", "dx", "dy", "lights_up", "lights_down", "scene", "local")
-WEIGHTS = {"wave": 2.0, "updown": 2.0, "irregular": 2.0, "right": 1.5, "left": 1.5, "up": 1.2, "down": 1.2, "dx": 1.0, "dy": 1.0, "lights_up": 3.0, "lights_down": 3.0, "scene": 3.0, "local": 0.6}
-ONE_SHOT = {"lights_up", "lights_down", "scene"}
+FEATURES = ("wave", "updown", "irregular", "right", "left", "up", "down", "dx", "dy", "lights_up", "lights_down", "scene", "local", "appear", "leave")
+WEIGHTS = {"wave": 2.0, "updown": 2.0, "irregular": 2.0, "right": 1.5, "left": 1.5, "up": 1.2, "down": 1.2, "dx": 1.0, "dy": 1.0, "lights_up": 3.0, "lights_down": 3.0, "scene": 3.0, "local": 0.6, "appear": 3.0, "leave": 3.0}
+ONE_SHOT = {"lights_up", "lights_down", "scene", "appear", "leave"}
 
 
 def region_col(name: str) -> int:
@@ -57,7 +57,12 @@ def extract(run: Sequence[Mapping[str, Any]], discretes: Sequence[Mapping[str, A
             f["lights_down"] = 1.0
         elif lab.startswith("scene changed"):
             f["scene"] = 1.0
-    if not any(f[k] for k in ("wave", "updown", "irregular", "right", "left", "up", "down", "lights_up", "lights_down", "scene")) and run:
+        else:
+            m = re.fullmatch(r"((?!.*moved)[a-z][a-z ]*?) (appeared|left)", lab)           # object detector: "person appeared", "person left"
+            if m:
+                f["appear" if m.group(2) == "appeared" else "leave"] = 1.0
+                facts["thing"] = m.group(1)
+    if not any(f[k] for k in ("wave", "updown", "irregular", "right", "left", "up", "down", "lights_up", "lights_down", "scene", "appear", "leave")) and run:
         f["local"] = 1.0
     return f, facts
 
@@ -86,7 +91,7 @@ class Decision:
 def _say(template: str, facts: Mapping[str, Any]) -> str:
     first, last = facts.get("first"), facts.get("last")
     path = f", from the {first} to the {last} of the view" if first and last and first != last else " across the view"
-    return template.replace("{path}", path).replace("{where}", str(last or first or "view"))
+    return template.replace("{thing}", str(facts.get("thing") or "something")).replace("{path}", path).replace("{where}", str(last or first or "view"))
 
 
 BUILTINS = (
@@ -99,6 +104,8 @@ BUILTINS = (
     Proto("lights_up", {"lights_up": 1.0}, 2.0, template="The lights just got brighter."),
     Proto("lights_down", {"lights_down": 1.0}, 2.0, template="The lights just got darker."),
     Proto("scene_change", {"scene": 1.0}, 2.0, template="The whole view changed at once, as if the camera was moved or covered."),
+    Proto("appeared", {"appear": 1.0}, 2.0, template="A {thing} just appeared."),
+    Proto("left", {"leave": 1.0}, 2.0, template="The {thing} left."),
     Proto("local_movement", {"local": 1.0}, 1.0, template="There was a little movement in the {where}."),
 )
 
