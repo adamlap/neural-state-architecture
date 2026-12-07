@@ -12,9 +12,9 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Mapping, Optional, Sequence
 
-FEATURES = ("wave", "updown", "irregular", "right", "left", "up", "down", "dx", "dy", "lights_up", "lights_down", "scene", "local", "appear", "leave")
-WEIGHTS = {"wave": 2.0, "updown": 2.0, "irregular": 2.0, "right": 1.5, "left": 1.5, "up": 1.2, "down": 1.2, "dx": 1.0, "dy": 1.0, "lights_up": 3.0, "lights_down": 3.0, "scene": 3.0, "local": 0.6, "appear": 3.0, "leave": 3.0}
-ONE_SHOT = {"lights_up", "lights_down", "scene", "appear", "leave"}
+FEATURES = ("wave", "updown", "irregular", "right", "left", "up", "down", "dx", "dy", "lights_up", "lights_down", "scene", "local", "appear", "leave", "flicker")
+WEIGHTS = {"wave": 2.0, "updown": 2.0, "irregular": 2.0, "right": 1.5, "left": 1.5, "up": 1.2, "down": 1.2, "dx": 1.0, "dy": 1.0, "lights_up": 3.0, "lights_down": 3.0, "scene": 3.0, "local": 0.6, "appear": 3.0, "leave": 3.0, "flicker": 3.0}
+ONE_SHOT = {"lights_up", "lights_down", "light_flicker", "scene_change", "appeared", "left"}        # situation names answered at once: they cannot build up over frames
 
 
 def region_col(name: str) -> int:
@@ -62,7 +62,10 @@ def extract(run: Sequence[Mapping[str, Any]], discretes: Sequence[Mapping[str, A
             if m:
                 f["appear" if m.group(2) == "appeared" else "leave"] = 1.0
                 facts["thing"] = m.group(1)
-    if not any(f[k] for k in ("wave", "updown", "irregular", "right", "left", "up", "down", "lights_up", "lights_down", "scene", "appear", "leave")) and run:
+    if f["lights_up"] and f["lights_down"]:                      # brighter and darker within seconds is one thing: the light flickered or was switched back and forth
+        f["lights_up"] = f["lights_down"] = f["scene"] = 0.0
+        f["flicker"] = 1.0
+    if not any(f[k] for k in ("flicker", "wave", "updown", "irregular", "right", "left", "up", "down", "lights_up", "lights_down", "scene", "appear", "leave")) and run:
         f["local"] = 1.0
     return f, facts
 
@@ -103,8 +106,9 @@ BUILTINS = (
     Proto("moving_down", {"down": 1.0, "dy": 0.5}, 1.5, template="Something moved downward{path}."),
     Proto("lights_up", {"lights_up": 1.0}, 2.0, template="The lights just got brighter."),
     Proto("lights_down", {"lights_down": 1.0}, 2.0, template="The lights just got darker."),
+    Proto("light_flicker", {"flicker": 1.0}, 2.0, template="The light flickered, going brighter and darker within a few seconds."),
     Proto("scene_change", {"scene": 1.0}, 2.0, template="The whole view changed at once, as if the camera was moved or covered."),
-    Proto("appeared", {"appear": 1.0}, 2.0, template="A {thing} just appeared."),
+    Proto("appeared", {"appear": 1.0}, 2.0, template="A {thing} is in view."),
     Proto("left", {"leave": 1.0}, 2.0, template="The {thing} left."),
     Proto("local_movement", {"local": 1.0}, 1.0, template="There was a little movement in the {where}."),
 )
@@ -140,7 +144,6 @@ class System1:
             return None
         d0, best = m
         best.count += 1
-        self.decisions += 1
         text = _say(best.template, facts) if best.template else best.text
         return Decision(best, round(max(0.0, 1.0 - d0 / best.radius), 3), round(d0, 3), text)
 

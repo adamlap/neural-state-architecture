@@ -47,7 +47,12 @@ def _js_round(x: float) -> int:
 
 
 class VisionPerception:
-    def __init__(self) -> None:
+    """``warmup``: for the first frames, a whole-image brightness change means the camera is still adjusting its exposure, so the background is relearned.
+    ``refresh_every``: the background is relearned this often (in frames), at the next calm moment; ``still_frames``: and also once nothing has moved for this long
+    while a large part of the picture still counts as foreground (a ghost left by an object that was there when the background was learned, or that has settled)."""
+
+    def __init__(self, warmup: int = 15, refresh_every: int = 150, still_frames: int = 25) -> None:
+        self.warmup, self.refresh_every, self.still_frames = warmup, refresh_every, still_frames
         self.reset()
 
     def reset(self) -> None:
@@ -56,6 +61,11 @@ class VisionPerception:
         self.bg: Optional[np.ndarray] = None
         self.fg_hist: list = []
         self.vel = [0.0, 0.0]
+        self.seen = self.calm = self.since_refresh = 0
+
+    def _relearn(self, g: np.ndarray) -> None:
+        self.bg = g.copy()
+        self.fg_hist, self.vel, self.since_refresh = [], [0.0, 0.0], 0
 
     def analyse(self, gray: np.ndarray) -> dict[str, Any]:
         g = np.asarray(gray, dtype=np.float32).reshape(AH, AW)
@@ -66,6 +76,13 @@ class VisionPerception:
             return r
         N = AW * AH
         db = mean - self.prev_mean
+        self.seen += 1
+        self.since_refresh += 1
+        rose, fell = int((g - self.prev > 0.005).sum()), int((self.prev - g > 0.005).sum())
+        if self.seen <= self.warmup and 0.008 < abs(db) <= 0.1 and max(rose, fell) >= 0.35 * N and min(rose, fell) <= 0.05 * N:      # much of the picture shifting one way only (dark areas barely change)
+            self._relearn(g)                                           # exposure still settling: not an event, and not the background yet
+            self.prev, self.prev_mean = g, mean
+            return r
         if abs(db) > 0.1:
             self.bg = g.copy()
         sd = g - self.prev
@@ -131,4 +148,8 @@ class VisionPerception:
             r["label"] = "movement in the " + (name if active >= 1 else fgn)
             r["detail"] = (where if active >= 1 else f"x {r['fg']['cx']:.2f}, y {r['fg']['cy']:.2f} - slow") + (" - " + dirw if dirw else "")
         self.prev, self.prev_mean = g, mean
+        self.calm = self.calm + 1 if r["label"] == "still scene" else 0
+        ghost = r["fg"] is not None and r["fg"]["frac"] > 0.08 and self.calm >= self.still_frames
+        if ghost or (self.since_refresh >= self.refresh_every and self.calm >= 5):
+            self._relearn(g)
         return r

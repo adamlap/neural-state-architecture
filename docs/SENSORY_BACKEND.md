@@ -37,6 +37,10 @@ Python: `from nsa.client import NSAClient` wraps these (see the docstring). To e
 - **Your own detector:** post its detections to `/detections` (any class names; the tracker is generic).
 - **Teaching:** `POST /teach` right after something happens names that situation; System 1 recognises it next time with no model call.
 
+## Background and summaries
+
+`VisionPerception(warmup=15, refresh_every=150, still_frames=25)` controls the camera warm-up, the periodic background refresh (frames; 150 is 30 s at 5 fps) and ghost removal. A person sitting very still is absorbed into the background too; use the object detector for presence. `SensoryAssistant(summary_every=120.0)` sets how often the model summarises recent events (0 turns it off).
+
 ## Recording and replay
 
 The server writes the session log and, beside it, the raw 80x60 frames (`logs/operating/session-*.frames`, capped at 150 MB, everything stays local). `experiments/arena/replay_frames.py` replays them through perception, the runtime and the language layer, and `experiments/arena/replay.py` replays the label log.

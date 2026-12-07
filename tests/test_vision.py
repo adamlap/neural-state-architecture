@@ -25,7 +25,7 @@ def run(f):
 
 
 def bar(x0):
-    return frame(lambda x, y: np.where((x >= x0) & (x < x0 + 15) & (y > 10) & (y < 50), 220, 100))
+    return frame(lambda x, y: np.where((x >= x0) & (x < x0 + 15) & (y > 10) & (y < 50), 160, 100))
 
 
 def test_regions_lights_and_scene_change():
@@ -114,3 +114,34 @@ async def test_detections_and_audio_endpoints():
         assert r.status_code == 202 and r.json()["label"] == "silence"
         assert (await c.post("/audio", json={"bands": [0.1] * 32, "level": 3.0, "timestamp": 2.1})).status_code == 422
         await c.post("/runtime/stop")
+
+
+def test_camera_warm_up_does_not_leave_a_ghost_foreground():
+    room = frame(lambda x, y: 40 + 60 * ((x // 10 + y // 10) % 2))
+    vp = VisionPerception()
+    for gain in (0.1, 0.4, 0.7, 1.0):                      # exposure settling, like a real webcam's first frames
+        assert vp.analyse(room * gain)["label"] == "still scene"
+    for _ in range(10):
+        r = vp.analyse(room)
+    assert r["fg"] is None or r["fg"]["frac"] < 0.02
+
+
+def test_background_is_relearned_after_something_settles():
+    vp = VisionPerception(refresh_every=10_000)
+    vp.analyse(BASE)
+    block = frame(lambda x, y: np.where((x > 20) & (x < 60) & (y > 10) & (y < 50), 160, 100))
+    first = vp.analyse(block)
+    assert first["fg"]["frac"] > 0.2
+    for _ in range(40):
+        r = vp.analyse(block)
+    assert r["fg"] is None                                 # still for 5 s: absorbed into the background
+
+
+def test_background_is_refreshed_periodically():
+    vp = VisionPerception(refresh_every=20, still_frames=10_000)
+    vp.analyse(BASE)
+    small = frame(lambda x, y: np.where((x < 12) & (y < 12), 220, 100))          # 3% of the picture: below the ghost rule, so only the periodic refresh removes it
+    vp.analyse(small)
+    for _ in range(40):
+        r = vp.analyse(small)
+    assert r["fg"] is None

@@ -58,6 +58,10 @@ def test_assistant_answers_lights_and_teach_without_model():
     now = [100.0]
     a = SensoryAssistant(Boom(), clock=lambda: now[0], spawn=lambda fn: fn(), settle_seconds=5.0, system1=True)
     feed(a, now, [("lights got brighter", "30% change", 100.0, True)])
+    assert not a.thoughts                                # waits 2 s: it might turn out to be a flicker
+    now[0] = 102.5
+    a.status()
+    feed(a, now, [("still scene", "", 102.6, False)])
     th = list(a.thoughts)
     assert th and th[0]["system"] == 1 and "brighter" in th[0]["text"] and Boom.calls == 0
     with pytest.raises(ValueError):
@@ -150,7 +154,30 @@ def test_flickering_detector_makes_no_model_call_and_long_presence_is_reported()
     a.status()                                            # confirmed now; the settle window starts
     now[0] += 5.0
     a.status()
-    assert [t["text"] for t in a.thoughts] == ["A person just appeared."] and Count.n == 0
+    assert [t["text"] for t in a.thoughts] == ["A person is in view."] and Count.n == 0
     now[0] += 200.0
     a.status()
     assert a.thoughts[-1]["class"] == "presence" and "minutes" in a.thoughts[-1]["text"]
+
+
+def test_flicker_is_one_event_and_summary_calls_the_model_once_per_period():
+    prompts = []
+
+    class Rec:
+        model = "rec"
+
+        def generate(self, prompt, **k):
+            prompts.append(prompt)
+            return "The light flickered and then something moved."
+
+    now = [100.0]
+    a = SensoryAssistant(Rec(), clock=lambda: now[0], spawn=lambda fn: fn(), system1=True, settle_seconds=5.0, summary_every=120.0)
+    feed(a, now, [("lights got brighter", "", 100.0, True), ("lights got darker", "", 100.4, True), ("lights got brighter", "", 100.8, True)])
+    feed(a, now, [("still scene", "", 103.5, False)])
+    assert [t["class"] for t in a.thoughts] == ["light_flicker"] and not prompts
+    feed(a, now, [("lights got darker", "", 140.0, True), ("still scene", "", 143.0, False)])
+    assert len(a.thoughts) == 2
+    feed(a, now, [("still scene", "", 225.0, False)])
+    assert len(prompts) == 1 and a.thoughts[-1]["class"] == "summary" and "flickered" in prompts[0]
+    feed(a, now, [("still scene", "", 400.0, False)])
+    assert len(prompts) == 1                              # nothing new happened: no call

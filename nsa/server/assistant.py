@@ -110,7 +110,7 @@ class SensoryAssistant:
     """Compresses sensor events into episodes, stores them in NSA memory, and answers questions about them."""
 
     def __init__(self, backend: Any, *, recent_seconds: float = 120.0, recent_max: int = 15, retrieve: int = 6, clock: Callable[[], float] = time.time,
-                 autonomous: bool = True, model_requests: Optional[bool] = None, think_min_interval: float = 20.0, habituate: bool = True, habituation_threshold: float = 0.8, verify_every: int = 6, settle_seconds: float = 0.0, system1: bool = False, expectation_confirm: float = 2.0, spawn: Optional[Callable[[Callable[[], None]], None]] = None) -> None:
+                 autonomous: bool = True, model_requests: Optional[bool] = None, think_min_interval: float = 20.0, habituate: bool = True, habituation_threshold: float = 0.8, verify_every: int = 6, settle_seconds: float = 0.0, system1: bool = False, expectation_confirm: float = 2.0, summary_every: float = 0.0, spawn: Optional[Callable[[Callable[[], None]], None]] = None) -> None:
         self.backend = backend
         self.model = str(getattr(backend, "model", getattr(backend, "model_name", "unknown")))
         self.recent_seconds, self.recent_max, self.retrieve, self._clock = recent_seconds, recent_max, retrieve, clock
@@ -160,6 +160,9 @@ class SensoryAssistant:
         self.presence = Presence()
         self._presence_src, self._presence_discrete = "webcam-objects", True
         self._last_presence_thought = 0.0
+        self.summary_every = summary_every
+        self._last_summary: Optional[float] = None
+        self._summarised_id = 0
         self.latency_ema = 0.0
         self.summaries: deque[str] = deque(maxlen=50)
         self._last_consolidated = 0.0
@@ -200,6 +203,57 @@ class SensoryAssistant:
             self._confirmed.append({"label": f"{thing} {what}", "end": now})
             self._ingest({"t": t0, "source": self._presence_src, "label": f"{thing} {what}", "detail": "confirmed", "selected": True, "prediction_error": 0.9, "novelty": 0.9, "discrete": self._presence_discrete})
         self._presence_thought(now)
+        self._maybe_summarise(now)
+
+    def _maybe_summarise(self, now: float) -> None:
+        """Every ``summary_every`` seconds in which something happened, ask the model once to put the events together (System 1 only describes them one at a time)."""
+        if self.summary_every <= 0 or not self.autonomous:
+            return
+        if self._last_summary is None:
+            self._last_summary = now
+            return
+        if now - self._last_summary < self.summary_every or self._thinking or self._due is not None or self.self_state()["behind"]:
+            return
+        events = [t for t in self.thoughts if t["id"] > self._summarised_id and t.get("class") not in ("summary", "presence")]
+        self._last_summary = now
+        if len(events) < 2:
+            return                                                    # nothing to put together: no model call
+        self._summarised_id = self._thought_id
+        self._thinking = True
+        self._spawn(lambda: self.summarise(events))
+
+    def summarise(self, events: list[dict[str, Any]]) -> Optional[dict[str, Any]]:
+        started = time.perf_counter()
+        try:
+            with self._lock:
+                self._flush()
+                present = [f"a {k} has been in view for {d / 60:.0f} min" for k, d in self.presence.present(self._clock()) if d >= 60.0]
+                prompt = "\n".join([f"Observations from the last {self.summary_every / 60:.0f} minutes, oldest first:", *(f"- [{_clock(t['t'])}] {t['text']}" for t in events[-8:]),
+                                    *(["Also:", *(f"- {p}" for p in present)] if present else []),
+                                    "Say in one or two plain sentences what has been going on. Use only what is listed; do not guess identities or causes.", "Your summary:"])
+                out = self.backend.generate(prompt, system=THINK_SYSTEM, temperature=0.2, max_tokens=100)
+                self.model_calls += 1
+                self._feel_load(time.perf_counter() - started)
+                text = " ".join(str(getattr(out, "text", out)).rsplit("Your summary:", 1)[-1].split())
+                text = " ".join(re.split(r"(?<=[.!?])\s+", text)[:2]).strip()
+                invented = [w for w in _INVENTED.findall(text) if w.lower() not in prompt.lower()]
+                if not text or _BAD_THOUGHT.search(text) or invented:
+                    self.rejected += 1
+                    self._log("thought_rejected", why="summary: " + ("invented " + ", ".join(invented) if invented else "empty or echo"), text=text[:200])
+                    return None
+                now = self._clock()
+                self._thought_id += 1
+                thought = {"id": self._thought_id, "t": now, "reason": "periodic summary", "text": text, "seconds": round(time.perf_counter() - started, 2), "class": "summary"}
+                self.thoughts.append(thought)
+                self._log("thought", **{k: v for k, v in thought.items() if k != "t"})
+                self.runtime.observe(f"[{_clock(now)}] summary: {text}", source="thought", extract=False, index_lines=True)
+                return thought
+        except Exception as exc:
+            self.thinking_error = str(exc).strip()[:200] or exc.__class__.__name__
+            self._log("thought_error", error=self.thinking_error)
+            return None
+        finally:
+            self._thinking = False
 
     def _presence_thought(self, now: float) -> None:
         """While something stays in view and nothing else is happening, say so now and then (System 1, no model): "A person has been in view for 3 minutes"."""
@@ -287,6 +341,10 @@ class SensoryAssistant:
         discretes += [{"label": c["label"], "detail": "", "end": c["end"], "start": c["end"], "count": 1} for c in self._confirmed if now - c["end"] <= 8.0]
         return s1_extract(run, discretes, now)
 
+    def _light_events(self) -> list[dict[str, Any]]:
+        eps = list(self.episodes)[-20:] + ([self._open] if self._open is not None else [])
+        return [e for e in eps if e.get("discrete") and e["label"].startswith(("lights", "scene changed"))]
+
     def _system1_decide(self, due: tuple[float, str, bool], final: bool) -> bool:
         """Answer without the model if the situation is recognised and stable. Returns True when a thought was emitted."""
         if self.system1 is None or due[2] or not self._lock.acquire(blocking=False):
@@ -302,6 +360,10 @@ class SensoryAssistant:
                 if final:
                     self.system1.abstentions += 1
                 return False
+            if dec.proto.name in ("lights_up", "lights_down", "light_flicker", "scene_change") and not final:
+                newest = max((c["end"] for c in self._light_events()), default=0.0)
+                if self._clock() - newest < 2.0:                      # wait for the light to settle: a flicker looks like "brighter" at first
+                    return False
             n = self._s1_streak[1] + 1 if self._s1_streak[0] == dec.proto.name else 1
             self._s1_streak = (dec.proto.name, n)
             if dec.proto.name not in ONE_SHOT and not final and (n < 5 or facts.get("duration", 0.0) < 3.0):      # waving needs about 3 s to tell apart from the first sweep of a walk
@@ -313,6 +375,7 @@ class SensoryAssistant:
                 self._log("thought_rejected", why="system 1 repeat", text=dec.text)       # the same observation again is not a new thought
                 return True
             self._thought_id += 1
+            self.system1.decisions += 1                               # counts answers given, not internal checks
             thought = {"id": self._thought_id, "t": now, "reason": due[1], "text": dec.text, "seconds": 0.0, "system": 1, "class": dec.proto.name,
                        "confidence": dec.confidence, "latency": round(now - (due[0] - self.settle_seconds), 2)}
             self.thoughts.append(thought)
@@ -747,7 +810,7 @@ class LazyOllamaBackend:
 
 def build_ollama_assistant(model: str) -> SensoryAssistant:
     """Assistant on a local Ollama model; Ollama is only contacted when a question is asked."""
-    return SensoryAssistant(LazyOllamaBackend(model), settle_seconds=DEFAULT_SETTLE, system1=True)
+    return SensoryAssistant(LazyOllamaBackend(model), settle_seconds=DEFAULT_SETTLE, system1=True, summary_every=120.0)
 
 
 __all__ = ["LazyOllamaBackend", "SensoryAssistant", "build_ollama_assistant"]
