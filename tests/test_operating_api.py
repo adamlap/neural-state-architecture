@@ -118,3 +118,21 @@ async def test_activity_feed_explains_each_processed_signal():
     assert [r["id"] for r in rows] == sorted(r["id"] for r in rows)
     r = rows[-1]
     assert {"source", "modality", "salience", "prediction_error", "novelty", "selected", "state_change", "text"} <= set(r) and r["source"] in r["text"]
+
+
+@pytest.mark.asyncio
+async def test_runtime_can_be_started_again_after_stop():
+    pytest.importorskip("fastapi")
+    import httpx
+
+    from nsa.runtime.cce_persistent_state import PersistentCognitiveState
+    from nsa.runtime.operating_runtime import NSAOperatingRuntime
+    from nsa.server.operating_api import create_app
+
+    app = create_app(NSAOperatingRuntime(PersistentCognitiveState(32), max_wait=0.002))
+    sig = {"source": "cam", "modality": "vision", "values": [0.1] * 8, "timestamp": 1.0}
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
+        for _ in range(2):
+            assert (await c.post("/runtime/start")).json() == {"lifecycle": "running"}
+            assert (await c.post("/signals", json=sig)).status_code == 202
+            assert (await c.post("/runtime/stop")).json() == {"lifecycle": "stopped"}

@@ -292,11 +292,12 @@ def create_app(runtime: NSAOperatingRuntime, *, api_token: str | None = None, as
 
     @app.post("/runtime/start")
     async def start(authorization: str | None = Header(default=None)) -> dict[str, str]:
+        nonlocal runtime
         authorize(authorization)
+        if runtime.lifecycle is RuntimeLifecycle.STOPPED:           # a stopped runtime object is terminal: build a fresh one around the same cognitive state
+            runtime = NSAOperatingRuntime(runtime.state, batch_size=runtime.batch_size, max_wait=runtime.max_wait, feedback_dt=runtime.feedback_dt, on_step=runtime.on_step)
         if runtime.lifecycle is RuntimeLifecycle.READY:
             runtime.start()
-        elif runtime.lifecycle is not RuntimeLifecycle.RUNNING:
-            raise HTTPException(status_code=409, detail="Runtime was stopped; stopping is permanent for this process. Restart the server to run again.")
         return {"lifecycle": runtime.lifecycle.value}
 
     @app.post("/runtime/stop")
@@ -414,7 +415,7 @@ input{font:inherit;background:#0d131b;color:var(--txt);border:1px solid var(--li
 <h1>Neural State Architecture</h1>
 <p class="sub">A live view of the signal-processing core. It takes in numeric signals (vision, audio, text&hellip;), decides which ones matter, and updates an internal state. It does not run a language model.</p>
 <div class="banner"><div class="dot" id="dot"></div><div><b id="life">Connecting&hellip;</b></div><div class="why" id="why"></div>
-<button class="go" id="bStart" onclick="control('start')">Start</button><button id="bTest" onclick="testSignals()">Send 20 test signals</button><button id="bStop" onclick="control('stop')">Stop for good</button></div>
+<button class="go" id="bStart" onclick="control('start')">Start</button><button id="bTest" onclick="testSignals()">Send 20 test signals</button><button id="bStop" onclick="control('stop')">Stop</button></div>
 <div id="note" class="empty"></div>
 <h2>Live sensors</h2><p class="sub">Turn on your webcam or microphone, or type text. The browser reduces what it sees and hears to small lists of numbers and sends only those; no image or sound ever leaves this page. The runtime must be running.</p>
 <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
@@ -457,9 +458,9 @@ async function testSignals(){try{for(let i=0;i<20;i++){const v=Array.from({lengt
 const CARDS=[['Signals received','published_events','Signals sent to the core by sensors or this page.'],['Signals processed','processed_events','Signals the core has finished looking at.'],['Signals judged important','selected_events','Processed signals that were salient enough to act on.'],['State updates made','proposals_applied','Changes actually written to the internal state.'],['Signals dropped','dropped_events','Signals discarded because the core was overloaded. Should stay 0.']];
 function bars(name,arr){const rows=arr.map((x,i)=>{const w=Math.min(50,Math.abs(x)*50);const st=x>=0?'left:50%;width:'+w+'%;background:var(--acc)':'right:50%;width:'+w+'%;background:var(--warn)';return '<div class="row"><span class="n">#'+i+'</span><div class="bar"><i style="'+st+'"></i></div><span class="num">'+x.toFixed(2)+'</span></div>'}).join('');const nz=arr.filter(x=>Math.abs(x)>1e-9).length;return '<div class="card"><div class="k">'+name[0]+' <span style="opacity:.7">('+(nz?nz+' of '+arr.length+' active':'all zero')+')</span></div><div class="d">'+name[1]+'</div><details><summary>show values</summary>'+rows+'</details></div>'}
 async function refresh(){try{const [m,r,s]=await Promise.all([api('/metrics'),api('/regions'),api('/state')]);
-const L=m.lifecycle,run=L==='running';running=run;const info={ready:['var(--warn)','Ready, not started','Nothing is being processed. Press Start, then Send test signals.'],running:['var(--ok)','Running','Listening for signals and updating the state.'],stopped:['var(--bad)','Stopped','Stopping is permanent for this server process: to run again, restart it with  make serve-operating.']}[L]||['var(--dim)',L,''];
+const L=m.lifecycle,run=L==='running';running=run;const info={ready:['var(--warn)','Ready, not started','Nothing is being processed. Press Start, then Send test signals.'],running:['var(--ok)','Running','Listening for signals and updating the state.'],stopped:['var(--bad)','Stopped','Nothing is being processed. Press Start to run again.']}[L]||['var(--dim)',L,''];
 $('dot').style.background=info[0];$('life').textContent=info[1];$('why').textContent=m.last_error?('Error: '+m.last_error):info[2];
-$('bStart').disabled=L!=='ready';$('bTest').disabled=!run;$('bStop').disabled=L==='stopped';
+$('bStart').disabled=L==='running';$('bTest').disabled=!run;$('bStop').disabled=L==='stopped';
 $('cards').innerHTML=CARDS.map(c=>'<div class="card"><div class="k">'+c[0]+'</div><div class="v">'+m[c[1]]+'</div><div class="d">'+c[2]+'</div></div>').join('');
 $('unc').textContent=(s.uncertainty*100).toFixed(0)+'%';$('upd').textContent=s.update_count;$('elapsed').textContent='Server up for '+m.elapsed_seconds.toFixed(0)+' s.';
 $('vecs').innerHTML=bars(['Working memory','What the core is currently holding in mind.'],s.working)+bars(['Self state','The core\\'s estimate of its own condition.'],s.self_state)+bars(['Goal','The direction it is currently pursuing.'],s.goal);
