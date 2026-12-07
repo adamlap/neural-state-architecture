@@ -8,6 +8,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import struct
 import threading
 import time
 from pathlib import Path
@@ -36,6 +37,15 @@ class DebugLog:
                 return
             with self.path.open("a", encoding="utf-8") as fh:
                 fh.write(line + "\n")
+
+    def write_frame(self, t: float, gray: bytes, max_bytes: int = 150_000_000) -> None:
+        """Raw 80x60 gray frames (8-byte timestamp + 4800 bytes each) beside the session log, so a real session can be replayed through perception later."""
+        path = self.path.with_suffix(".frames")
+        with self._lock:
+            if path.exists() and path.stat().st_size > max_bytes:
+                return
+            with path.open("ab") as fh:
+                fh.write(struct.pack("<d", t) + gray)
 
     def sample_still(self, every: float = 1.0) -> bool:
         """Calm 'still scene' events arrive 5-10 times a second; log about one a second."""

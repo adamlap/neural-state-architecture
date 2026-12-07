@@ -1,11 +1,5 @@
-// Runs the dashboard's real perception code (analyseFrame) on synthetic video and prints per-frame labels as JSON.
-// usage: node perception_runner.js < dashboard.js        (the dashboard script is read from stdin)
-const js = require('fs').readFileSync(0, 'utf8');
-let cur = null;
-const document = {createElement: () => ({getContext: () => ({drawImage() {}, getImageData: () => ({data: cur})})})};
-const grab = (a, b) => js.slice(js.indexOf(a), js.indexOf(b));
-eval(grab('const AW=', 'let micStream') + ';globalThis.analyseFrame=analyseFrame;globalThis.eventMeta=eventMeta;globalThis.resetPerception=()=>{prevG=null;bg=null;fgHist.length=0;vel=[0,0]};');
-
+// Generates synthetic 80x60 gray video for the arena (textured room, blobs, noise, brightness) and writes the raw frames to the file given as argv[2];
+// stdout is {seed: {scenario: frame_count}}. Perception itself runs on the backend (nsa/sensory/vision.py), in Python.
 const W = 80, H = 60;
 const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
 // a textured room (so the background is not flat) with optional blobs [cx, cy, rx, ry, value], sensor noise and a global brightness offset
@@ -36,20 +30,14 @@ S.small_object = r => { const v = J(r, 1.4, 2.4), y0 = J(r, 12, 40); return Arra
 S.bouncing = r => { const f = J(r, 0.8, 1.6), amp = J(r, 10, 16), val = r() < 0.5 ? 40 : 200, ph = J(r, 0, 6), x = J(r, 36, 44); return Array.from({length: 50}, (_, i) => frame(r, {blobs: i < 5 ? [] : [[x, 30 + amp * Math.sin(ph + 2 * Math.PI * f * i / 5), J(r, 7, 9), J(r, 9, 11), val]]})) };
 S.circling = r => { const f = J(r, 0.5, 0.9), a = J(r, 14, 22), b = J(r, 10, 14), val = r() < 0.5 ? 40 : 200, ph = J(r, 0, 6); return Array.from({length: 50}, (_, i) => frame(r, {blobs: i < 5 ? [] : [[40 + a * Math.cos(ph + 2 * Math.PI * f * i / 5), 30 + b * Math.sin(ph + 2 * Math.PI * f * i / 5), 8, 11, val]]})) };
 S.body_close = r => { const val = r() < 0.5 ? 30 : 230, y = J(r, 28, 34); return Array.from({length: 50}, (_, i) => frame(r, {blobs: i < 25 ? [] : [[J(r, 36, 44) + 3 * Math.sin(i), y, J(r, 24, 30), J(r, 24, 28), val]]})) };
-const out = {};
+const out = {}, dump = [];
 for (const seed of [7, 11, 23, 41, 59]) {
   out[seed] = {};
   for (const [name, make] of Object.entries(S)) {
     const rand = rng(seed * 1000 + name.length), frames = make(rand);
-    resetPerception();
-    out[seed][name] = frames.map(f => {
-      cur = f;
-      const r = analyseFrame();
-      // 16x12 thumbnail exactly as the dashboard sends it (5x5 block mean)
-      const thumb = [];
-      for (let ty = 0; ty < 12; ty++) for (let tx = 0; tx < 16; tx++) { let a = 0; for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) a += f[((ty * 5 + y) * W + tx * 5 + x) * 4]; thumb.push(+(a / 25 / 255 * 2 - 1).toFixed(3)) }
-      return {label: r.label, detail: r.detail, motion: +r.motion.toFixed(4), fg: r.fg, v: r.v, discrete: eventMeta(r).discrete, thumb};
-    });
+    out[seed][name] = frames.length;
+    for (const f of frames) { const b = Buffer.alloc(W * H); for (let i = 0; i < W * H; i++) b[i] = f[i * 4]; dump.push(b) }
   }
 }
+require('fs').writeFileSync(process.argv[2], Buffer.concat(dump));
 console.log(JSON.stringify(out));

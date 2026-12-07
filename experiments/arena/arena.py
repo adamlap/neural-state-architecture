@@ -40,12 +40,33 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 MOVE = re.compile(r"^(movement|repeated|scene changed|lights)")
 
 
-def run_perception() -> dict[str, list[dict]]:
-    js = re.search(r"<script>(.*)</script>", _DASHBOARD, re.S).group(1)
-    res = subprocess.run(["node", str(HERE / "perception_runner.js")], input=js, capture_output=True, text=True, timeout=120)
-    if res.returncode:
-        raise SystemExit(res.stderr)
-    return json.loads(res.stdout)
+def run_perception() -> dict[str, dict[str, list[dict]]]:
+    """Synthetic video from node, perception on the backend (nsa.sensory.vision), the same code the server's /frames endpoint runs."""
+    import os
+    import tempfile
+
+    import numpy as np
+
+    from nsa.sensory.vision import VisionPerception, event_meta, thumbnail
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "frames.bin")
+        res = subprocess.run(["node", str(HERE / "perception_runner.js"), path], capture_output=True, text=True, timeout=120)
+        if res.returncode:
+            raise SystemExit(res.stderr)
+        index, raw = json.loads(res.stdout), np.fromfile(path, dtype=np.uint8)
+    out, pos = {}, 0
+    for seed, scenarios in index.items():
+        out[seed] = {}
+        for name, n in scenarios.items():
+            vp, rows = VisionPerception(), []
+            for _ in range(n):
+                g = raw[pos:pos + 4800].astype(np.float32).reshape(60, 80) / 255.0
+                pos += 4800
+                r = vp.analyse(g)
+                rows.append({"label": r["label"], "detail": r["detail"], "motion": round(r["motion"], 4), "fg": r["fg"], "v": r["v"], "discrete": event_meta(r)["discrete"], "thumb": thumbnail(g)})
+            out[seed][name] = rows
+    return out
 
 
 def frac(frames, pred, lo=0, hi=None):
@@ -113,7 +134,7 @@ class Oracle:
         return "Something is going on in front of the camera that looks like " + str(len(self.prompts)) * 0 + "movement near the middle of the view."
 
 
-async def run_pipeline(frames_by_scenario, scenarios, model=None):
+async def run_pipeline(frames_by_scenario, scenarios, model=None, runs=2):
     """Feed scenarios (concatenated with 30 s of calm between repeats) through the real runtime; return per-scenario thought info."""
     out = {}
     for name in scenarios:
@@ -135,7 +156,6 @@ async def run_pipeline(frames_by_scenario, scenarios, model=None):
 
         a.__class__ = Clocked
         app = create_app(NSAOperatingRuntime(PersistentCognitiveState(192), max_wait=0.002), assistant=a)
-        runs = 2
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
             await c.post("/runtime/start")
             t, seq, starts = 1000.0, 0, []

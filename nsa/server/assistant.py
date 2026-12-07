@@ -240,7 +240,7 @@ class SensoryAssistant:
                 run = (now, now)
             self._act[src] = (run[0], now)
             if now - run[0] < 10.0:
-                drive += 0.08
+                drive += 0.12
         if e.get("discrete") and e["source"] != "keyboard":       # perception already decided this is an event ("person appeared"); typed text goes to /ask instead
             drive += 1.0
         watch = self.match_watch(e["label"], str(e.get("detail", "")))

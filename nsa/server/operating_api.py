@@ -6,16 +6,21 @@ This API accepts numeric feature vectors; device capture adapters are separate.
 """
 from __future__ import annotations
 
+import base64
 import hmac
 from pathlib import Path
 from collections import deque
 from typing import Any
 
+import numpy as np
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from nsa.runtime.operating_runtime import NSAOperatingRuntime, RuntimeLifecycle
 from nsa.sensory.signals import Modality, NeuralSignal
+from nsa.sensory.audio import AudioPerception
+from nsa.sensory.objects import ObjectTracker, class_vector
+from nsa.sensory.vision import AH, AW, VisionPerception, event_meta, thumbnail
 
 
 class SignalInput(BaseModel):
@@ -27,6 +32,38 @@ class SignalInput(BaseModel):
     salience: float = Field(default=0.5, ge=0.0, le=1.0)
     sequence: int = Field(default=0, ge=0)
     metadata: dict[str, Any] = Field(default_factory=dict, max_length=16)
+
+
+class FrameInput(BaseModel):
+    source: str = Field(default="webcam", min_length=1, max_length=128)
+    frame: str = Field(min_length=1, max_length=16384)            # base64 of 80x60 gray uint8 (4800 bytes)
+    timestamp: float
+    sequence: int = Field(default=0, ge=0)
+    reset: bool = False                                           # a new camera session: forget the learned background
+
+
+class Detection(BaseModel):
+    cls: str = Field(alias="class", min_length=1, max_length=64)
+    score: float = Field(ge=0.0, le=1.0)
+    bbox: list[float] = Field(min_length=4, max_length=4)         # x, y, width, height in pixels
+
+    model_config = {"populate_by_name": True}
+
+
+class DetectionsInput(BaseModel):
+    source: str = Field(default="webcam-objects", min_length=1, max_length=128)
+    predictions: list[Detection] = Field(max_length=100)
+    width: float = Field(gt=0)
+    height: float = Field(gt=0)
+    timestamp: float
+
+
+class AudioInput(BaseModel):
+    source: str = Field(default="microphone", min_length=1, max_length=128)
+    bands: list[float] = Field(min_length=4, max_length=256)
+    level: float = Field(ge=0.0, le=1.0)
+    timestamp: float
+    sequence: int = Field(default=0, ge=0)
 
 
 class ThinkingInput(BaseModel):
@@ -297,6 +334,54 @@ def create_app(runtime: NSAOperatingRuntime, *, api_token: str | None = None, as
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         return {"accepted_subscribers": accepted}
 
+    vision: dict[str, VisionPerception] = {}
+
+    @app.post("/frames", status_code=202)
+    async def frames(body: FrameInput, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        """Perception on the backend: 80x60 gray frame in, percept out (label, detail, motion, cells, foreground box, velocity), and the matching signal is published."""
+        authorize(authorization)
+        try:
+            raw = base64.b64decode(body.frame, validate=True)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail="frame must be base64") from exc
+        if len(raw) != AW * AH:
+            raise HTTPException(status_code=422, detail=f"frame must be {AW}x{AH} gray bytes ({AW * AH}), got {len(raw)}")
+        gray = np.frombuffer(raw, dtype=np.uint8).reshape(AH, AW).astype(np.float32) / 255.0
+        vp = vision.setdefault(body.source, VisionPerception())
+        if body.reset:
+            vp.reset()
+        r = vp.analyse(gray)
+        if debug is not None:
+            debug.write_frame(body.timestamp, raw)
+        await publish(SignalInput(source=body.source, modality="vision", values=thumbnail(gray), timestamp=body.timestamp, salience=max(0.0, min(1.0, 0.15 + r["motion"] * 8)),
+                                  sequence=body.sequence, metadata=event_meta(r)), authorization)
+        return r
+
+    trackers: dict[str, ObjectTracker] = {}
+    hearing: dict[str, AudioPerception] = {}
+    counters = {"det": 0}
+
+    @app.post("/detections", status_code=202)
+    async def detections(body: DetectionsInput, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        """Raw object detections from any detector (class, score, box); the backend turns them into stable appeared/left/moved events."""
+        authorize(authorization)
+        tracker = trackers.setdefault(body.source, ObjectTracker())
+        events = tracker.events([{"class": d.cls, "score": d.score, "bbox": d.bbox} for d in body.predictions], body.width, body.height)
+        for e in events:
+            counters["det"] += 1
+            await publish(SignalInput(source=body.source, modality="vision", values=class_vector(e["cls"], e["cx"], e["cy"], e["size"], e["score"]), timestamp=body.timestamp,
+                                      salience=0.85, sequence=counters["det"], metadata={"label": e["label"], "detail": e["detail"], "discrete": True}), authorization)
+        return {"events": [{"label": e["label"], "detail": e["detail"]} for e in events]}
+
+    @app.post("/audio", status_code=202)
+    async def audio(body: AudioInput, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        """Band energies and loudness from any microphone front end; returns what the sound is, and publishes the signal."""
+        authorize(authorization)
+        r = hearing.setdefault(body.source, AudioPerception()).analyse(body.bands, body.level)
+        await publish(SignalInput(source=body.source, modality="audio", values=body.bands, timestamp=body.timestamp, salience=max(0.0, min(1.0, body.level * 4)),
+                                  sequence=body.sequence, metadata={**r, "amount": body.level}), authorization)
+        return r
+
     @app.get("/")
     def dashboard():
         from fastapi.responses import HTMLResponse
@@ -388,14 +473,11 @@ async function send(source,modality,values,salience,meta){if(!running){$('note')
  if(busy[source]){skipped[modality]++;return false}busy[source]=true;
  try{await api('/signals',{method:'POST',body:JSON.stringify({source,modality,values,timestamp:Date.now()/1000,salience:Math.max(0,Math.min(1,salience)),sequence:SQ[modality]++,metadata:meta||{}})});sent[modality]++;return true}
  catch(e){$('note').className='err';$('note').textContent='Sensor send failed: '+e.message;return false}finally{busy[source]=false}}
-let camStream=null,camTimer=null,prevFrame=null;const cv=document.createElement('canvas');cv.width=16;cv.height=12;const cx=cv.getContext('2d',{willReadFrequently:true});
-async function toggleCam(){if(camStream){clearInterval(camTimer);camStream.getTracks().forEach(t=>t.stop());camStream=null;prevFrame=null;prevG=null;bg=null;fgHist=[];$('vwrap').style.display='none';$('bCam').textContent='Start webcam';$('camInfo').textContent='';return}
+let camStream=null,camTimer=null;
+async function toggleCam(){if(camStream){clearInterval(camTimer);camStream.getTracks().forEach(t=>t.stop());camStream=null;$('vwrap').style.display='none';$('bCam').textContent='Start webcam';$('camInfo').textContent='';return}
  if(!await ensureRunning())return;try{camStream=await navigator.mediaDevices.getUserMedia({video:{width:320,height:240}})}catch(e){$('camInfo').textContent='Blocked: '+e.message;return}
- const v=$('vid');v.srcObject=camStream;$('vwrap').style.display='block';await v.play();$('bCam').textContent='Stop webcam';
- camTimer=setInterval(()=>{cx.drawImage(v,0,0,16,12);const d=cx.getImageData(0,0,16,12).data,g=[];for(let i=0;i<d.length;i+=4)g.push((0.299*d[i]+0.587*d[i+1]+0.114*d[i+2])/255);
-  const ev=analyseFrame(v);prevFrame=g;drawOverlay(ev);
-  send('webcam','vision',g.map(x=>x*2-1),0.15+ev.motion*8,eventMeta(ev)).then(()=>{$('camInfo').textContent='sent '+sent.vision+' - '+ev.label+(ev.detail?' ('+ev.detail+')':'')+(skipped.vision?', skipped '+skipped.vision:'')});
-  if(++dbgN%10===0)dbg('perception',{label:ev.label,detail:ev.detail,motion:+ev.motion.toFixed(4),fg:ev.fg,v:ev.v})},200)}
+ const v=$('vid');v.srcObject=camStream;$('vwrap').style.display='block';await v.play();$('bCam').textContent='Stop webcam';window._camFresh=true;
+ camTimer=setInterval(()=>sendFrame(v),200)}
 let dbgN=0;
 function dbg(kind,data){try{fetch('/debug/client',{method:'POST',headers:hdr(),body:JSON.stringify({kind,data})}).catch(()=>{})}catch(e){}}
 window.addEventListener('error',e=>dbg('js_error',{msg:String(e.message),line:e.lineno,src:String(e.filename||'').slice(-40)}));
@@ -406,72 +488,33 @@ function drawOverlay(r){const c=$('ovl');if(!c)return;const g=c.getContext('2d')
  if(r.cells){const cw=c.width/GX,ch=c.height/GY;r.cells.forEach((m,i)=>{if(m>0.03){g.fillStyle='rgba(255,170,0,'+Math.min(0.55,m*2)+')';g.fillRect((i%GX)*cw,Math.floor(i/GX)*ch,cw,ch)}})}
  if(r.box){g.strokeStyle='#5fd38d';g.lineWidth=2;g.strokeRect(r.box[0]*c.width,r.box[1]*c.height,(r.box[2]-r.box[0])*c.width,(r.box[3]-r.box[1])*c.height)}
  g.fillStyle='#fff';g.shadowColor='#000';g.shadowBlur=3;g.font='12px sans-serif';g.fillText(r.label+(r.detail?' - '+r.detail:''),6,c.height-8)}
-// Perception: 80x60 gray frames. Frame difference says WHERE things change (centroid of the change, share of cells), a slowly learned background says WHAT is in front of it
-// (foreground box + centroid, tracked frame to frame for direction and for waving = horizontal velocity flipping sign). No model, no image leaves the page.
+// Perception runs on the server (nsa/sensory/vision.py, any client can use it): the page only captures 80x60 gray frames, posts them to /frames and draws what comes back.
 const AW=80,AH=60,GX=8,GY=6;const cv2=document.createElement('canvas');cv2.width=AW;cv2.height=AH;const cx2=cv2.getContext('2d',{willReadFrequently:true});
-const RN=['upper-left','upper-middle','upper-right','middle-left','centre','middle-right','lower-left','lower-middle','lower-right'];let prevG=null,prevMean=0,bg=null,fgHist=[],vel=[0,0];
-// waving = the foreground object's horizontal step flipping direction again and again
-function eventMeta(ev){return{label:ev.label,detail:ev.detail,amount:ev.motion,discrete:/^(lights|scene changed)/.test(ev.label)}}
-function extent(h,k){const v=h.filter(e=>e).map(e=>e[k]);return v.length?Math.max(...v)-Math.min(...v):0}
-function reversals(h,k=2){const v=h.filter(e=>e&&Math.abs(e[k])>0.02).map(e=>e[k]);let flips=0;for(let i=1;i<v.length;i++)if(Math.sign(v[i])!==Math.sign(v[i-1]))flips++;return flips}
-function analyseFrame(v){cx2.drawImage(v,0,0,AW,AH);const d=cx2.getImageData(0,0,AW,AH).data,N=AW*AH,g=new Float32Array(N);let mean=0;for(let i=0;i<N;i++){g[i]=(0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2])/255;mean+=g[i]}mean/=N;
- const r={label:'still scene',detail:'',motion:0,cells:null,box:null,fg:null,v:[0,0]};
- if(!prevG){prevG=g;bg=Float32Array.from(g);prevMean=mean;return r}
- const cells=new Array(GX*GY).fill(0),db=mean-prevMean;let tot=0,sx=0,sy=0,n=0,fx=0,fy=0,x0=AW,x1=0,y0=AH,y1=0,up=0,dn=0;
- if(Math.abs(db)>0.1)bg=Float32Array.from(g);
- for(let y=0;y<AH;y++)for(let x=0;x<AW;x++){const i=y*AW+x,sd=g[i]-prevG[i],df=Math.abs(sd);if(sd>0.04)up++;else if(sd<-0.04)dn++;tot+=df;sx+=x*df;sy+=y*df;cells[Math.floor(y/10)*GX+Math.floor(x/10)]+=df;
-  const isfg=Math.abs(g[i]-bg[i])>0.1;if(isfg){n++;fx+=x;fy+=y;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}bg[i]+=(isfg?0.003:0.05)*(g[i]-bg[i])}
- r.motion=tot/N;r.cells=cells.map(c=>c/100);
- if(n>=0.01*N){const cxn=fx/n/AW,cyn=fy/n/AH,last=fgHist[fgHist.length-1],dx=last?cxn-last[0]:0,dy=last?cyn-last[1]:0;vel=last?[0.5*vel[0]+0.5*dx,0.5*vel[1]+0.5*dy]:[0,0];
-  r.fg={cx:+cxn.toFixed(2),cy:+cyn.toFixed(2),frac:+(n/N).toFixed(3)};r.box=[x0/AW,y0/AH,(x1+1)/AW,(y1+1)/AH];fgHist.push([cxn,cyn,dx,dy])}else{fgHist.push(null);vel=[0,0]}
- if(fgHist.length>14)fgHist.shift();
- // slow walkers move less than a pixel per frame: average the foreground's displacement over the last 5 frames as well
- const f0=fgHist[fgHist.length-6],f1=fgHist[fgHist.length-1];if(f0&&f1){const lv=[(f1[0]-f0[0])/5,(f1[1]-f0[1])/5];if(Math.hypot(lv[0],lv[1])>Math.hypot(vel[0],vel[1]))vel=lv}
- r.v=[+vel[0].toFixed(3),+vel[1].toFixed(3)];
- const active=cells.filter(c=>c/100>0.05).length,dcx=tot>0?sx/tot/AW:0.5,dcy=tot>0?sy/tot/AH:0.5,name=RN[Math.min(2,Math.floor(dcy*3))*3+Math.min(2,Math.floor(dcx*3))],
-  sp=Math.hypot(vel[0],vel[1]),dirw=sp>0.006?(Math.abs(vel[0])>=Math.abs(vel[1])?(vel[0]>0?'moving right':'moving left'):(vel[1]>0?'moving down':'moving up')):'',
-  where='x '+dcx.toFixed(2)+', y '+dcy.toFixed(2)+' - '+Math.round(active/(GX*GY)*100)+'% of frame';
- if(Math.abs(db)>0.1&&Math.max(up,dn)>=0.5*N){r.label=db>0?'lights got brighter':'lights got darker';r.detail=(Math.abs(db)*100).toFixed(0)+'% change'}
- else if(r.motion>0.2){r.label='scene changed completely';r.detail=(r.motion*100).toFixed(0)+'% of pixels'}
- else if(r.motion>0.01&&reversals(fgHist)>=3&&reversals(fgHist,3)>=3&&Math.min(extent(fgHist,0),extent(fgHist,1))>0.12){r.label='repeated irregular movement';r.detail='back and forth in both directions, '+where}
- else if(r.motion>0.01&&reversals(fgHist,3)>=3&&extent(fgHist,1)>=1.5*extent(fgHist,0)){r.label='repeated up-and-down movement';r.detail='bouncing, '+where}
- else if(r.motion>0.01&&reversals(fgHist)>=3){r.label='repeated side-to-side movement';r.detail='like waving, '+where}
- else if(active>=0.6*GX*GY){r.label='movement across the whole frame';r.detail=(r.motion*100).toFixed(0)+'% change'}
- else if(active>=1||(r.fg&&sp>0.008)){const fgn=r.fg?RN[Math.min(2,Math.floor(r.fg.cy*3))*3+Math.min(2,Math.floor(r.fg.cx*3))]:name;r.label='movement in the '+(active>=1?name:fgn);r.detail=(active>=1?where:'x '+r.fg.cx.toFixed(2)+', y '+r.fg.cy.toFixed(2)+' - slow')+(dirw?' - '+dirw:'')}
- prevG=g;prevMean=mean;return r}
-let micStream=null,micTimer=null,actx=null;
+function grabGray(v){cx2.drawImage(v,0,0,AW,AH);const d=cx2.getImageData(0,0,AW,AH).data,b=new Uint8Array(AW*AH);for(let i=0;i<b.length;i++)b[i]=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2];return b}
+function b64(u){let s='';for(let i=0;i<u.length;i+=4096)s+=String.fromCharCode.apply(null,u.subarray(i,i+4096));return btoa(s)}
+let frameBusy=false;
+async function sendFrame(v){if(frameBusy||!running)return;frameBusy=true;const fresh=!!window._camFresh;window._camFresh=false;
+ try{const r=await api('/frames',{method:'POST',body:JSON.stringify({source:'webcam',frame:b64(grabGray(v)),timestamp:Date.now()/1000,sequence:SQ.vision++,reset:fresh})});sent.vision++;drawOverlay(r);
+  $('camInfo').textContent='sent '+sent.vision+' - '+r.label+(r.detail?' ('+r.detail+')':'');if(++dbgN%10===0)dbg('perception',{label:r.label,detail:r.detail,motion:+r.motion.toFixed(4),fg:r.fg,v:r.v})}
+ catch(e){$('note').className='err';$('note').textContent='Frame send failed: '+e.message}finally{frameBusy=false}}
+let micStream=null,micTimer=null,actx=null,micBusy=false;
 async function toggleMic(){if(micStream){clearInterval(micTimer);micStream.getTracks().forEach(t=>t.stop());actx.close();micStream=null;$('lvl').style.width='0';$('bMic').textContent='Start microphone';$('micInfo').textContent='';return}
  if(!await ensureRunning())return;try{micStream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){$('micInfo').textContent='Blocked: '+e.message;return}
  actx=new AudioContext();const an=actx.createAnalyser();an.fftSize=1024;actx.createMediaStreamSource(micStream).connect(an);const buf=new Uint8Array(an.frequencyBinCount);$('bMic').textContent='Stop microphone';
  micTimer=setInterval(()=>{an.getByteFrequencyData(buf);const bands=[],per=Math.floor(buf.length/32);for(let b=0;b<32;b++){let t=0;for(let i=0;i<per;i++)t+=buf[b*per+i];bands.push(t/per/255)}
   const level=bands.reduce((a,b)=>a+b,0)/32;$('lvl').style.width=Math.min(100,level*250)+'%';
-  const ev=analyseAudio(bands,level);send('microphone','audio',bands,level*4,{label:ev.label,detail:ev.detail,amount:level}).then(()=>{$('micInfo').textContent='sent '+sent.audio+(skipped.audio?', skipped '+skipped.audio:'')})},100)}
-// ---- objects: pure event logic (tested in node) + lazy-loaded coco-ssd ----
-function posName(b,w,h){const cx=(b[0]+b[2]/2)/w,cy=(b[1]+b[3]/2)/h;return{col:cx<.33?'left':cx>.66?'right':'centre',row:cy<.33?'upper':cy>.66?'lower':'middle',cx,cy}}
-function objectEvents(preds,st,w,h){const ev=[],best={},count={};
- for(const p of preds){if(p.score<0.6)continue;count[p.class]=(count[p.class]||0)+1;if(!best[p.class]||p.score>best[p.class].score)best[p.class]=p}
- for(const c of Object.keys(best)){const s=st[c]=st[c]||{seen:0,miss:0,present:false,col:'',n:0},b=best[c],pn=posName(b.bbox,w,h);s.seen++;s.miss=0;
-  const base={cls:c,cx:pn.cx,cy:pn.cy,size:b.bbox[2]*b.bbox[3]/(w*h),score:b.score};
-  if(!s.present&&s.seen>=2){s.present=true;s.col=pn.col;s.n=count[c];ev.push(Object.assign({label:c+' appeared',detail:'on the '+pn.col+(count[c]>1?', '+count[c]+' in view':'')},base))}
-  else if(s.present&&count[c]>s.n){ev.push(Object.assign({label:c+' appeared',detail:'now '+count[c]+' in view'},base));s.n=count[c]}
-  else if(s.present&&count[c]<s.n){ev.push(Object.assign({label:c+' left',detail:count[c]+' still in view'},base));s.n=count[c]}
-  else if(s.present&&pn.col!==s.col){ev.push(Object.assign({label:c+' moved to the '+pn.col,detail:'from the '+s.col},base));s.col=pn.col}}
- for(const c of Object.keys(st)){if(best[c])continue;const s=st[c];s.seen=0;s.miss++;if(s.present&&s.miss>=3){s.present=false;s.n=0;ev.push({label:c+' left',detail:'last seen on the '+s.col,cls:c,cx:0,cy:0,size:0,score:0})}}
- return ev}
-let objModel=null,objTimer=null,objBusy=false;const objState={};
+  if(!running||micBusy)return;micBusy=true;api('/audio',{method:'POST',body:JSON.stringify({bands,level,timestamp:Date.now()/1000,sequence:SQ.audio++})}).then(r=>{sent.audio++;$('micInfo').textContent='sent '+sent.audio+' - '+r.label}).catch(e=>{$('micInfo').textContent='send failed: '+e.message}).finally(()=>{micBusy=false})},100)}
+// ---- objects: the detector (coco-ssd, lazy-loaded) runs here; the events are made on the server (/detections) ----
+let objModel=null,objTimer=null,objBusy=false;
 function loadScript(src){return new Promise((ok,bad)=>{const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=()=>bad(Error('could not load '+src));document.head.appendChild(t)})}
 async function toggleObjects(){if(objTimer){clearInterval(objTimer);objTimer=null;$('bObj').textContent='Turn on object detection';$('objInfo').textContent='';return}
  if(!camStream){$('objInfo').textContent='Start the webcam first.';return}
  try{if(!objModel){$('objInfo').textContent='Downloading model...';await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js');objModel=await cocoSsd.load({base:'lite_mobilenet_v2'})}}
  catch(e){$('objInfo').textContent='Could not load the model: '+e.message;return}
  $('bObj').textContent='Turn off object detection';$('objInfo').textContent='running';const v=$('vid');
- objTimer=setInterval(async()=>{if(objBusy||!camStream)return;objBusy=true;try{const preds=await objModel.detect(v);const evs=objectEvents(preds,objState,v.videoWidth,v.videoHeight);
+ objTimer=setInterval(async()=>{if(objBusy||!camStream)return;objBusy=true;try{const preds=await objModel.detect(v);
   $('objInfo').textContent=preds.filter(p=>p.score>=0.6).map(p=>p.class).join(', ')||'nothing recognised';
-  for(const e of evs){const h=hash(e.cls);await send('webcam-objects','vision',[((h&255)/127.5)-1,(((h>>8)&255)/127.5)-1,(((h>>16)&255)/127.5)-1,(((h>>24)&255)/127.5)-1,e.cx,e.cy,e.size,e.score],0.85,{label:e.label,detail:e.detail,discrete:true})}}finally{objBusy=false}},700)}
-let avgLevel=0;
-function analyseAudio(bands,level){const sum=bands.reduce((a,b)=>a+b,0),low=bands.slice(0,6).reduce((a,b)=>a+b,0)/(sum||1);let label,detail=(level*100).toFixed(0)+'% loudness';
- if(level-avgLevel>0.15)label='a sudden loud sound';else if(level<0.02){label='silence';detail=''}else if(level>0.25)label='loud sound';else if(low>0.6&&level>0.05)label='voice-like sound';else label='quiet background sound';
- avgLevel=0.7*avgLevel+0.3*level;return{label,detail}}
+  await api('/detections',{method:'POST',body:JSON.stringify({source:'webcam-objects',predictions:preds.map(p=>({class:p.class,score:p.score,bbox:p.bbox})),width:v.videoWidth,height:v.videoHeight,timestamp:Date.now()/1000})})}catch(e){$('objInfo').textContent='send failed: '+e.message}finally{objBusy=false}},700)}
 function hash(w){let h=2166136261;for(const c of w){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
 async function sendText(){const t=$('txt').value.trim();if(!t)return;if(!await ensureRunning())return;const v=new Array(32).fill(0);for(const w of t.toLowerCase().match(/[\\p{L}\\p{N}']+/gu)||[]){const h=hash(w);v[h%32]+=(h&0x80000000)?-1:1}
  const n=Math.hypot(...v)||1;const ok=await send('keyboard','text',v.map(x=>x/n),0.8,{label:'typed text',detail:t.slice(0,100),discrete:true});$('txtInfo').textContent=ok?'sent':'not sent (is the runtime running?)';if(ok)$('txt').value=''}
