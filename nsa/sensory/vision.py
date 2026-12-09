@@ -61,7 +61,7 @@ class VisionPerception:
         self.bg: Optional[np.ndarray] = None
         self.fg_hist: list = []
         self.vel = [0.0, 0.0]
-        self.seen = self.calm = self.since_refresh = 0
+        self.seen = self.calm = self.since_refresh = self.settling = 0
 
     def _relearn(self, g: np.ndarray) -> None:
         self.bg = g.copy()
@@ -85,6 +85,12 @@ class VisionPerception:
             return r
         if abs(db) > 0.1:
             self.bg = g.copy()
+            self.settling = 1                                          # that frame may be mid-flash: relearn again once the brightness holds still
+        elif self.settling:
+            self.settling = self.settling + 1 if abs(db) < 0.01 else 1
+            if self.settling > 5:
+                self._relearn(g)
+                self.settling = 0
         sd = g - self.prev
         up, dn = int((sd > 0.04).sum()), int((sd < -0.04).sum())
         df = np.abs(sd)

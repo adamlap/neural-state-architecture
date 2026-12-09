@@ -178,6 +178,37 @@ def test_flicker_is_one_event_and_summary_calls_the_model_once_per_period():
     feed(a, now, [("lights got darker", "", 140.0, True), ("still scene", "", 143.0, False)])
     assert len(a.thoughts) == 2
     feed(a, now, [("still scene", "", 225.0, False)])
-    assert len(prompts) == 1 and a.thoughts[-1]["class"] == "summary" and "flickered" in prompts[0]
+    assert len(prompts) == 1 and a.thoughts[-1]["class"] == "summary" and "lighting changed twice" in prompts[0]
     feed(a, now, [("still scene", "", 400.0, False)])
     assert len(prompts) == 1                              # nothing new happened: no call
+
+
+def test_important_events_in_the_quiet_period_are_still_reported():
+    now = [100.0]
+    a = SensoryAssistant(Boom(), clock=lambda: now[0], spawn=lambda fn: fn(), system1=True, settle_seconds=5.0)
+    feed(a, now, [("lights got brighter", "", 100.0, True), ("still scene", "", 102.5, False)])      # first thought: lights
+    assert [t["class"] for t in a.thoughts] == ["lights_up"]
+    feed(a, now, [("repeated side-to-side movement", "", 108.0 + i * 0.2, False) for i in range(8)])  # waving inside the 20 s quiet period
+    for t in (111.0, 114.0, 117.0):
+        feed(a, now, [("still scene", "", t, False)])
+    assert [t["class"] for t in a.thoughts] == ["lights_up", "waving"]
+
+
+def test_leaving_needs_ten_seconds_and_no_movement():
+    from nsa.server.presence import Presence
+    p = Presence()
+    p.observe("person appeared", 0.0)
+    p.poll(4.0)
+    p.observe("person left", 10.0)
+    assert p.poll(15.0) == []                                          # not 10 s yet
+    assert p.poll(21.0, lambda thing: True) == []                      # still something moving: the detector probably lost it
+    assert [(t, w) for t, w, _ in p.poll(25.0, lambda thing: False)] == [("person", "left")]
+
+
+def test_recap_states_only_counted_facts_and_rejects_additions():
+    from nsa.server.recap import adds_nothing, facts_sentence
+    facts = facts_sentence(2.0, 46, [(0, "lights"), (1, "lights"), (30, "appeared:person"), (60, "left:person")], [])
+    assert facts == "In the last 2 minutes, there was movement for about 45 seconds, the lighting changed once, a person came into view once, and a person left once."
+    assert adds_nothing("Over the last 2 minutes there was about 45 seconds of movement; the lighting changed once and a person came into view and left once.", facts)
+    assert not adds_nothing("Someone was likely walking for 45 seconds.", facts)
+    assert not adds_nothing("There was movement for 60 seconds.", facts)

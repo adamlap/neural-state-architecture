@@ -145,3 +145,14 @@ def test_background_is_refreshed_periodically():
     for _ in range(40):
         r = vp.analyse(small)
     assert r["fg"] is None
+
+
+def test_background_is_relearned_once_the_light_has_settled():
+    room = frame(lambda x, y: 40 + 40 * ((x // 10 + y // 10) % 2))
+    vp = VisionPerception(refresh_every=10_000, still_frames=10_000)
+    for _ in range(20):
+        vp.analyse(room)
+    vp.analyse(room * 2.0)                                 # the light comes on; this first frame becomes the background ...
+    for _ in range(10):
+        r = vp.analyse(room * 2.4)                         # ... but the camera keeps adjusting
+    assert r["fg"] is None

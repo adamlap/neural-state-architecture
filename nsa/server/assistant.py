@@ -20,6 +20,7 @@ from nsa.server.context import BASELINE, TimescaleContext
 from nsa.server.expectations import ExpectationBook
 from nsa.server.expectations import parse as parse_expectation
 from nsa.server.presence import Presence
+from nsa.server.recap import adds_nothing, facts_sentence
 from nsa.server.presence import parse as parse_presence
 from nsa.server.phrases import PHRASE_RE, content_words, matches
 from nsa.server.system1 import ONE_SHOT, System1
@@ -162,7 +163,10 @@ class SensoryAssistant:
         self._last_presence_thought = 0.0
         self.summary_every = summary_every
         self._last_summary: Optional[float] = None
-        self._summarised_id = 0
+        self._history: deque[tuple[float, str]] = deque(maxlen=500)   # important events, whether or not a thought was written about them
+        self._moving: deque[int] = deque(maxlen=900)                    # seconds in which the camera saw movement
+        self._pending_events: list[dict[str, Any]] = []                 # important events not yet covered by a thought
+        self._repeat: dict[str, tuple[float, float, int]] = {}          # label -> (first, last, frames)
         self.latency_ema = 0.0
         self.summaries: deque[str] = deque(maxlen=50)
         self._last_consolidated = 0.0
@@ -187,6 +191,7 @@ class SensoryAssistant:
         self._vocab.update(content_words(str(entry["label"])))
         self._run_due()
         self._settle_expectations(entry)
+        self._note(entry)
         self._maybe_think(entry)
         if self._lock.acquire(blocking=False):
             try:
@@ -199,59 +204,132 @@ class SensoryAssistant:
 
     def _poll_presence(self) -> None:
         now = self._clock()
-        for thing, what, t0 in self.presence.poll(now):
+        for thing, what, t0 in self.presence.poll(now, self._still_moving):
             self._confirmed.append({"label": f"{thing} {what}", "end": now})
             self._ingest({"t": t0, "source": self._presence_src, "label": f"{thing} {what}", "detail": "confirmed", "selected": True, "prediction_error": 0.9, "novelty": 0.9, "discrete": self._presence_discrete})
+        self._cover_missed(now)
         self._presence_thought(now)
         self._maybe_summarise(now)
 
+    # ---- important events are never lost to the quiet period after a thought ----
+    _IMPORTANT_THINGS = ("person", "cat", "dog")
+    _FAMILY = {"lights": {"lights_up", "lights_down", "light_flicker", "scene_change"}, "appeared": {"appeared"}, "left": {"left"}, "waving": {"waving"}, "up_and_down": {"up_and_down"}, "irregular": set()}
+
+    def _still_moving(self, thing: str) -> bool:
+        now = self._clock()
+        return thing == "person" and any(now - run[1] < 3.0 for src, run in self._act.items() if not src.endswith("-objects"))
+
+    def _note(self, e: dict[str, Any]) -> None:
+        """Remember important events (for the recap) and queue them until some thought covers them."""
+        now, lab, kind = self._clock(), e["label"], None
+        if e["source"] != "keyboard" and lab not in BASELINE and not e["source"].endswith("-objects"):
+            if not self._moving or self._moving[-1] != int(now):
+                self._moving.append(int(now))
+        if lab.startswith(("lights", "scene changed")):
+            kind = "lights"
+        elif lab.startswith("repeated"):
+            first, last, n = self._repeat.get(lab, (now, now, 0))
+            if now - last > 3.0:
+                first, n = now, 0
+            self._repeat[lab] = (first, now, n + 1)
+            if n + 1 == 5:                                              # about a second of it: not a stray frame
+                kind = "waving" if "side-to-side" in lab else "up_and_down" if "up-and-down" in lab else "irregular"
+        else:
+            ev = parse_presence(lab)
+            if ev and ev[0] in self._IMPORTANT_THINGS:
+                kind = ev[1]
+                self._history.append((now, f"{ev[1]}:{ev[0]}"))
+        if kind is None:
+            return
+        if kind not in ("appeared", "left"):
+            self._history.append((now, kind))
+        self._pending_events.append({"t": now, "kind": kind, "label": lab})
+
+    def _cover_missed(self, now: float) -> None:
+        """A safety net behind the trigger: an important event that no thought covered within a few seconds is answered by System 1 as soon as it is free."""
+        if self.system1 is None or not self._pending_events:
+            return
+        done = lambda ev: now - ev["t"] > 60.0 or any(t["t"] >= ev["t"] - 1.0 and t.get("class") in self._FAMILY[ev["kind"]] for t in self.thoughts)
+        self._pending_events = [ev for ev in self._pending_events if not done(ev)]
+        ready = [ev for ev in self._pending_events if now - ev["t"] >= self.settle_seconds + 1.0]
+        if not ready or self._thinking or self._due is not None or (self.thoughts and now - self.thoughts[-1]["t"] < 3.0):
+            return
+        kind = ready[0]["kind"]
+        group = [ev for ev in self._pending_events if ev["kind"] == kind]
+        self._pending_events = [ev for ev in self._pending_events if ev["kind"] != kind]
+        run, discretes = [], []
+        if kind in ("waving", "up_and_down", "irregular"):
+            run = [{"label": group[-1]["label"], "detail": "", "start": group[0]["t"], "end": group[-1]["t"], "count": 5}]
+        else:
+            discretes = [{"label": ev["label"]} for ev in group]
+        feats, facts = s1_extract(run, discretes, group[-1]["t"])
+        dec = self.system1.decide(feats, facts)
+        if dec is None:                                                 # something System 1 does not know: this one is worth the model
+            self._wake(f"{group[-1]['label']} (a moment ago)", fresh=True)
+            return
+        if not self._lock.acquire(blocking=False):
+            self._pending_events += group
+            return
+        try:
+            text = dec.text if now - group[-1]["t"] < 8.0 else "A moment ago: " + dec.text[0].lower() + dec.text[1:]
+            self.system1.decisions += 1
+            self._thought_id += 1
+            thought = {"id": self._thought_id, "t": now, "reason": group[-1]["label"], "text": text, "seconds": 0.0, "system": 1, "class": dec.proto.name,
+                       "confidence": dec.confidence, "latency": round(now - group[-1]["t"], 2)}
+            self.thoughts.append(thought)
+            self._log("thought", **{k: v for k, v in thought.items() if k != "t"})
+            self.runtime.observe(f"[{_clock(now)}] thought (system 1, {dec.proto.name}): {text}", source="thought", extract=False, index_lines=True)
+        finally:
+            self._lock.release()
+
+    # ---- recap: facts counted here; the model may only reword them ----
     def _maybe_summarise(self, now: float) -> None:
-        """Every ``summary_every`` seconds in which something happened, ask the model once to put the events together (System 1 only describes them one at a time)."""
+        """Every ``summary_every`` seconds in which something happened, one recap of the facts."""
         if self.summary_every <= 0 or not self.autonomous:
             return
         if self._last_summary is None:
             self._last_summary = now
             return
-        if now - self._last_summary < self.summary_every or self._thinking or self._due is not None or self.self_state()["behind"]:
+        if now - self._last_summary < self.summary_every or self._thinking or self._due is not None:
             return
-        events = [t for t in self.thoughts if t["id"] > self._summarised_id and t.get("class") not in ("summary", "presence")]
+        since = self._last_summary
+        events = [(t, k) for t, k in self._history if t >= since]
+        moving = sum(1 for sec in self._moving if sec >= since - 1)
         self._last_summary = now
-        if len(events) < 2:
-            return                                                    # nothing to put together: no model call
-        self._summarised_id = self._thought_id
+        if not events and moving < 10:
+            return                                                    # nothing happened: nothing to say, no model call
+        facts = facts_sentence((now - since) / 60.0, moving, events, self.presence.present(now))
         self._thinking = True
-        self._spawn(lambda: self.summarise(events))
+        self._spawn(lambda: self.summarise(facts))
 
-    def summarise(self, events: list[dict[str, Any]]) -> Optional[dict[str, Any]]:
+    def summarise(self, facts: str) -> Optional[dict[str, Any]]:
         started = time.perf_counter()
+        text, reworded = facts, False
         try:
+            if not self.self_state()["behind"]:
+                try:
+                    prompt = f"Reword this in one or two natural sentences. Keep every fact and number, add nothing.\n{facts}\nReworded:"
+                    out = self.backend.generate(prompt, system=THINK_SYSTEM, temperature=0.2, max_tokens=100)
+                    self.model_calls += 1
+                    self._feel_load(time.perf_counter() - started)
+                    said = " ".join(str(getattr(out, "text", out)).rsplit("Reworded:", 1)[-1].split())
+                    if adds_nothing(said, facts) and not _BAD_THOUGHT.search(said):
+                        text, reworded = said, True
+                    else:
+                        self.rejected += 1
+                        self._log("thought_rejected", why="recap rewording added something", text=said[:200])
+                except Exception as exc:                              # no model: the counted facts stand on their own
+                    self.thinking_error = str(exc).strip()[:200] or exc.__class__.__name__
             with self._lock:
                 self._flush()
-                present = [f"a {k} has been in view for {d / 60:.0f} min" for k, d in self.presence.present(self._clock()) if d >= 60.0]
-                prompt = "\n".join([f"Observations from the last {self.summary_every / 60:.0f} minutes, oldest first:", *(f"- [{_clock(t['t'])}] {t['text']}" for t in events[-8:]),
-                                    *(["Also:", *(f"- {p}" for p in present)] if present else []),
-                                    "Say in one or two plain sentences what has been going on. Use only what is listed; do not guess identities or causes.", "Your summary:"])
-                out = self.backend.generate(prompt, system=THINK_SYSTEM, temperature=0.2, max_tokens=100)
-                self.model_calls += 1
-                self._feel_load(time.perf_counter() - started)
-                text = " ".join(str(getattr(out, "text", out)).rsplit("Your summary:", 1)[-1].split())
-                text = " ".join(re.split(r"(?<=[.!?])\s+", text)[:2]).strip()
-                invented = [w for w in _INVENTED.findall(text) if w.lower() not in prompt.lower()]
-                if not text or _BAD_THOUGHT.search(text) or invented:
-                    self.rejected += 1
-                    self._log("thought_rejected", why="summary: " + ("invented " + ", ".join(invented) if invented else "empty or echo"), text=text[:200])
-                    return None
                 now = self._clock()
                 self._thought_id += 1
-                thought = {"id": self._thought_id, "t": now, "reason": "periodic summary", "text": text, "seconds": round(time.perf_counter() - started, 2), "class": "summary"}
+                thought = {"id": self._thought_id, "t": now, "reason": "periodic summary", "text": text, "seconds": round(time.perf_counter() - started, 2), "class": "summary",
+                           "reworded": reworded, "facts": facts}
                 self.thoughts.append(thought)
                 self._log("thought", **{k: v for k, v in thought.items() if k != "t"})
                 self.runtime.observe(f"[{_clock(now)}] summary: {text}", source="thought", extract=False, index_lines=True)
                 return thought
-        except Exception as exc:
-            self.thinking_error = str(exc).strip()[:200] or exc.__class__.__name__
-            self._log("thought_error", error=self.thinking_error)
-            return None
         finally:
             self._thinking = False
 

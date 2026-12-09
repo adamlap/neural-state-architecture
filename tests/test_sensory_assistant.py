@@ -248,7 +248,7 @@ def test_watch_raises_drive_and_model_can_request_one_in_a_thought():
     assert t["text"] == "Someone is at the door." and t["watch"]["accepted"] and a.watches
     now[0] += 30                                       # refractory over; a calm but *watched* event now fires the trigger on its own
     a.record(ev(now[0], "person left", source="webcam-objects", prediction_error=0.0, novelty=0.0))
-    now[0] += 5.0                                      # the detector's "left" is confirmed after 4 s if it stays
+    now[0] += 11.0                                     # the detector's "left" is confirmed after 10 s if it stays
     a.record(ev(now[0], "still scene", prediction_error=0.0, novelty=0.0))
     assert len(a.thoughts) == 2 and "watching for: person left" in a.thoughts[1]["reason"]
     assert a.status()["watches"][0]["hits"] >= 1
