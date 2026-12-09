@@ -39,7 +39,7 @@ Python: `from nsa.client import NSAClient` wraps these (see the docstring). To e
 
 ## Background and summaries
 
-`VisionPerception(warmup=15, refresh_every=150, still_frames=25)` controls the camera warm-up, the periodic background refresh (frames; 150 is 30 s at 5 fps) and ghost removal. A person sitting very still is absorbed into the background too; use the object detector for presence. `SensoryAssistant(summary_every=120.0)` sets how often the model summarises recent events (0 turns it off).
+`VisionPerception(warmup=15, refresh_every=150, still_frames=25)` controls the camera warm-up, the periodic background refresh (frames; 150 is 30 s at 5 fps) and ghost removal. A person sitting very still is absorbed into the background too; use the object detector for presence. `SensoryAssistant(summary_every=120.0)` sets how often a recap of counted facts is written, without the model (0 turns it off).
 
 ## Recording and replay
 

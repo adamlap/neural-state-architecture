@@ -1,17 +1,11 @@
-"""What happened in the last few minutes, counted, not guessed; and a check that a model's rewording adds nothing.
+"""What happened in the last few minutes, counted, not guessed.
 
-The language model is bad at summarising from a few one-line thoughts (it invented "walking" and "about a minute"). So the facts are counted here, written as a plain
-sentence that is true on its own, and the model may only reword it: any new number, any guessing word or more than a few new words and the plain sentence is used instead.
+The language model was bad at summarising from a few one-line thoughts (it invented "walking" and "about a minute"), and its rewording of counted facts added nothing
+either, so the recap is these facts written as a plain sentence, with no model call.
 """
 from __future__ import annotations
 
-import re
 from typing import Iterable
-
-_GUESS = re.compile(r"\b(likely|probably|perhaps|maybe|possibly|seems?|appears? to|suggest\w*|indicat\w*|because|walk\w*|wav\w*|sleep\w*|work\w*|someone else)\b", re.I)
-_STOP = set("a an and the of in on at to for with was were is are it its there then also while during over about some few times once twice minute minutes second seconds "
-            "last past has have had been being this that these those as by from into out up down view scene frame camera lights light person people movement moved".split())
-
 
 def _plural(n: int) -> str:
     return "once" if n == 1 else "twice" if n == 2 else f"{n} times"
@@ -39,14 +33,5 @@ def facts_sentence(minutes: float, moving_seconds: float, events: Iterable[tuple
     for thing, secs in present:
         if secs >= 60:
             parts.append(f"a {thing} has been in view for {secs / 60:.0f} minutes")
-    span = f"{minutes:.0f} minutes" if minutes >= 1.5 else "minute"
+    span = f"{minutes:.0f} minutes" if minutes >= 1.5 else f"{max(10, int(round(minutes * 6)) * 10)} seconds"
     return f"In the last {span}, " + ", ".join(parts[:-1]) + (", and " if len(parts) > 1 else "") + parts[-1] + "."
-
-
-def adds_nothing(reworded: str, facts: str, max_new_words: int = 3) -> bool:
-    if not reworded or _GUESS.search(reworded) and not _GUESS.search(facts):
-        return False
-    if set(re.findall(r"\d+", reworded)) - set(re.findall(r"\d+", facts)):
-        return False
-    known = {w.rstrip("s") for w in re.findall(r"[a-z]+", facts.lower())} | {w.rstrip("s") for w in _STOP}
-    return len({w.rstrip("s") for w in re.findall(r"[a-z]+", reworded.lower())} - known) <= max_new_words

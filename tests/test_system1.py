@@ -160,7 +160,7 @@ def test_flickering_detector_makes_no_model_call_and_long_presence_is_reported()
     assert a.thoughts[-1]["class"] == "presence" and "minutes" in a.thoughts[-1]["text"]
 
 
-def test_flicker_is_one_event_and_summary_calls_the_model_once_per_period():
+def test_flicker_is_one_event_and_the_recap_needs_no_model():
     prompts = []
 
     class Rec:
@@ -178,9 +178,9 @@ def test_flicker_is_one_event_and_summary_calls_the_model_once_per_period():
     feed(a, now, [("lights got darker", "", 140.0, True), ("still scene", "", 143.0, False)])
     assert len(a.thoughts) == 2
     feed(a, now, [("still scene", "", 225.0, False)])
-    assert len(prompts) == 1 and a.thoughts[-1]["class"] == "summary" and "lighting changed twice" in prompts[0]
+    assert not prompts and a.thoughts[-1]["class"] == "summary" and "lighting changed twice" in a.thoughts[-1]["text"]
     feed(a, now, [("still scene", "", 400.0, False)])
-    assert len(prompts) == 1                              # nothing new happened: no call
+    assert sum(t["class"] == "summary" for t in a.thoughts) == 1      # nothing new happened: no second recap
 
 
 def test_important_events_in_the_quiet_period_are_still_reported():
@@ -205,10 +205,22 @@ def test_leaving_needs_ten_seconds_and_no_movement():
     assert [(t, w) for t, w, _ in p.poll(25.0, lambda thing: False)] == [("person", "left")]
 
 
-def test_recap_states_only_counted_facts_and_rejects_additions():
-    from nsa.server.recap import adds_nothing, facts_sentence
+def test_recap_states_only_counted_facts():
+    from nsa.server.recap import facts_sentence
     facts = facts_sentence(2.0, 46, [(0, "lights"), (1, "lights"), (30, "appeared:person"), (60, "left:person")], [])
     assert facts == "In the last 2 minutes, there was movement for about 45 seconds, the lighting changed once, a person came into view once, and a person left once."
-    assert adds_nothing("Over the last 2 minutes there was about 45 seconds of movement; the lighting changed once and a person came into view and left once.", facts)
-    assert not adds_nothing("Someone was likely walking for 45 seconds.", facts)
-    assert not adds_nothing("There was movement for 60 seconds.", facts)
+    assert facts_sentence(0.9, 30, [], []).startswith("In the last 50 seconds, ")
+
+
+def test_recap_period_starts_when_the_sensors_do_not_the_server():
+    now = [100.0]
+    a = SensoryAssistant(Boom(), clock=lambda: now[0], spawn=lambda fn: fn(), system1=True, summary_every=120.0)
+    a.status()                                             # page open, camera off
+    now[0] = 1000.0
+    for i in range(40):
+        feed(a, now, [("movement in the centre", "", 1000.0 + i * 1.5, False)])
+    assert not any(t.get("class") == "summary" for t in a.thoughts)
+    now[0] = 1125.0
+    a.status()
+    recap = [t for t in a.thoughts if t.get("class") == "summary"]
+    assert len(recap) == 1 and recap[0]["text"].startswith("In the last 60 seconds")

@@ -20,7 +20,7 @@ from nsa.server.context import BASELINE, TimescaleContext
 from nsa.server.expectations import ExpectationBook
 from nsa.server.expectations import parse as parse_expectation
 from nsa.server.presence import Presence
-from nsa.server.recap import adds_nothing, facts_sentence
+from nsa.server.recap import facts_sentence
 from nsa.server.presence import parse as parse_presence
 from nsa.server.phrases import PHRASE_RE, content_words, matches
 from nsa.server.system1 import ONE_SHOT, System1
@@ -162,7 +162,8 @@ class SensoryAssistant:
         self._presence_src, self._presence_discrete = "webcam-objects", True
         self._last_presence_thought = 0.0
         self.summary_every = summary_every
-        self._last_summary: Optional[float] = None
+        self._last_summary: Optional[float] = None                     # start of the period the next recap covers: set by the first observation
+        self._last_seen = 0.0
         self._history: deque[tuple[float, str]] = deque(maxlen=500)   # important events, whether or not a thought was written about them
         self._moving: deque[int] = deque(maxlen=900)                    # seconds in which the camera saw movement
         self._pending_events: list[dict[str, Any]] = []                 # important events not yet covered by a thought
@@ -222,6 +223,9 @@ class SensoryAssistant:
     def _note(self, e: dict[str, Any]) -> None:
         """Remember important events (for the recap) and queue them until some thought covers them."""
         now, lab, kind = self._clock(), e["label"], None
+        if self._last_summary is None or now - self._last_seen > 60.0:   # sensors just came on (or back): the recap period starts here, not when the server did
+            self._last_summary = now
+        self._last_seen = now
         if e["source"] != "keyboard" and lab not in BASELINE and not e["source"].endswith("-objects"):
             if not self._moving or self._moving[-1] != int(now):
                 self._moving.append(int(now))
@@ -282,13 +286,12 @@ class SensoryAssistant:
         finally:
             self._lock.release()
 
-    # ---- recap: facts counted here; the model may only reword them ----
+    # ---- recap: counted facts, no model ----
     def _maybe_summarise(self, now: float) -> None:
         """Every ``summary_every`` seconds in which something happened, one recap of the facts."""
         if self.summary_every <= 0 or not self.autonomous:
             return
         if self._last_summary is None:
-            self._last_summary = now
             return
         if now - self._last_summary < self.summary_every or self._thinking or self._due is not None:
             return
@@ -298,40 +301,18 @@ class SensoryAssistant:
         self._last_summary = now
         if not events and moving < 10:
             return                                                    # nothing happened: nothing to say, no model call
-        facts = facts_sentence((now - since) / 60.0, moving, events, self.presence.present(now))
-        self._thinking = True
-        self._spawn(lambda: self.summarise(facts))
-
-    def summarise(self, facts: str) -> Optional[dict[str, Any]]:
-        started = time.perf_counter()
-        text, reworded = facts, False
+        facts = facts_sentence(max(0.0, min(now, self._last_seen) - since) / 60.0, moving, events, self.presence.present(now))     # only the time something was sensing
+        if not self._lock.acquire(blocking=False):
+            self._last_summary = since                                  # a question is being answered: try again on the next tick
+            return
         try:
-            if not self.self_state()["behind"]:
-                try:
-                    prompt = f"Reword this in one or two natural sentences. Keep every fact and number, add nothing.\n{facts}\nReworded:"
-                    out = self.backend.generate(prompt, system=THINK_SYSTEM, temperature=0.2, max_tokens=100)
-                    self.model_calls += 1
-                    self._feel_load(time.perf_counter() - started)
-                    said = " ".join(str(getattr(out, "text", out)).rsplit("Reworded:", 1)[-1].split())
-                    if adds_nothing(said, facts) and not _BAD_THOUGHT.search(said):
-                        text, reworded = said, True
-                    else:
-                        self.rejected += 1
-                        self._log("thought_rejected", why="recap rewording added something", text=said[:200])
-                except Exception as exc:                              # no model: the counted facts stand on their own
-                    self.thinking_error = str(exc).strip()[:200] or exc.__class__.__name__
-            with self._lock:
-                self._flush()
-                now = self._clock()
-                self._thought_id += 1
-                thought = {"id": self._thought_id, "t": now, "reason": "periodic summary", "text": text, "seconds": round(time.perf_counter() - started, 2), "class": "summary",
-                           "reworded": reworded, "facts": facts}
-                self.thoughts.append(thought)
-                self._log("thought", **{k: v for k, v in thought.items() if k != "t"})
-                self.runtime.observe(f"[{_clock(now)}] summary: {text}", source="thought", extract=False, index_lines=True)
-                return thought
+            self._thought_id += 1
+            thought = {"id": self._thought_id, "t": now, "reason": "periodic summary", "text": facts, "seconds": 0.0, "system": 1, "class": "summary"}
+            self.thoughts.append(thought)
+            self._log("thought", **{k: v for k, v in thought.items() if k != "t"})
+            self.runtime.observe(f"[{_clock(now)}] summary: {facts}", source="thought", extract=False, index_lines=True)
         finally:
-            self._thinking = False
+            self._lock.release()
 
     def _presence_thought(self, now: float) -> None:
         """While something stays in view and nothing else is happening, say so now and then (System 1, no model): "A person has been in view for 3 minutes"."""
