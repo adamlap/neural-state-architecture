@@ -211,6 +211,7 @@ def run_experiment(
                     latency_ms = (time.perf_counter() - started) * 1000.0
                     rows[(gap, condition)].append({
                         "selected_cue": int(selected_index == cue_index),
+                        "selected_offset": int(cue_mode == "transient" and selected_index == cue_index + 1),
                         "decoded_correct": int(decoded == label),
                         "latency_ms": latency_ms,
                         "local_updates": processed,
@@ -223,12 +224,14 @@ def run_experiment(
             samples = rows[(gap, condition)]
             selected = sum(int(item["selected_cue"]) for item in samples)
             decoded = sum(int(item["decoded_correct"]) for item in samples)
+            offsets = sum(int(item["selected_offset"]) for item in samples)
             low, high = _wilson(selected, len(samples))
             summaries.append({
                 "gap": gap,
                 "condition": condition,
                 "trials": len(samples),
                 "cue_selection_rate": selected / len(samples),
+                "offset_selection_rate": offsets / len(samples),
                 "cue_selection_wilson_95": [low, high],
                 "decoded_label_accuracy": decoded / len(samples),
                 "mean_latency_ms": statistics.mean(float(item["latency_ms"]) for item in samples),
