@@ -92,6 +92,20 @@ jobs:
       - name: Run native NSA transformer probe
         run: PYTHONPATH=. python experiments/self_state/transformer_probe.py --batch 2 --seq-len 8
 
+      - name: Run temporal attention research sweep
+        run: |
+          mkdir -p artifacts/temporal-attention
+          PYTHONPATH=. python -m experiments.temporal_attention_budget --seeds 7 17 37 --gaps 2 8 24 --trials-per-seed 100 --distractor-noise 0.2 --output artifacts/temporal-attention/baseline.json
+          PYTHONPATH=. python -m experiments.temporal_attention_budget --seeds 101 211 307 --gaps 2 8 24 --trials-per-seed 100 --distractor-noise 0.2 --output artifacts/temporal-attention/heldout-seeds.json
+          PYTHONPATH=. python -m experiments.temporal_attention_budget --seeds 7 17 37 --gaps 2 8 24 --trials-per-seed 100 --distractor-noise 0.5 --output artifacts/temporal-attention/noise-0.5.json
+          PYTHONPATH=. python -m experiments.temporal_attention_budget --seeds 7 17 37 --gaps 2 8 24 --trials-per-seed 100 --distractor-noise 0.9 --output artifacts/temporal-attention/noise-0.9.json
+          PYTHONPATH=. python -m experiments.temporal_attention_budget --seeds 7 17 37 --gaps 2 8 24 --trials-per-seed 100 --distractor-noise 1.2 --output artifacts/temporal-attention/noise-1.2.json
+      - name: Upload temporal attention results
+        uses: actions/upload-artifact@v4
+        with:
+          name: temporal-attention-research-results
+          path: artifacts/temporal-attention/*.json
+          if-no-files-found: error
       - name: Run HSF unit tests
         run: >-
           PYTHONPATH=. python -m pytest -q
