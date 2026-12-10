@@ -164,11 +164,14 @@ def run_experiment(
     seeds: list[int] | tuple[int, ...] = (13, 29, 47),
     gaps: list[int] | tuple[int, ...] = (4, 12, 24),
     trials_per_seed: int = 100,
+    cue_mode: str = "step",
 ) -> dict[str, Any]:
     if not seeds or not gaps or trials_per_seed < 1:
         raise ValueError("seeds and gaps must be non-empty; trials_per_seed must be >= 1")
     if any(gap < 2 for gap in gaps):
-        raise ValueError("every gap must be >= 2 so the change point is interior")
+        raise ValueError("every gap must be >= 2 so the cue is interior")
+    if cue_mode not in {"step", "transient"}:
+        raise ValueError("cue_mode must be step or transient")
 
     rows: dict[tuple[int, str], list[dict[str, float | int]]] = defaultdict(list)
     for seed in seeds:
@@ -180,8 +183,11 @@ def run_experiment(
                 cue_index = data_rng.randrange(1, event_count - 1)
                 label = -baseline_sign
                 values = [float(baseline_sign)] * event_count
-                for index in range(cue_index, event_count):
-                    values[index] = float(label)
+                if cue_mode == "step":
+                    for index in range(cue_index, event_count):
+                        values[index] = float(label)
+                else:
+                    values[cue_index] = float(label)
 
                 # Independent RNG stream: random allocation is not coupled to
                 # label, cue position, or data-generation draw order.
@@ -290,7 +296,12 @@ def run_experiment(
         ),
         "task": {
             "label": "sign after a single hidden sign-flip change point",
-            "stream": "constant sign (+1 or -1), then one sign flip at a random interior index, held through the end",
+            "cue_mode": cue_mode,
+            "stream": (
+                "constant sign, then one sign flip held through the end"
+                if cue_mode == "step"
+                else "constant sign with one opposite-sign pulse at a random interior index, then immediate return"
+            ),
             "cue_index": "uniform random interior index; never supplied to attention",
             "cue_label": "post-change sign; never supplied to attention",
             "observation_magnitude": "exactly 1.0 for every event; magnitude alone is non-informative",
@@ -316,9 +327,15 @@ def main() -> None:
     parser.add_argument("--seeds", nargs="+", type=int, default=[13, 29, 47])
     parser.add_argument("--gaps", nargs="+", type=int, default=[4, 12, 24])
     parser.add_argument("--trials-per-seed", type=int, default=100)
+    parser.add_argument("--cue-mode", choices=["step", "transient"], default="step")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    report = run_experiment(seeds=args.seeds, gaps=args.gaps, trials_per_seed=args.trials_per_seed)
+    report = run_experiment(
+        seeds=args.seeds,
+        gaps=args.gaps,
+        trials_per_seed=args.trials_per_seed,
+        cue_mode=args.cue_mode,
+    )
     rendered = json.dumps(report, indent=2)
     print(rendered)
     if args.output:
