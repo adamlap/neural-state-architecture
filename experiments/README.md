@@ -50,6 +50,7 @@ python -m experiments.prediction_error_attention --seeds 13 29 47 --gaps 4 12 24
 - The task prior identifies only the relevant source channel. It does not expose cue position or label. The evaluator alone knows those values.
 - Every condition processes the same observations and applies exactly one governed global update. The goal-conditioned arm tests whether explicit task context can counter the constant-velocity predictor's transient-offset failure; it is not evidence that goal relevance is learned.
 - CI runs baseline and held-out-seed sweeps and uploads both JSON reports.
+- Results: [Task-Conditioned Attention Benchmark v1](../research/TASK_CONDITIONED_ATTENTION_V1_RESULTS.md). In run #1936, goal-conditioned prediction error selected the exact target change point and decoded its label in 300/300 trials per gap on both baseline and held-out seeds; pure prediction error selected the distractor offset in 300/300. The result depends on an explicit correct source-relevance prior and is not evidence of learned goal inference.
 
 Run with:
 
