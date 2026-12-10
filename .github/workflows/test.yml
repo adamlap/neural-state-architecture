@@ -104,6 +104,8 @@ jobs:
           PYTHONPATH=. python -m experiments.prediction_error_attention --seeds 101 211 307 --gaps 4 12 24 --trials-per-seed 100 --output artifacts/temporal-attention/prediction-error-heldout.json
           PYTHONPATH=. python -m experiments.prediction_error_attention --seeds 13 29 47 --gaps 4 12 24 --trials-per-seed 100 --cue-mode transient --output artifacts/temporal-attention/prediction-error-transient.json
           PYTHONPATH=. python -m experiments.prediction_error_attention --seeds 101 211 307 --gaps 4 12 24 --trials-per-seed 100 --cue-mode transient --output artifacts/temporal-attention/prediction-error-transient-heldout.json
+          PYTHONPATH=. python -m experiments.task_conditioned_attention --seeds 19 31 43 --gaps 6 14 26 --trials-per-seed 100 --output artifacts/temporal-attention/task-conditioned-baseline.json
+          PYTHONPATH=. python -m experiments.task_conditioned_attention --seeds 101 211 307 --gaps 6 14 26 --trials-per-seed 100 --output artifacts/temporal-attention/task-conditioned-heldout.json
       - name: Upload temporal attention results
         uses: actions/upload-artifact@v4
         with:
