@@ -56,7 +56,7 @@ def _signals(
         if selection == "event":
             # Salience is computed from the observable signal magnitude. The
             # selector is not given the hidden cue index or the cue label.
-            salience = abs(value)
+            salience = min(1.0, abs(value))
         elif selection == "periodic":
             periodic_index = min(3, len(values) - 1)
             salience = 1.0 if index == periodic_index else 0.1
