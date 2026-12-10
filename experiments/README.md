@@ -24,7 +24,7 @@ The active development path is to make new experiments configure and exercise th
 
 ## New controlled benchmark
 
-- `temporal_attention_budget.py` — synthetic temporal cue-retention task comparing a stateless probe, region-local temporal state, salience-selected governed CCE update, and a periodic governed-update control. The event-driven and periodic arms process identical observation streams and each apply exactly one global update per trial. Results include Wilson accuracy intervals, per-arm update counts and host-local latency. This is a narrow systems experiment, not evidence of general cognition or semantic understanding.
+- `temporal_attention_budget.py` — synthetic temporal cue-retention task comparing a stateless probe, region-local temporal state, observable-magnitude-salience-selected governed CCE update, and a periodic governed-update control. The event selector receives only each signal's magnitude; it is not given the cue index or label. The event-driven and periodic arms process identical observation streams and each apply exactly one global update per trial. Results include Wilson accuracy intervals, per-arm update counts and host-local latency. This is a narrow systems experiment, not evidence of general cognition or semantic understanding.
 
 Run with:
 
