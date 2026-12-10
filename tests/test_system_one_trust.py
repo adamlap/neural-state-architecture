@@ -4,13 +4,13 @@ from nsa.cognition.system_one_runtime import CallableSystemOneBackend, DecisionQ
 from nsa.cognition.trust import TrustLedger, TrustPolicy, decide_with_trust
 from nsa.core.state import CanonicalState
 
-POLICY = TrustPolicy(min_confidence=0.8, min_samples=10, min_agreement=0.9, window=20, spot_check_every=5)
+POLICY = TrustPolicy(min_confidence=0.8, min_samples=10, min_agreement=0.9, window=20, spot_check_every=5, min_lower_bound=0.7)
 QUESTION = DecisionQuestion("colour", "which colour?", ("red", "blue"))
 
 
 def earn(ledger, n=10, model="m1"):
     for _ in range(n):
-        ledger.record("colour", 0.95, True, model=model)
+        ledger.record("colour", 0.95, "red", "red", model=model)
 
 
 def fast(probability):
@@ -20,7 +20,7 @@ def fast(probability):
 def test_trust_needs_enough_confident_agreement():
     ledger = TrustLedger(POLICY)
     for _ in range(50):
-        ledger.record("colour", 0.5, True)          # unconfident answers never count
+        ledger.record("colour", 0.5, "red", "red")        # unconfident answers never count
     earn(ledger, 9, model="")
     assert not ledger.trusted("colour")
     earn(ledger, 1, model="")
@@ -29,10 +29,10 @@ def test_trust_needs_enough_confident_agreement():
 
 def test_drift_loses_trust_and_a_person_counts_for_more():
     by_teacher, by_person = TrustLedger(POLICY), TrustLedger(POLICY)
-    earn(by_teacher)
-    earn(by_person)
-    by_teacher.record("colour", 0.95, False, model="m1")
-    by_person.record("colour", 0.95, False, model="m1", human=True)
+    earn(by_teacher, 19)
+    earn(by_person, 19)
+    by_teacher.record("colour", 0.95, "blue", "red", model="m1")
+    by_person.record("colour", 0.95, "blue", "red", model="m1", human=True)
     assert by_teacher.trusted("colour", model="m1")
     assert not by_person.trusted("colour", model="m1")
 
@@ -41,7 +41,7 @@ def test_another_model_starts_from_nothing():
     ledger = TrustLedger(POLICY)
     earn(ledger)
     assert not ledger.trusted("colour", model="m2")
-    ledger.record("colour", 0.95, True, model="m2")
+    ledger.record("colour", 0.95, "red", "red", model="m2")
     assert not ledger.trusted("colour", model="m1")
 
 
@@ -75,3 +75,34 @@ def test_without_trust_or_teacher_nothing_is_relied_on():
 def test_a_policy_that_could_never_work_is_rejected():
     with pytest.raises(ValueError):
         TrustPolicy(min_samples=200, window=100)
+
+
+def test_always_giving_the_common_answer_earns_nothing():
+    policy = TrustPolicy(min_samples=100, window=150, min_agreement=0.95, min_lower_bound=0.9)
+    ledger = TrustLedger(policy)
+    for i in range(150):
+        ledger.record("alarm", 0.99, "no", "yes" if i % 30 == 0 else "no")      # 96.7% agreement, misses every "yes"
+    assert not ledger.trusted("alarm")
+    assert "misses 'yes'" in ledger.report()["alarm"]["why_not"]
+
+
+def test_a_thin_sample_is_not_enough_even_at_high_agreement():
+    ledger = TrustLedger(TrustPolicy(min_samples=20, window=20, min_agreement=0.95, min_lower_bound=0.9))
+    earn(ledger, 20, model="")                                                   # 20 of 20: lower bound only 0.84
+    assert not ledger.trusted("colour")
+
+
+def test_a_rare_answer_is_not_forgotten_when_the_window_moves_on():
+    ledger = TrustLedger(POLICY)
+    ledger.record("colour", 0.95, "red", "blue", model="m1")          # missed the only "blue" so far
+    earn(ledger, 100)
+    assert not ledger.trusted("colour", model="m1")
+
+
+def test_two_recent_misses_take_trust_away_at_once():
+    ledger = TrustLedger(TrustPolicy(min_samples=100, window=150))
+    earn(ledger, 150, model="")
+    ledger.record("colour", 0.95, "blue", "red")
+    assert ledger.trusted("colour")
+    ledger.record("colour", 0.95, "blue", "red")
+    assert not ledger.trusted("colour")

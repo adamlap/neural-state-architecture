@@ -122,6 +122,8 @@ class PersistentCognitiveState:
         self._uncertainty = other._uncertainty
         self._elapsed = other._elapsed
         self._updates = other._updates
+        self._normative = other._normative
+        self._memory = dict(other._memory)
 
     def composite_state(self, sigma_h: HardState) -> CompositeContinuousState:
         """Form explicit composite tuple X_t = (sigma_t, nu_t, m_t, c_t)."""
