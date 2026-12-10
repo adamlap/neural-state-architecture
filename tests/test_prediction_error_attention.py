@@ -79,4 +79,5 @@ def test_transient_cue_falsifies_constant_velocity_error_selection() -> None:
     # The return-to-baseline event has greater prediction error than the
     # transient cue onset under this constant-velocity update rule.
     assert all(item["cue_selection_rate"] == 0.0 for item in prediction_rows)
+    assert all(item["offset_selection_rate"] == 1.0 for item in prediction_rows)
     assert all(item["decoded_label_accuracy"] == 0.0 for item in prediction_rows)
