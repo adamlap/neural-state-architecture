@@ -60,6 +60,7 @@ def _signals(
     *,
     random_priorities: list[float],
     condition: str,
+    goal_prior: tuple[float, float],
 ) -> list[NeuralSignal]:
     signals: list[NeuralSignal] = []
     ordinal = 0
@@ -79,7 +80,11 @@ def _signals(
                 confidence=1.0,
                 salience=salience,
                 sequence=ordinal,
-                metadata={"event_index": index, "stream_ordinal": ordinal},
+                metadata={
+                    "event_index": index,
+                    "stream_ordinal": ordinal,
+                    "goal_relevance": goal_prior[0] if source == TARGET_SOURCE else goal_prior[1],
+                },
             ))
             ordinal += 1
     return signals
@@ -118,13 +123,14 @@ def _run_condition(
         attention=attention,
         cce_bridge=bridge,
         time_constant=12.0,
-        goal_relevance=lambda signal: goal_prior[0] if signal.source == TARGET_SOURCE else goal_prior[1],
+        goal_relevance=lambda signal: float(signal.metadata["goal_relevance"]),
     )
     batch = sensory.process_batch(_signals(
         target_values,
         distractor_values,
         random_priorities=random_priorities,
         condition=condition,
+        goal_prior=goal_prior,
     ))
     selected = [item for item in batch.attention if item.selected]
     if len(selected) != 1 or len(batch.proposals) != 1:
@@ -167,6 +173,7 @@ def run_experiment(
     trials_per_seed: int = 100,
     goal_prior_contrast: float = 1.0,
     goal_weight: float = 0.5,
+    goal_prior_noise_std: float = 0.0,
 ) -> dict[str, Any]:
     if not seeds or not gaps or trials_per_seed < 1 or any(gap < 3 for gap in gaps):
         raise ValueError("seeds/gaps must be non-empty, trials >= 1, and gaps >= 3")
@@ -174,7 +181,9 @@ def run_experiment(
         raise ValueError("goal_prior_contrast must be between -1 and 1")
     if not 0.0 <= goal_weight <= 1.0:
         raise ValueError("goal_weight must be between 0 and 1")
-    goal_prior = (
+    if goal_prior_noise_std < 0.0 or not math.isfinite(goal_prior_noise_std):
+        raise ValueError("goal_prior_noise_std must be finite and >= 0")
+    base_goal_prior = (
         0.5 + 0.5 * goal_prior_contrast,
         0.5 - 0.5 * goal_prior_contrast,
     )
@@ -198,6 +207,11 @@ def run_experiment(
                 priority_seed = (seed * 1_000_003 + gap * 10_007 + trial) ^ 0x71A5C0DE
                 priority_rng = random.Random(priority_seed)
                 priorities = [priority_rng.random() for _ in range(count * 2)]
+                prior_rng = random.Random(priority_seed ^ 0x5EEDBEEF)
+                goal_prior = (
+                    min(1.0, max(0.0, prior_rng.gauss(base_goal_prior[0], goal_prior_noise_std))),
+                    min(1.0, max(0.0, prior_rng.gauss(base_goal_prior[1], goal_prior_noise_std))),
+                )
                 for condition in CONDITIONS:
                     started = time.perf_counter()
                     result = _run_condition(
@@ -225,6 +239,9 @@ def run_experiment(
                             and result["decoded"] == target_label
                         ),
                         "latency_ms": latency,
+                        "target_prior": goal_prior[0],
+                        "distractor_prior": goal_prior[1],
+                        "prior_correct_order": int(goal_prior[0] > goal_prior[1]),
                     })
 
     summaries = []
@@ -244,6 +261,9 @@ def run_experiment(
                 "distractor_channel_selection_rate": statistics.mean(int(x["selected_distractor"]) for x in samples),
                 "distractor_offset_selection_rate": statistics.mean(int(x["distractor_offset"]) for x in samples),
                 "target_label_accuracy_unconditional": sum(int(x["target_label_correct"]) for x in samples) / n,
+                "mean_target_prior": statistics.mean(float(x["target_prior"]) for x in samples),
+                "mean_distractor_prior": statistics.mean(float(x["distractor_prior"]) for x in samples),
+                "prior_correct_order_rate": statistics.mean(int(x["prior_correct_order"]) for x in samples),
                 "mean_local_observation_updates": statistics.mean(int(x["local_updates"]) for x in samples),
                 "mean_governed_global_updates": statistics.mean(int(x["global_updates"]) for x in samples),
                 "mean_latency_ms": statistics.mean(float(x["latency_ms"]) for x in samples),
@@ -267,9 +287,11 @@ def run_experiment(
             "distractor": "one hidden transient sign pulse in a task-irrelevant source",
             "magnitude": "all observations have absolute magnitude 1.0",
             "goal_prior": {
-                "target_source_relevance": goal_prior[0],
-                "distractor_source_relevance": goal_prior[1],
+                "base_target_source_relevance": base_goal_prior[0],
+                "base_distractor_source_relevance": base_goal_prior[1],
                 "contrast": goal_prior_contrast,
+                "noise_distribution": "independent Gaussian perturbation per trial and source, clipped to [0,1]",
+                "noise_std": goal_prior_noise_std,
                 "goal_weight": goal_weight,
             },
             "cue_indices_and_labels": "randomly generated and never supplied to attention",
@@ -305,6 +327,8 @@ def main() -> None:
                         help="Target-vs-distractor relevance contrast in [-1,1]; 0 is ambiguous, negative is misleading.")
     parser.add_argument("--goal-weight", type=float, default=0.5,
                         help="Weight assigned to source relevance in goal-conditioned attention.")
+    parser.add_argument("--goal-prior-noise-std", type=float, default=0.0,
+                        help="Per-trial Gaussian noise standard deviation for each source relevance prior.")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     report = run_experiment(
@@ -313,6 +337,7 @@ def main() -> None:
         trials_per_seed=args.trials_per_seed,
         goal_prior_contrast=args.goal_prior_contrast,
         goal_weight=args.goal_weight,
+        goal_prior_noise_std=args.goal_prior_noise_std,
     )
     rendered = json.dumps(report, indent=2)
     print(rendered)
