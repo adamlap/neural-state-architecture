@@ -1,0 +1,276 @@
+"""Unified cognitive runtime: model proposals, persistent state and governed actions.
+
+The model is a replaceable cognition provider. It receives a snapshot and returns
+proposals; only this runtime commits cognitive state, and only an injected
+authorizer plus executor can produce external effects. Semantic content never
+creates capabilities or changes authority.
+"""
+from __future__ import annotations
+
+import asyncio
+import copy
+import inspect
+import time
+from dataclasses import dataclass, field
+from typing import Any, Mapping, Protocol, Sequence
+
+from nsa.cognition.interfaces import ActionCandidate, Prediction
+from nsa.cognition.model import CognitiveContext, CognitiveModel, CognitiveProposal
+from nsa.cognition.tools import ToolRegistry
+from nsa.runtime.state_contracts import (
+    MemoryKind, MemoryRecord, MemoryValidation, PredictionOutcome,
+    WorkspaceSnapshot,
+)
+
+
+class ActionAuthorizer(Protocol):
+    """Trusted policy boundary; model-provided rationale is never authority."""
+
+    def authorize(self, state: "CognitiveRuntimeState", action: ActionCandidate) -> bool: ...
+
+
+class ActionExecutor(Protocol):
+    """An explicitly injected effect boundary."""
+
+    async def execute(self, action: ActionCandidate) -> Any: ...
+
+
+class DenyActions:
+    """Safe default: cognition works, but no external action is authorized."""
+
+    def authorize(self, state: "CognitiveRuntimeState", action: ActionCandidate) -> bool:
+        return False
+
+
+@dataclass(frozen=True, slots=True)
+class CognitiveRuntimeState:
+    """One coherent, versioned snapshot of the runtime's cognitive workspace."""
+
+    revision: int = 0
+    active_task: str = "cognition"
+    observations: tuple[Any, ...] = ()
+    beliefs: tuple[Mapping[str, Any], ...] = ()
+    predictions: tuple[Prediction, ...] = ()
+    prediction_outcomes: tuple[PredictionOutcome, ...] = ()
+    information_needs: tuple[Any, ...] = ()
+    goals: tuple[Mapping[str, Any], ...] = ()
+    memory: tuple[MemoryRecord, ...] = ()
+    workspace: WorkspaceSnapshot = field(
+        default_factory=lambda: WorkspaceSnapshot(revision=0, updated_at=0.0)
+    )
+    last_action_id: str | None = None
+    last_action_result: Any = None
+    model_confidence: float = 0.0
+    uncertainty: float = 1.0
+
+
+@dataclass(frozen=True, slots=True)
+class CognitiveRuntimeStep:
+    """Auditable outcome of one model -> state -> governance cycle."""
+
+    revision_before: int
+    revision_after: int
+    proposal: CognitiveProposal
+    selected_action: ActionCandidate | None
+    action_authorized: bool
+    action_executed: bool
+    action_result: Any = None
+    action_error: str | None = None
+
+
+class UnifiedCognitiveRuntime:
+    """A model-independent cognitive loop owned by NSA.
+
+    Each step:
+      1. Gives the model a detached view of state, observations and tool specs.
+      2. Receives a typed proposal (beliefs, predictions, needs, goals, actions).
+      3. Commits only soft cognitive data to a new versioned state snapshot.
+      4. Selects at most one action and asks an independent authorizer.
+      5. Executes only when both authorizer and executor are explicitly supplied.
+
+    The default runtime can think, maintain state and identify information gaps,
+    but cannot perform external effects. It serializes steps so concurrent callers
+    cannot overwrite one another's cognitive transitions.
+    """
+
+    def __init__(
+        self,
+        model: CognitiveModel,
+        *,
+        tools: ToolRegistry | None = None,
+        authorizer: ActionAuthorizer | None = None,
+        executor: ActionExecutor | None = None,
+        initial_state: CognitiveRuntimeState | None = None,
+        max_observations: int = 128,
+        max_beliefs: int = 512,
+        max_predictions: int = 256,
+        max_memory: int = 512,
+        clock=time.time,
+    ) -> None:
+        limits = (max_observations, max_beliefs, max_predictions, max_memory)
+        if any(not isinstance(value, int) or value < 1 for value in limits):
+            raise ValueError("runtime retention limits must be positive integers")
+        self.model = model
+        self.tools = tools or ToolRegistry()
+        self.authorizer = authorizer or DenyActions()
+        self.executor = executor
+        self._state = copy.deepcopy(initial_state or CognitiveRuntimeState())
+        self._limits = limits
+        self._clock = clock
+        self._lock = asyncio.Lock()
+
+    @property
+    def state(self) -> CognitiveRuntimeState:
+        """Return a detached snapshot; callers cannot mutate runtime-owned state."""
+        return copy.deepcopy(self._state)
+
+    def add_observation(self, observation: Any) -> CognitiveRuntimeState:
+        """Append an observation without granting it authority or verified status."""
+        if observation is None:
+            raise ValueError("observation must not be None")
+        current = self._state
+        observations = (current.observations + (copy.deepcopy(observation),))[-self._limits[0]:]
+        self._state = self._replace(current, observations=observations)
+        return self.state
+
+    async def step(
+        self,
+        task: str | None = None,
+        *,
+        observations: Sequence[Any] = (),
+        system: str | None = None,
+    ) -> CognitiveRuntimeStep:
+        """Run one serialized cognitive cycle and commit its governed transition."""
+        async with self._lock:
+            before = self._state
+            incoming = tuple(copy.deepcopy(tuple(observations)))
+            available = (before.observations + incoming)[-self._limits[0]:]
+            active_task = task or before.active_task
+            context = CognitiveContext(
+                state=copy.deepcopy(before),
+                observations=copy.deepcopy(available),
+                tools=self.tools.all(),
+                system=system,
+                task=active_task,
+                metadata={"state_revision": before.revision},
+            )
+            proposal = self.model.propose(context)
+            if inspect.isawaitable(proposal):
+                proposal = await proposal
+            if not isinstance(proposal, CognitiveProposal):
+                raise TypeError("CognitiveModel.propose must return CognitiveProposal")
+
+            now = float(self._clock())
+            beliefs = (before.beliefs + tuple(copy.deepcopy(proposal.belief_updates)))[-self._limits[1]:]
+            predictions = (before.predictions + tuple(proposal.predictions))[-self._limits[2]:]
+            needs = before.information_needs + tuple(copy.deepcopy(proposal.information_needs))
+            goals = before.goals + tuple(copy.deepcopy(proposal.goal_updates))
+            workspace = WorkspaceSnapshot(
+                revision=before.workspace.revision + 1,
+                updated_at=now,
+                active_task=active_task,
+                selected_signal_ids=before.workspace.selected_signal_ids,
+                expires_at=before.workspace.expires_at if before.workspace.expires_at is not None and before.workspace.expires_at >= now else None,
+            )
+            next_state = CognitiveRuntimeState(
+                revision=before.revision + 1,
+                active_task=active_task,
+                observations=available,
+                beliefs=beliefs,
+                predictions=predictions,
+                prediction_outcomes=before.prediction_outcomes,
+                information_needs=needs,
+                goals=goals,
+                memory=before.memory,
+                workspace=workspace,
+                last_action_id=before.last_action_id,
+                last_action_result=before.last_action_result,
+                model_confidence=proposal.confidence,
+                uncertainty=1.0 - proposal.confidence,
+            )
+
+            selected = self._select_action(proposal.action_candidates)
+            authorized = False
+            executed = False
+            action_result = None
+            action_error = None
+            if selected is not None:
+                tool = self.tools.get(selected.action_id)
+                # If a registry is in use, candidates must match a declared capability.
+                if tool is not None and tool.capability not in selected.required_capabilities:
+                    selected = None
+                elif tool is None and self.tools.all():
+                    selected = None
+                if selected is not None:
+                    authorized = bool(self.authorizer.authorize(next_state, selected))
+                    if authorized and self.executor is not None:
+                        try:
+                            action_result = await self.executor.execute(selected)
+                            executed = True
+                            next_state = self._replace(
+                                next_state,
+                                last_action_id=selected.action_id,
+                                last_action_result=copy.deepcopy(action_result),
+                            )
+                        except Exception as exc:
+                            action_error = f"{type(exc).__name__}: {exc}"
+
+            self._state = next_state
+            return CognitiveRuntimeStep(
+                revision_before=before.revision,
+                revision_after=next_state.revision,
+                proposal=proposal,
+                selected_action=selected,
+                action_authorized=authorized,
+                action_executed=executed,
+                action_result=copy.deepcopy(action_result),
+                action_error=action_error,
+            )
+
+    def record_prediction_outcome(self, outcome: PredictionOutcome) -> CognitiveRuntimeState:
+        """Attach observed evidence to a prior prediction without rewriting it."""
+        if not isinstance(outcome, PredictionOutcome):
+            raise TypeError("outcome must be PredictionOutcome")
+        known = {str(item.metadata.get("prediction_id", "")) for item in self._state.predictions}
+        known.update(str(item.metadata.get("id", "")) for item in self._state.predictions)
+        # Prediction IDs are carried in metadata by providers; unknown outcomes are rejected.
+        if outcome.prediction_id not in known:
+            raise KeyError(f"unknown prediction_id: {outcome.prediction_id}")
+        current = self._state
+        self._state = self._replace(
+            current,
+            prediction_outcomes=current.prediction_outcomes + (outcome,),
+        )
+        return self.state
+
+    def add_memory(self, record: MemoryRecord) -> CognitiveRuntimeState:
+        """Add externally validated evidence; model proposals cannot self-verify memory."""
+        if not isinstance(record, MemoryRecord):
+            raise TypeError("record must be MemoryRecord")
+        if record.validation is MemoryValidation.VERIFIED and not record.evidence_ids:
+            raise ValueError("verified memory requires at least one evidence id")
+        current = self._state
+        memory = (current.memory + (copy.deepcopy(record),))[-self._limits[3]:]
+        self._state = self._replace(current, memory=memory)
+        return self.state
+
+    @staticmethod
+    def _select_action(candidates: Sequence[ActionCandidate]) -> ActionCandidate | None:
+        if not candidates:
+            return None
+        # Deterministic utility/risk ordering; ties preserve model proposal order.
+        return max(enumerate(candidates), key=lambda pair: (
+            pair[1].expected_utility - pair[1].risk, -pair[0]
+        ))[1]
+
+    def _replace(self, state: CognitiveRuntimeState, **changes: Any) -> CognitiveRuntimeState:
+        values = {name: copy.deepcopy(getattr(state, name)) for name in state.__dataclass_fields__}
+        values.update(changes)
+        values["revision"] = state.revision + 1
+        return CognitiveRuntimeState(**values)
+
+
+__all__ = [
+    "ActionAuthorizer", "ActionExecutor", "CognitiveRuntimeState",
+    "CognitiveRuntimeStep", "DenyActions", "UnifiedCognitiveRuntime",
+]
