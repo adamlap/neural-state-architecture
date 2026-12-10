@@ -13,7 +13,7 @@ from typing import Any
 import torch
 
 from nsa.normative.state import NormativeState
-from nsa.runtime.cce_persistent_state import CognitiveStateCheckpoint
+from nsa.runtime.cce_persistent_state import CognitiveStateCheckpoint, PersistentCognitiveState
 
 FORMAT = "nsa.cce-checkpoint"
 FORMAT_VERSION = 1
@@ -109,7 +109,7 @@ def checkpoint_from_json(serialized: str) -> CognitiveStateCheckpoint:
         if not isinstance(normative_raw, dict):
             raise ValueError("checkpoint normative state must be an object")
 
-        return CognitiveStateCheckpoint(
+        checkpoint = CognitiveStateCheckpoint(
             schema_version=payload["schema_version"],
             dimension=payload["dimension"],
             decay=payload["decay"],
@@ -123,6 +123,10 @@ def checkpoint_from_json(serialized: str) -> CognitiveStateCheckpoint:
             normative=NormativeState.from_dict(normative_raw),
             memory=tuple((item[0], item[1]) for item in raw_memory),
         )
+        # Reuse the canonical state validator before exposing decoded data.
+        validator = PersistentCognitiveState(checkpoint.dimension)
+        validator.restore_checkpoint(checkpoint)
+        return checkpoint
     except (KeyError, TypeError, ValueError, RuntimeError) as exc:
         raise ValueError("invalid CCE checkpoint payload") from exc
 
