@@ -16,6 +16,7 @@ where:
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import isfinite
 from typing import Dict, Mapping, Optional, Tuple
 
 import torch
@@ -156,12 +157,21 @@ class PersistentCognitiveState:
             raise ValueError(
                 f"cannot restore dimension {checkpoint.dimension} state into dimension {self._dimension} state"
             )
-        if not 0.0 <= checkpoint.decay <= 1.0 or checkpoint.learning_rate < 0.0:
+        if (
+            not isfinite(checkpoint.decay)
+            or not 0.0 <= checkpoint.decay <= 1.0
+            or not isfinite(checkpoint.learning_rate)
+            or checkpoint.learning_rate < 0.0
+        ):
             raise ValueError("checkpoint contains invalid dynamics configuration")
-        if not 0.0 <= checkpoint.uncertainty <= 1.0:
-            raise ValueError("checkpoint uncertainty must be in [0, 1]")
-        if checkpoint.elapsed_seconds < 0.0 or checkpoint.update_count < 0:
-            raise ValueError("checkpoint counters must be non-negative")
+        if not isfinite(checkpoint.uncertainty) or not 0.0 <= checkpoint.uncertainty <= 1.0:
+            raise ValueError("checkpoint uncertainty must be finite and in [0, 1]")
+        if (
+            not isfinite(checkpoint.elapsed_seconds)
+            or checkpoint.elapsed_seconds < 0.0
+            or checkpoint.update_count < 0
+        ):
+            raise ValueError("checkpoint counters must be finite and non-negative")
 
         vectors = []
         for name in ("working", "self_state", "goal"):
@@ -173,9 +183,14 @@ class PersistentCognitiveState:
         memory: Dict[str, float] = {}
         for key, value in checkpoint.memory:
             number = float(value)
-            if key in memory or not torch.isfinite(torch.tensor(number)):
-                raise ValueError("checkpoint memory must contain unique keys and finite values")
-            memory[str(key)] = number
+            if (
+                not isinstance(key, str)
+                or not key
+                or key in memory
+                or not isfinite(number)
+            ):
+                raise ValueError("checkpoint memory must contain non-empty unique keys and finite values")
+            memory[key] = number
 
         normative = NormativeState(
             values=dict(checkpoint.normative.values),
