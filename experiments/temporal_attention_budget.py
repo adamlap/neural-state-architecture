@@ -18,7 +18,6 @@ from math import sqrt
 from pathlib import Path
 from typing import Any
 
-from nsa.normative.state import NormativeState
 from nsa.runtime.cce_governed_feedback import GovernedCognitiveFeedback
 from nsa.runtime.cce_persistent_state import PersistentCognitiveState
 from nsa.sensory.attention import SalienceCompetition
@@ -113,15 +112,6 @@ def _run_attention_condition(
     if selected[0] != expected_index:
         raise RuntimeError(f"{selection} selector chose {selected[0]}, expected {expected_index}")
     return _sign(float(state.snapshot().working[0].item())), len(batch.observations), len(batch.proposals)
-
-
-def _run_region_condition(values: list[float]) -> tuple[int, int]:
-    field = TrailingField(1, time_constant=12.0)
-    predictor = PredictiveRegion(1)
-    for value in values:
-        predictor.observe((value,), dt=1.0)
-        field.update((value,), dt=1.0)
-    return _sign(field.snapshot().values[0]), len(values)
 
 
 def run_experiment(
