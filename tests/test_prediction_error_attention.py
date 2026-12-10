@@ -48,3 +48,18 @@ def test_random_attention_is_reproducible_and_not_cue_conditioned() -> None:
         if item["condition"] == "random_attention"
     ]
     assert all(0.0 < item["cue_selection_rate"] < 1.0 for item in random_rows)
+
+def test_paired_comparisons_account_for_every_trial() -> None:
+    report = run_experiment(seeds=[401, 409], gaps=[4, 12], trials_per_seed=10)
+    comparisons = report["paired_comparisons"]
+    assert len(comparisons) == 2 * 3
+    for comparison in comparisons:
+        for outcome in ("cue_selection", "decoded_label"):
+            counts = comparison[outcome]
+            assert sum(counts.values()) == comparison["trials"]
+    magnitude = next(
+        item for item in comparisons
+        if item["gap"] == 4 and item["comparison"] == "prediction_error_vs_magnitude_attention"
+    )
+    assert magnitude["cue_selection"]["prediction_error_only"] == magnitude["trials"]
+    assert magnitude["cue_selection"]["control_only"] == 0
