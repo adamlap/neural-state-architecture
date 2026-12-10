@@ -295,7 +295,11 @@ def run_experiment(
             "test, or general-intelligence benchmark."
         ),
         "task": {
-            "label": "sign after a single hidden sign-flip change point",
+            "label": (
+                "sign of the transient pulse"
+                if cue_mode == "transient"
+                else "sign after a single hidden persistent sign-flip change point"
+            ),
             "cue_mode": cue_mode,
             "stream": (
                 "constant sign, then one sign flip held through the end"
