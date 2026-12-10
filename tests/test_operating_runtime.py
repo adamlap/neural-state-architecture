@@ -2,6 +2,7 @@
 import asyncio
 
 import pytest
+import torch
 
 from nsa.runtime.cce_persistent_state import PersistentCognitiveState
 from nsa.runtime.operating_runtime import NSAOperatingRuntime, RuntimeLifecycle
@@ -78,3 +79,27 @@ async def test_stop_before_start_is_terminal_and_idempotent():
     assert runtime.lifecycle is RuntimeLifecycle.STOPPED
     with pytest.raises(RuntimeError):
         runtime.start()
+
+
+def test_new_runtime_restores_cce_state_but_starts_with_fresh_regions():
+    original_state = PersistentCognitiveState(4)
+    first_runtime = NSAOperatingRuntime(original_state, attention_capacity=1)
+    first_runtime.step(
+        [
+            make_signal("camera", (0.1, 0.2), 1.0),
+            make_signal("camera", (0.8, 0.9), 2.0),
+        ],
+        dt=0.1,
+    )
+    checkpoint = original_state.checkpoint()
+    original_snapshot = original_state.snapshot()
+    assert first_runtime.region_snapshots()
+
+    restored_state = PersistentCognitiveState(4)
+    restored_state.restore_checkpoint(checkpoint)
+    second_runtime = NSAOperatingRuntime(restored_state)
+
+    assert torch.equal(second_runtime.snapshot().working, original_snapshot.working)
+    assert second_runtime.snapshot().update_count == original_snapshot.update_count
+    assert second_runtime.region_snapshots() == ()
+    assert second_runtime.metrics().processed_events == 0
