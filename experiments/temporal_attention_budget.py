@@ -57,7 +57,8 @@ def _signals(
         if selection == "event":
             salience = 1.0 if index == cue_index else 0.1
         elif selection == "periodic":
-            salience = 1.0 if index == 0 else 0.1
+            periodic_index = min(3, len(values) - 1)
+            salience = 1.0 if index == periodic_index else 0.1
         else:
             salience = 0.5
         result.append(NeuralSignal(
@@ -128,7 +129,7 @@ def _run_attention_condition(
 
     feedback = GovernedCognitiveFeedback(state, max_norm=0.25)
     feedback.apply(batch.proposals[0], dt=0.1)
-    expected_index = cue_index if selection == "event" else 0
+    expected_index = cue_index if selection == "event" else min(3, len(values) - 1)
     if selected[0] != expected_index:
         raise RuntimeError(f"{selection} selector chose {selected[0]}, expected {expected_index}")
     decoded = float(state.snapshot().working[0].item()) * bridge_polarity
@@ -258,7 +259,7 @@ def run_experiment(
         },
         "budget_contract": {
             "event_driven_vs_periodic": "identical observations processed and exactly one governed global update per trial",
-            "periodic_policy": "always allocate the single global update to event index 0",
+            "periodic_policy": "allocate the single global update to the first fixed four-event sampling tick (index 3; final available event for shorter sequences)",
             "event_driven_policy": "allocate the single global update to the highest-salience cue",
             "limitations": "latency is measured on the same host but is not a hardware-independent compute measure",
         },
