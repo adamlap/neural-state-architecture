@@ -149,16 +149,8 @@ def _run_condition(
     decoded = _sign(float(state.snapshot().working[0].item()) * polarity)
     return {
         "selected_target": is_target,
-        "selected_target_cue": int(is_target and selected_index == target_values.index(
-            next(value for value in target_values if value != target_values[0])
-        )) if len(set(target_values)) > 1 else 0,
-        "selected_distractor": int(choice.source == DISTRACTOR_SOURCE),
-        "selected_distractor_offset": int(
-            choice.source == DISTRACTOR_SOURCE
-            and selected_index == distractor_values.index(distractor_values[0], 1)
-            if distractor_values.count(distractor_values[0]) < len(distractor_values)
-            else 0
-        ),
+        "selected_source": choice.source,
+        "selected_index": selected_index,
         "decoded": decoded,
         "local_updates": len(batch.observations),
         "global_updates": len(batch.proposals),
@@ -204,9 +196,18 @@ def run_experiment(
                     latency = (time.perf_counter() - started) * 1000.0
                     rows[(gap, condition)].append({
                         **result,
-                        "target_cue": int(result["selected_target"] and result["selected_target_cue"]),
+                        "target_cue": int(
+                            result["selected_source"] == TARGET_SOURCE
+                            and result["selected_index"] == target_cue
+                        ),
+                        "distractor_offset": int(
+                            result["selected_source"] == DISTRACTOR_SOURCE
+                            and result["selected_index"] == distractor_cue + 1
+                        ),
                         "target_label_correct": int(
-                            result["selected_target"] and result["decoded"] == target_label
+                            result["selected_source"] == TARGET_SOURCE
+                            and result["selected_index"] == target_cue
+                            and result["decoded"] == target_label
                         ),
                         "latency_ms": latency,
                     })
@@ -226,7 +227,7 @@ def run_experiment(
                 "target_cue_selection_rate": cue / n,
                 "target_cue_selection_wilson_95": [low, high],
                 "distractor_channel_selection_rate": statistics.mean(int(x["selected_distractor"]) for x in samples),
-                "distractor_offset_selection_rate": statistics.mean(int(x["selected_distractor_offset"]) for x in samples),
+                "distractor_offset_selection_rate": statistics.mean(int(x["distractor_offset"]) for x in samples),
                 "target_label_accuracy_unconditional": sum(int(x["target_label_correct"]) for x in samples) / n,
                 "mean_local_observation_updates": statistics.mean(int(x["local_updates"]) for x in samples),
                 "mean_governed_global_updates": statistics.mean(int(x["global_updates"]) for x in samples),
