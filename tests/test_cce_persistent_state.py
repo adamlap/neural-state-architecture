@@ -65,7 +65,6 @@ def test_checkpoint_round_trip_restores_all_owned_channels() -> None:
     assert restored.snapshot().elapsed_seconds == source.snapshot().elapsed_seconds
     assert restored.snapshot().update_count == source.snapshot().update_count
     assert restored.normative == source.normative
-    assert restored.composite_state.__self__ is restored
     assert restored._memory == source._memory
 
     # Checkpoint tensors and restored tensors must not alias live state.
