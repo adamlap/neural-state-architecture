@@ -85,7 +85,6 @@ def _make_signals(
 
 def _run_condition(
     values: list[float],
-    cue_index: int,
     *,
     selection: str,
     random_priorities: list[float],
@@ -200,7 +199,6 @@ def run_experiment(
                     }[condition]
                     selected_index, decoded, processed, updates = _run_condition(
                         values,
-                        cue_index,
                         selection=selection,
                         random_priorities=random_priorities,
                     )
@@ -242,6 +240,46 @@ def run_experiment(
             if len(budgets) != 1 or next(iter(budgets))[1] != 1:
                 raise AssertionError("all attention conditions must have identical budgets and one global update")
 
+    paired_comparisons = []
+    for gap in gaps:
+        prediction_rows = rows[(gap, "prediction_error_attention")]
+        for control in ("periodic_attention", "random_attention", "magnitude_attention"):
+            control_rows = rows[(gap, control)]
+            if len(prediction_rows) != len(control_rows):
+                raise AssertionError("paired attention conditions have unequal trial counts")
+            cue_counts = {
+                "prediction_error_only": 0,
+                "control_only": 0,
+                "both_correct": 0,
+                "both_incorrect": 0,
+            }
+            decode_counts = {
+                "prediction_error_only": 0,
+                "control_only": 0,
+                "both_correct": 0,
+                "both_incorrect": 0,
+            }
+            for prediction_row, control_row in zip(prediction_rows, control_rows):
+                for key, field in (("cue", "selected_cue"), ("decode", "decoded_correct")):
+                    counts = cue_counts if key == "cue" else decode_counts
+                    prediction_correct = bool(prediction_row[field])
+                    control_correct = bool(control_row[field])
+                    if prediction_correct and control_correct:
+                        counts["both_correct"] += 1
+                    elif prediction_correct:
+                        counts["prediction_error_only"] += 1
+                    elif control_correct:
+                        counts["control_only"] += 1
+                    else:
+                        counts["both_incorrect"] += 1
+            paired_comparisons.append({
+                "gap": gap,
+                "comparison": f"prediction_error_vs_{control}",
+                "trials": len(prediction_rows),
+                "cue_selection": cue_counts,
+                "decoded_label": decode_counts,
+            })
+
     return {
         "experiment": "NSA prediction-error attention on equal-magnitude temporal change points",
         "version": 1,
@@ -269,6 +307,7 @@ def run_experiment(
             "limitations": "host latency is descriptive; constant-velocity prediction error is a transparent hand-designed baseline",
         },
         "results": summaries,
+        "paired_comparisons": paired_comparisons,
     }
 
 
