@@ -149,6 +149,7 @@ def _run_condition(
     decoded = _sign(float(state.snapshot().working[0].item()) * polarity)
     return {
         "selected_target": is_target,
+        "selected_distractor": int(choice.source == DISTRACTOR_SOURCE),
         "selected_source": choice.source,
         "selected_index": selected_index,
         "decoded": decoded,
