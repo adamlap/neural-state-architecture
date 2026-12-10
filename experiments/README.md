@@ -34,7 +34,7 @@ python -m experiments.temporal_attention_budget --seeds 7 17 37 --gaps 2 8 24 --
 
 ## Prediction-error attention benchmark
 
-- `prediction_error_attention.py` — controlled sign-flip change-point task where every observation has identical absolute magnitude. Compares the existing prediction-error signal against periodic, independent-random, and magnitude-only allocation. Every arm processes the same stream and receives exactly one governed global update. Reports cue-selection rate, decoded-label accuracy, Wilson intervals and update counts.
+- `prediction_error_attention.py` — controlled sign-flip change-point task where every observation has identical absolute magnitude. Compares the existing prediction-error signal against periodic, independent-random, and magnitude-only allocation. Every arm processes the same stream and receives exactly one governed global update. Reports cue-selection rate, decoded-label accuracy, Wilson intervals, paired outcome counts and update counts.
 - The predictor is the current constant-velocity `PredictiveRegion`, not a learned model. In the current runtime, prediction-error and novelty are derived from the same scalar error and must not be interpreted as independent mechanisms.
 
 Run with:
