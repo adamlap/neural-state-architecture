@@ -91,13 +91,15 @@ def _run_condition(
     *,
     condition: str,
     random_priorities: list[float],
+    goal_prior: tuple[float, float],
+    goal_weight: float,
 ) -> dict[str, int | float]:
     state = PersistentCognitiveState(1, decay=0.0, learning_rate=0.5)
     bus = NeuralEventBus(default_capacity=max(8, len(target_values) * 2))
     subscription = bus.subscribe(capacity=max(8, len(target_values) * 2))
     weights = {
         "prediction_error": (0.0, 1.0, 0.0, 0.0),
-        "goal_conditioned_prediction_error": (0.0, 0.5, 0.5, 0.0),
+        "goal_conditioned_prediction_error": (0.0, 1.0 - goal_weight, goal_weight, 0.0),
         "goal_only": (0.0, 0.0, 1.0, 0.0),
         "periodic": (1.0, 0.0, 0.0, 0.0),
         "random": (1.0, 0.0, 0.0, 0.0),
@@ -116,7 +118,7 @@ def _run_condition(
         attention=attention,
         cce_bridge=bridge,
         time_constant=12.0,
-        goal_relevance=lambda signal: 1.0 if signal.source == TARGET_SOURCE else 0.0,
+        goal_relevance=lambda signal: goal_prior[0] if signal.source == TARGET_SOURCE else goal_prior[1],
     )
     batch = sensory.process_batch(_signals(
         target_values,
@@ -163,9 +165,19 @@ def run_experiment(
     seeds: list[int] | tuple[int, ...] = (19, 31, 43),
     gaps: list[int] | tuple[int, ...] = (6, 14, 26),
     trials_per_seed: int = 100,
+    goal_prior_contrast: float = 1.0,
+    goal_weight: float = 0.5,
 ) -> dict[str, Any]:
     if not seeds or not gaps or trials_per_seed < 1 or any(gap < 3 for gap in gaps):
         raise ValueError("seeds/gaps must be non-empty, trials >= 1, and gaps >= 3")
+    if not -1.0 <= goal_prior_contrast <= 1.0:
+        raise ValueError("goal_prior_contrast must be between -1 and 1")
+    if not 0.0 <= goal_weight <= 1.0:
+        raise ValueError("goal_weight must be between 0 and 1")
+    goal_prior = (
+        0.5 + 0.5 * goal_prior_contrast,
+        0.5 - 0.5 * goal_prior_contrast,
+    )
     rows: dict[tuple[int, str], list[dict[str, float | int]]] = defaultdict(list)
     for seed in seeds:
         rng = random.Random(seed)
@@ -193,6 +205,8 @@ def run_experiment(
                         distractor_values,
                         condition=condition,
                         random_priorities=priorities,
+                        goal_prior=goal_prior,
+                        goal_weight=goal_weight,
                     )
                     latency = (time.perf_counter() - started) * 1000.0
                     rows[(gap, condition)].append({
@@ -252,7 +266,12 @@ def run_experiment(
             "target": "one hidden persistent sign-flip change point in the task-relevant source",
             "distractor": "one hidden transient sign pulse in a task-irrelevant source",
             "magnitude": "all observations have absolute magnitude 1.0",
-            "goal_prior": "source-level relevance: target source=1, distractor source=0",
+            "goal_prior": {
+                "target_source_relevance": goal_prior[0],
+                "distractor_source_relevance": goal_prior[1],
+                "contrast": goal_prior_contrast,
+                "goal_weight": goal_weight,
+            },
             "cue_indices_and_labels": "randomly generated and never supplied to attention",
             "seeds": list(seeds),
             "gaps": list(gaps),
@@ -282,9 +301,19 @@ def main() -> None:
     parser.add_argument("--seeds", nargs="+", type=int, default=[19, 31, 43])
     parser.add_argument("--gaps", nargs="+", type=int, default=[6, 14, 26])
     parser.add_argument("--trials-per-seed", type=int, default=100)
+    parser.add_argument("--goal-prior-contrast", type=float, default=1.0,
+                        help="Target-vs-distractor relevance contrast in [-1,1]; 0 is ambiguous, negative is misleading.")
+    parser.add_argument("--goal-weight", type=float, default=0.5,
+                        help="Weight assigned to source relevance in goal-conditioned attention.")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    report = run_experiment(seeds=args.seeds, gaps=args.gaps, trials_per_seed=args.trials_per_seed)
+    report = run_experiment(
+        seeds=args.seeds,
+        gaps=args.gaps,
+        trials_per_seed=args.trials_per_seed,
+        goal_prior_contrast=args.goal_prior_contrast,
+        goal_weight=args.goal_weight,
+    )
     rendered = json.dumps(report, indent=2)
     print(rendered)
     if args.output:
