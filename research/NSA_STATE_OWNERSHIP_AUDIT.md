@@ -301,3 +301,16 @@ The first implementation increment adds the following contracts without migratin
 The checkpoint schema is currently version 1 and in-process. It is not yet a durable on-disk serialization format. A later change must define serialization, compatibility/migration and integrity before promising restart-safe persistence. Region predictors and sensor-adapter state are not yet included in the CCE checkpoint.
 
 Tests added in this increment cover CCE checkpoint round-trip, normative/memory restoration, alias isolation, unsupported schema rejection, and validation of the new contracts. They have not yet been executed in this environment; the implementation PR must obtain a passing CI run before merge.
+
+
+## 10. CCE checkpoint JSON envelope (implementation increment)
+
+The coherent-state foundation branch now includes `nsa/runtime/checkpoint_io.py`:
+
+- `checkpoint_to_json()` emits deterministic UTF-8 JSON with a format identifier, envelope version, CCE checkpoint schema version, and SHA-256 digest over canonicalized payload JSON.
+- `checkpoint_from_json()` rejects malformed envelopes, unknown envelope versions, missing/unknown payload fields, non-standard JSON numeric constants, digest mismatches, and payloads that fail the canonical `PersistentCognitiveState.restore_checkpoint()` validator.
+- Compatibility is intentionally strict. There is no implicit migration or fallback to partial state. A future schema change must add an explicit migration path and fixtures.
+- The digest detects accidental corruption; it is not an authenticity mechanism and does not protect against an attacker who can rewrite both payload and digest. Use authenticated storage/signatures if checkpoints cross an untrusted boundary.
+- The envelope serializes only CCE-owned state. It does not include region predictors, trailing fields, event queues, sensor adapter histories, assistant episodes/prototypes, model weights, code revision, or raw recordings. It must not be described as a complete operating-runtime or exact-replay checkpoint.
+
+Tests cover deterministic round-trip, restored normative metadata and memory, tamper detection, and strict version/field rejection. The CI run for the commit preceding this envelope passed; this new increment requires its own CI result before it can be considered validated.
