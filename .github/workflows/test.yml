@@ -100,6 +100,8 @@ jobs:
           PYTHONPATH=. python -m experiments.temporal_attention_budget --seeds 7 17 37 --gaps 2 8 24 --trials-per-seed 100 --distractor-noise 0.5 --output artifacts/temporal-attention/noise-0.5.json
           PYTHONPATH=. python -m experiments.temporal_attention_budget --seeds 7 17 37 --gaps 2 8 24 --trials-per-seed 100 --distractor-noise 0.9 --output artifacts/temporal-attention/noise-0.9.json
           PYTHONPATH=. python -m experiments.temporal_attention_budget --seeds 7 17 37 --gaps 2 8 24 --trials-per-seed 100 --distractor-noise 1.2 --output artifacts/temporal-attention/noise-1.2.json
+          PYTHONPATH=. python -m experiments.prediction_error_attention --seeds 13 29 47 --gaps 4 12 24 --trials-per-seed 100 --output artifacts/temporal-attention/prediction-error-baseline.json
+          PYTHONPATH=. python -m experiments.prediction_error_attention --seeds 101 211 307 --gaps 4 12 24 --trials-per-seed 100 --output artifacts/temporal-attention/prediction-error-heldout.json
       - name: Upload temporal attention results
         uses: actions/upload-artifact@v4
         with:
