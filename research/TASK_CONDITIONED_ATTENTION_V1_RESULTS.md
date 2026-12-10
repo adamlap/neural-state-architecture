@@ -58,3 +58,28 @@ The result is intentionally narrow. It does not establish learned attention, gen
 ## Next falsification work
 
 The next experiment should make relevance less privileged: introduce distractors whose source relevance is uncertain or changes over time, include multiple target and distractor events, vary pulse duration and jitter, and test deliberately incorrect or noisy goal priors. Compare fixed source priors against a task signal that must be inferred from evidence, with identical observation and governed-update budgets. Report exact event selection separately from channel selection and downstream label readout.
+
+
+## Fixed-prior contrast sensitivity — CI run #1942
+
+The follow-up sweep varied the *mean* target-vs-distractor source-relevance contrast while keeping the goal weight at 0.5. Each setting used independent baseline and held-out seed sets, 300 trials per gap, and the same one-update budget.
+
+| Prior contrast | Exact target-cue selection | Distractor-offset selection |
+|---:|---:|---:|
+| +1.0 (fully correct; run #1936) | 100% | 0% |
+| +0.1 (weakly correct) | 100% | 0% |
+| 0.0 (ambiguous) | 0% | 100% |
+| -0.1 (slightly misleading) | 0% | 100% |
+| -1.0 (fully reversed) | 0% | 100% |
+
+The direction was identical at gaps 6, 14 and 26, on both seed sets. At +0.1, the selector still chose the target change point in 300/300 trials per gap; at 0 and below, it chose the distractor offset in 300/300 trials per gap. The 95% Wilson intervals are approximately 98.7%–100% for 300/300 and 0%–1.3% for 0/300.
+
+**Interpretation:** the mechanism does not degrade gracefully as the source prior becomes uncertain. It exhibits a sharp decision boundary: even a weak positive contrast wins, while an ambiguous or slightly reversed prior makes the selector reliably choose the wrong channel's offset. This is a brittleness result, not evidence of learned goal inference.
+
+## Trial-varying noisy prior experiment
+
+The next benchmark version samples independent Gaussian perturbations for target and distractor relevance once per trial, clips each value to [0,1], and keeps the sampled source priors fixed within that trial. This creates a coherent but potentially misleading context that varies from trial to trial. CI sweeps noise standard deviations 0.1, 0.25, 0.5 and 1.0 on baseline and held-out seeds. Results will be added only after the corresponding CI artifact has been inspected.
+
+## Updated next research question
+
+Can a system detect that its task prior is unreliable and abstain or reduce its influence, rather than blindly trusting it? The next stage should compare fixed weighting with confidence-aware weighting and an explicit prior-conflict/uncertainty gate. It should also introduce time-varying relevance and multiple distractors. Any mechanism must preserve matched observation and governed-update budgets, and report channel selection, exact event selection and label readout separately.
