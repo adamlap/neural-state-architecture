@@ -121,9 +121,9 @@ def test_prediction_outcomes_must_reference_a_prediction_in_runtime_state():
     asyncio.run(runtime.step())
 
     outcome = PredictionOutcome("p1", 11.0, (1.0,), 0.1)
-    assert len(runtime.record_prediction_outcome(outcome).prediction_outcomes) == 1
+    assert len(asyncio.run(runtime.record_prediction_outcome(outcome)).prediction_outcomes) == 1
     with pytest.raises(KeyError):
-        runtime.record_prediction_outcome(PredictionOutcome("unknown", 12.0, (1.0,), 0.0))
+        asyncio.run(runtime.record_prediction_outcome(PredictionOutcome("unknown", 12.0, (1.0,), 0.0)))
 
 
 def test_memory_validation_is_not_granted_by_model_generated_beliefs():
@@ -138,13 +138,13 @@ def test_memory_validation_is_not_granted_by_model_generated_beliefs():
         source="sensor:1", confidence=0.7, validation=MemoryValidation.PROVISIONAL,
         created_at=1.0, evidence_ids=("event-1",),
     )
-    assert runtime.add_memory(provisional).memory[0].validation is MemoryValidation.PROVISIONAL
+    assert asyncio.run(runtime.add_memory(provisional)).memory[0].validation is MemoryValidation.PROVISIONAL
     verified = MemoryRecord(
         record_id="m2", kind=MemoryKind.SEMANTIC, content="supported fact",
         source="human:review", confidence=0.99, validation=MemoryValidation.VERIFIED,
         created_at=2.0, evidence_ids=("document-1",),
     )
-    assert len(runtime.add_memory(verified).memory) == 2
+    assert len(asyncio.run(runtime.add_memory(verified)).memory) == 2
 
 
 def test_runtime_serializes_concurrent_steps_and_keeps_revisions_monotonic():
