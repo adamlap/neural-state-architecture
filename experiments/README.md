@@ -20,3 +20,14 @@ Experiments are **thin research consumers of `nsa`**, not alternate runtimes.
 - `nsa50/`–`nsa62/` — historical validation stages.
 
 The active development path is to make new experiments configure and exercise the same public `nsa.NSA` runtime used by applications.
+
+
+## New controlled benchmark
+
+- `temporal_attention_budget.py` — synthetic temporal cue-retention task comparing a stateless probe, region-local temporal state, salience-selected governed CCE update, and a periodic governed-update control. The event-driven and periodic arms process identical observation streams and each apply exactly one global update per trial. Results include Wilson accuracy intervals, per-arm update counts and host-local latency. This is a narrow systems experiment, not evidence of general cognition or semantic understanding.
+
+Run with:
+
+```bash
+python -m experiments.temporal_attention_budget --seeds 7 17 37 --gaps 2 8 24 --trials-per-seed 100 --output results/temporal_attention_budget.json
+```
