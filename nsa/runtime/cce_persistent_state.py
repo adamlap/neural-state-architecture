@@ -86,8 +86,8 @@ class PersistentCognitiveState:
             raise ValueError("dimension must be >= 1")
         if not 0.0 <= decay <= 1.0:
             raise ValueError("decay must be in [0, 1]")
-        if learning_rate < 0.0:
-            raise ValueError("learning_rate must be >= 0")
+        if not isfinite(learning_rate) or learning_rate < 0.0:
+            raise ValueError("learning_rate must be finite and >= 0")
         self._dimension = int(dimension)
         self._decay = float(decay)
         self._learning_rate = float(learning_rate)
@@ -113,8 +113,13 @@ class PersistentCognitiveState:
         self._normative = nu
 
     def update_memory(self, key: str, value: float) -> None:
-        """Update episodic working memory channel."""
-        self._memory[key] = float(value)
+        """Update episodic working memory channel with a finite scalar."""
+        number = float(value)
+        if not isinstance(key, str) or not key:
+            raise ValueError("memory key must be a non-empty string")
+        if not isfinite(number):
+            raise ValueError("memory value must be finite")
+        self._memory[key] = number
 
     def snapshot(self) -> CognitiveStateSnapshot:
         return CognitiveStateSnapshot(
@@ -234,8 +239,8 @@ class PersistentCognitiveState:
         target: Optional[torch.Tensor] = None,
     ) -> CognitiveStateSnapshot:
         """Advance persistent state from a real elapsed interval."""
-        if dt < 0.0:
-            raise ValueError("dt must be >= 0")
+        if not isfinite(dt) or dt < 0.0:
+            raise ValueError("dt must be finite and >= 0")
         obs = observation.detach().flatten().to(dtype=self._working.dtype)
         if obs.numel() != self._dimension:
             raise ValueError("observation dimension does not match state")
