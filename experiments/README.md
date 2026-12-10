@@ -42,3 +42,17 @@ Run with:
 ```bash
 python -m experiments.prediction_error_attention --seeds 13 29 47 --gaps 4 12 24 --trials-per-seed 100 --output results/prediction_error_attention.json
 ```
+
+
+## Task-conditioned attention benchmark
+
+- `task_conditioned_attention.py` — two independent source-local streams: a hidden persistent change point in the task-relevant target channel and a hidden transient pulse in a task-irrelevant distractor channel. Compares instantaneous prediction error, equal-weight goal-conditioned prediction error, goal-only, periodic, random and magnitude-only allocation.
+- The task prior identifies only the relevant source channel. It does not expose cue position or label. The evaluator alone knows those values.
+- Every condition processes the same observations and applies exactly one governed global update. The goal-conditioned arm tests whether explicit task context can counter the constant-velocity predictor's transient-offset failure; it is not evidence that goal relevance is learned.
+- CI runs baseline and held-out-seed sweeps and uploads both JSON reports.
+
+Run with:
+
+```bash
+python -m experiments.task_conditioned_attention --seeds 19 31 43 --gaps 6 14 26 --trials-per-seed 100 --output results/task_conditioned_attention.json
+```
