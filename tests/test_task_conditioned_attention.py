@@ -31,8 +31,9 @@ def test_task_conditioned_benchmark_has_matched_update_budgets() -> None:
 def test_task_context_does_not_supply_cue_position_or_label() -> None:
     report = run_experiment(seeds=[307], gaps=[6], trials_per_seed=10)
     assert report["task"]["cue_indices_and_labels"].endswith("never supplied to attention")
-    assert report["task"]["goal_prior"]["target_source_relevance"] == 1.0
-    assert report["task"]["goal_prior"]["distractor_source_relevance"] == 0.0
+    assert report["task"]["goal_prior"]["base_target_source_relevance"] == 1.0
+    assert report["task"]["goal_prior"]["base_distractor_source_relevance"] == 0.0
+    assert report["task"]["goal_prior"]["noise_std"] == 0.0
 
 
 
@@ -65,3 +66,54 @@ def test_goal_prior_contrast_is_validated() -> None:
 
     with pytest.raises(ValueError, match="between -1 and 1"):
         run_experiment(seeds=[1], gaps=[6], trials_per_seed=1, goal_prior_contrast=1.1)
+
+
+
+def test_trial_varying_prior_noise_is_reproducible_and_measured() -> None:
+    first = run_experiment(
+        seeds=[503, 509], gaps=[6, 14], trials_per_seed=30,
+        goal_prior_noise_std=0.5,
+    )
+    second = run_experiment(
+        seeds=[503, 509], gaps=[6, 14], trials_per_seed=30,
+        goal_prior_noise_std=0.5,
+    )
+
+    def stable(report):
+        return [
+            {key: value for key, value in row.items() if key != "mean_latency_ms"}
+            for row in report["results"]
+        ]
+
+    assert stable(first) == stable(second)
+    rows = [
+        row for row in first["results"]
+        if row["condition"] == "goal_conditioned_prediction_error"
+    ]
+    assert all(0.0 < row["prior_correct_order_rate"] < 1.0 for row in rows)
+    assert all(0.0 < row["target_cue_selection_rate"] < 1.0 for row in rows)
+    assert all(row["mean_governed_global_updates"] == 1.0 for row in rows)
+
+
+def test_zero_noise_preserves_the_original_correct_prior_result() -> None:
+    report = run_experiment(
+        seeds=[19, 31, 43], gaps=[6, 14], trials_per_seed=12,
+        goal_prior_contrast=1.0, goal_prior_noise_std=0.0,
+    )
+    rows = [
+        row for row in report["results"]
+        if row["condition"] == "goal_conditioned_prediction_error"
+    ]
+    assert all(row["prior_correct_order_rate"] == 1.0 for row in rows)
+    assert all(row["target_cue_selection_rate"] == 1.0 for row in rows)
+
+
+def test_prior_noise_standard_deviation_is_validated() -> None:
+    import pytest
+
+    for value in (-0.1, float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="finite and >= 0"):
+            run_experiment(
+                seeds=[1], gaps=[6], trials_per_seed=1,
+                goal_prior_noise_std=value,
+            )
