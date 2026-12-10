@@ -48,14 +48,15 @@ def _wilson(successes: int, total: int) -> tuple[float, float]:
 
 def _signals(
     values: list[float],
-    cue_index: int,
     *,
     selection: str,
 ) -> list[NeuralSignal]:
     result = []
     for index, value in enumerate(values):
         if selection == "event":
-            salience = 1.0 if index == cue_index else 0.1
+            # Salience is computed from the observable signal magnitude. The
+            # selector is not given the hidden cue index or the cue label.
+            salience = abs(value)
         elif selection == "periodic":
             periodic_index = min(3, len(values) - 1)
             salience = 1.0 if index == periodic_index else 0.1
@@ -99,7 +100,7 @@ def _run_attention_condition(
         cce_bridge=bridge,
         time_constant=field_time_constant,
     )
-    batch = sensory.process_batch(_signals(values, cue_index, selection=selection))
+    batch = sensory.process_batch(_signals(values, selection=selection))
     selected = [
         int(item.candidate.signal.metadata["event_index"])
         for item in batch.attention
@@ -260,7 +261,7 @@ def run_experiment(
         "budget_contract": {
             "event_driven_vs_periodic": "identical observations processed and exactly one governed global update per trial",
             "periodic_policy": "allocate the single global update to the first fixed four-event sampling tick (index 3; final available event for shorter sequences)",
-            "event_driven_policy": "allocate the single global update to the highest-salience cue",
+            "event_driven_policy": "allocate the single global update to the highest-magnitude observable event; cue index and label are not supplied to the selector",
             "limitations": "latency is measured on the same host but is not a hardware-independent compute measure",
         },
         "results": summaries,
