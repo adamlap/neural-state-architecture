@@ -11,14 +11,14 @@ import asyncio
 import copy
 import inspect
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Mapping, Protocol, Sequence
 
 from nsa.cognition.interfaces import ActionCandidate, Prediction
 from nsa.cognition.model import CognitiveContext, CognitiveModel, CognitiveProposal
 from nsa.cognition.tools import ToolRegistry
 from nsa.runtime.state_contracts import (
-    MemoryKind, MemoryRecord, MemoryValidation, PredictionOutcome,
+    MemoryRecord, MemoryValidation, PredictionOutcome,
     WorkspaceSnapshot,
 )
 
@@ -124,14 +124,15 @@ class UnifiedCognitiveRuntime:
         """Return a detached snapshot; callers cannot mutate runtime-owned state."""
         return copy.deepcopy(self._state)
 
-    def add_observation(self, observation: Any) -> CognitiveRuntimeState:
+    async def add_observation(self, observation: Any) -> CognitiveRuntimeState:
         """Append an observation without granting it authority or verified status."""
         if observation is None:
             raise ValueError("observation must not be None")
-        current = self._state
-        observations = (current.observations + (copy.deepcopy(observation),))[-self._limits[0]:]
-        self._state = self._replace(current, observations=observations)
-        return self.state
+        async with self._lock:
+            current = self._state
+            observations = (current.observations + (copy.deepcopy(observation),))[-self._limits[0]:]
+            self._state = self._replace(current, observations=observations)
+            return self.state
 
     async def step(
         self,
@@ -197,9 +198,19 @@ class UnifiedCognitiveRuntime:
             if selected is not None:
                 tool = self.tools.get(selected.action_id)
                 # If a registry is in use, candidates must match a declared capability.
-                if tool is not None and tool.capability not in selected.required_capabilities:
-                    selected = None
-                elif tool is None and self.tools.all():
+                if tool is not None:
+                    if tool.capability not in selected.required_capabilities:
+                        selected = None
+                    else:
+                        # Risk, reversibility and required capability come from the
+                        # trusted registry, never from model-supplied action metadata.
+                        selected = replace(
+                            selected,
+                            risk=tool.risk,
+                            reversible=tool.reversible,
+                            required_capabilities=(tool.capability,),
+                        )
+                elif self.tools.all():
                     selected = None
                 if selected is not None:
                     authorized = bool(self.authorizer.authorize(next_state, selected))
@@ -227,32 +238,34 @@ class UnifiedCognitiveRuntime:
                 action_error=action_error,
             )
 
-    def record_prediction_outcome(self, outcome: PredictionOutcome) -> CognitiveRuntimeState:
+    async def record_prediction_outcome(self, outcome: PredictionOutcome) -> CognitiveRuntimeState:
         """Attach observed evidence to a prior prediction without rewriting it."""
         if not isinstance(outcome, PredictionOutcome):
             raise TypeError("outcome must be PredictionOutcome")
-        known = {str(item.metadata.get("prediction_id", "")) for item in self._state.predictions}
-        known.update(str(item.metadata.get("id", "")) for item in self._state.predictions)
-        # Prediction IDs are carried in metadata by providers; unknown outcomes are rejected.
-        if outcome.prediction_id not in known:
-            raise KeyError(f"unknown prediction_id: {outcome.prediction_id}")
-        current = self._state
-        self._state = self._replace(
-            current,
-            prediction_outcomes=current.prediction_outcomes + (outcome,),
-        )
-        return self.state
+        async with self._lock:
+            known = {str(item.metadata.get("prediction_id", "")) for item in self._state.predictions}
+            known.update(str(item.metadata.get("id", "")) for item in self._state.predictions)
+            # Prediction IDs are carried in metadata by providers; unknown outcomes are rejected.
+            if outcome.prediction_id not in known:
+                raise KeyError(f"unknown prediction_id: {outcome.prediction_id}")
+            current = self._state
+            self._state = self._replace(
+                current,
+                prediction_outcomes=current.prediction_outcomes + (outcome,),
+            )
+            return self.state
 
-    def add_memory(self, record: MemoryRecord) -> CognitiveRuntimeState:
+    async def add_memory(self, record: MemoryRecord) -> CognitiveRuntimeState:
         """Add externally validated evidence; model proposals cannot self-verify memory."""
         if not isinstance(record, MemoryRecord):
             raise TypeError("record must be MemoryRecord")
         if record.validation is MemoryValidation.VERIFIED and not record.evidence_ids:
             raise ValueError("verified memory requires at least one evidence id")
-        current = self._state
-        memory = (current.memory + (copy.deepcopy(record),))[-self._limits[3]:]
-        self._state = self._replace(current, memory=memory)
-        return self.state
+        async with self._lock:
+            current = self._state
+            memory = (current.memory + (copy.deepcopy(record),))[-self._limits[3]:]
+            self._state = self._replace(current, memory=memory)
+            return self.state
 
     @staticmethod
     def _select_action(candidates: Sequence[ActionCandidate]) -> ActionCandidate | None:
