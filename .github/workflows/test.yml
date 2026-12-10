@@ -106,6 +106,14 @@ jobs:
           PYTHONPATH=. python -m experiments.prediction_error_attention --seeds 101 211 307 --gaps 4 12 24 --trials-per-seed 100 --cue-mode transient --output artifacts/temporal-attention/prediction-error-transient-heldout.json
           PYTHONPATH=. python -m experiments.task_conditioned_attention --seeds 19 31 43 --gaps 6 14 26 --trials-per-seed 100 --output artifacts/temporal-attention/task-conditioned-baseline.json
           PYTHONPATH=. python -m experiments.task_conditioned_attention --seeds 101 211 307 --gaps 6 14 26 --trials-per-seed 100 --output artifacts/temporal-attention/task-conditioned-heldout.json
+          PYTHONPATH=. python -m experiments.task_conditioned_attention --seeds 19 31 43 --gaps 6 14 26 --trials-per-seed 100 --goal-prior-contrast 0.1 --output artifacts/temporal-attention/task-prior-contrast-0.1-baseline.json
+          PYTHONPATH=. python -m experiments.task_conditioned_attention --seeds 101 211 307 --gaps 6 14 26 --trials-per-seed 100 --goal-prior-contrast 0.1 --output artifacts/temporal-attention/task-prior-contrast-0.1-heldout.json
+          PYTHONPATH=. python -m experiments.task_conditioned_attention --seeds 19 31 43 --gaps 6 14 26 --trials-per-seed 100 --goal-prior-contrast 0.0 --output artifacts/temporal-attention/task-prior-contrast-0.0-baseline.json
+          PYTHONPATH=. python -m experiments.task_conditioned_attention --seeds 101 211 307 --gaps 6 14 26 --trials-per-seed 100 --goal-prior-contrast 0.0 --output artifacts/temporal-attention/task-prior-contrast-0.0-heldout.json
+          PYTHONPATH=. python -m experiments.task_conditioned_attention --seeds 19 31 43 --gaps 6 14 26 --trials-per-seed 100 --goal-prior-contrast -0.1 --output artifacts/temporal-attention/task-prior-contrast-neg-0.1-baseline.json
+          PYTHONPATH=. python -m experiments.task_conditioned_attention --seeds 101 211 307 --gaps 6 14 26 --trials-per-seed 100 --goal-prior-contrast -0.1 --output artifacts/temporal-attention/task-prior-contrast-neg-0.1-heldout.json
+          PYTHONPATH=. python -m experiments.task_conditioned_attention --seeds 19 31 43 --gaps 6 14 26 --trials-per-seed 100 --goal-prior-contrast -1.0 --output artifacts/temporal-attention/task-prior-contrast-neg-1.0-baseline.json
+          PYTHONPATH=. python -m experiments.task_conditioned_attention --seeds 101 211 307 --gaps 6 14 26 --trials-per-seed 100 --goal-prior-contrast -1.0 --output artifacts/temporal-attention/task-prior-contrast-neg-1.0-heldout.json
       - name: Upload temporal attention results
         uses: actions/upload-artifact@v4
         with:
