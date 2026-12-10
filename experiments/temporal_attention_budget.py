@@ -20,7 +20,7 @@ from typing import Any
 
 from nsa.runtime.cce_governed_feedback import GovernedCognitiveFeedback
 from nsa.runtime.cce_persistent_state import PersistentCognitiveState
-from nsa.sensory.attention import SalienceCompetition
+from nsa.sensory.attention import AttentionCandidate, AttentionResult, SalienceCompetition
 from nsa.sensory.bus import NeuralEventBus
 from nsa.sensory.cce_bridge import SensoryCCEProposalBridge
 from nsa.sensory.dynamics import PredictiveRegion, TrailingField
@@ -107,12 +107,32 @@ def _run_attention_condition(
     if len(selected) != 1 or len(batch.proposals) != 1:
         raise RuntimeError("attention condition must emit exactly one selected proposal")
 
+    # Calibrate the bridge's fixed signed-hash orientation with a label-free
+    # +1 reference. Without this, an arbitrary hash sign could invert the
+    # classifier even when the selected cue is perfectly retained.
+    reference = NeuralSignal(
+        source="temporal-cue-stream",
+        modality=Modality.INTERNAL,
+        values=(1.0,),
+        timestamp=-1.0,
+        confidence=1.0,
+        salience=1.0,
+    )
+    reference_result = AttentionResult(
+        candidate=AttentionCandidate(reference),
+        score=1.0,
+        rank=1,
+        selected=True,
+    )
+    bridge_polarity = _sign(bridge.propose(reference_result).working_delta[0])
+
     feedback = GovernedCognitiveFeedback(state, max_norm=0.25)
     feedback.apply(batch.proposals[0], dt=0.1)
     expected_index = cue_index if selection == "event" else 0
     if selected[0] != expected_index:
         raise RuntimeError(f"{selection} selector chose {selected[0]}, expected {expected_index}")
-    return _sign(float(state.snapshot().working[0].item())), len(batch.observations), len(batch.proposals)
+    decoded = float(state.snapshot().working[0].item()) * bridge_polarity
+    return _sign(decoded), len(batch.observations), len(batch.proposals)
 
 
 def run_experiment(
