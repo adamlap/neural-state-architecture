@@ -130,3 +130,18 @@ It may not:
 - commit an unauthorized state transition.
 
 Those remain responsibilities of the canonical CCE and trusted runtime.
+
+## Earned trust
+
+`nsa.cognition.trust` decides whether System 1 may answer a kind of question alone.
+
+```python
+ledger = TrustLedger(TrustPolicy(), path="trust.json")
+answer = decide_with_trust(ledger, controller, question, state, teacher=ask_stronger_model, model="small-model@v1")
+if answer.choice is None:
+    ...  # nothing may be relied on: escalate
+```
+
+Record a person's confirmation or correction with `ledger.record(name, confidence, agreed, model=..., human=True)`.
+
+Trust only chooses who answers. It grants no capability and approves no action, and agreement with a teacher is not proof of correctness. The default thresholds are starting points that have not been validated experimentally.
