@@ -76,9 +76,26 @@ The direction was identical at gaps 6, 14 and 26, on both seed sets. At +0.1, th
 
 **Interpretation:** the mechanism does not degrade gracefully as the source prior becomes uncertain. It exhibits a sharp decision boundary: even a weak positive contrast wins, while an ambiguous or slightly reversed prior makes the selector reliably choose the wrong channel's offset. This is a brittleness result, not evidence of learned goal inference.
 
-## Trial-varying noisy prior experiment
+## Trial-varying noisy prior experiment — CI run #1950
 
-The next benchmark version samples independent Gaussian perturbations for target and distractor relevance once per trial, clips each value to [0,1], and keeps the sampled source priors fixed within that trial. This creates a coherent but potentially misleading context that varies from trial to trial. CI sweeps noise standard deviations 0.1, 0.25, 0.5 and 1.0 on baseline and held-out seeds. Results will be added only after the corresponding CI artifact has been inspected.
+The noisy-prior sweep completed in [workflow run #1950](https://github.com/adamlap/neural-state-architecture/actions/runs/48674308602), commit `07deb421aa1919cf557d97385ff2373604dcdfd6`. I downloaded and inspected the workflow artifact `temporal-attention-research-results` (artifact ID `16469466824`).
+
+For each trial, target and distractor source relevance receive independent Gaussian perturbations, clipped to [0,1] and held fixed for that trial. The base prior remains maximally correct (target 1, distractor 0), with goal weight 0.5. Each row below pools the three gaps (6, 14, 26): 900 trials per seed set, across baseline seeds `[19,31,43]` and held-out seeds `[101,211,307]`. Intervals are two-sided 95% Wilson intervals calculated over the pooled 900 trials.
+
+| Prior noise std | Baseline target cue | Held-out target cue | Baseline prior ranks target first | Held-out prior ranks target first |
+|---:|---:|---:|---:|---:|
+| 0.10 | 900/900 (100%; 99.58–100%) | 900/900 (100%; 99.58–100%) | 900/900 (100%) | 900/900 (100%) |
+| 0.25 | 898/900 (99.78%; 99.19–99.94%) | 897/900 (99.67%; 99.02–99.89%) | 899/900 (99.89%) | 898/900 (99.78%) |
+| 0.50 | 810/900 (90.00%; 87.87–91.79%) | 778/900 (86.44%; 84.05–88.53%) | 823/900 (91.44%) | 791/900 (87.89%) |
+| 1.00 | 598/900 (66.44%; 63.30–69.45%) | 600/900 (66.67%; 63.52–69.67%) | 610/900 (67.78%) | 608/900 (67.56%) |
+
+Distractor-offset selection is the complement of target-cue selection in this task: 0%, 0.22–0.33%, 10.00–13.56%, and 33.33–33.56% respectively. The equal-budget contract held: every condition processed the same observations and performed exactly one governed global update per trial.
+
+**Interpretation:** with this maximally correct *mean* prior, small trial-level perturbations are tolerated: performance remains at or above 99.67% through noise std 0.25. At std 0.5 it falls to 86.44–90.00%, and at std 1.0 to about 66.5%. The held-out curve tracks the baseline curve. Target-cue selection closely follows the fraction of trials where the sampled prior still ranks the target above the distractor, suggesting the current selector largely inherits the reliability of the supplied context rather than independently detecting when that context is unreliable.
+
+This does not contradict the fixed-contrast brittleness result: that experiment changed the *mean* prior contrast and found a sharp failure at zero/slightly negative contrast; this experiment retains a strongly positive mean and adds per-trial noise. It is not evidence that the system estimates prior confidence, learns task relevance, or generalizes beyond this synthetic two-source task.
+
+Run #1950 passed lint, the full test suite, focused SNM tests, runtime checks, CCE invariants, smoke experiment, transformer probe, temporal-attention sweeps and artifact upload. The separate HSF benchmark steps were skipped in this PR workflow; HSF unit tests passed.
 
 ## Updated next research question
 
