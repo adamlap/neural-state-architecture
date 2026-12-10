@@ -148,3 +148,23 @@ class SeasonalBaseline:
 
     def streams(self) -> list[str]:
         return sorted(self._all)
+
+    def state(self) -> dict:
+        """Everything learned, as plain JSON-able data (category values are stored as text)."""
+        def pack(x):
+            if isinstance(x, _Numeric):
+                return ["n", x.n, x.mean, x.var]
+            return ["c", x.n, [[str(k), v] for k, v in x.counts.items()]]
+        return {"version": 1, "all": {k: pack(v) for k, v in self._all.items()},
+                "bins": [[k[0], k[1], pack(v)] for k, v in self._bins.items()]}
+
+    def load_state(self, state: dict) -> None:
+        """Restore what ``state`` returned (replacing what was learned). Category values come back as text."""
+        def unpack(x):
+            if x[0] == "n":
+                return _Numeric(float(x[1]), float(x[2]), float(x[3]))
+            return _Categories(float(x[1]), {k: float(v) for k, v in x[2]})
+        if state.get("version") != 1:
+            raise ValueError("unknown state version")
+        self._all = {k: unpack(v) for k, v in state["all"].items()}
+        self._bins = {(k, int(b)): unpack(v) for k, b, v in state["bins"]}

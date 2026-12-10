@@ -79,3 +79,16 @@ def test_the_package_needs_no_torch_for_these():
     import nsa.sensory as sensory
 
     assert sensory.SeasonalBaseline is SeasonalBaseline and "SensoryRuntime" in sensory.__all__
+
+
+def test_what_was_learned_survives_a_round_trip_through_json():
+    import json
+
+    b = SeasonalBaseline(period=24)
+    for i in range(50):
+        b.observe("light", "on" if i % 2 else "off", 21)
+        b.observe("temp", 20.0 + i % 3, 21)
+    again = SeasonalBaseline(period=24)
+    again.load_state(json.loads(json.dumps(b.state())))
+    for stream, value in (("light", "on"), ("temp", 25.0)):
+        assert math.isclose(again.surprise(stream, value, 21), b.surprise(stream, value, 21))
