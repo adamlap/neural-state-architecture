@@ -146,7 +146,7 @@ In `nsa/runtime/cce_persistent_state.py`:
 - `composite_state()` includes a copy of `_memory`, but this is a separate representation from the snapshot.
 - `restore_from()` restores decay, learning rate, working/self/goal vectors, uncertainty, elapsed time and update count, but not normative state or `_memory`.
 
-Therefore a restore can silently leave the destination with different normative and memory values from the source. A snapshot alone cannot preserve the memory map. This needs a typed complete checkpoint contract and tests before snapshot/restore is used for experiment replay.
+Therefore a restore can silently leave the destination with different normative and memory values from the source. A snapshot alone cannot preserve the memory map. The current `tests/test_cce_persistent_state.py` covers observation updates, the target channel and non-finite input, but has no snapshot/restore round-trip test. This needs a typed complete checkpoint contract and tests before snapshot/restore is used for experiment replay.
 
 ### 4.2 Region state and CCE state have different survival rules
 
