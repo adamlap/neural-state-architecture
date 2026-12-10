@@ -134,7 +134,7 @@ def _run_attention_condition(
         # Magnitude salience is a heuristic, not an oracle: at high noise a
         # distractor may legitimately outrank the cue. Assert the implemented
         # policy, not the hidden cue position.
-        expected_index = max(range(len(values)), key=lambda index: abs(values[index]))
+        expected_index = max(range(len(values)), key=lambda index: min(1.0, abs(values[index])))
     else:
         expected_index = min(3, len(values) - 1)
     if selected[0] != expected_index:
