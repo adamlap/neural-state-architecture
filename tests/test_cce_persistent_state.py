@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import pytest
 import torch
 
 from nsa.runtime.cce_persistent_state import PersistentCognitiveState
@@ -106,3 +107,13 @@ def test_checkpoint_validation_fails_before_mutating_live_state() -> None:
 
     assert torch.equal(state.snapshot().working, before.working)
     assert state.snapshot().update_count == before.update_count
+
+
+def test_state_rejects_nonfinite_time_and_memory_values() -> None:
+    state = PersistentCognitiveState(2)
+    with pytest.raises(ValueError, match="dt"):
+        state.observe(torch.tensor([0.0, 1.0]), dt=float("nan"))
+    with pytest.raises(ValueError, match="memory value"):
+        state.update_memory("bad", float("inf"))
+    with pytest.raises(ValueError, match="memory key"):
+        state.update_memory("", 0.5)
