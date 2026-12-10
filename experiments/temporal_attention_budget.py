@@ -78,6 +78,7 @@ def _run_attention_condition(
     cue_index: int,
     *,
     selection: str,
+    field_time_constant: float,
 ) -> tuple[int, int, int]:
     """Run the canonical sensory -> attention -> proposal -> governed CCE path."""
     state = PersistentCognitiveState(1, decay=0.0, learning_rate=0.5)
@@ -95,7 +96,7 @@ def _run_attention_condition(
         subscription,
         attention=attention,
         cce_bridge=bridge,
-        time_constant=12.0,
+        time_constant=field_time_constant,
     )
     batch = sensory.process_batch(_signals(values, cue_index, selection=selection))
     selected = [
@@ -170,7 +171,8 @@ def run_experiment(
                 ):
                     started = time.perf_counter()
                     prediction, processed, global_updates = _run_attention_condition(
-                        values, cue_index, selection=selection
+                        values, cue_index, selection=selection,
+                        field_time_constant=field_time_constant,
                     )
                     predictions[condition] = prediction
                     timings[condition] = (time.perf_counter() - started) * 1000.0
