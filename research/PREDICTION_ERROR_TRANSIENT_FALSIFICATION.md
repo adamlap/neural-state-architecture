@@ -1,6 +1,6 @@
 # Prediction-error attention transient-pulse falsification
 
-**Source:** PR #117, transient baseline and held-out sweeps in GitHub Actions [run #1927](https://github.com/adamlap/neural-state-architecture/actions/runs/48662884587), full CI passed. The follow-up run adds explicit offset-selection accounting and is tracked separately in the PR.
+**Source:** PR #117, full CI and all four baseline/held-out sweeps passed in GitHub Actions [run #1932](https://github.com/adamlap/neural-state-architecture/actions/runs/48663701966). Artifact: `temporal-attention-research-results`.
 
 ## Task
 
@@ -34,7 +34,7 @@ Let the baseline be (b in \{-1,+1\}), the transient cue be (-b), and the next ob
 - At the return event, it predicts (-1.4b) while observing (b), producing absolute error 2.4.
 - The return event therefore has a larger prediction-error score than the cue onset. The attention mechanism selects the offset, whose value is baseline rather than the label.
 
-The normalized error score (e/(1+e)) preserves this ordering. The benchmark's transient test captures the failure; the follow-up metric records offset selection explicitly.
+The normalized error score (e/(1+e)) preserves this ordering. The benchmark's transient test captures the failure. The validated offset-selection metric is 100.0% at every gap for both baseline and held-out seeds (300/300 each). In contrast, cue-onset selection and decoded-label accuracy are both 0.0% for the prediction-error arm.
 
 ## Interpretation
 
