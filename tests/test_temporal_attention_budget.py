@@ -48,3 +48,21 @@ def test_probe_baseline_has_no_direct_access_to_cue_label() -> None:
     )
     assert 0.25 <= stateless["accuracy"] <= 0.75
     assert event_driven["accuracy"] == 1.0
+
+def test_high_noise_sweep_respects_signal_salience_contract() -> None:
+    report = run_experiment(
+        seeds=[101],
+        gaps=[2, 8],
+        trials_per_seed=8,
+        distractor_noise=1.2,
+    )
+    results = {
+        (item["gap"], item["condition"]): item
+        for item in report["results"]
+    }
+    for gap in (2, 8):
+        event = results[(gap, "event_driven_attention")]
+        periodic = results[(gap, "periodic_attention")]
+        assert event["mean_local_observation_updates"] == periodic["mean_local_observation_updates"]
+        assert event["mean_governed_global_updates"] == periodic["mean_governed_global_updates"] == 1.0
+
