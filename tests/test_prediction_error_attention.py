@@ -63,3 +63,20 @@ def test_paired_comparisons_account_for_every_trial() -> None:
     )
     assert magnitude["cue_selection"]["prediction_error_only"] == magnitude["trials"]
     assert magnitude["cue_selection"]["control_only"] == 0
+
+def test_transient_cue_falsifies_constant_velocity_error_selection() -> None:
+    report = run_experiment(
+        seeds=[13, 29, 47],
+        gaps=[4, 12],
+        trials_per_seed=12,
+        cue_mode="transient",
+    )
+    prediction_rows = [
+        item for item in report["results"]
+        if item["condition"] == "prediction_error_attention"
+    ]
+    assert len(prediction_rows) == 2
+    # The return-to-baseline event has greater prediction error than the
+    # transient cue onset under this constant-velocity update rule.
+    assert all(item["cue_selection_rate"] == 0.0 for item in prediction_rows)
+    assert all(item["decoded_label_accuracy"] == 0.0 for item in prediction_rows)
