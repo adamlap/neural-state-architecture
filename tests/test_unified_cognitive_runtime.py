@@ -1,0 +1,159 @@
+import asyncio
+
+import pytest
+
+from nsa.cognition.model import CognitiveProposal
+from nsa.cognition.interfaces import ActionCandidate, Prediction
+from nsa.cognition.tools import ToolRegistry, ToolSpec
+from nsa.core.capabilities import TrustTier
+from nsa.runtime.state_contracts import (
+    MemoryKind, MemoryRecord, MemoryValidation, PredictionOutcome,
+)
+from nsa.runtime.unified_runtime import (
+    CognitiveRuntimeState, UnifiedCognitiveRuntime,
+)
+
+
+class FakeModel:
+    def __init__(self, proposal):
+        self.proposal = proposal
+        self.contexts = []
+
+    async def propose(self, context):
+        self.contexts.append(context)
+        return self.proposal
+
+
+class AllowActions:
+    def authorize(self, state, action):
+        return action.action_id == "lookup"
+
+
+class FakeExecutor:
+    def __init__(self):
+        self.actions = []
+
+    async def execute(self, action):
+        self.actions.append(action)
+        return {"ok": True}
+
+
+def test_runtime_commits_soft_cognition_and_exposes_a_detached_state():
+    model = FakeModel(CognitiveProposal(
+        belief_updates=({"claim": "the sky is blue"},),
+        predictions=(Prediction("sunrise", confidence=0.8, metadata={"prediction_id": "p1"}),),
+        goal_updates=({"goal": "answer accurately"},),
+        confidence=0.75,
+    ))
+    runtime = UnifiedCognitiveRuntime(model, clock=lambda: 10.0)
+
+    result = asyncio.run(runtime.step("answer a question", observations=("user said hello",)))
+
+    assert result.revision_before == 0
+    assert result.revision_after == 1
+    assert runtime.state.active_task == "answer a question"
+    assert runtime.state.beliefs[0]["claim"] == "the sky is blue"
+    assert runtime.state.predictions[0].value == "sunrise"
+    assert runtime.state.workspace.revision == 1
+    assert runtime.state.uncertainty == pytest.approx(0.25)
+    assert model.contexts[0].state.revision == 0
+    assert model.contexts[0].observations == ("user said hello",)
+
+    exposed = runtime.state
+    exposed.beliefs[0]["claim"] = "tampered"
+    assert runtime.state.beliefs[0]["claim"] == "the sky is blue"
+
+
+def test_model_action_is_never_executed_without_explicit_authorizer_and_executor():
+    proposal = CognitiveProposal(action_candidates=(
+        ActionCandidate("dangerous", expected_utility=1.0, risk=0.0),
+    ))
+    runtime = UnifiedCognitiveRuntime(FakeModel(proposal))
+    result = asyncio.run(runtime.step())
+
+    assert result.selected_action.action_id == "dangerous"
+    assert not result.action_authorized
+    assert not result.action_executed
+
+
+def test_authorized_action_requires_registered_tool_and_explicit_executor():
+    tools = ToolRegistry((ToolSpec(
+        name="lookup", capability="read:web", risk=0.1,
+        required_trust=TrustTier.T1_INFO_GATHER,
+    ),))
+    action = ActionCandidate(
+        "lookup", payload={"query": "weather"}, expected_utility=0.8,
+        required_capabilities=("read:web",),
+    )
+    executor = FakeExecutor()
+    runtime = UnifiedCognitiveRuntime(
+        FakeModel(CognitiveProposal(action_candidates=(action,))),
+        tools=tools, authorizer=AllowActions(), executor=executor,
+    )
+
+    result = asyncio.run(runtime.step())
+
+    assert result.action_authorized
+    assert result.action_executed
+    assert executor.actions == [action]
+    assert runtime.state.last_action_id == "lookup"
+    assert runtime.state.last_action_result == {"ok": True}
+
+
+def test_registered_tool_rejects_candidate_without_its_capability():
+    tools = ToolRegistry((ToolSpec(name="lookup", capability="read:web"),))
+    action = ActionCandidate("lookup", required_capabilities=("admin:all",))
+    runtime = UnifiedCognitiveRuntime(
+        FakeModel(CognitiveProposal(action_candidates=(action,))),
+        tools=tools, authorizer=AllowActions(), executor=FakeExecutor(),
+    )
+
+    result = asyncio.run(runtime.step())
+    assert result.selected_action is None
+    assert not result.action_executed
+
+
+def test_prediction_outcomes_must_reference_a_prediction_in_runtime_state():
+    model = FakeModel(CognitiveProposal(predictions=(
+        Prediction("expected", metadata={"prediction_id": "p1"}),
+    )))
+    runtime = UnifiedCognitiveRuntime(model)
+    asyncio.run(runtime.step())
+
+    outcome = PredictionOutcome("p1", 11.0, (1.0,), 0.1)
+    assert len(runtime.record_prediction_outcome(outcome).prediction_outcomes) == 1
+    with pytest.raises(KeyError):
+        runtime.record_prediction_outcome(PredictionOutcome("unknown", 12.0, (1.0,), 0.0))
+
+
+def test_memory_validation_is_not_granted_by_model_generated_beliefs():
+    runtime = UnifiedCognitiveRuntime(FakeModel(CognitiveProposal(
+        belief_updates=({"claim": "verified because I say so"},),
+    )))
+    asyncio.run(runtime.step())
+    assert runtime.state.memory == ()
+
+    provisional = MemoryRecord(
+        record_id="m1", kind=MemoryKind.EPISODIC, content="observed event",
+        source="sensor:1", confidence=0.7, validation=MemoryValidation.PROVISIONAL,
+        created_at=1.0, evidence_ids=("event-1",),
+    )
+    assert runtime.add_memory(provisional).memory[0].validation is MemoryValidation.PROVISIONAL
+    verified = MemoryRecord(
+        record_id="m2", kind=MemoryKind.SEMANTIC, content="supported fact",
+        source="human:review", confidence=0.99, validation=MemoryValidation.VERIFIED,
+        created_at=2.0, evidence_ids=("document-1",),
+    )
+    assert len(runtime.add_memory(verified).memory) == 2
+
+
+def test_runtime_serializes_concurrent_steps_and_keeps_revisions_monotonic():
+    model = FakeModel(CognitiveProposal(confidence=0.5))
+    runtime = UnifiedCognitiveRuntime(model)
+
+    async def run():
+        return await asyncio.gather(runtime.step("one"), runtime.step("two"))
+
+    results = asyncio.run(run())
+    assert [item.revision_after for item in results] == [1, 2]
+    assert runtime.state.revision == 2
