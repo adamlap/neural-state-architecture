@@ -7,6 +7,7 @@ before 0.6.0 were not documented here; see git history.
 
 ### Added
 
+- Learned semantic conditions (`nsa.cognition.conditions`): a yes/no question given by examples, judged on sentence embeddings you supply, learning from a teacher, answering alone only past a leave-one-out margin and once the trust ledger allows, and combinable with AND / OR / NOT alongside exact rules. Untrusted text never teaches; a person's verdict cannot be overwritten by a teacher. Needs NumPy. Study and its limits: `experiments/semantic_conditions/`.
 - Earned trust for System 1 (`nsa.cognition.trust`): `TrustLedger` and `decide_with_trust` let a fast model answer alone only after it has agreed with a teacher often enough on confident decisions of that kind; it is spot-checked, a person's verdict counts more, a new model version starts from nothing, and the ledger can persist. Overall agreement is not enough: it is judged by its lower confidence bound, every teacher answer must be matched on its own (so always giving the common answer earns nothing), and two recent misses revoke trust. Opt-in. Tested with synthetic decisions only (`experiments/system1_trust/`).
 - Fixed: `PersistentCognitiveState.restore_from` now restores the normative and memory channels too.
 - Important events are no longer lost in the quiet period; leaving needs 10 s and no movement; periodic recap of counted facts (`nsa/server/recap.py`, no model call; its period starts when sensors come on); background relearned after light settles.
