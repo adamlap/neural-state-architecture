@@ -1,36 +1,63 @@
 """
 nsa.runtime
 ===========
-Trusted Cognitive Runtime for NSA Autonomous Execution.
+
+Lazy public API for NSA runtime components.
+
+Keeping exports lazy lets provider-neutral cognitive orchestration and typed
+contracts load without importing optional tensor, transformer or sensor stacks.
+Individual implementations are imported only when their names are requested.
 """
+from __future__ import annotations
 
-from .cce_adapter import ContinuousSubstrateRuntime, SubstrateTransition, SubstrateTransitionConfig
-from .cce_salience import AdaptiveSalienceGate, SalienceDecision, SalienceObservation
-from .continuous_engine import CCEStatus, ContinuousCognitiveEngine
-from .continuous_state_field import ContinuousFieldStatus, ContinuousStateField
-from .continuous_supervisor import ContinuousRuntimeStatus, ContinuousRuntimeSupervisor
-from .engine import CognitiveRuntime, ExecutionContext
-from .phantom_maintenance import MaintenanceResult, PhantomMaintenanceLoop, maintain
-from .predictive_dynamics import PredictionMetrics, StatePredictor, prediction_metrics, train_predictor
-from .typed_runtime import NSATypedRuntime, RuntimeGeneration
-from .policy_runtime import NSAPolicyRuntime, PolicyRuntimeResult
-from .operating_runtime import (
-    NSAOperatingRuntime, OperatingRuntimeMetrics, OperatingRuntimeStep, RuntimeLifecycle,
-)
-from .unified_runtime import (
-    ActionAuthorizer, ActionExecutor, CognitiveRuntimeState, CognitiveRuntimeStep,
-    DenyActions, RuntimeSelfModel, UnifiedCognitiveRuntime,
-)
+from importlib import import_module
 
-__all__ = [
-    "CCEStatus", "ContinuousCognitiveEngine", "ContinuousFieldStatus", "ContinuousStateField",
-    "ContinuousSubstrateRuntime", "ContinuousRuntimeStatus", "ContinuousRuntimeSupervisor",
-    "CognitiveRuntime", "ExecutionContext", "NSATypedRuntime", "RuntimeGeneration",
-    "SubstrateTransition", "SubstrateTransitionConfig", "PredictionMetrics", "StatePredictor",
-    "prediction_metrics", "train_predictor", "AdaptiveSalienceGate", "SalienceDecision",
-    "SalienceObservation", "MaintenanceResult", "PhantomMaintenanceLoop", "maintain",
-    "NSAPolicyRuntime", "PolicyRuntimeResult", "NSAOperatingRuntime",
-    "OperatingRuntimeMetrics", "OperatingRuntimeStep", "RuntimeLifecycle",
-    "ActionAuthorizer", "ActionExecutor", "CognitiveRuntimeState", "CognitiveRuntimeStep",
-    "DenyActions", "RuntimeSelfModel", "UnifiedCognitiveRuntime",
-]
+_EXPORTS = {
+    "ContinuousSubstrateRuntime": ("nsa.runtime.cce_adapter", "ContinuousSubstrateRuntime"),
+    "SubstrateTransition": ("nsa.runtime.cce_adapter", "SubstrateTransition"),
+    "SubstrateTransitionConfig": ("nsa.runtime.cce_adapter", "SubstrateTransitionConfig"),
+    "AdaptiveSalienceGate": ("nsa.runtime.cce_salience", "AdaptiveSalienceGate"),
+    "SalienceDecision": ("nsa.runtime.cce_salience", "SalienceDecision"),
+    "SalienceObservation": ("nsa.runtime.cce_salience", "SalienceObservation"),
+    "CCEStatus": ("nsa.runtime.continuous_engine", "CCEStatus"),
+    "ContinuousCognitiveEngine": ("nsa.runtime.continuous_engine", "ContinuousCognitiveEngine"),
+    "ContinuousFieldStatus": ("nsa.runtime.continuous_state_field", "ContinuousFieldStatus"),
+    "ContinuousStateField": ("nsa.runtime.continuous_state_field", "ContinuousStateField"),
+    "ContinuousRuntimeStatus": ("nsa.runtime.continuous_supervisor", "ContinuousRuntimeStatus"),
+    "ContinuousRuntimeSupervisor": ("nsa.runtime.continuous_supervisor", "ContinuousRuntimeSupervisor"),
+    "CognitiveRuntime": ("nsa.runtime.engine", "CognitiveRuntime"),
+    "ExecutionContext": ("nsa.runtime.engine", "ExecutionContext"),
+    "MaintenanceResult": ("nsa.runtime.phantom_maintenance", "MaintenanceResult"),
+    "PhantomMaintenanceLoop": ("nsa.runtime.phantom_maintenance", "PhantomMaintenanceLoop"),
+    "maintain": ("nsa.runtime.phantom_maintenance", "maintain"),
+    "PredictionMetrics": ("nsa.runtime.predictive_dynamics", "PredictionMetrics"),
+    "StatePredictor": ("nsa.runtime.predictive_dynamics", "StatePredictor"),
+    "prediction_metrics": ("nsa.runtime.predictive_dynamics", "prediction_metrics"),
+    "train_predictor": ("nsa.runtime.predictive_dynamics", "train_predictor"),
+    "NSATypedRuntime": ("nsa.runtime.typed_runtime", "NSATypedRuntime"),
+    "RuntimeGeneration": ("nsa.runtime.typed_runtime", "RuntimeGeneration"),
+    "NSAPolicyRuntime": ("nsa.runtime.policy_runtime", "NSAPolicyRuntime"),
+    "PolicyRuntimeResult": ("nsa.runtime.policy_runtime", "PolicyRuntimeResult"),
+    "NSAOperatingRuntime": ("nsa.runtime.operating_runtime", "NSAOperatingRuntime"),
+    "OperatingRuntimeMetrics": ("nsa.runtime.operating_runtime", "OperatingRuntimeMetrics"),
+    "OperatingRuntimeStep": ("nsa.runtime.operating_runtime", "OperatingRuntimeStep"),
+    "RuntimeLifecycle": ("nsa.runtime.operating_runtime", "RuntimeLifecycle"),
+    "ActionAuthorizer": ("nsa.runtime.unified_runtime", "ActionAuthorizer"),
+    "ActionExecutor": ("nsa.runtime.unified_runtime", "ActionExecutor"),
+    "CognitiveRuntimeState": ("nsa.runtime.unified_runtime", "CognitiveRuntimeState"),
+    "CognitiveRuntimeStep": ("nsa.runtime.unified_runtime", "CognitiveRuntimeStep"),
+    "DenyActions": ("nsa.runtime.unified_runtime", "DenyActions"),
+    "RuntimeSelfModel": ("nsa.runtime.unified_runtime", "RuntimeSelfModel"),
+    "UnifiedCognitiveRuntime": ("nsa.runtime.unified_runtime", "UnifiedCognitiveRuntime"),
+}
+
+__all__ = list(_EXPORTS)
+
+
+def __getattr__(name: str):
+    target = _EXPORTS.get(name)
+    if target is None:
+        raise AttributeError(name)
+    value = getattr(import_module(target[0]), target[1])
+    globals()[name] = value
+    return value
