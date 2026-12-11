@@ -75,6 +75,12 @@ _LAZY = {
     "generate_with_auditor": ("nsa.verifier", "generate_with_auditor"),
     "ZeroShotSemanticClassifier": ("nsa.semantic_classifier", "ZeroShotSemanticClassifier"),
     "HybridClassifier": ("nsa.semantic_classifier", "HybridClassifier"),
+    "UnifiedCognitiveRuntime": ("nsa.runtime.unified_runtime", "UnifiedCognitiveRuntime"),
+    "CognitiveRuntimeState": ("nsa.runtime.unified_runtime", "CognitiveRuntimeState"),
+    "CognitiveRuntimeStep": ("nsa.runtime.unified_runtime", "CognitiveRuntimeStep"),
+    "ActionAuthorizer": ("nsa.runtime.unified_runtime", "ActionAuthorizer"),
+    "ActionExecutor": ("nsa.runtime.unified_runtime", "ActionExecutor"),
+    "DenyActions": ("nsa.runtime.unified_runtime", "DenyActions"),
 }
 
 
@@ -102,7 +108,9 @@ __all__ = sorted(set([
     "dumps_state", "encode_state", "round_trip", "ActionCandidate", "ActionSelector", "BeliefUpdater", "InformationGainModel", "PredictionError", "Predictor",
     "Prediction", "DeliberationDecision", "InformationNeed", "InformationSeekingPlanner", "UncertaintyDrivenDeliberator", "CognitiveContext", "CognitiveModel",
     "CognitiveProposal", "InformationNeedProposal", "ToolRegistry", "ToolSpec", "Decision", "SecurityDecision", "NSAPolicy", "PolicyRule", "PolicyCompiler",
-    "PolicyEngine", "PolicyClassifier", "KeywordClassifier", "EvaluationContext", "StateLabel", "StateLattice", "ConservationLaw", "DEFAULT_LATTICE",
+    "PolicyEngine", "PolicyClassifier", "KeywordClassifier", "EvaluationContext",
+    "UnifiedCognitiveRuntime", "CognitiveRuntimeState", "CognitiveRuntimeStep",
+    "ActionAuthorizer", "ActionExecutor", "DenyActions", "StateLabel", "StateLattice", "ConservationLaw", "DEFAULT_LATTICE",
     "ProductStateVector", "ProductLattice", "BitpackedStateVector", "RAGMetadataIngressEncoder", "build_label_attention_mask", "build_level_attention_mask",
     "bitpack_states", "unpack_states",
 ] + list(_LAZY)))
