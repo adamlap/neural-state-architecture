@@ -57,9 +57,15 @@ class IntegratedCognitiveRuntime:
         self,
         sensory: NSAOperatingRuntime,
         cognition: UnifiedCognitiveRuntime,
+        *,
+        predictive_attention_weight: float = 0.15,
     ) -> None:
+        if predictive_attention_weight < 0.0:
+            raise ValueError("predictive_attention_weight must be >= 0")
         self.sensory = sensory
         self.cognition = cognition
+        self.predictive_attention_weight = float(predictive_attention_weight)
+        self.sensory.sensory.attention.reliability_weight = self.predictive_attention_weight
         self._lock = asyncio.Lock()
 
     async def step(
@@ -72,6 +78,9 @@ class IntegratedCognitiveRuntime:
     ) -> IntegratedCognitiveStep:
         """Process incoming sensory signals, then run one cognitive cycle."""
         async with self._lock:
+            self.sensory.sensory.attention.set_source_reliability(
+                dict(self.cognition.state.self_model.regional_predictive_reliability)
+            )
             sensory_step = self.sensory.step(signals, dt=dt)
             observation = IntegratedObservation(
                 sensory=sensory_step,
