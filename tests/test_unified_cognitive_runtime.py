@@ -222,4 +222,15 @@ def test_unresolved_prediction_outcome_does_not_change_reliability():
     assert state.prediction_calibration.reliability is None
     assert state.self_model.predictive_reliability is None
     assert state.prediction_errors == ()
-\n\ndef test_prediction_calibration_is_exported_from_public_packages():\n    assert RuntimePredictionCalibration is PublicPredictionCalibration\n    assert RuntimePredictionCalibration().resolved_count == 0\n
+
+    resolved = asyncio.run(runtime.record_prediction_outcome(
+        PredictionOutcome("p1", 13.0, (1.0,), 0.25, resolved=True)
+    ))
+    assert resolved.prediction_calibration.resolved_count == 1
+    assert resolved.prediction_calibration.mean_error == pytest.approx(0.25)
+    assert resolved.self_model.predictive_reliability == pytest.approx(0.8)
+
+
+def test_prediction_calibration_is_exported_from_public_packages():
+    assert RuntimePredictionCalibration is PublicPredictionCalibration
+    assert RuntimePredictionCalibration().resolved_count == 0
