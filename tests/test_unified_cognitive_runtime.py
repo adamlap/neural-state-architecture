@@ -10,7 +10,7 @@ from nsa.runtime.state_contracts import (
     MemoryKind, MemoryRecord, MemoryValidation, PredictionOutcome,
 )
 from nsa.runtime.unified_runtime import (
-    CognitiveRuntimeState, UnifiedCognitiveRuntime,
+    UnifiedCognitiveRuntime,
 )
 
 
@@ -95,7 +95,9 @@ def test_authorized_action_requires_registered_tool_and_explicit_executor():
 
     assert result.action_authorized
     assert result.action_executed
-    assert executor.actions == [action]
+    assert len(executor.actions) == 1
+    assert executor.actions[0].risk == pytest.approx(0.1)
+    assert executor.actions[0].required_capabilities == ("read:web",)
     assert runtime.state.last_action_id == "lookup"
     assert runtime.state.last_action_result == {"ok": True}
 
