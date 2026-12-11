@@ -108,7 +108,7 @@ class CognitiveRuntimeState:
     prediction_errors: tuple[Mapping[str, Any], ...] = ()
     prediction_outcomes: tuple[PredictionOutcome, ...] = ()
     prediction_calibration: PredictionCalibration = field(default_factory=PredictionCalibration)
-    regional_prediction_calibration: Mapping[str, PredictionCalibration] = field(default_factory=dict)
+    regional_prediction_calibration: tuple[tuple[str, PredictionCalibration], ...] = ()
     information_needs: tuple[Any, ...] = ()
     goals: tuple[Mapping[str, Any], ...] = ()
     memory: tuple[MemoryRecord, ...] = ()
@@ -345,7 +345,7 @@ class UnifiedCognitiveRuntime:
             calibration = current.prediction_calibration
             errors = current.prediction_errors
             self_model = replace(current.self_model, state_revision=current.revision + 1)
-            regional_calibrations = copy.deepcopy(current.regional_prediction_calibration)
+            regional_calibrations = dict(current.regional_prediction_calibration)
             if outcome.resolved:
                 prediction = matches[0]
                 calibration = calibration.observe(outcome.error, outcome.observed_at)
@@ -382,7 +382,7 @@ class UnifiedCognitiveRuntime:
                 prediction_outcomes=(current.prediction_outcomes + (outcome,))[-self._limits[2]:],
                 prediction_errors=errors,
                 prediction_calibration=calibration,
-                regional_prediction_calibration=regional_calibrations,
+                regional_prediction_calibration=tuple(sorted(regional_calibrations.items())),
                 self_model=self_model,
             )
             return self.state
