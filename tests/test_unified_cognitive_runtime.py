@@ -220,3 +220,4 @@ def test_unresolved_prediction_outcome_does_not_change_reliability():
     assert state.prediction_calibration.reliability is None
     assert state.self_model.predictive_reliability is None
     assert state.prediction_errors == ()
+\n\ndef test_prediction_calibration_is_exported_from_public_packages():\n    assert RuntimePredictionCalibration is PublicPredictionCalibration\n    assert RuntimePredictionCalibration().resolved_count == 0\n
