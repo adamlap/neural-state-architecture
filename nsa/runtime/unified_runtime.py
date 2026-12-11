@@ -11,6 +11,7 @@ import asyncio
 import copy
 import inspect
 import time
+from math import isfinite
 from dataclasses import dataclass, field, replace
 from typing import Any, Mapping, Protocol, Sequence
 
@@ -76,6 +77,12 @@ class PredictionCalibration:
     last_observed_at: float | None = None
 
     def observe(self, error: float, observed_at: float, *, alpha: float = 0.2) -> "PredictionCalibration":
+        if not isfinite(error) or error < 0.0:
+            raise ValueError("prediction error must be finite and non-negative")
+        if not isfinite(observed_at):
+            raise ValueError("observed_at must be finite")
+        if not 0.0 < alpha <= 1.0:
+            raise ValueError("alpha must be in (0, 1]")
         count = self.resolved_count + 1
         mean = error if self.mean_error is None else self.mean_error + (error - self.mean_error) / count
         recent = error if self.recent_error is None else alpha * error + (1.0 - alpha) * self.recent_error
@@ -318,14 +325,20 @@ class UnifiedCognitiveRuntime:
             current = self._state
             matches = [
                 item for item in current.predictions
-                if str(item.metadata.get("prediction_id", item.metadata.get("id", ""))) == outcome.prediction_id
+                if str(item.metadata.get("prediction_id") or item.metadata.get("id") or "") == outcome.prediction_id
             ]
             if not matches:
                 raise KeyError(f"unknown prediction_id: {outcome.prediction_id}")
             if len(matches) > 1:
                 raise ValueError(f"ambiguous prediction_id: {outcome.prediction_id}")
-            if any(item.prediction_id == outcome.prediction_id for item in current.prediction_outcomes):
-                raise ValueError(f"prediction already has an outcome: {outcome.prediction_id}")
+            prior_outcomes = [
+                item for item in current.prediction_outcomes
+                if item.prediction_id == outcome.prediction_id
+            ]
+            if any(item.resolved for item in prior_outcomes):
+                raise ValueError(f"prediction already has a resolved outcome: {outcome.prediction_id}")
+            if prior_outcomes and not outcome.resolved:
+                raise ValueError(f"prediction already has an unresolved outcome: {outcome.prediction_id}")
 
             calibration = current.prediction_calibration
             errors = current.prediction_errors
