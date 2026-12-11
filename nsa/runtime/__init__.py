@@ -19,7 +19,7 @@ from .operating_runtime import (
 )
 from .unified_runtime import (
     ActionAuthorizer, ActionExecutor, CognitiveRuntimeState, CognitiveRuntimeStep,
-    DenyActions, UnifiedCognitiveRuntime,
+    DenyActions, RuntimeSelfModel, UnifiedCognitiveRuntime,
 )
 
 __all__ = [
@@ -32,5 +32,5 @@ __all__ = [
     "NSAPolicyRuntime", "PolicyRuntimeResult", "NSAOperatingRuntime",
     "OperatingRuntimeMetrics", "OperatingRuntimeStep", "RuntimeLifecycle",
     "ActionAuthorizer", "ActionExecutor", "CognitiveRuntimeState", "CognitiveRuntimeStep",
-    "DenyActions", "UnifiedCognitiveRuntime",
+    "DenyActions", "RuntimeSelfModel", "UnifiedCognitiveRuntime",
 ]
