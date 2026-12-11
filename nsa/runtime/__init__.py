@@ -17,6 +17,10 @@ from .policy_runtime import NSAPolicyRuntime, PolicyRuntimeResult
 from .operating_runtime import (
     NSAOperatingRuntime, OperatingRuntimeMetrics, OperatingRuntimeStep, RuntimeLifecycle,
 )
+from .unified_runtime import (
+    ActionAuthorizer, ActionExecutor, CognitiveRuntimeState, CognitiveRuntimeStep,
+    DenyActions, UnifiedCognitiveRuntime,
+)
 
 __all__ = [
     "CCEStatus", "ContinuousCognitiveEngine", "ContinuousFieldStatus", "ContinuousStateField",
@@ -27,4 +31,6 @@ __all__ = [
     "SalienceObservation", "MaintenanceResult", "PhantomMaintenanceLoop", "maintain",
     "NSAPolicyRuntime", "PolicyRuntimeResult", "NSAOperatingRuntime",
     "OperatingRuntimeMetrics", "OperatingRuntimeStep", "RuntimeLifecycle",
+    "ActionAuthorizer", "ActionExecutor", "CognitiveRuntimeState", "CognitiveRuntimeStep",
+    "DenyActions", "UnifiedCognitiveRuntime",
 ]
