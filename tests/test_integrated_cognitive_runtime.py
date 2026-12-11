@@ -1,6 +1,7 @@
 import asyncio
 
 import torch
+import pytest
 
 from nsa.cognition.model import CognitiveProposal
 from nsa.cognition.interfaces import Prediction
