@@ -75,3 +75,26 @@ This boundary prevents semantic content such as a model response claiming elevat
 - Retention limits are configurable to bound memory use.
 
 This runtime is an integration point for NSA's existing CCE, epistemic, provenance, trust and policy components. It does not claim that a language model's generated text is an internal neural state, nor does it claim that soft-state bookkeeping alone creates general intelligence.
+
+## Predictive self-calibration
+
+Predictions are not treated as self-validating. When an external observer supplies a `PredictionOutcome`, the runtime links it to the original prediction and records the expected value, observed value, reported error and original prediction confidence.
+
+For resolved outcomes, `CognitiveRuntimeState.prediction_calibration` maintains:
+
+- `resolved_count`: number of resolved predictions included in the running summary;
+- `mean_error`: lifetime arithmetic mean of the supplied error magnitudes;
+- `recent_error`: exponentially weighted recent error (alpha 0.2);
+- `reliability`: bounded trend indicator, calculated as `1 / (1 + mean_error)`;
+- `last_observed_at`: timestamp of the most recently resolved outcome.
+
+The runtime also mirrors the reliability and resolved count into `RuntimeSelfModel`, so subsequent cognitive proposals can inspect the system's historical predictive performance. The reliability value is deliberately **not** presented as a probability of correctness: error scales are domain-dependent, and the runtime does not infer error from arbitrary values. It only aggregates the error supplied with the observed outcome.
+
+Unknown or ambiguous prediction IDs are rejected. A prediction can be resolved only once, duplicate outcomes are rejected, and unresolved outcomes are retained without changing calibration. Calibration is runtime-owned state; a model cannot directly write or reset it through a proposal.
+## Prediction-guided sensory attention
+
+The integrated runtime can use source-level prediction history to adjust which sensory regions receive scarce global attention. A model associates a prediction with a sensory source by including `source` (or `region_id` / `source_id`) in its prediction metadata. When the environment resolves that prediction, NSA updates both global calibration and that source's own calibration.
+
+`RuntimeSelfModel.regional_predictive_reliability` exposes the current per-source trend. `IntegratedCognitiveRuntime` feeds this runtime-owned map into `SalienceCompetition` before processing the next batch. Regions with weaker recent predictive reliability receive a bounded attention bonus, scaled by the signal's own salience. This encourages the system to inspect sources it has recently modelled poorly, without allowing the model to directly set attention scores or bypass the configured capacity.
+
+The additional influence is controlled by `predictive_attention_weight` (default `0.15`, constrained to `[0, 1]`). Standalone `SalienceCompetition` retains its original behaviour unless a reliability weight is explicitly enabled. Source-level reliability is a trend signal, not a sensor trust verdict: it changes attention allocation, not whether an observation is accepted as evidence.

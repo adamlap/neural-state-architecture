@@ -12,6 +12,8 @@ from nsa.runtime.state_contracts import (
 from nsa.runtime.unified_runtime import (
     UnifiedCognitiveRuntime,
 )
+from nsa.runtime import PredictionCalibration as RuntimePredictionCalibration
+from nsa import PredictionCalibration as PublicPredictionCalibration
 
 
 class FakeModel:
@@ -166,3 +168,75 @@ def test_runtime_serializes_concurrent_steps_and_keeps_revisions_monotonic():
     results = asyncio.run(run())
     assert [item.revision_after for item in results] == [1, 2]
     assert runtime.state.revision == 2
+
+
+def test_prediction_outcomes_update_runtime_owned_predictive_reliability():
+    model = FakeModel(CognitiveProposal(predictions=(
+        Prediction("first", confidence=0.9, metadata={"prediction_id": "p1"}),
+        Prediction("second", confidence=0.6, metadata={"prediction_id": "p2"}),
+    )))
+    runtime = UnifiedCognitiveRuntime(model)
+    asyncio.run(runtime.step())
+
+    first = PredictionOutcome("p1", 10.0, (1.0,), 2.0)
+    state = asyncio.run(runtime.record_prediction_outcome(first))
+    assert state.prediction_calibration.resolved_count == 1
+    assert state.prediction_calibration.mean_error == pytest.approx(2.0)
+    assert state.prediction_calibration.recent_error == pytest.approx(2.0)
+    assert state.prediction_calibration.reliability == pytest.approx(1.0 / 3.0)
+    assert state.self_model.predictive_reliability == pytest.approx(1.0 / 3.0)
+    assert state.self_model.resolved_prediction_count == 1
+    assert state.prediction_errors[-1] == {
+        "prediction_id": "p1",
+        "expected": "first",
+        "observed": (1.0,),
+        "error": 2.0,
+        "prediction_confidence": 0.9,
+        "observed_at": 10.0,
+        "source": "runtime_outcome",
+    }
+
+    second = PredictionOutcome("p2", 11.0, (2.0,), 0.5)
+    state = asyncio.run(runtime.record_prediction_outcome(second))
+    assert state.prediction_calibration.resolved_count == 2
+    assert state.prediction_calibration.mean_error == pytest.approx(1.25)
+    assert state.prediction_calibration.recent_error == pytest.approx(1.7)
+    assert state.prediction_calibration.reliability == pytest.approx(1.0 / 2.25)
+    assert state.self_model.resolved_prediction_count == 2
+
+    with pytest.raises(ValueError, match="already has a resolved outcome"):
+        asyncio.run(runtime.record_prediction_outcome(second))
+
+    asyncio.run(runtime.step("reflect on prediction accuracy"))
+    observed_context = model.contexts[-1]
+    assert observed_context.state.prediction_calibration.mean_error == pytest.approx(1.25)
+    assert observed_context.state.self_model.predictive_reliability == pytest.approx(1.0 / 2.25)
+
+
+def test_unresolved_prediction_outcome_does_not_change_reliability():
+    runtime = UnifiedCognitiveRuntime(FakeModel(CognitiveProposal(predictions=(
+        Prediction("expected", confidence=0.8, metadata={"prediction_id": "p1"}),
+    ))))
+    asyncio.run(runtime.step())
+
+    state = asyncio.run(runtime.record_prediction_outcome(
+        PredictionOutcome("p1", 12.0, (0.0,), 99.0, resolved=False)
+    ))
+    assert len(state.prediction_outcomes) == 1
+    assert state.prediction_calibration.resolved_count == 0
+    assert state.prediction_calibration.reliability is None
+    assert state.self_model.predictive_reliability is None
+    assert state.prediction_errors == ()
+    assert state.self_model.state_revision == state.revision
+
+    resolved = asyncio.run(runtime.record_prediction_outcome(
+        PredictionOutcome("p1", 13.0, (1.0,), 0.25, resolved=True)
+    ))
+    assert resolved.prediction_calibration.resolved_count == 1
+    assert resolved.prediction_calibration.mean_error == pytest.approx(0.25)
+    assert resolved.self_model.predictive_reliability == pytest.approx(0.8)
+
+
+def test_prediction_calibration_is_exported_from_public_packages():
+    assert RuntimePredictionCalibration is PublicPredictionCalibration
+    assert RuntimePredictionCalibration().resolved_count == 0
