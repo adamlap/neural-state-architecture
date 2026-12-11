@@ -42,6 +42,7 @@ def test_runtime_commits_soft_cognition_and_exposes_a_detached_state():
     model = FakeModel(CognitiveProposal(
         belief_updates=({"claim": "the sky is blue"},),
         predictions=(Prediction("sunrise", confidence=0.8, metadata={"prediction_id": "p1"}),),
+        prediction_errors=({"prediction_id": "old", "error": 0.4},),
         goal_updates=({"goal": "answer accurately"},),
         confidence=0.75,
     ))
@@ -54,8 +55,13 @@ def test_runtime_commits_soft_cognition_and_exposes_a_detached_state():
     assert runtime.state.active_task == "answer a question"
     assert runtime.state.beliefs[0]["claim"] == "the sky is blue"
     assert runtime.state.predictions[0].value == "sunrise"
+    assert runtime.state.prediction_errors[0]["error"] == 0.4
     assert runtime.state.workspace.revision == 1
     assert runtime.state.uncertainty == pytest.approx(0.25)
+    assert runtime.state.self_model.confidence == pytest.approx(0.75)
+    assert runtime.state.self_model.uncertainty == pytest.approx(0.25)
+    assert runtime.state.self_model.state_revision == 1
+    assert runtime.state.self_model.model_id.endswith("FakeModel")
     assert model.contexts[0].state.revision == 0
     assert model.contexts[0].observations == ("user said hello",)
 
