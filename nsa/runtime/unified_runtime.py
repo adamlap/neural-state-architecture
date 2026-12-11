@@ -254,6 +254,7 @@ class UnifiedCognitiveRuntime:
                 prediction_errors=prediction_errors,
                 prediction_outcomes=before.prediction_outcomes[-self._limits[2]:],
                 prediction_calibration=before.prediction_calibration,
+                regional_prediction_calibration=before.regional_prediction_calibration,
                 information_needs=needs,
                 goals=goals,
                 memory=before.memory,
