@@ -227,6 +227,7 @@ def test_unresolved_prediction_outcome_does_not_change_reliability():
     assert state.prediction_calibration.reliability is None
     assert state.self_model.predictive_reliability is None
     assert state.prediction_errors == ()
+    assert state.self_model.state_revision == state.revision
 
     resolved = asyncio.run(runtime.record_prediction_outcome(
         PredictionOutcome("p1", 13.0, (1.0,), 0.25, resolved=True)
