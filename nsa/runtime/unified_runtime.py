@@ -342,7 +342,7 @@ class UnifiedCognitiveRuntime:
 
             calibration = current.prediction_calibration
             errors = current.prediction_errors
-            self_model = current.self_model
+            self_model = replace(current.self_model, state_revision=current.revision + 1)
             if outcome.resolved:
                 prediction = matches[0]
                 calibration = calibration.observe(outcome.error, outcome.observed_at)
