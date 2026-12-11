@@ -95,6 +95,7 @@ def test_authorized_action_requires_registered_tool_and_explicit_executor():
 
     assert result.action_authorized
     assert result.action_executed
+    assert result.revision_after == 1
     assert len(executor.actions) == 1
     assert executor.actions[0].risk == pytest.approx(0.1)
     assert executor.actions[0].required_capabilities == ("read:web",)
