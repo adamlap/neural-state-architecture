@@ -204,8 +204,13 @@ def test_prediction_outcomes_update_runtime_owned_predictive_reliability():
     assert state.prediction_calibration.reliability == pytest.approx(1.0 / 2.25)
     assert state.self_model.resolved_prediction_count == 2
 
-    with pytest.raises(ValueError, match="already has an outcome"):
+    with pytest.raises(ValueError, match="already has a resolved outcome"):
         asyncio.run(runtime.record_prediction_outcome(second))
+
+    asyncio.run(runtime.step("reflect on prediction accuracy"))
+    observed_context = model.contexts[-1]
+    assert observed_context.state.prediction_calibration.mean_error == pytest.approx(1.25)
+    assert observed_context.state.self_model.predictive_reliability == pytest.approx(1.0 / 2.25)
 
 
 def test_unresolved_prediction_outcome_does_not_change_reliability():
