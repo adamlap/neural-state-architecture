@@ -11,6 +11,7 @@ governance. The integration does not turn model output into authority.
 from __future__ import annotations
 
 import asyncio
+from math import isfinite
 from dataclasses import dataclass
 from typing import Sequence
 
@@ -60,8 +61,8 @@ class IntegratedCognitiveRuntime:
         *,
         predictive_attention_weight: float = 0.15,
     ) -> None:
-        if predictive_attention_weight < 0.0:
-            raise ValueError("predictive_attention_weight must be >= 0")
+        if not isfinite(predictive_attention_weight) or not 0.0 <= predictive_attention_weight <= 1.0:
+            raise ValueError("predictive_attention_weight must be finite and in [0, 1]")
         self.sensory = sensory
         self.cognition = cognition
         self.predictive_attention_weight = float(predictive_attention_weight)
