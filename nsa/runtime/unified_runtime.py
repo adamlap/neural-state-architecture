@@ -105,9 +105,11 @@ class UnifiedCognitiveRuntime:
         max_beliefs: int = 512,
         max_predictions: int = 256,
         max_memory: int = 512,
+        max_information_needs: int = 128,
+        max_goals: int = 128,
         clock=time.time,
     ) -> None:
-        limits = (max_observations, max_beliefs, max_predictions, max_memory)
+        limits = (max_observations, max_beliefs, max_predictions, max_memory, max_information_needs, max_goals)
         if any(not isinstance(value, int) or value < 1 for value in limits):
             raise ValueError("runtime retention limits must be positive integers")
         self.model = model
@@ -164,8 +166,8 @@ class UnifiedCognitiveRuntime:
             now = float(self._clock())
             beliefs = (before.beliefs + tuple(copy.deepcopy(proposal.belief_updates)))[-self._limits[1]:]
             predictions = (before.predictions + tuple(proposal.predictions))[-self._limits[2]:]
-            needs = before.information_needs + tuple(copy.deepcopy(proposal.information_needs))
-            goals = before.goals + tuple(copy.deepcopy(proposal.goal_updates))
+            needs = (before.information_needs + tuple(copy.deepcopy(proposal.information_needs)))[-self._limits[4]:]
+            goals = (before.goals + tuple(copy.deepcopy(proposal.goal_updates)))[-self._limits[5]:]
             workspace = WorkspaceSnapshot(
                 revision=before.workspace.revision + 1,
                 updated_at=now,
@@ -179,7 +181,7 @@ class UnifiedCognitiveRuntime:
                 observations=available,
                 beliefs=beliefs,
                 predictions=predictions,
-                prediction_outcomes=before.prediction_outcomes,
+                prediction_outcomes=before.prediction_outcomes[-self._limits[2]:],
                 information_needs=needs,
                 goals=goals,
                 memory=before.memory,
