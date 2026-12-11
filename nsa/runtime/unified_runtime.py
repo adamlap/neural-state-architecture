@@ -43,6 +43,22 @@ class DenyActions:
 
 
 @dataclass(frozen=True, slots=True)
+class RuntimeSelfModel:
+    """Runtime-derived model of NSA's own provider, capabilities and constraints."""
+
+    model_id: str = "unconfigured"
+    available_capabilities: tuple[str, ...] = ()
+    known_limits: tuple[str, ...] = (
+        "model output is a proposal, not authority",
+        "model-generated beliefs are not verified memory",
+        "external effects require an independent authorizer and executor",
+    )
+    confidence: float = 0.0
+    uncertainty: float = 1.0
+    state_revision: int = 0
+
+
+@dataclass(frozen=True, slots=True)
 class CognitiveRuntimeState:
     """One coherent, versioned snapshot of the runtime's cognitive workspace."""
 
@@ -51,6 +67,7 @@ class CognitiveRuntimeState:
     observations: tuple[Any, ...] = ()
     beliefs: tuple[Mapping[str, Any], ...] = ()
     predictions: tuple[Prediction, ...] = ()
+    prediction_errors: tuple[Mapping[str, Any], ...] = ()
     prediction_outcomes: tuple[PredictionOutcome, ...] = ()
     information_needs: tuple[Any, ...] = ()
     goals: tuple[Mapping[str, Any], ...] = ()
@@ -58,6 +75,7 @@ class CognitiveRuntimeState:
     workspace: WorkspaceSnapshot = field(
         default_factory=lambda: WorkspaceSnapshot(revision=0, updated_at=0.0)
     )
+    self_model: RuntimeSelfModel = field(default_factory=RuntimeSelfModel)
     last_action_id: str | None = None
     last_action_result: Any = None
     model_confidence: float = 0.0
@@ -117,6 +135,14 @@ class UnifiedCognitiveRuntime:
         self.authorizer = authorizer or DenyActions()
         self.executor = executor
         self._state = copy.deepcopy(initial_state or CognitiveRuntimeState())
+        if initial_state is None:
+            self._state = replace(
+                self._state,
+                self_model=RuntimeSelfModel(
+                    model_id=f"{model.__class__.__module__}.{model.__class__.__qualname__}",
+                    available_capabilities=tuple(sorted({tool.capability for tool in self.tools.all()})),
+                ),
+            )
         self._limits = limits
         self._clock = clock
         self._lock = asyncio.Lock()
@@ -166,6 +192,7 @@ class UnifiedCognitiveRuntime:
             now = float(self._clock())
             beliefs = (before.beliefs + tuple(copy.deepcopy(proposal.belief_updates)))[-self._limits[1]:]
             predictions = (before.predictions + tuple(proposal.predictions))[-self._limits[2]:]
+            prediction_errors = (before.prediction_errors + tuple(copy.deepcopy(proposal.prediction_errors)))[-self._limits[2]:]
             needs = (before.information_needs + tuple(copy.deepcopy(proposal.information_needs)))[-self._limits[4]:]
             goals = (before.goals + tuple(copy.deepcopy(proposal.goal_updates)))[-self._limits[5]:]
             workspace = WorkspaceSnapshot(
@@ -181,6 +208,7 @@ class UnifiedCognitiveRuntime:
                 observations=available,
                 beliefs=beliefs,
                 predictions=predictions,
+                prediction_errors=prediction_errors,
                 prediction_outcomes=before.prediction_outcomes[-self._limits[2]:],
                 information_needs=needs,
                 goals=goals,
@@ -190,6 +218,12 @@ class UnifiedCognitiveRuntime:
                 last_action_result=before.last_action_result,
                 model_confidence=proposal.confidence,
                 uncertainty=1.0 - proposal.confidence,
+                self_model=replace(
+                    before.self_model,
+                    confidence=proposal.confidence,
+                    uncertainty=1.0 - proposal.confidence,
+                    state_revision=before.revision + 1,
+                ),
             )
 
             selected = self._select_action(proposal.action_candidates)
@@ -282,10 +316,14 @@ class UnifiedCognitiveRuntime:
         values = {name: copy.deepcopy(getattr(state, name)) for name in state.__dataclass_fields__}
         values.update(changes)
         values["revision"] = state.revision + 1
+        if "self_model" not in changes:
+            values["self_model"] = replace(
+                state.self_model, state_revision=state.revision + 1
+            )
         return CognitiveRuntimeState(**values)
 
 
 __all__ = [
     "ActionAuthorizer", "ActionExecutor", "CognitiveRuntimeState",
-    "CognitiveRuntimeStep", "DenyActions", "UnifiedCognitiveRuntime",
+    "CognitiveRuntimeStep", "DenyActions", "RuntimeSelfModel", "UnifiedCognitiveRuntime",
 ]
