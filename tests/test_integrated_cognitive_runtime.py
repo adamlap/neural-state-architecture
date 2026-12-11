@@ -133,3 +133,4 @@ def test_prediction_failures_reallocate_integrated_attention_to_that_source():
         if item.selected
     ]
     assert selected == ["camera"]
+    assert cognition.state.self_model.regional_predictive_reliability == calibrated.self_model.regional_predictive_reliability
