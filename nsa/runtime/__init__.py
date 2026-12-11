@@ -49,6 +49,9 @@ _EXPORTS = {
     "DenyActions": ("nsa.runtime.unified_runtime", "DenyActions"),
     "RuntimeSelfModel": ("nsa.runtime.unified_runtime", "RuntimeSelfModel"),
     "UnifiedCognitiveRuntime": ("nsa.runtime.unified_runtime", "UnifiedCognitiveRuntime"),
+    "IntegratedCognitiveRuntime": ("nsa.runtime.integrated_runtime", "IntegratedCognitiveRuntime"),
+    "IntegratedCognitiveStep": ("nsa.runtime.integrated_runtime", "IntegratedCognitiveStep"),
+    "IntegratedObservation": ("nsa.runtime.integrated_runtime", "IntegratedObservation"),
 }
 
 __all__ = list(_EXPORTS)
