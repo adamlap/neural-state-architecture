@@ -12,7 +12,7 @@ A call to `UnifiedCognitiveRuntime.step()` performs one serialized cycle:
 4. Selects at most one candidate action and submits it to an independent authorizer.
 5. Executes an authorized action only if an explicit executor was also supplied.
 
-The runtime retains bounded histories for observations, beliefs, predictions, prediction outcomes, information needs, goals and memory. Prediction outcomes must refer to a prediction already present in the runtime. Memory is separate from model-generated beliefs: a model cannot mark its own claims verified.
+The runtime retains bounded histories for observations, beliefs, predictions, prediction errors and outcomes, information needs, goals and memory. It also maintains a runtime-derived self-model describing the active provider, registered capabilities, fixed execution constraints, current confidence and uncertainty. Prediction outcomes must refer to a prediction already present in the runtime. Memory is separate from model-generated beliefs: a model cannot mark its own claims verified.
 
 ## Minimal integration
 
@@ -65,7 +65,8 @@ This boundary prevents semantic content such as a model response claiming elevat
 
 ## State ownership
 
-- Beliefs, goals, predictions and information needs are model proposals accepted as soft cognitive state, not facts or permissions.
+- Beliefs, goals, predictions, prediction errors and information needs are model proposals accepted as soft cognitive state, not facts or permissions.
+- The runtime-owned self-model describes the provider, available registered capabilities and non-overridable execution limits; it is not populated from model claims.
 - Predictions are retained separately from their later observed outcomes.
 - Memory records carry explicit provisional, verified or rejected status and evidence identifiers.
 - Verified memory requires at least one evidence identifier.
