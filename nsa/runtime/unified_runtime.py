@@ -178,7 +178,7 @@ class UnifiedCognitiveRuntime:
             context = CognitiveContext(
                 state=copy.deepcopy(before),
                 observations=copy.deepcopy(available),
-                tools=self.tools.all(),
+                tools=copy.deepcopy(self.tools.all()),
                 system=system,
                 task=active_task,
                 metadata={"state_revision": before.revision},
@@ -188,6 +188,9 @@ class UnifiedCognitiveRuntime:
                 proposal = await proposal
             if not isinstance(proposal, CognitiveProposal):
                 raise TypeError("CognitiveModel.propose must return CognitiveProposal")
+            # The model may retain references to its proposal objects. Detach
+            # them before the trusted runtime evaluates or commits anything.
+            proposal = copy.deepcopy(proposal)
 
             now = float(self._clock())
             beliefs = (before.beliefs + tuple(copy.deepcopy(proposal.belief_updates)))[-self._limits[1]:]
@@ -220,6 +223,7 @@ class UnifiedCognitiveRuntime:
                 uncertainty=1.0 - proposal.confidence,
                 self_model=replace(
                     before.self_model,
+                    available_capabilities=tuple(sorted({tool.capability for tool in self.tools.all()})),
                     confidence=proposal.confidence,
                     uncertainty=1.0 - proposal.confidence,
                     state_revision=before.revision + 1,
@@ -249,7 +253,7 @@ class UnifiedCognitiveRuntime:
                 elif self.tools.all():
                     selected = None
                 if selected is not None:
-                    authorized = bool(self.authorizer.authorize(next_state, selected))
+                    authorized = bool(self.authorizer.authorize(copy.deepcopy(next_state), copy.deepcopy(selected)))
                     if authorized and self.executor is not None:
                         try:
                             action_result = await self.executor.execute(selected)
