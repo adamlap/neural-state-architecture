@@ -12,6 +12,8 @@ from nsa.runtime.state_contracts import (
 from nsa.runtime.unified_runtime import (
     UnifiedCognitiveRuntime,
 )
+from nsa.runtime import PredictionCalibration as RuntimePredictionCalibration
+from nsa import PredictionCalibration as PublicPredictionCalibration
 
 
 class FakeModel:
