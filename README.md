@@ -424,3 +424,8 @@ For a complete Docker setup:
 
 See docs/NSA_OLLAMA_SERVER.md for the full architecture, model controls and
 continuous cognition endpoints.
+
+
+## Unified Cognitive Runtime
+
+NSA now provides a model-independent cognitive loop that owns versioned beliefs, predictions, information needs, goals and evidence-linked memory. Models return typed proposals; actions remain behind an independent authorizer and explicit executor. See [the Unified Cognitive Runtime guide](docs/UNIFIED_COGNITIVE_RUNTIME.md).
