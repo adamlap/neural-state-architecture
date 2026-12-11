@@ -81,6 +81,7 @@ _LAZY = {
     "ActionAuthorizer": ("nsa.runtime.unified_runtime", "ActionAuthorizer"),
     "ActionExecutor": ("nsa.runtime.unified_runtime", "ActionExecutor"),
     "DenyActions": ("nsa.runtime.unified_runtime", "DenyActions"),
+    "RuntimeSelfModel": ("nsa.runtime.unified_runtime", "RuntimeSelfModel"),
 }
 
 
@@ -110,7 +111,7 @@ __all__ = sorted(set([
     "CognitiveProposal", "InformationNeedProposal", "ToolRegistry", "ToolSpec", "Decision", "SecurityDecision", "NSAPolicy", "PolicyRule", "PolicyCompiler",
     "PolicyEngine", "PolicyClassifier", "KeywordClassifier", "EvaluationContext",
     "UnifiedCognitiveRuntime", "CognitiveRuntimeState", "CognitiveRuntimeStep",
-    "ActionAuthorizer", "ActionExecutor", "DenyActions", "StateLabel", "StateLattice", "ConservationLaw", "DEFAULT_LATTICE",
+    "ActionAuthorizer", "ActionExecutor", "DenyActions", "RuntimeSelfModel", "StateLabel", "StateLattice", "ConservationLaw", "DEFAULT_LATTICE",
     "ProductStateVector", "ProductLattice", "BitpackedStateVector", "RAGMetadataIngressEncoder", "build_label_attention_mask", "build_level_attention_mask",
     "bitpack_states", "unpack_states",
 ] + list(_LAZY)))
