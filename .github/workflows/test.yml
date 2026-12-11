@@ -92,6 +92,42 @@ jobs:
       - name: Run native NSA transformer probe
         run: PYTHONPATH=. python experiments/self_state/transformer_probe.py --batch 2 --seq-len 8
 
+      - name: Run temporal attention research sweep
+        run: |
+          mkdir -p artifacts/temporal-attention
+          PYTHONPATH=. python -m experiments.temporal_attention_budget --seeds 7 17 37 --gaps 2 8 24 --trials-per-seed 100 --distractor-noise 0.2 --output artifacts/temporal-attention/baseline.json
+          PYTHONPATH=. python -m experiments.temporal_attention_budget --seeds 101 211 307 --gaps 2 8 24 --trials-per-seed 100 --distractor-noise 0.2 --output artifacts/temporal-attention/heldout-seeds.json
+          PYTHONPATH=. python -m experiments.temporal_attention_budget --seeds 7 17 37 --gaps 2 8 24 --trials-per-seed 100 --distractor-noise 0.5 --output artifacts/temporal-attention/noise-0.5.json
+          PYTHONPATH=. python -m experiments.temporal_attention_budget --seeds 7 17 37 --gaps 2 8 24 --trials-per-seed 100 --distractor-noise 0.9 --output artifacts/temporal-attention/noise-0.9.json
+          PYTHONPATH=. python -m experiments.temporal_attention_budget --seeds 7 17 37 --gaps 2 8 24 --trials-per-seed 100 --distractor-noise 1.2 --output artifacts/temporal-attention/noise-1.2.json
+          PYTHONPATH=. python -m experiments.prediction_error_attention --seeds 13 29 47 --gaps 4 12 24 --trials-per-seed 100 --output artifacts/temporal-attention/prediction-error-baseline.json
+          PYTHONPATH=. python -m experiments.prediction_error_attention --seeds 101 211 307 --gaps 4 12 24 --trials-per-seed 100 --output artifacts/temporal-attention/prediction-error-heldout.json
+          PYTHONPATH=. python -m experiments.prediction_error_attention --seeds 13 29 47 --gaps 4 12 24 --trials-per-seed 100 --cue-mode transient --output artifacts/temporal-attention/prediction-error-transient.json
+          PYTHONPATH=. python -m experiments.prediction_error_attention --seeds 101 211 307 --gaps 4 12 24 --trials-per-seed 100 --cue-mode transient --output artifacts/temporal-attention/prediction-error-transient-heldout.json
+          PYTHONPATH=. python -m experiments.task_conditioned_attention --seeds 19 31 43 --gaps 6 14 26 --trials-per-seed 100 --output artifacts/temporal-attention/task-conditioned-baseline.json
+          PYTHONPATH=. python -m experiments.task_conditioned_attention --seeds 101 211 307 --gaps 6 14 26 --trials-per-seed 100 --output artifacts/temporal-attention/task-conditioned-heldout.json
+          PYTHONPATH=. python -m experiments.task_conditioned_attention --seeds 19 31 43 --gaps 6 14 26 --trials-per-seed 100 --goal-prior-contrast 0.1 --output artifacts/temporal-attention/task-prior-contrast-0.1-baseline.json
+          PYTHONPATH=. python -m experiments.task_conditioned_attention --seeds 101 211 307 --gaps 6 14 26 --trials-per-seed 100 --goal-prior-contrast 0.1 --output artifacts/temporal-attention/task-prior-contrast-0.1-heldout.json
+          PYTHONPATH=. python -m experiments.task_conditioned_attention --seeds 19 31 43 --gaps 6 14 26 --trials-per-seed 100 --goal-prior-contrast 0.0 --output artifacts/temporal-attention/task-prior-contrast-0.0-baseline.json
+          PYTHONPATH=. python -m experiments.task_conditioned_attention --seeds 101 211 307 --gaps 6 14 26 --trials-per-seed 100 --goal-prior-contrast 0.0 --output artifacts/temporal-attention/task-prior-contrast-0.0-heldout.json
+          PYTHONPATH=. python -m experiments.task_conditioned_attention --seeds 19 31 43 --gaps 6 14 26 --trials-per-seed 100 --goal-prior-contrast -0.1 --output artifacts/temporal-attention/task-prior-contrast-neg-0.1-baseline.json
+          PYTHONPATH=. python -m experiments.task_conditioned_attention --seeds 101 211 307 --gaps 6 14 26 --trials-per-seed 100 --goal-prior-contrast -0.1 --output artifacts/temporal-attention/task-prior-contrast-neg-0.1-heldout.json
+          PYTHONPATH=. python -m experiments.task_conditioned_attention --seeds 19 31 43 --gaps 6 14 26 --trials-per-seed 100 --goal-prior-contrast -1.0 --output artifacts/temporal-attention/task-prior-contrast-neg-1.0-baseline.json
+          PYTHONPATH=. python -m experiments.task_conditioned_attention --seeds 101 211 307 --gaps 6 14 26 --trials-per-seed 100 --goal-prior-contrast -1.0 --output artifacts/temporal-attention/task-prior-contrast-neg-1.0-heldout.json
+          PYTHONPATH=. python -m experiments.task_conditioned_attention --seeds 19 31 43 --gaps 6 14 26 --trials-per-seed 100 --goal-prior-noise-std 0.1 --output artifacts/temporal-attention/task-prior-noise-0.1-baseline.json
+          PYTHONPATH=. python -m experiments.task_conditioned_attention --seeds 101 211 307 --gaps 6 14 26 --trials-per-seed 100 --goal-prior-noise-std 0.1 --output artifacts/temporal-attention/task-prior-noise-0.1-heldout.json
+          PYTHONPATH=. python -m experiments.task_conditioned_attention --seeds 19 31 43 --gaps 6 14 26 --trials-per-seed 100 --goal-prior-noise-std 0.25 --output artifacts/temporal-attention/task-prior-noise-0.25-baseline.json
+          PYTHONPATH=. python -m experiments.task_conditioned_attention --seeds 101 211 307 --gaps 6 14 26 --trials-per-seed 100 --goal-prior-noise-std 0.25 --output artifacts/temporal-attention/task-prior-noise-0.25-heldout.json
+          PYTHONPATH=. python -m experiments.task_conditioned_attention --seeds 19 31 43 --gaps 6 14 26 --trials-per-seed 100 --goal-prior-noise-std 0.5 --output artifacts/temporal-attention/task-prior-noise-0.5-baseline.json
+          PYTHONPATH=. python -m experiments.task_conditioned_attention --seeds 101 211 307 --gaps 6 14 26 --trials-per-seed 100 --goal-prior-noise-std 0.5 --output artifacts/temporal-attention/task-prior-noise-0.5-heldout.json
+          PYTHONPATH=. python -m experiments.task_conditioned_attention --seeds 19 31 43 --gaps 6 14 26 --trials-per-seed 100 --goal-prior-noise-std 1.0 --output artifacts/temporal-attention/task-prior-noise-1.0-baseline.json
+          PYTHONPATH=. python -m experiments.task_conditioned_attention --seeds 101 211 307 --gaps 6 14 26 --trials-per-seed 100 --goal-prior-noise-std 1.0 --output artifacts/temporal-attention/task-prior-noise-1.0-heldout.json
+      - name: Upload temporal attention results
+        uses: actions/upload-artifact@v4
+        with:
+          name: temporal-attention-research-results
+          path: artifacts/temporal-attention/*.json
+          if-no-files-found: error
       - name: Run HSF unit tests
         run: >-
           PYTHONPATH=. python -m pytest -q

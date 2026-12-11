@@ -19,7 +19,7 @@ The API connects them through a callback: processed numeric signals with labels 
 
 The operating path is the better candidate for the core substrate. The assistant path should remain an application and evaluation adapter. Do **not** solve this by merging all fields into one giant state object. First establish explicit state contracts, persistence semantics, provenance and ownership.
 
-A critical implementation finding: `PersistentCognitiveState.restore_from()` currently restores working/self/goal vectors and numeric dynamics, but does **not** restore `_normative` or `_memory`. Its snapshot also omits the `_memory` dictionary. This means the class's apparent full-state restore contract is incomplete. It should be fixed and tested before any experiment relies on checkpoint/replay of the full composite state.
+A critical implementation finding from the audited base was that `PersistentCognitiveState.restore_from()` restored working/self/goal vectors and numeric dynamics, but omitted `_normative` and `_memory`; the lightweight snapshot also omitted `_memory`. The single implementation PR now introduces a complete versioned `CognitiveStateCheckpoint` and makes `restore_from()` delegate to validated checkpoint restoration. The lightweight snapshot remains a telemetry view; checkpointing is the complete state-transfer contract. Focused tests have been added, but still need execution in CI.
 
 ## 2. End-to-end data flow verified in code
 
@@ -286,3 +286,31 @@ This audit does not:
 - `nsa/agent.py`
 
 This is a source-level ownership and data-flow audit. It is not a full call-graph proof or a runtime experiment. No tests were run because this change is documentation-only.
+
+
+## 9. Implementation status on the coherent-state foundation PR
+
+The first implementation increment adds the following contracts without migrating the assistant or changing runtime topology:
+
+- `PersistentCognitiveState.checkpoint()` captures every field owned by the CCE state: dynamics configuration, all three vectors, uncertainty, elapsed time, update count, normative channel and memory map.
+- `restore_checkpoint()` validates schema version, dimensions, finite numeric values, counters, normative values and unique memory keys before committing any changes. Restore is all-or-nothing with respect to validation.
+- `restore_from()` now uses that complete checkpoint path, preserving the destination object's identity while restoring normative and memory channels as well as numeric channels.
+- `nsa/runtime/state_contracts.py` introduces explicit prediction/outcome, bounded workspace and evidence-linked memory record types. Existing `NeuralSignal`, `SensoryRegionSnapshot` and `CognitiveFeedbackProposal` remain the canonical observation, region telemetry and proposal types; the new module deliberately avoids duplicating them.
+- Model-derived memory can be represented as `PROVISIONAL`; it is not implicitly promoted to verified knowledge.
+
+The checkpoint schema is currently version 1 and in-process. It is not yet a durable on-disk serialization format. A later change must define serialization, compatibility/migration and integrity before promising restart-safe persistence. Region predictors and sensor-adapter state are not yet included in the CCE checkpoint.
+
+Tests added in this increment cover CCE checkpoint round-trip, normative/memory restoration, alias isolation, unsupported schema rejection, and validation of the new contracts. They have not yet been executed in this environment; the implementation PR must obtain a passing CI run before merge.
+
+
+## 10. CCE checkpoint JSON envelope (implementation increment)
+
+The coherent-state foundation branch now includes `nsa/runtime/checkpoint_io.py`:
+
+- `checkpoint_to_json()` emits deterministic UTF-8 JSON with a format identifier, envelope version, CCE checkpoint schema version, and SHA-256 digest over canonicalized payload JSON.
+- `checkpoint_from_json()` rejects malformed envelopes, unknown envelope versions, missing/unknown payload fields, non-standard JSON numeric constants, digest mismatches, and payloads that fail the canonical `PersistentCognitiveState.restore_checkpoint()` validator.
+- Compatibility is intentionally strict. There is no implicit migration or fallback to partial state. A future schema change must add an explicit migration path and fixtures.
+- The digest detects accidental corruption; it is not an authenticity mechanism and does not protect against an attacker who can rewrite both payload and digest. Use authenticated storage/signatures if checkpoints cross an untrusted boundary.
+- The envelope serializes only CCE-owned state. It does not include region predictors, trailing fields, event queues, sensor adapter histories, assistant episodes/prototypes, model weights, code revision, or raw recordings. It must not be described as a complete operating-runtime or exact-replay checkpoint.
+
+Tests cover deterministic round-trip, restored normative metadata and memory, tamper detection, and strict version/field rejection. The CI run for the commit preceding this envelope passed; this new increment requires its own CI result before it can be considered validated.
