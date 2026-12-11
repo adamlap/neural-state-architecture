@@ -220,7 +220,7 @@ class UnifiedCognitiveRuntime:
                         try:
                             action_result = await self.executor.execute(selected)
                             executed = True
-                            next_state = self._replace(
+                            next_state = replace(
                                 next_state,
                                 last_action_id=selected.action_id,
                                 last_action_result=copy.deepcopy(action_result),
@@ -253,7 +253,7 @@ class UnifiedCognitiveRuntime:
             current = self._state
             self._state = self._replace(
                 current,
-                prediction_outcomes=current.prediction_outcomes + (outcome,),
+                prediction_outcomes=(current.prediction_outcomes + (outcome,))[-self._limits[2]:],
             )
             return self.state
 
