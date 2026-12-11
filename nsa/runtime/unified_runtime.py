@@ -59,6 +59,7 @@ class RuntimeSelfModel:
     state_revision: int = 0
     predictive_reliability: float | None = None
     resolved_prediction_count: int = 0
+    regional_predictive_reliability: tuple[tuple[str, float], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -107,6 +108,7 @@ class CognitiveRuntimeState:
     prediction_errors: tuple[Mapping[str, Any], ...] = ()
     prediction_outcomes: tuple[PredictionOutcome, ...] = ()
     prediction_calibration: PredictionCalibration = field(default_factory=PredictionCalibration)
+    regional_prediction_calibration: Mapping[str, PredictionCalibration] = field(default_factory=dict)
     information_needs: tuple[Any, ...] = ()
     goals: tuple[Mapping[str, Any], ...] = ()
     memory: tuple[MemoryRecord, ...] = ()
@@ -343,6 +345,7 @@ class UnifiedCognitiveRuntime:
             calibration = current.prediction_calibration
             errors = current.prediction_errors
             self_model = replace(current.self_model, state_revision=current.revision + 1)
+            regional_calibrations = copy.deepcopy(current.regional_prediction_calibration)
             if outcome.resolved:
                 prediction = matches[0]
                 calibration = calibration.observe(outcome.error, outcome.observed_at)
@@ -355,10 +358,22 @@ class UnifiedCognitiveRuntime:
                     "observed_at": outcome.observed_at,
                     "source": "runtime_outcome",
                 },))[-self._limits[2]:]
+                source = (
+                    prediction.metadata.get("source")
+                    or prediction.metadata.get("region_id")
+                    or prediction.metadata.get("source_id")
+                )
+                regional = dict(self_model.regional_predictive_reliability)
+                if isinstance(source, str) and source:
+                    regional_calibration = regional_calibrations.get(source, PredictionCalibration())
+                    regional_calibration = regional_calibration.observe(outcome.error, outcome.observed_at)
+                    regional_calibrations[source] = regional_calibration
+                    regional[source] = regional_calibration.reliability
                 self_model = replace(
                     self_model,
                     predictive_reliability=calibration.reliability,
                     resolved_prediction_count=calibration.resolved_count,
+                    regional_predictive_reliability=tuple(sorted(regional.items())),
                     state_revision=current.revision + 1,
                 )
 
@@ -367,6 +382,7 @@ class UnifiedCognitiveRuntime:
                 prediction_outcomes=(current.prediction_outcomes + (outcome,))[-self._limits[2]:],
                 prediction_errors=errors,
                 prediction_calibration=calibration,
+                regional_prediction_calibration=regional_calibrations,
                 self_model=self_model,
             )
             return self.state
