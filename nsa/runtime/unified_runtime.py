@@ -369,7 +369,7 @@ class UnifiedCognitiveRuntime:
                     regional_calibration = regional_calibrations.get(source, PredictionCalibration())
                     regional_calibration = regional_calibration.observe(outcome.error, outcome.observed_at)
                     regional_calibrations[source] = regional_calibration
-                    regional[source] = regional_calibration.reliability
+                    regional[source] = 1.0 / (1.0 + regional_calibration.recent_error)
                 self_model = replace(
                     self_model,
                     predictive_reliability=calibration.reliability,
