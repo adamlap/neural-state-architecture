@@ -56,6 +56,36 @@ class RuntimeSelfModel:
     confidence: float = 0.0
     uncertainty: float = 1.0
     state_revision: int = 0
+    predictive_reliability: float | None = None
+    resolved_prediction_count: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class PredictionCalibration:
+    """Runtime-owned summary of prediction errors observed in the environment.
+
+    Reliability is a bounded transform of mean error (1 / (1 + mean_error)),
+    not a probability that the next prediction will be correct. Raw errors are
+    retained so callers can choose a domain-specific interpretation.
+    """
+
+    resolved_count: int = 0
+    mean_error: float | None = None
+    recent_error: float | None = None
+    reliability: float | None = None
+    last_observed_at: float | None = None
+
+    def observe(self, error: float, observed_at: float, *, alpha: float = 0.2) -> "PredictionCalibration":
+        count = self.resolved_count + 1
+        mean = error if self.mean_error is None else self.mean_error + (error - self.mean_error) / count
+        recent = error if self.recent_error is None else alpha * error + (1.0 - alpha) * self.recent_error
+        return PredictionCalibration(
+            resolved_count=count,
+            mean_error=mean,
+            recent_error=recent,
+            reliability=1.0 / (1.0 + mean),
+            last_observed_at=observed_at,
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,6 +99,7 @@ class CognitiveRuntimeState:
     predictions: tuple[Prediction, ...] = ()
     prediction_errors: tuple[Mapping[str, Any], ...] = ()
     prediction_outcomes: tuple[PredictionOutcome, ...] = ()
+    prediction_calibration: PredictionCalibration = field(default_factory=PredictionCalibration)
     information_needs: tuple[Any, ...] = ()
     goals: tuple[Mapping[str, Any], ...] = ()
     memory: tuple[MemoryRecord, ...] = ()
@@ -213,6 +244,7 @@ class UnifiedCognitiveRuntime:
                 predictions=predictions,
                 prediction_errors=prediction_errors,
                 prediction_outcomes=before.prediction_outcomes[-self._limits[2]:],
+                prediction_calibration=before.prediction_calibration,
                 information_needs=needs,
                 goals=goals,
                 memory=before.memory,
@@ -283,15 +315,46 @@ class UnifiedCognitiveRuntime:
         if not isinstance(outcome, PredictionOutcome):
             raise TypeError("outcome must be PredictionOutcome")
         async with self._lock:
-            known = {str(item.metadata.get("prediction_id", "")) for item in self._state.predictions}
-            known.update(str(item.metadata.get("id", "")) for item in self._state.predictions)
-            # Prediction IDs are carried in metadata by providers; unknown outcomes are rejected.
-            if outcome.prediction_id not in known:
-                raise KeyError(f"unknown prediction_id: {outcome.prediction_id}")
             current = self._state
+            matches = [
+                item for item in current.predictions
+                if str(item.metadata.get("prediction_id", item.metadata.get("id", ""))) == outcome.prediction_id
+            ]
+            if not matches:
+                raise KeyError(f"unknown prediction_id: {outcome.prediction_id}")
+            if len(matches) > 1:
+                raise ValueError(f"ambiguous prediction_id: {outcome.prediction_id}")
+            if any(item.prediction_id == outcome.prediction_id for item in current.prediction_outcomes):
+                raise ValueError(f"prediction already has an outcome: {outcome.prediction_id}")
+
+            calibration = current.prediction_calibration
+            errors = current.prediction_errors
+            self_model = current.self_model
+            if outcome.resolved:
+                prediction = matches[0]
+                calibration = calibration.observe(outcome.error, outcome.observed_at)
+                errors = (errors + ({
+                    "prediction_id": outcome.prediction_id,
+                    "expected": copy.deepcopy(prediction.value),
+                    "observed": copy.deepcopy(outcome.values),
+                    "error": outcome.error,
+                    "prediction_confidence": prediction.confidence,
+                    "observed_at": outcome.observed_at,
+                    "source": "runtime_outcome",
+                },))[-self._limits[2]:]
+                self_model = replace(
+                    self_model,
+                    predictive_reliability=calibration.reliability,
+                    resolved_prediction_count=calibration.resolved_count,
+                    state_revision=current.revision + 1,
+                )
+
             self._state = self._replace(
                 current,
                 prediction_outcomes=(current.prediction_outcomes + (outcome,))[-self._limits[2]:],
+                prediction_errors=errors,
+                prediction_calibration=calibration,
+                self_model=self_model,
             )
             return self.state
 
@@ -329,5 +392,5 @@ class UnifiedCognitiveRuntime:
 
 __all__ = [
     "ActionAuthorizer", "ActionExecutor", "CognitiveRuntimeState",
-    "CognitiveRuntimeStep", "DenyActions", "RuntimeSelfModel", "UnifiedCognitiveRuntime",
+    "CognitiveRuntimeStep", "DenyActions", "PredictionCalibration", "RuntimeSelfModel", "UnifiedCognitiveRuntime",
 ]
