@@ -120,7 +120,7 @@ Limitations:
 - Uncertainty is `1 - confidence` as reported by the model, so an overconfident model is corrected only by resolved predictions and exploration samples.
 - The two depths handle different situations, so comparing their errors is a heuristic, not a controlled experiment. Use `FixedDepthAllocator` as a baseline on an identical task set before claiming a benefit.
 - A step whose model call raises is not recorded.
-- Memory retrieval, information gathering and concurrent processes are not yet allocated.
+- Information gathering and concurrent processes are not yet allocated.
 
 ## Goal and information-need focus
 
@@ -132,3 +132,10 @@ Focus is opt-in: pass `focus=CognitiveFocus()`. Without it, goals and needs accu
 
 Priority, urgency and gain are model-reported, so ranking reflects the model's own estimate. A low-priority goal can stay hidden indefinitely. Matching is textual: a reworded goal or question counts as a new one.
 
+## Memory retrieval
+
+Retrieval is opt-in: pass `retriever=MemoryRetriever()`. Without it, the model is shown all retained memory.
+
+The query is the task, the goals and needs the model is shown, and the text of this step's new observations. Records sharing words with it are ranked by shared word count, then verification, confidence and recency; rejected and expired records are excluded. The retrieved ids are reported on the step result and, with an allocator, on the decision record.
+
+This matches words, not meaning: paraphrases are missed and `MemoryRecord.representation` is not used. Outcomes are not yet credited to individual memories.

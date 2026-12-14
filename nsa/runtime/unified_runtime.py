@@ -22,6 +22,7 @@ from nsa.runtime.allocation import (
     AllocationInputs, CognitiveAllocator, DecisionRecord, Depth, StrategyPerformance,
 )
 from nsa.runtime.focus import CognitiveFocus, need_key
+from nsa.runtime.retrieval import MemoryRetriever, observation_text
 from nsa.runtime.state_contracts import (
     MemoryRecord, MemoryValidation, PredictionOutcome,
     WorkspaceSnapshot,
@@ -148,6 +149,7 @@ class CognitiveRuntimeStep:
     action_result: Any = None
     action_error: str | None = None
     decision: DecisionRecord | None = None
+    retrieved_memory_ids: tuple[str, ...] = ()
 
 
 class UnifiedCognitiveRuntime:
@@ -170,6 +172,9 @@ class UnifiedCognitiveRuntime:
 
     With a ``focus`` policy, repeated goals and needs are merged, finished or
     stale ones retired, and the model is shown only the highest ranked.
+
+    With a ``retriever``, the model is shown only the memories relevant to the
+    current task, goals, needs and new text observations.
     """
 
     def __init__(
@@ -192,6 +197,7 @@ class UnifiedCognitiveRuntime:
         max_decisions: int = 256,
         timer=time.perf_counter,
         focus: CognitiveFocus | None = None,
+        retriever: MemoryRetriever | None = None,
     ) -> None:
         limits = (max_observations, max_beliefs, max_predictions, max_memory, max_information_needs, max_goals, max_decisions)
         if any(not isinstance(value, int) or value < 1 for value in limits):
@@ -203,6 +209,7 @@ class UnifiedCognitiveRuntime:
         self.deep_model = deep_model
         self._timer = timer
         self.focus = focus
+        self.retriever = retriever
         self.tools = tools or ToolRegistry()
         self.authorizer = authorizer or DenyActions()
         self.executor = executor
@@ -270,6 +277,16 @@ class UnifiedCognitiveRuntime:
                     goals=self.focus.select_goals(visible.goals),
                     information_needs=self.focus.select_needs(visible.information_needs),
                 )
+            retrieved_ids: tuple[str, ...] = ()
+            if self.retriever is not None:
+                query = [active_task]
+                query += [need.question for need in visible.information_needs]
+                query += [str(goal.get("goal", "")) for goal in visible.goals]
+                query += [observation_text(item) for item in incoming]
+                records = self.retriever.retrieve(visible.memory, query, float(self._clock()))
+                visible = replace(visible, memory=records)
+                retrieved_ids = tuple(record.record_id for record in records)
+                metadata["retrieved_memory_ids"] = retrieved_ids
             context = CognitiveContext(
                 state=visible,
                 observations=copy.deepcopy(available),
@@ -393,6 +410,7 @@ class UnifiedCognitiveRuntime:
                     ),
                     action_executed=executed,
                     action_error=action_error,
+                    retrieved_memory_ids=retrieved_ids,
                 )
                 name = f"{depth.value}_performance"
                 next_state = replace(
@@ -415,6 +433,7 @@ class UnifiedCognitiveRuntime:
                 action_result=copy.deepcopy(action_result),
                 action_error=action_error,
                 decision=record,
+                retrieved_memory_ids=retrieved_ids,
             )
 
     async def record_prediction_outcome(self, outcome: PredictionOutcome) -> CognitiveRuntimeState:
