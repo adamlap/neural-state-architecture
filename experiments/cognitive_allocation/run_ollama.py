@@ -1,4 +1,4 @@
-"""Compare fixed-fast, fixed-deep and adaptive allocation on live Ollama models.
+"""Compare fixed and adaptive allocation, with and without an agreement check, on Ollama.
 
 Each task has a checkable answer, so a prediction error is 0 (right) or 1 (wrong).
 A second probe checks whether a real model fills the information-need fields well
@@ -29,12 +29,13 @@ from nsa.runtime.unified_runtime import UnifiedCognitiveRuntime
 
 
 def generate(
-    base_url: str, model: str, prompt: str, num_ctx: int, num_predict: int = 200
+    base_url: str, model: str, prompt: str, num_ctx: int, num_predict: int = 200,
+    temperature: float = 0.0, seed: int = 7,
 ) -> tuple[dict, dict]:
     """One JSON-mode completion; returns (parsed object, server timing)."""
     body = {
         "model": model, "prompt": prompt, "stream": False, "format": "json",
-        "options": {"temperature": 0.0, "seed": 7, "num_ctx": num_ctx, "num_predict": num_predict},
+        "options": {"temperature": temperature, "seed": seed, "num_ctx": num_ctx, "num_predict": num_predict},
     }
     request = urllib.request.Request(
         f"{base_url}/api/generate", data=json.dumps(body).encode(),
@@ -88,6 +89,15 @@ def build_tasks(count: int, seed: int) -> list[tuple[str, str, str]]:
     return tasks
 
 
+def answer_key(proposal) -> str | float | None:
+    """What a proposal answered, normalised so equal answers compare equal."""
+    text = str(proposal.predictions[0].value).strip().rstrip(".").replace(",", "")
+    try:
+        return float(text)
+    except ValueError:
+        return text.casefold() or None
+
+
 def correct(answer, expected: str) -> bool:
     text = str(answer).strip().rstrip(".").replace(",", "")
     try:
@@ -101,7 +111,6 @@ class AnswerModel:
         self.base_url, self.model, self.num_ctx = base_url, model, num_ctx
         self.reason = reason
         self.timings: list[dict] = []
-        self.answer = ""
 
     async def propose(self, context):
         # JSON keys are generated in order, so reasoning comes before the answer.
@@ -111,35 +120,41 @@ class AnswerModel:
             f'Reply with JSON only: {{{working}"answer": "<just the answer>", "confidence": <0 to 1, '
             "how likely your answer is correct>}"
         )
-        parsed, timing = await asyncio.to_thread(generate, self.base_url, self.model, prompt, self.num_ctx,
-                                               500 if self.reason else 200)
+        # The second agreement sample is randomised; everything else is greedy.
+        temperature, seed = (0.8, 8) if context.metadata.get("sample") == 1 else (0.0, 7)
+        parsed, timing = await asyncio.to_thread(
+            generate, self.base_url, self.model, prompt, self.num_ctx,
+            500 if self.reason else 200, temperature, seed,
+        )
         self.timings.append(timing)
-        self.answer = parsed.get("answer", "")
+        answer = str(parsed.get("answer", ""))
         confidence = unit(parsed.get("confidence"))
         return CognitiveProposal(
-            predictions=(Prediction(str(self.answer), confidence=confidence,
+            predictions=(Prediction(answer, confidence=confidence,
                                     metadata={"prediction_id": f"p{context.state.revision}"}),),
             confidence=confidence,
         )
 
 
-async def run_arm(name, allocator, tasks, fast, deep) -> dict:
-    runtime = UnifiedCognitiveRuntime(fast, deep_model=deep, allocator=allocator)
+async def run_arm(name, allocator, tasks, fast, deep, agreement=None) -> dict:
+    runtime = UnifiedCognitiveRuntime(fast, deep_model=deep, allocator=allocator, agreement=agreement)
     rows = []
     started = time.perf_counter()
     for kind, question, expected in tasks:
+        seen = len(fast.timings), len(deep.timings)
         step = await runtime.step(question)
-        model = deep if step.decision.depth is Depth.DEEP else fast
-        ok = correct(model.answer, expected)
         prediction = step.proposal.predictions[0]
+        ok = correct(prediction.value, expected)
+        timings = fast.timings[seen[0]:] + deep.timings[seen[1]:]
         await runtime.record_prediction_outcome(PredictionOutcome(
             prediction.metadata["prediction_id"], time.time(), (float(ok),), float(not ok),
         ))
         rows.append({
-            "kind": kind, "question": question, "expected": expected, "answer": str(model.answer),
+            "kind": kind, "question": question, "expected": expected, "answer": str(prediction.value),
             "correct": ok, "depth": step.decision.depth.value, "reason": step.decision.reason,
             "confidence": prediction.confidence, "seconds": step.decision.cost_seconds,
-            "load_seconds": model.timings[-1]["load_duration"],
+            "load_seconds": sum(timing["load_duration"] for timing in timings),
+            "disagreement": step.decision.disagreement,
         })
     summary = {
         "arm": name,
@@ -253,14 +268,15 @@ async def main() -> None:
     prepare_model(args.base_url, args.deep, args.num_ctx)  # refuses if the larger model cannot fit
     tasks = build_tasks(args.tasks, args.seed)
     arms = []
-    for name, allocator in (
-        ("fixed_fast", FixedDepthAllocator(Depth.FAST)),
-        ("fixed_deep", FixedDepthAllocator(Depth.DEEP)),
-        ("adaptive", AdaptiveDepthAllocator()),
+    for name, allocator, agreement in (
+        ("fixed_fast", FixedDepthAllocator(Depth.FAST), None),
+        ("fixed_deep", FixedDepthAllocator(Depth.DEEP), None),
+        ("adaptive", AdaptiveDepthAllocator(), None),
+        ("agreement", AdaptiveDepthAllocator(), answer_key),
     ):
         fast = AnswerModel(args.base_url, args.fast, args.num_ctx)
         deep = AnswerModel(args.base_url, args.deep, args.num_ctx, reason=args.deep_reason)
-        arms.append(await run_arm(name, allocator, tasks, fast, deep))
+        arms.append(await run_arm(name, allocator, tasks, fast, deep, agreement))
     probes = {
         model: await seeking_probe(args.base_url, model, args.num_ctx, args.trials)
         for model in (args.fast, args.deep)

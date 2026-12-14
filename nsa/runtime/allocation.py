@@ -57,6 +57,8 @@ class AllocationInputs:
     decision_count: int
     fast: StrategyPerformance
     deep: StrategyPerformance
+    # 0.0 or 1.0 when two fast samples were compared; None when not probed.
+    disagreement: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,6 +78,7 @@ class DecisionRecord:
     action_error: str | None = None
     retrieved_memory_ids: tuple[str, ...] = ()
     sought_question: str | None = None
+    disagreement: float | None = None
 
 
 class CognitiveAllocator(Protocol):
@@ -97,9 +100,11 @@ class FixedDepthAllocator:
 class AdaptiveDepthAllocator:
     """Deterministic fast/deep policy.
 
-    An urgent information need always gets deep reasoning. Otherwise, once both
-    depths have enough resolved predictions, their recent errors decide. Before
-    that, current uncertainty decides. Every ``explore_interval``-th decision
+    An urgent information need always gets deep reasoning. Otherwise, if fast
+    samples were compared for this step, disagreement means deep and agreement
+    means fast. Without that probe, once both depths have enough resolved
+    predictions their recent errors decide, and before that current uncertainty
+    decides. Every ``explore_interval``-th decision
     takes the other depth so that neither one stops being measured.
 
     Errors of the two depths come from different situations, so the comparison
@@ -139,7 +144,12 @@ class AdaptiveDepthAllocator:
             return Depth.DEEP, "urgent information need"
 
         fast, deep = inputs.fast, inputs.deep
-        if min(fast.resolved_count, deep.resolved_count) >= self.min_samples:
+        if inputs.disagreement is not None:
+            if inputs.disagreement > 0.0:
+                depth, reason = Depth.DEEP, "fast samples disagree"
+            else:
+                depth, reason = Depth.FAST, "fast samples agree"
+        elif min(fast.resolved_count, deep.resolved_count) >= self.min_samples:
             if fast.recent_error <= deep.recent_error + self.error_tolerance:
                 depth, reason = Depth.FAST, "deep has not reduced prediction error"
             else:

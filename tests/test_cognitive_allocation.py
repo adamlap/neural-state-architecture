@@ -124,3 +124,39 @@ def test_fixed_baseline_and_bounded_ledger():
 def test_deep_model_without_allocator_is_rejected():
     with pytest.raises(ValueError):
         UnifiedCognitiveRuntime(Model("a"), deep_model=Model("b"))
+
+
+class Sampler:
+    def __init__(self, *answers):
+        self.answers = list(answers)
+        self.samples = []
+
+    async def propose(self, context):
+        self.samples.append(context.metadata.get("sample"))
+        return CognitiveProposal(rationale=self.answers.pop(0), confidence=1.0)
+
+
+@pytest.mark.parametrize("fast_answers, depth, committed", [
+    (("4", "4"), Depth.FAST, "4"),
+    (("4", "5"), Depth.DEEP, "deep"),
+    (("", ""), Depth.DEEP, "deep"),
+])
+def test_fast_agreement_decides_depth_despite_full_confidence(fast_answers, depth, committed):
+    fast, deep = Sampler(*fast_answers), Sampler("deep")
+    runtime = UnifiedCognitiveRuntime(
+        fast, deep_model=deep, allocator=AdaptiveDepthAllocator(),
+        agreement=lambda proposal: proposal.rationale or None,
+    )
+
+    result = asyncio.run(runtime.step())
+
+    assert result.decision.depth is depth
+    assert result.proposal.rationale == committed
+    assert result.decision.disagreement == float(depth is Depth.DEEP)
+    assert fast.samples == [0, 1]
+    assert deep.samples == ([None] if depth is Depth.DEEP else [])
+
+
+def test_agreement_requires_an_allocator():
+    with pytest.raises(ValueError):
+        UnifiedCognitiveRuntime(Model("a"), agreement=lambda proposal: 1)

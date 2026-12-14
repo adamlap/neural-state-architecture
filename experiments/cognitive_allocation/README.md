@@ -33,6 +33,33 @@ The gain came from letting it reason.
 
 With one model loaded at a time, switching depth costs a reload.
 
+### Agreement check
+
+The fast model answers twice (greedy, then temperature 0.8); differing answers go
+to the deep model. Deep reasons first. Seed 3 is the task set above; seed 4 was
+not used while designing the check.
+
+| Seed | Arm | Accuracy | Deep share | Call time | of which model loading |
+|---|---|---|---|---|---|
+| 3 | fixed fast | 60% | 0% | 13 s | 1 s |
+| 3 | fixed deep | 90% | 100% | 213 s | 3 s |
+| 3 | adaptive, self-reported confidence | 63% | 13% | 57 s | 18 s |
+| 3 | adaptive, agreement | 90% | 55% | 246 s | 80 s |
+| 4 | fixed fast | 55% | 0% | 13 s | 1 s |
+| 4 | fixed deep | 90% | 100% | 198 s | 3 s |
+| 4 | adaptive, self-reported confidence | 60% | 13% | 48 s | 15 s |
+| 4 | adaptive, agreement | 85% | 43% | 184 s | 56 s |
+
+Raw data: `results/cognitive_allocation_ollama_agreement_seed{3,4}.json`.
+
+The check flagged 16 of the fast model's 16 wrong answers on seed 3 and 17 of 18
+on seed 4, so it finds the hard tasks that self-reported confidence missed.
+
+It does not yet save much time. Excluding model loading it used about 20% (seed 3)
+and 35% (seed 4) less than always-deep, but reloading on every switch, forced by
+keeping one model resident, erased that on seed 3 and left about 7% on seed 4.
+Keeping both models loaded was not measured.
+
 ## Information seeking
 
 | Model | Needs sought | Answered correctly after seeking |

@@ -13,7 +13,7 @@ import inspect
 import time
 from math import isfinite
 from dataclasses import dataclass, field, replace
-from typing import Any, Mapping, Protocol, Sequence
+from typing import Any, Callable, Hashable, Mapping, Protocol, Sequence
 
 from nsa.cognition.interfaces import ActionCandidate, Prediction
 from nsa.cognition.model import CognitiveContext, CognitiveModel, CognitiveProposal
@@ -173,6 +173,10 @@ class UnifiedCognitiveRuntime:
     ``context.metadata["depth"]``, calls ``deep_model`` (if given) for deep
     steps, and records the decision, its cost and later prediction errors.
 
+    ``agreement`` maps a proposal to the answer it gives. When set, the fast
+    model is sampled twice (``context.metadata["sample"]`` 0 and 1) and the
+    allocator learns whether the answers differ; a fast step commits sample 0.
+
     With a ``focus`` policy, repeated goals and needs are merged, finished or
     stale ones retired, and the model is shown only the highest ranked.
 
@@ -200,6 +204,7 @@ class UnifiedCognitiveRuntime:
         clock=time.time,
         allocator: CognitiveAllocator | None = None,
         deep_model: CognitiveModel | None = None,
+        agreement: Callable[[CognitiveProposal], Hashable] | None = None,
         max_decisions: int = 256,
         timer=time.perf_counter,
         focus: CognitiveFocus | None = None,
@@ -211,6 +216,9 @@ class UnifiedCognitiveRuntime:
             raise ValueError("runtime retention limits must be positive integers")
         if deep_model is not None and allocator is None:
             raise ValueError("deep_model requires an allocator")
+        if agreement is not None and allocator is None:
+            raise ValueError("agreement requires an allocator")
+        self.agreement = agreement
         self.model = model
         self.allocator = allocator
         self.deep_model = deep_model
@@ -262,22 +270,9 @@ class UnifiedCognitiveRuntime:
             incoming = tuple(copy.deepcopy(tuple(observations)))
             available = (before.observations + incoming)[-self._limits[0]:]
             active_task = task or before.active_task
-            depth, reason = None, ""
+            depth, reason, inputs = None, "", None
             metadata = {"state_revision": before.revision}
             model = self.model
-            if self.allocator is not None:
-                inputs = AllocationInputs(
-                    uncertainty=before.uncertainty,
-                    need_urgency=before.decisions[-1].proposed_urgency if before.decisions else 0.0,
-                    decision_count=before.decision_count,
-                    fast=before.fast_performance,
-                    deep=before.deep_performance,
-                )
-                depth, reason = self.allocator.decide(inputs)
-                depth = Depth(depth)
-                metadata["depth"] = depth.value
-                if depth is Depth.DEEP and self.deep_model is not None:
-                    model = self.deep_model
             visible = copy.deepcopy(before)
             if self.focus is not None:
                 visible = replace(
@@ -295,24 +290,45 @@ class UnifiedCognitiveRuntime:
                 visible = replace(visible, memory=records)
                 retrieved_ids = tuple(record.record_id for record in records)
                 metadata["retrieved_memory_ids"] = retrieved_ids
-            context = CognitiveContext(
-                state=visible,
-                observations=copy.deepcopy(available),
-                tools=copy.deepcopy(self.tools.all()),
-                system=system,
-                task=active_task,
-                metadata=metadata,
-            )
+            def make_context(extra: Mapping[str, Any]) -> CognitiveContext:
+                return CognitiveContext(
+                    state=copy.deepcopy(visible),
+                    observations=copy.deepcopy(available),
+                    tools=copy.deepcopy(self.tools.all()),
+                    system=system,
+                    task=active_task,
+                    metadata={**metadata, **extra},
+                )
+
             started = self._timer()
-            proposal = model.propose(context)
-            if inspect.isawaitable(proposal):
-                proposal = await proposal
+            proposal = None
+            disagreement = None
+            if self.allocator is not None:
+                if self.agreement is not None:
+                    first, second = [
+                        await self._propose(self.model, make_context({"depth": Depth.FAST.value, "sample": index}))
+                        for index in (0, 1)
+                    ]
+                    answer = self.agreement(first)
+                    disagreement = float(answer is None or answer != self.agreement(second))
+                inputs = AllocationInputs(
+                    uncertainty=before.uncertainty,
+                    need_urgency=before.decisions[-1].proposed_urgency if before.decisions else 0.0,
+                    decision_count=before.decision_count,
+                    fast=before.fast_performance,
+                    deep=before.deep_performance,
+                    disagreement=disagreement,
+                )
+                depth, reason = self.allocator.decide(inputs)
+                depth = Depth(depth)
+                metadata["depth"] = depth.value
+                if depth is Depth.DEEP and self.deep_model is not None:
+                    model = self.deep_model
+                elif depth is Depth.FAST and self.agreement is not None:
+                    proposal = first
+            if proposal is None:
+                proposal = await self._propose(model, make_context({}))
             cost_seconds = max(0.0, self._timer() - started)
-            if not isinstance(proposal, CognitiveProposal):
-                raise TypeError("CognitiveModel.propose must return CognitiveProposal")
-            # The model may retain references to its proposal objects. Detach
-            # them before the trusted runtime evaluates or commits anything.
-            proposal = copy.deepcopy(proposal)
 
             now = float(self._clock())
             beliefs = (before.beliefs + tuple(copy.deepcopy(proposal.belief_updates)))[-self._limits[1]:]
@@ -453,6 +469,7 @@ class UnifiedCognitiveRuntime:
                     action_executed=executed,
                     action_error=action_error,
                     sought_question=sought,
+                    disagreement=disagreement,
                     retrieved_memory_ids=retrieved_ids,
                 )
                 name = f"{depth.value}_performance"
@@ -591,6 +608,17 @@ class UnifiedCognitiveRuntime:
             memory = (current.memory + (copy.deepcopy(record),))[-self._limits[3]:]
             self._state = self._replace(current, memory=memory)
             return self.state
+
+    @staticmethod
+    async def _propose(model: CognitiveModel, context: CognitiveContext) -> CognitiveProposal:
+        proposal = model.propose(context)
+        if inspect.isawaitable(proposal):
+            proposal = await proposal
+        if not isinstance(proposal, CognitiveProposal):
+            raise TypeError("CognitiveModel.propose must return CognitiveProposal")
+        # The model may retain references to its proposal objects. Detach
+        # them before the trusted runtime evaluates or commits anything.
+        return copy.deepcopy(proposal)
 
     @staticmethod
     def _prediction_id(prediction: Prediction) -> str:
