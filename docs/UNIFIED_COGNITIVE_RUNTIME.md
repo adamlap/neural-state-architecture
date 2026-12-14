@@ -120,7 +120,7 @@ Limitations:
 - Uncertainty is `1 - confidence` as reported by the model, so an overconfident model is corrected only by resolved predictions and exploration samples.
 - The two depths handle different situations, so comparing their errors is a heuristic, not a controlled experiment. Use `FixedDepthAllocator` as a baseline on an identical task set before claiming a benefit.
 - A step whose model call raises is not recorded.
-- Information gathering and concurrent processes are not yet allocated.
+- Concurrent processes are not yet allocated.
 
 ## Goal and information-need focus
 
@@ -139,3 +139,13 @@ Retrieval is opt-in: pass `retriever=MemoryRetriever()`. Without it, the model i
 The query is the task, the goals and needs the model is shown, and the text of this step's new observations. Records sharing words with it are ranked by shared word count, then verification, confidence and recency; rejected and expired records are excluded. The retrieved ids are reported on the step result and, with an allocator, on the decision record.
 
 This matches words, not meaning: paraphrases are missed and `MemoryRecord.representation` is not used. Outcomes are not yet credited to individual memories.
+
+## Information seeking
+
+Seeking is opt-in: pass `seeker=InformationSeeker()` along with tools, an authorizer and an executor.
+
+When the model proposes no action, the seeker may pick one need whose expected gain or urgency is high enough and match it to a registered tool offering one of its `preferred_capabilities`. Only reversible tools without declared side effects qualify. The action carries `{"question": ...}` as its payload and passes through the authorizer like any other.
+
+A successful result is appended to observations as unverified evidence, never to memory, and the need is retired. A denied or failed request keeps the need and waits `retry_after` cycles.
+
+The safety restriction relies on tools being registered with accurate `side_effect` and `reversible` flags; `side_effect` defaults to `False`, so set it explicitly. The question text is model-written and reaches the executor, which must treat it as untrusted input.

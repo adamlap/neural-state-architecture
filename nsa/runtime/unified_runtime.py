@@ -23,6 +23,7 @@ from nsa.runtime.allocation import (
 )
 from nsa.runtime.focus import CognitiveFocus, need_key
 from nsa.runtime.retrieval import MemoryRetriever, observation_text
+from nsa.runtime.seeking import InformationSeeker
 from nsa.runtime.state_contracts import (
     MemoryRecord, MemoryValidation, PredictionOutcome,
     WorkspaceSnapshot,
@@ -126,6 +127,7 @@ class CognitiveRuntimeState:
     model_confidence: float = 0.0
     uncertainty: float = 1.0
     cycle_count: int = 0
+    sought_needs: tuple[tuple[str, int], ...] = ()
     decisions: tuple[DecisionRecord, ...] = ()
     decision_count: int = 0
     fast_performance: StrategyPerformance = field(
@@ -150,6 +152,7 @@ class CognitiveRuntimeStep:
     action_error: str | None = None
     decision: DecisionRecord | None = None
     retrieved_memory_ids: tuple[str, ...] = ()
+    sought_question: str | None = None
 
 
 class UnifiedCognitiveRuntime:
@@ -175,6 +178,9 @@ class UnifiedCognitiveRuntime:
 
     With a ``retriever``, the model is shown only the memories relevant to the
     current task, goals, needs and new text observations.
+
+    With a ``seeker``, a step whose model proposed no action may instead request
+    evidence for one information need, subject to the same authorizer.
     """
 
     def __init__(
@@ -198,6 +204,7 @@ class UnifiedCognitiveRuntime:
         timer=time.perf_counter,
         focus: CognitiveFocus | None = None,
         retriever: MemoryRetriever | None = None,
+        seeker: InformationSeeker | None = None,
     ) -> None:
         limits = (max_observations, max_beliefs, max_predictions, max_memory, max_information_needs, max_goals, max_decisions)
         if any(not isinstance(value, int) or value < 1 for value in limits):
@@ -210,6 +217,7 @@ class UnifiedCognitiveRuntime:
         self._timer = timer
         self.focus = focus
         self.retriever = retriever
+        self.seeker = seeker
         self.tools = tools or ToolRegistry()
         self.authorizer = authorizer or DenyActions()
         self.executor = executor
@@ -340,6 +348,7 @@ class UnifiedCognitiveRuntime:
                 goals=goals,
                 memory=before.memory,
                 cycle_count=cycle,
+                sought_needs=before.sought_needs,
                 decisions=before.decisions,
                 decision_count=before.decision_count,
                 fast_performance=before.fast_performance,
@@ -359,6 +368,20 @@ class UnifiedCognitiveRuntime:
             )
 
             selected = self._select_action(proposal.action_candidates)
+            sought = None
+            if self.seeker is not None and not proposal.action_candidates:
+                recent = tuple(
+                    (key, at) for key, at in next_state.sought_needs
+                    if cycle - at < self.seeker.retry_after
+                )
+                plan = self.seeker.plan(
+                    next_state.information_needs, self.tools.all(), {key for key, _ in recent},
+                )
+                if plan is not None:
+                    need, selected = plan
+                    sought = need.question
+                    recent += ((need_key(sought), cycle),)
+                next_state = replace(next_state, sought_needs=recent[-self._limits[4]:])
             authorized = False
             executed = False
             action_result = None
@@ -394,6 +417,25 @@ class UnifiedCognitiveRuntime:
                         except Exception as exc:
                             action_error = f"{type(exc).__name__}: {exc}"
 
+            if sought is not None and executed:
+                # The answer is unverified evidence: an observation, not memory.
+                gathered = {
+                    "kind": "information",
+                    "question": sought,
+                    "tool": selected.action_id,
+                    "result": copy.deepcopy(action_result),
+                }
+                if isinstance(action_result, str):
+                    gathered["text"] = action_result
+                next_state = replace(
+                    next_state,
+                    observations=(next_state.observations + (gathered,))[-self._limits[0]:],
+                    information_needs=tuple(
+                        need for need in next_state.information_needs
+                        if need_key(need.question) != need_key(sought)
+                    ),
+                )
+
             record = None
             if depth is not None:
                 record = DecisionRecord(
@@ -410,6 +452,7 @@ class UnifiedCognitiveRuntime:
                     ),
                     action_executed=executed,
                     action_error=action_error,
+                    sought_question=sought,
                     retrieved_memory_ids=retrieved_ids,
                 )
                 name = f"{depth.value}_performance"
@@ -418,7 +461,10 @@ class UnifiedCognitiveRuntime:
                     decisions=(next_state.decisions + (record,))[-self._limits[6]:],
                     decision_count=next_state.decision_count + 1,
                     **{name: getattr(next_state, name).with_decision(
-                        cost_seconds, executed=executed, failed=action_error is not None,
+                        cost_seconds,
+                        # Runtime-initiated actions say nothing about this depth.
+                        executed=executed and sought is None,
+                        failed=action_error is not None and sought is None,
                     )},
                 )
 
@@ -434,6 +480,7 @@ class UnifiedCognitiveRuntime:
                 action_error=action_error,
                 decision=record,
                 retrieved_memory_ids=retrieved_ids,
+                sought_question=sought,
             )
 
     async def record_prediction_outcome(self, outcome: PredictionOutcome) -> CognitiveRuntimeState:

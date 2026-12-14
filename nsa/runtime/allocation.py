@@ -75,6 +75,7 @@ class DecisionRecord:
     action_executed: bool = False
     action_error: str | None = None
     retrieved_memory_ids: tuple[str, ...] = ()
+    sought_question: str | None = None
 
 
 class CognitiveAllocator(Protocol):
