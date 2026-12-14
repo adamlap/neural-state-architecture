@@ -2,6 +2,19 @@
 
 NSA is a **runtime substrate around a replaceable model**, not a second monolithic language model.
 
+## Current shape
+
+There are several runtimes with separate state. Unifying them is milestone M3 in [`PLAN.md`](../PLAN.md).
+
+| Path | Owns | Role |
+|---|---|---|
+| `nsa.runtime.UnifiedCognitiveRuntime` | beliefs, predictions, goals, needs, memory, decision ledger | Allocation of cognitive effort ([guide](UNIFIED_COGNITIVE_RUNTIME.md)) |
+| `nsa.NSA` / `NSARuntime` | `CanonicalState` | Stable governance API, described below |
+| `nsa.runtime.IntegratedCognitiveRuntime` | joins sensory state to the unified runtime | Continuous input |
+| `nsa.server` sensory assistant | episodes, watches, prototypes | Application, not core |
+
+The rest of this page describes `nsa.NSA`.
+
 ```text
 Application
     │

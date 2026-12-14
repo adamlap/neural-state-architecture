@@ -174,3 +174,25 @@ text-matching prompt and 0 in 15 with the new one, keeping goals such as
 `restart checkout service` and `check logs for error details`. Raw data:
 `results/cognitive_allocation_goal_prompt.json`.
 
+### With the evidence check
+
+Arms ending `_checked` reject an answer unless a lookup reported that component
+unhealthy. Two seeds, 16 scenarios each, both models loaded. Raw data:
+`results/cognitive_allocation_incident_checked_seed{3,4}.json`.
+
+| Arm | Correct (seed 3, 4) | Wrong answer | No answer | Lookups |
+|---|---|---|---|---|
+| plain 3b | 7, 7 | 6, 5 | 3, 4 | 21, 20 |
+| plain 3b, checked | 9, 8 | 0, 0 | 7, 8 | 42, 33 |
+| everything on | 9, 8 | 5, 5 | 2, 3 | 15, 11 |
+| everything on, checked | 9, 7 | 0, 0 | 7, 9 | 16, 15 |
+
+- The check turned wrong answers into "no answer". Zero wrong is expected, since
+  the check is exact and the tool is truthful.
+- The plain runtime looked up more after a rejection; with everything on it did
+  not. The seeker's retry delay is a likely reason, not tested.
+- Pooled, everything on against plain 3b is 17 against 14 of 32 unchecked and 16
+  against 17 checked. No benefit of the whole is established.
+- With everything on, the outcome-based rule did fire: 13 depth choices across
+  the two unchecked runs were made because agreed answers had been wrong.
+

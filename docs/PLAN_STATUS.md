@@ -1,3 +1,5 @@
+> **Historical** implementation notes against the [previous plan](history/PLAN_2026-10.md). Current status: [PLAN.md](../PLAN.md).
+
 # NSA Plan Status
 
 Consolidated implementation-snapshot addenda for PLAN.md.

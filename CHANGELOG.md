@@ -5,8 +5,14 @@ before 0.6.0 were not documented here; see git history.
 
 ## [Unreleased]
 
+### Changed
+
+- Direction: NSA now aims to manage a model's thinking, not only hold its state. `PLAN.md` rewritten; the previous roadmap moved to `docs/history/`.
+- `UnifiedCognitiveRuntime` no longer holds its state lock while the model is thinking.
+
 ### Added
 
+- Opt-in cognitive allocation for `UnifiedCognitiveRuntime`: depth choice with a decision ledger and fast-model agreement check, goal and information-need focus, memory retrieval (words, optionally embeddings), information seeking through the authorizer, and an evidence check that rejects unsupported answers. Measurements and limits: `experiments/cognitive_allocation/`.
 - Sensory expectations, usable without PyTorch (`nsa.sensory` now loads its names lazily): `SeasonalBaseline` (what is normal for each stream at this time of day, surprise in bits, numbers and states alike), `EventExpectations` (learned "A is followed by B", and noticing when B does not come), `SituationSpace` (a learned projection where similar moments are close, for recall) and `attribute` (which inputs explain an aggregate, with ranges). In a simulated house they caught 50 of 60 anomalies at 3 alerts a day where the next-value predictor caught 11 (`experiments/sensory_house/`).
 - Learned semantic conditions (`nsa.cognition.conditions`): a yes/no question given by examples, judged on sentence embeddings you supply, learning from a teacher, answering alone only past a leave-one-out margin and once the trust ledger allows, and combinable with AND / OR / NOT alongside exact rules. Untrusted text never teaches; a person's verdict cannot be overwritten by a teacher. Needs NumPy. Study and its limits: `experiments/semantic_conditions/`.
 - Earned trust for System 1 (`nsa.cognition.trust`): `TrustLedger` and `decide_with_trust` let a fast model answer alone only after it has agreed with a teacher often enough on confident decisions of that kind; it is spot-checked, a person's verdict counts more, a new model version starts from nothing, and the ledger can persist. Overall agreement is not enough: it is judged by its lower confidence bound, every teacher answer must be matched on its own (so always giving the common answer earns nothing), and two recent misses revoke trust. Opt-in. Tested with synthetic decisions only (`experiments/system1_trust/`).

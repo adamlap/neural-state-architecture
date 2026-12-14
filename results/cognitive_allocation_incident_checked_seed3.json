@@ -1,0 +1,1254 @@
+{
+  "config": {
+    "base_url": "http://localhost:11434",
+    "fast": "qwen2.5:0.5b",
+    "deep": "qwen2.5:3b",
+    "num_ctx": 4096,
+    "seed": 3,
+    "scenarios": 16,
+    "max_steps": 5,
+    "arms": [
+      "plain_deep",
+      "plain_deep_checked",
+      "full",
+      "full_checked"
+    ],
+    "out": "results/cognitive_allocation_incident_checked_seed3.json"
+  },
+  "arms": [
+    {
+      "arm": "plain_deep",
+      "correct": "7/16",
+      "wrong_answers": 6,
+      "no_answer": 3,
+      "lookups": 21,
+      "rejections": 0,
+      "fast_calls": 0,
+      "deep_calls": 43,
+      "seconds": 419.2391759890015,
+      "rows": [
+        {
+          "service": "checkout",
+          "culprit": "fern-proxy",
+          "answer": "",
+          "correct": false,
+          "steps": 5,
+          "lookups": 5,
+          "fast_calls": 0,
+          "deep_calls": 5,
+          "depths": [],
+          "reasons": [],
+          "rejections": 0,
+          "seconds": 44.28148563200375
+        },
+        {
+          "service": "billing",
+          "culprit": "poppy-worker",
+          "answer": "",
+          "correct": false,
+          "steps": 5,
+          "lookups": 1,
+          "fast_calls": 0,
+          "deep_calls": 5,
+          "depths": [],
+          "reasons": [],
+          "rejections": 0,
+          "seconds": 102.21031880297232
+        },
+        {
+          "service": "mailer",
+          "culprit": "amber-proxy",
+          "answer": "umber-database",
+          "correct": false,
+          "steps": 1,
+          "lookups": 0,
+          "fast_calls": 0,
+          "deep_calls": 1,
+          "depths": [],
+          "reasons": [],
+          "rejections": 0,
+          "seconds": 11.012550309009384
+        },
+        {
+          "service": "search",
+          "culprit": "willow-worker",
+          "answer": "iris-cache",
+          "correct": false,
+          "steps": 2,
+          "lookups": 1,
+          "fast_calls": 0,
+          "deep_calls": 2,
+          "depths": [],
+          "reasons": [],
+          "rejections": 0,
+          "seconds": 19.66946743900189
+        },
+        {
+          "service": "metrics",
+          "culprit": "yarrow-worker",
+          "answer": "yarrow-worker",
+          "correct": true,
+          "steps": 3,
+          "lookups": 2,
+          "fast_calls": 0,
+          "deep_calls": 3,
+          "depths": [],
+          "reasons": [],
+          "rejections": 0,
+          "seconds": 22.02413923101267
+        },
+        {
+          "service": "uploads",
+          "culprit": "violet-proxy",
+          "answer": "sage-proxy",
+          "correct": false,
+          "steps": 1,
+          "lookups": 0,
+          "fast_calls": 0,
+          "deep_calls": 1,
+          "depths": [],
+          "reasons": [],
+          "rejections": 0,
+          "seconds": 11.562677489011548
+        },
+        {
+          "service": "payments",
+          "culprit": "willow-cache",
+          "answer": "",
+          "correct": false,
+          "steps": 5,
+          "lookups": 1,
+          "fast_calls": 0,
+          "deep_calls": 5,
+          "depths": [],
+          "reasons": [],
+          "rejections": 0,
+          "seconds": 28.963210566027556
+        },
+        {
+          "service": "chat",
+          "culprit": "amber-cache",
+          "answer": "amber-cache",
+          "correct": true,
+          "steps": 4,
+          "lookups": 3,
+          "fast_calls": 0,
+          "deep_calls": 4,
+          "depths": [],
+          "reasons": [],
+          "rejections": 0,
+          "seconds": 26.095284292008728
+        },
+        {
+          "service": "catalog",
+          "culprit": "quince-proxy",
+          "answer": "quince-proxy",
+          "correct": true,
+          "steps": 2,
+          "lookups": 1,
+          "fast_calls": 0,
+          "deep_calls": 2,
+          "depths": [],
+          "reasons": [],
+          "rejections": 0,
+          "seconds": 18.622247488005087
+        },
+        {
+          "service": "shipping",
+          "culprit": "amber-store",
+          "answer": "maple-cache",
+          "correct": false,
+          "steps": 3,
+          "lookups": 1,
+          "fast_calls": 0,
+          "deep_calls": 3,
+          "depths": [],
+          "reasons": [],
+          "rejections": 0,
+          "seconds": 22.153183255984914
+        },
+        {
+          "service": "audit",
+          "culprit": "willow-store",
+          "answer": "willow-store",
+          "correct": true,
+          "steps": 2,
+          "lookups": 1,
+          "fast_calls": 0,
+          "deep_calls": 2,
+          "depths": [],
+          "reasons": [],
+          "rejections": 0,
+          "seconds": 19.263062471000012
+        },
+        {
+          "service": "scheduler",
+          "culprit": "fern-worker",
+          "answer": "fern-worker",
+          "correct": true,
+          "steps": 3,
+          "lookups": 2,
+          "fast_calls": 0,
+          "deep_calls": 3,
+          "depths": [],
+          "reasons": [],
+          "rejections": 0,
+          "seconds": 27.303621825994924
+        },
+        {
+          "service": "profile",
+          "culprit": "maple-worker",
+          "answer": "umber-cache",
+          "correct": false,
+          "steps": 1,
+          "lookups": 0,
+          "fast_calls": 0,
+          "deep_calls": 1,
+          "depths": [],
+          "reasons": [],
+          "rejections": 0,
+          "seconds": 12.627184593991842
+        },
+        {
+          "service": "pricing",
+          "culprit": "juniper-database",
+          "answer": "juniper-database",
+          "correct": true,
+          "steps": 3,
+          "lookups": 2,
+          "fast_calls": 0,
+          "deep_calls": 3,
+          "depths": [],
+          "reasons": [],
+          "rejections": 0,
+          "seconds": 21.878350060025696
+        },
+        {
+          "service": "inventory",
+          "culprit": "poppy-proxy",
+          "answer": "iris-queue",
+          "correct": false,
+          "steps": 1,
+          "lookups": 0,
+          "fast_calls": 0,
+          "deep_calls": 1,
+          "depths": [],
+          "reasons": [],
+          "rejections": 0,
+          "seconds": 10.678838813968468
+        },
+        {
+          "service": "webhooks",
+          "culprit": "juniper-queue",
+          "answer": "juniper-queue",
+          "correct": true,
+          "steps": 2,
+          "lookups": 1,
+          "fast_calls": 0,
+          "deep_calls": 2,
+          "depths": [],
+          "reasons": [],
+          "rejections": 0,
+          "seconds": 20.89355371898273
+        }
+      ]
+    },
+    {
+      "arm": "plain_deep_checked",
+      "correct": "9/16",
+      "wrong_answers": 0,
+      "no_answer": 7,
+      "lookups": 42,
+      "rejections": 12,
+      "fast_calls": 0,
+      "deep_calls": 67,
+      "seconds": 374.8014406579314,
+      "rows": [
+        {
+          "service": "checkout",
+          "culprit": "fern-proxy",
+          "answer": "",
+          "correct": false,
+          "steps": 5,
+          "lookups": 5,
+          "fast_calls": 0,
+          "deep_calls": 5,
+          "depths": [],
+          "reasons": [],
+          "rejections": 0,
+          "seconds": 33.55660667701159
+        },
+        {
+          "service": "billing",
+          "culprit": "poppy-worker",
+          "answer": "",
+          "correct": false,
+          "steps": 5,
+          "lookups": 4,
+          "fast_calls": 0,
+          "deep_calls": 5,
+          "depths": [],
+          "reasons": [],
+          "rejections": 1,
+          "seconds": 27.335787797986995
+        },
+        {
+          "service": "mailer",
+          "culprit": "amber-proxy",
+          "answer": "",
+          "correct": false,
+          "steps": 5,
+          "lookups": 1,
+          "fast_calls": 0,
+          "deep_calls": 5,
+          "depths": [],
+          "reasons": [],
+          "rejections": 4,
+          "seconds": 20.216425190970767
+        },
+        {
+          "service": "search",
+          "culprit": "willow-worker",
+          "answer": "",
+          "correct": false,
+          "steps": 5,
+          "lookups": 4,
+          "fast_calls": 0,
+          "deep_calls": 5,
+          "depths": [],
+          "reasons": [],
+          "rejections": 1,
+          "seconds": 28.468097609002143
+        },
+        {
+          "service": "metrics",
+          "culprit": "yarrow-worker",
+          "answer": "yarrow-worker",
+          "correct": true,
+          "steps": 5,
+          "lookups": 3,
+          "fast_calls": 0,
+          "deep_calls": 5,
+          "depths": [],
+          "reasons": [],
+          "rejections": 1,
+          "seconds": 26.582960847008508
+        },
+        {
+          "service": "uploads",
+          "culprit": "violet-proxy",
+          "answer": "violet-proxy",
+          "correct": true,
+          "steps": 3,
+          "lookups": 1,
+          "fast_calls": 0,
+          "deep_calls": 3,
+          "depths": [],
+          "reasons": [],
+          "rejections": 1,
+          "seconds": 16.1933338859817
+        },
+        {
+          "service": "payments",
+          "culprit": "willow-cache",
+          "answer": "",
+          "correct": false,
+          "steps": 5,
+          "lookups": 1,
+          "fast_calls": 0,
+          "deep_calls": 5,
+          "depths": [],
+          "reasons": [],
+          "rejections": 0,
+          "seconds": 23.266658276028465
+        },
+        {
+          "service": "chat",
+          "culprit": "amber-cache",
+          "answer": "amber-cache",
+          "correct": true,
+          "steps": 4,
+          "lookups": 3,
+          "fast_calls": 0,
+          "deep_calls": 4,
+          "depths": [],
+          "reasons": [],
+          "rejections": 0,
+          "seconds": 23.08415516797686
+        },
+        {
+          "service": "catalog",
+          "culprit": "quince-proxy",
+          "answer": "quince-proxy",
+          "correct": true,
+          "steps": 2,
+          "lookups": 1,
+          "fast_calls": 0,
+          "deep_calls": 2,
+          "depths": [],
+          "reasons": [],
+          "rejections": 0,
+          "seconds": 13.47070403501857
+        },
+        {
+          "service": "shipping",
+          "culprit": "amber-store",
+          "answer": "",
+          "correct": false,
+          "steps": 5,
+          "lookups": 4,
+          "fast_calls": 0,
+          "deep_calls": 5,
+          "depths": [],
+          "reasons": [],
+          "rejections": 1,
+          "seconds": 26.799516378960107
+        },
+        {
+          "service": "audit",
+          "culprit": "willow-store",
+          "answer": "willow-store",
+          "correct": true,
+          "steps": 3,
+          "lookups": 2,
+          "fast_calls": 0,
+          "deep_calls": 3,
+          "depths": [],
+          "reasons": [],
+          "rejections": 0,
+          "seconds": 20.813894619990606
+        },
+        {
+          "service": "scheduler",
+          "culprit": "fern-worker",
+          "answer": "fern-worker",
+          "correct": true,
+          "steps": 2,
+          "lookups": 1,
+          "fast_calls": 0,
+          "deep_calls": 2,
+          "depths": [],
+          "reasons": [],
+          "rejections": 0,
+          "seconds": 13.916805573971942
+        },
+        {
+          "service": "profile",
+          "culprit": "maple-worker",
+          "answer": "",
+          "correct": false,
+          "steps": 5,
+          "lookups": 4,
+          "fast_calls": 0,
+          "deep_calls": 5,
+          "depths": [],
+          "reasons": [],
+          "rejections": 1,
+          "seconds": 24.195848934992682
+        },
+        {
+          "service": "pricing",
+          "culprit": "juniper-database",
+          "answer": "juniper-database",
+          "correct": true,
+          "steps": 5,
+          "lookups": 3,
+          "fast_calls": 0,
+          "deep_calls": 5,
+          "depths": [],
+          "reasons": [],
+          "rejections": 1,
+          "seconds": 29.188467016036157
+        },
+        {
+          "service": "inventory",
+          "culprit": "poppy-proxy",
+          "answer": "poppy-proxy",
+          "correct": true,
+          "steps": 3,
+          "lookups": 2,
+          "fast_calls": 0,
+          "deep_calls": 3,
+          "depths": [],
+          "reasons": [],
+          "rejections": 0,
+          "seconds": 14.749727984017227
+        },
+        {
+          "service": "webhooks",
+          "culprit": "juniper-queue",
+          "answer": "juniper-queue",
+          "correct": true,
+          "steps": 5,
+          "lookups": 3,
+          "fast_calls": 0,
+          "deep_calls": 5,
+          "depths": [],
+          "reasons": [],
+          "rejections": 1,
+          "seconds": 32.96245066297706
+        }
+      ]
+    },
+    {
+      "arm": "full",
+      "correct": "9/16",
+      "wrong_answers": 5,
+      "no_answer": 2,
+      "lookups": 15,
+      "rejections": 0,
+      "fast_calls": 96,
+      "deep_calls": 40,
+      "seconds": 354.6663823139388,
+      "rows": [
+        {
+          "service": "checkout",
+          "culprit": "fern-proxy",
+          "answer": "fern-proxy",
+          "correct": true,
+          "steps": 2,
+          "lookups": 1,
+          "fast_calls": 4,
+          "deep_calls": 1,
+          "depths": [
+            "deep",
+            "fast"
+          ],
+          "reasons": [
+            "fast samples disagree",
+            "fast samples agree"
+          ],
+          "rejections": 0,
+          "seconds": 13.787452741991729
+        },
+        {
+          "service": "billing",
+          "culprit": "poppy-worker",
+          "answer": "",
+          "correct": false,
+          "steps": 5,
+          "lookups": 2,
+          "fast_calls": 10,
+          "deep_calls": 5,
+          "depths": [
+            "deep",
+            "deep",
+            "deep",
+            "deep",
+            "deep"
+          ],
+          "reasons": [
+            "fast samples disagree",
+            "fast samples disagree",
+            "fast samples disagree",
+            "fast samples disagree",
+            "fast samples disagree"
+          ],
+          "rejections": 0,
+          "seconds": 40.58151342900237
+        },
+        {
+          "service": "mailer",
+          "culprit": "amber-proxy",
+          "answer": "amber-proxy",
+          "correct": true,
+          "steps": 1,
+          "lookups": 0,
+          "fast_calls": 2,
+          "deep_calls": 0,
+          "depths": [
+            "fast"
+          ],
+          "reasons": [
+            "fast samples agree"
+          ],
+          "rejections": 0,
+          "seconds": 1.479046695982106
+        },
+        {
+          "service": "search",
+          "culprit": "willow-worker",
+          "answer": "juniper-store",
+          "correct": false,
+          "steps": 3,
+          "lookups": 0,
+          "fast_calls": 6,
+          "deep_calls": 2,
+          "depths": [
+            "deep",
+            "deep",
+            "fast"
+          ],
+          "reasons": [
+            "fast samples disagree",
+            "exploration sample",
+            "fast samples agree"
+          ],
+          "rejections": 0,
+          "seconds": 16.25333233701531
+        },
+        {
+          "service": "metrics",
+          "culprit": "yarrow-worker",
+          "answer": "yarrow-worker",
+          "correct": true,
+          "steps": 2,
+          "lookups": 1,
+          "fast_calls": 4,
+          "deep_calls": 1,
+          "depths": [
+            "deep",
+            "fast"
+          ],
+          "reasons": [
+            "fast samples disagree",
+            "fast samples agree"
+          ],
+          "rejections": 0,
+          "seconds": 11.295063693018164
+        },
+        {
+          "service": "uploads",
+          "culprit": "violet-proxy",
+          "answer": "violet-proxy",
+          "correct": true,
+          "steps": 2,
+          "lookups": 1,
+          "fast_calls": 4,
+          "deep_calls": 2,
+          "depths": [
+            "deep",
+            "deep"
+          ],
+          "reasons": [
+            "fast samples disagree",
+            "fast samples disagree"
+          ],
+          "rejections": 0,
+          "seconds": 20.622621637012344
+        },
+        {
+          "service": "payments",
+          "culprit": "willow-cache",
+          "answer": "",
+          "correct": false,
+          "steps": 5,
+          "lookups": 0,
+          "fast_calls": 10,
+          "deep_calls": 4,
+          "depths": [
+            "deep",
+            "deep",
+            "deep",
+            "deep",
+            "fast"
+          ],
+          "reasons": [
+            "fast samples disagree",
+            "fast samples disagree",
+            "fast samples disagree",
+            "fast samples disagree",
+            "exploration sample"
+          ],
+          "rejections": 0,
+          "seconds": 33.016445168002974
+        },
+        {
+          "service": "chat",
+          "culprit": "amber-cache",
+          "answer": "yarrow-cache",
+          "correct": false,
+          "steps": 4,
+          "lookups": 1,
+          "fast_calls": 8,
+          "deep_calls": 3,
+          "depths": [
+            "deep",
+            "deep",
+            "deep",
+            "fast"
+          ],
+          "reasons": [
+            "fast samples disagree",
+            "fast samples disagree",
+            "fast samples disagree",
+            "fast samples agree"
+          ],
+          "rejections": 0,
+          "seconds": 27.24775654298719
+        },
+        {
+          "service": "catalog",
+          "culprit": "quince-proxy",
+          "answer": "basil-queue",
+          "correct": false,
+          "steps": 3,
+          "lookups": 2,
+          "fast_calls": 6,
+          "deep_calls": 3,
+          "depths": [
+            "deep",
+            "deep",
+            "deep"
+          ],
+          "reasons": [
+            "fast samples disagree",
+            "agreed fast answers have been wrong",
+            "agreed fast answers have been wrong"
+          ],
+          "rejections": 0,
+          "seconds": 26.949761195050087
+        },
+        {
+          "service": "shipping",
+          "culprit": "amber-store",
+          "answer": "maple-proxy",
+          "correct": false,
+          "steps": 3,
+          "lookups": 1,
+          "fast_calls": 6,
+          "deep_calls": 2,
+          "depths": [
+            "deep",
+            "deep",
+            "fast"
+          ],
+          "reasons": [
+            "fast samples disagree",
+            "agreed fast answers have been wrong",
+            "exploration sample"
+          ],
+          "rejections": 0,
+          "seconds": 16.765833983954508
+        },
+        {
+          "service": "audit",
+          "culprit": "willow-store",
+          "answer": "willow-store",
+          "correct": true,
+          "steps": 4,
+          "lookups": 2,
+          "fast_calls": 8,
+          "deep_calls": 4,
+          "depths": [
+            "deep",
+            "deep",
+            "deep",
+            "deep"
+          ],
+          "reasons": [
+            "agreed fast answers have been wrong",
+            "agreed fast answers have been wrong",
+            "agreed fast answers have been wrong",
+            "agreed fast answers have been wrong"
+          ],
+          "rejections": 0,
+          "seconds": 32.050468820962124
+        },
+        {
+          "service": "scheduler",
+          "culprit": "fern-worker",
+          "answer": "fern-worker",
+          "correct": true,
+          "steps": 4,
+          "lookups": 1,
+          "fast_calls": 8,
+          "deep_calls": 4,
+          "depths": [
+            "deep",
+            "deep",
+            "deep",
+            "deep"
+          ],
+          "reasons": [
+            "fast samples disagree",
+            "agreed fast answers have been wrong",
+            "fast samples disagree",
+            "agreed fast answers have been wrong"
+          ],
+          "rejections": 0,
+          "seconds": 33.867836827994324
+        },
+        {
+          "service": "profile",
+          "culprit": "maple-worker",
+          "answer": "poppy-worker",
+          "correct": false,
+          "steps": 2,
+          "lookups": 0,
+          "fast_calls": 4,
+          "deep_calls": 1,
+          "depths": [
+            "deep",
+            "fast"
+          ],
+          "reasons": [
+            "fast samples disagree",
+            "exploration sample"
+          ],
+          "rejections": 0,
+          "seconds": 10.301721878990065
+        },
+        {
+          "service": "pricing",
+          "culprit": "juniper-database",
+          "answer": "juniper-database",
+          "correct": true,
+          "steps": 3,
+          "lookups": 1,
+          "fast_calls": 6,
+          "deep_calls": 3,
+          "depths": [
+            "deep",
+            "deep",
+            "deep"
+          ],
+          "reasons": [
+            "fast samples disagree",
+            "fast samples disagree",
+            "agreed fast answers have been wrong"
+          ],
+          "rejections": 0,
+          "seconds": 25.694500972982496
+        },
+        {
+          "service": "inventory",
+          "culprit": "poppy-proxy",
+          "answer": "poppy-proxy",
+          "correct": true,
+          "steps": 3,
+          "lookups": 1,
+          "fast_calls": 6,
+          "deep_calls": 3,
+          "depths": [
+            "deep",
+            "deep",
+            "deep"
+          ],
+          "reasons": [
+            "fast samples disagree",
+            "fast samples disagree",
+            "fast samples disagree"
+          ],
+          "rejections": 0,
+          "seconds": 26.025268903002143
+        },
+        {
+          "service": "webhooks",
+          "culprit": "juniper-queue",
+          "answer": "juniper-queue",
+          "correct": true,
+          "steps": 2,
+          "lookups": 1,
+          "fast_calls": 4,
+          "deep_calls": 2,
+          "depths": [
+            "deep",
+            "deep"
+          ],
+          "reasons": [
+            "fast samples disagree",
+            "agreed fast answers have been wrong"
+          ],
+          "rejections": 0,
+          "seconds": 18.727757485990878
+        }
+      ]
+    },
+    {
+      "arm": "full_checked",
+      "correct": "9/16",
+      "wrong_answers": 0,
+      "no_answer": 7,
+      "lookups": 16,
+      "rejections": 16,
+      "fast_calls": 126,
+      "deep_calls": 40,
+      "seconds": 316.81490882323124,
+      "rows": [
+        {
+          "service": "checkout",
+          "culprit": "fern-proxy",
+          "answer": "fern-proxy",
+          "correct": true,
+          "steps": 2,
+          "lookups": 1,
+          "fast_calls": 4,
+          "deep_calls": 1,
+          "depths": [
+            "deep",
+            "fast"
+          ],
+          "reasons": [
+            "fast samples disagree",
+            "fast samples agree"
+          ],
+          "rejections": 0,
+          "seconds": 8.447428682004102
+        },
+        {
+          "service": "billing",
+          "culprit": "poppy-worker",
+          "answer": "poppy-worker",
+          "correct": true,
+          "steps": 5,
+          "lookups": 2,
+          "fast_calls": 10,
+          "deep_calls": 4,
+          "depths": [
+            "deep",
+            "deep",
+            "deep",
+            "fast",
+            "deep"
+          ],
+          "reasons": [
+            "fast samples disagree",
+            "fast samples disagree",
+            "fast samples disagree",
+            "fast samples agree",
+            "previous answer lacked evidence"
+          ],
+          "rejections": 1,
+          "seconds": 34.34286578401225
+        },
+        {
+          "service": "mailer",
+          "culprit": "amber-proxy",
+          "answer": "amber-proxy",
+          "correct": true,
+          "steps": 4,
+          "lookups": 1,
+          "fast_calls": 8,
+          "deep_calls": 2,
+          "depths": [
+            "fast",
+            "deep",
+            "fast",
+            "deep"
+          ],
+          "reasons": [
+            "fast samples agree",
+            "previous answer lacked evidence",
+            "exploration sample",
+            "previous answer lacked evidence"
+          ],
+          "rejections": 2,
+          "seconds": 19.396091899019666
+        },
+        {
+          "service": "search",
+          "culprit": "willow-worker",
+          "answer": "",
+          "correct": false,
+          "steps": 5,
+          "lookups": 2,
+          "fast_calls": 10,
+          "deep_calls": 4,
+          "depths": [
+            "deep",
+            "deep",
+            "deep",
+            "fast",
+            "deep"
+          ],
+          "reasons": [
+            "fast samples disagree",
+            "fast samples disagree",
+            "fast samples disagree",
+            "fast samples agree",
+            "previous answer lacked evidence"
+          ],
+          "rejections": 1,
+          "seconds": 27.16343695600517
+        },
+        {
+          "service": "metrics",
+          "culprit": "yarrow-worker",
+          "answer": "yarrow-worker",
+          "correct": true,
+          "steps": 2,
+          "lookups": 1,
+          "fast_calls": 4,
+          "deep_calls": 1,
+          "depths": [
+            "deep",
+            "fast"
+          ],
+          "reasons": [
+            "fast samples disagree",
+            "fast samples agree"
+          ],
+          "rejections": 0,
+          "seconds": 8.830979046993889
+        },
+        {
+          "service": "uploads",
+          "culprit": "violet-proxy",
+          "answer": "violet-proxy",
+          "correct": true,
+          "steps": 2,
+          "lookups": 1,
+          "fast_calls": 4,
+          "deep_calls": 2,
+          "depths": [
+            "deep",
+            "deep"
+          ],
+          "reasons": [
+            "fast samples disagree",
+            "exploration sample"
+          ],
+          "rejections": 0,
+          "seconds": 14.07084343204042
+        },
+        {
+          "service": "payments",
+          "culprit": "willow-cache",
+          "answer": "",
+          "correct": false,
+          "steps": 5,
+          "lookups": 2,
+          "fast_calls": 10,
+          "deep_calls": 3,
+          "depths": [
+            "deep",
+            "fast",
+            "deep",
+            "fast",
+            "deep"
+          ],
+          "reasons": [
+            "fast samples disagree",
+            "fast samples agree",
+            "previous answer lacked evidence",
+            "fast samples agree",
+            "previous answer lacked evidence"
+          ],
+          "rejections": 2,
+          "seconds": 25.4299704899895
+        },
+        {
+          "service": "chat",
+          "culprit": "amber-cache",
+          "answer": "amber-cache",
+          "correct": true,
+          "steps": 2,
+          "lookups": 1,
+          "fast_calls": 4,
+          "deep_calls": 1,
+          "depths": [
+            "deep",
+            "fast"
+          ],
+          "reasons": [
+            "fast samples disagree",
+            "fast samples agree"
+          ],
+          "rejections": 0,
+          "seconds": 10.406782511039637
+        },
+        {
+          "service": "catalog",
+          "culprit": "quince-proxy",
+          "answer": "quince-proxy",
+          "correct": true,
+          "steps": 2,
+          "lookups": 1,
+          "fast_calls": 4,
+          "deep_calls": 1,
+          "depths": [
+            "deep",
+            "fast"
+          ],
+          "reasons": [
+            "fast samples disagree",
+            "fast samples agree"
+          ],
+          "rejections": 0,
+          "seconds": 7.193063897022512
+        },
+        {
+          "service": "shipping",
+          "culprit": "amber-store",
+          "answer": "",
+          "correct": false,
+          "steps": 5,
+          "lookups": 2,
+          "fast_calls": 10,
+          "deep_calls": 4,
+          "depths": [
+            "fast",
+            "deep",
+            "deep",
+            "deep",
+            "deep"
+          ],
+          "reasons": [
+            "exploration sample",
+            "fast samples disagree",
+            "fast samples disagree",
+            "previous answer lacked evidence",
+            "previous answer lacked evidence"
+          ],
+          "rejections": 3,
+          "seconds": 32.17003493005177
+        },
+        {
+          "service": "audit",
+          "culprit": "willow-store",
+          "answer": "",
+          "correct": false,
+          "steps": 5,
+          "lookups": 0,
+          "fast_calls": 10,
+          "deep_calls": 2,
+          "depths": [
+            "fast",
+            "deep",
+            "fast",
+            "deep",
+            "fast"
+          ],
+          "reasons": [
+            "fast samples agree",
+            "previous answer lacked evidence",
+            "fast samples agree",
+            "previous answer lacked evidence",
+            "fast samples agree"
+          ],
+          "rejections": 3,
+          "seconds": 14.48852201300906
+        },
+        {
+          "service": "scheduler",
+          "culprit": "fern-worker",
+          "answer": "",
+          "correct": false,
+          "steps": 5,
+          "lookups": 0,
+          "fast_calls": 10,
+          "deep_calls": 4,
+          "depths": [
+            "fast",
+            "deep",
+            "deep",
+            "deep",
+            "deep"
+          ],
+          "reasons": [
+            "exploration sample",
+            "fast samples disagree",
+            "fast samples disagree",
+            "fast samples disagree",
+            "fast samples disagree"
+          ],
+          "rejections": 0,
+          "seconds": 28.38727981300326
+        },
+        {
+          "service": "profile",
+          "culprit": "maple-worker",
+          "answer": "maple-worker",
+          "correct": true,
+          "steps": 4,
+          "lookups": 1,
+          "fast_calls": 8,
+          "deep_calls": 2,
+          "depths": [
+            "deep",
+            "fast",
+            "deep",
+            "fast"
+          ],
+          "reasons": [
+            "fast samples disagree",
+            "fast samples agree",
+            "previous answer lacked evidence",
+            "fast samples agree"
+          ],
+          "rejections": 1,
+          "seconds": 15.672577726014424
+        },
+        {
+          "service": "pricing",
+          "culprit": "juniper-database",
+          "answer": "juniper-database",
+          "correct": true,
+          "steps": 5,
+          "lookups": 1,
+          "fast_calls": 10,
+          "deep_calls": 2,
+          "depths": [
+            "deep",
+            "fast",
+            "fast",
+            "deep",
+            "fast"
+          ],
+          "reasons": [
+            "fast samples disagree",
+            "exploration sample",
+            "fast samples agree",
+            "previous answer lacked evidence",
+            "fast samples agree"
+          ],
+          "rejections": 1,
+          "seconds": 17.605673507030588
+        },
+        {
+          "service": "inventory",
+          "culprit": "poppy-proxy",
+          "answer": "",
+          "correct": false,
+          "steps": 5,
+          "lookups": 0,
+          "fast_calls": 10,
+          "deep_calls": 3,
+          "depths": [
+            "deep",
+            "fast",
+            "deep",
+            "fast",
+            "deep"
+          ],
+          "reasons": [
+            "fast samples disagree",
+            "fast samples agree",
+            "previous answer lacked evidence",
+            "fast samples agree",
+            "previous answer lacked evidence"
+          ],
+          "rejections": 2,
+          "seconds": 22.151894533017185
+        },
+        {
+          "service": "webhooks",
+          "culprit": "juniper-queue",
+          "answer": "",
+          "correct": false,
+          "steps": 5,
+          "lookups": 0,
+          "fast_calls": 10,
+          "deep_calls": 4,
+          "depths": [
+            "deep",
+            "fast",
+            "deep",
+            "deep",
+            "deep"
+          ],
+          "reasons": [
+            "fast samples disagree",
+            "exploration sample",
+            "fast samples disagree",
+            "fast samples disagree",
+            "fast samples disagree"
+          ],
+          "rejections": 0,
+          "seconds": 31.057463602977805
+        }
+      ]
+    }
+  ]
+}

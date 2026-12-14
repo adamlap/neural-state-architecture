@@ -1,3 +1,5 @@
+> **Superseded** by [PLAN.md](../PLAN.md). Kept for its evidence table and history.
+
 # Development roadmap (state as control plane)
 
 Thesis (README, whitepaper): the canonical state — hard labels, soft uncertainty/risk, provenance, goals — is the

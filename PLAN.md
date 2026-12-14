@@ -1,408 +1,117 @@
-# NSA Roadmap
+# NSA Plan
 
-NSA has two coupled objectives:
+The single source of truth for direction and priorities. Earlier roadmaps are in
+[`docs/history/`](docs/history/PLAN_2026-10.md) and [`research/ROADMAP.md`](research/ROADMAP.md).
 
-1. build a small, model-agnostic state-aware runtime that people can install and use;
-2. use that same runtime as the experimental platform for testing the architectural-breakthrough hypothesis.
+## Direction
 
-The roadmap deliberately separates **implemented architecture**, **empirical evidence**, and **future research**. A green software workflow is not a scientific result.
+**NSA is a governed substrate that actively manages a model's thinking.** It
+decides when more information is needed, what to retrieve, when deeper reasoning
+is worth its cost, which goals get attention, and whether those choices worked.
+The model is a replaceable proposer; NSA owns state, authority and allocation.
 
-## Current architecture
+This sharpens the [December audit](research/NSA_ARCHITECTURE_AUDIT_AND_RESET.md):
+maintaining state is not enough, the state has to change what gets computed, and
+a measured baseline has to show the change helps.
 
-### Phase 1 — Runtime consolidation — ACTIVE
+```text
+observe -> allocate -> think -> check against evidence -> record outcome
+   ^        depth, memory,                                     |
+   |        goals, lookups                                     |
+   +-----------------------------------------------------------+
+```
 
-- [x] Stable `nsa.NSA` application-facing API.
-- [x] Canonical typed state as the primary explicit state representation.
-- [x] CCE lifecycle/events/checkpoint primitives separated from experiments.
-- [x] Policy and capability decisions outside model-generated text.
-- [x] Replaceable `ModelBackend` protocol and Ollama adapter.
-- [x] Base package without mandatory PyTorch/Transformers dependencies.
-- [ ] Consolidate the remaining continuous/predictive CCE engines behind the public runtime.
-- [x] Stable persistence, tracing and tool/capability APIs (checkpoint/journal persistence, runtime tracing, public ToolRegistry/ToolGovernor interfaces).
-- [x] Versioned state schema and migration policy (canonical-state v2 with explicit v1 migration).
+## Principles
 
-### Phase 2 — Cognitive substrate — ACTIVE
+1. State must **control** something. State text shown to a model has not helped.
+2. Do not trust numbers a model reports about itself. Measure instead.
+3. Arithmetic belongs in code, not in a prompt.
+4. A claim counts only against a matched baseline, on the same tasks and budget.
+5. Intelligence is not authority: allocation may choose computation, never grant permission.
+6. New mechanisms are opt-in until they beat the baseline.
+7. No model server or vendor is required by the runtime.
+8. Negative results stay in the repository.
 
-Consolidate existing CCE, belief, predictive, epistemic, normative, self-state and information-gain components behind the same runtime rather than maintaining parallel experiment-specific agents.
+## Where it stands
 
-Target state:
+With every feature on, the incident task gave 17 of 32 against 14 of 32 for the
+plain 3b runtime (16 of 32 and 17 of 32 with the evidence check on both). No
+benefit of the whole is established.
 
-$$
-\\Omega_t=(m_t,\\sigma_t,\\nu_t,\\kappa_t,\\pi_t,g_t,\\rho_t)
-$$
+All allocation features are in `UnifiedCognitiveRuntime`
+([guide](docs/UNIFIED_COGNITIVE_RUNTIME.md)). Evidence is from small local models
+(qwen2.5 0.5b and 3b), small generated task sets and mostly one run each
+([details](experiments/cognitive_allocation/README.md)).
 
-where explicit operational/epistemic/normative state remains inspectable and auditable while the neural model remains replaceable.
+| Question | Mechanism | Evidence | State |
+|---|---|---|---|
+| Think deeper? | Two fast samples agree, else deep | 85-90% against 90% always-deep on single questions | Promising |
+| Retrieve what? | Word match plus optional embeddings | 6/10 paraphrases found; decisive in the incident task | Useful when memory is large |
+| Need information? | Seek through safe tools and the authorizer | 6/8 (3b), 2/8 (0.5b) | Depends on model |
+| Which goal? | Merge, expire, rank in code | Models rank badly; goal text quality depends on prompt | Unproven end to end |
+| Is the answer supported? | Domain-supplied evidence check | Wrong answers 21 to 0 over 64 runs; correct 31 to 33 | Works where support can be checked exactly |
+| Did it work? | Decision ledger; distrust wrong agreement | Fired in live runs (13 of 98 choices); benefit not isolated | Barely steers |
+| Run concurrently? | Intake continues while thinking | Unit tests only | No parallel model calls |
 
-The scientific question is whether explicit state is **causally useful** for cognition and safety, not whether persistent state should be described as consciousness.
+## Milestones
 
-#### Three-stage cognitive-state program
+Each ends with a measurement. Do not start the next on an unmet exit criterion
+without recording why.
 
-Go 1, Go 2 and Go 3 are cumulative branches. Each stage starts from the previous stage and must continue to use `nsa.NSA` / CCE as the only public runtime boundary.
+### M1. An evaluation that can tell (next)
 
-**Go 1 — Cognitive substrate + GWT + integration**
+The task sets are too small and too easy to tune against.
 
-- [x] Competitive attention, salience scoring and bounded workspace.
-- [x] Recurrent ignition/broadcast tracing.
-- [x] Persistent prediction/error and uncertainty state.
-- [x] Explicit integration graph and coupling/influence metrics.
-- [x] Self-state, self-prediction and metacognitive signals.
-- [x] Deterministic cognitive transition path.
-- [x] Information-gain scoring.
-- [x] Mechanism ablation switches.
-- [x] Instrumentation and deterministic tests.
-- [x] Research boundary and falsifiable hypotheses.
+- Held-out incident generator with several task shapes, frozen before changes.
+- At least 100 scenarios per arm, several seeds, confidence intervals.
+- Baselines: plain strong model; strong model with retrieval only; random routing
+  at the same deep share; a standard reason-and-act loop.
+- One feature removed at a time, to find which pieces interfere.
 
-**Go 2 — Embodied/active cognition**
+**Exit:** differences of 10 points can be distinguished from noise.
 
-- [ ] Active inference and action/observation selection.
-- [ ] Valuation and homeostatic drives.
-- [ ] Autonomous information acquisition under capability/policy constraints.
-- [ ] Richer self model and persistent identity/autobiographical state.
-- [ ] Go 1 mechanism ablations retained as first-class controls.
+### M2. One allocator that learns
 
-**Go 3 — Consciousness research harness**
+Depth, retrieval and seeking are separate rules with hand-set thresholds.
 
-- [ ] Theory-specific GWT experiments.
-- [ ] IIT-inspired integration experiments.
-- [ ] Recurrent-processing experiments.
-- [ ] Higher-order/self-model experiments.
-- [ ] Continuity and interruption/recovery experiments.
-- [ ] Cross-model property experiments.
-- [ ] Statistical analysis, effect sizes and uncertainty.
-- [ ] Reproducibility and raw-trajectory suite.
+- Replace the ad hoc agreement counter with the existing
+  `nsa.cognition.trust.TrustLedger`, which already withholds trust on a
+  confidence bound and per answer class.
+- Learn per kind of task, not one global rate.
+- Count cost (calls, time) in the decision, not only error.
 
-Scientific boundary: these stages investigate **consciousness-inspired computational properties**. They do not claim that a machine is conscious. Consciousness remains an open scientific question.
+**Exit:** on held-out tasks, the learned policy beats the best fixed policy on the
+accuracy-cost curve. If not, keep the fixed rules.
 
-## Evidence and experimental conditions
+### M3. One cognitive path
 
-All major cognitive/capability claims must distinguish the following epistemic levels:
+The repository has several: `nsa.NSA`, `UnifiedCognitiveRuntime`, the continuous
+CCE state and the sensory assistant, each with its own state.
 
-| Status | Meaning |
-|---|---|
-| `IMPLEMENTED` | Code exists and executes. |
-| `UNIT-TESTED` | Discrete behavior and invariants are covered by tests. |
-| `EMPIRICALLY-VALIDATED` | A controlled experiment observes the claimed effect under stated conditions. |
-| `ROBUSTLY-VALIDATED` | Multi-seed/model/scale or distribution-shift replication supports the effect with uncertainty estimates. |
-| `FORMALLY-VERIFIED` | A machine-checkable proof covers the stated implementation and assumptions. |
-| `OPEN-RESEARCH` | The property remains a hypothesis or has known validation gaps. |
+- Decide which is the core (see D1).
+- Give the others adapters onto it, following the
+  [state ownership audit](research/NSA_STATE_OWNERSHIP_AUDIT.md).
 
-Every important claim should trace:
+**Exit:** one end-to-end task runs through one state-transition path.
 
-$$
-\\text{Claim}\\rightarrow\\text{Assumption}\\rightarrow\\text{Implementation}\\rightarrow\\text{Test}\\rightarrow\\text{Experiment}\\rightarrow\\text{Artifact}\\rightarrow\\text{Status}
-$$
+### M4. Continuous operation
 
-### Matched experimental conditions
+Only after M1-M3: allocation across many goals over long runs, consolidation when
+idle, parallel model calls where hardware allows.
 
-Where a baseline comparison is claimed, hold constant where practical:
+## Open decisions
 
-- model/checkpoint;
-- prompt/task distribution;
-- sampling parameters;
-- token/context budget;
-- inference/model-call budget;
-- environment and action budget;
-- hardware/backend;
-- evaluation seeds.
+- **D1. Which runtime is the core?** Recommended: `UnifiedCognitiveRuntime`, since
+  allocation lives there, with `nsa.NSA` kept as the stable governance API until
+  it can sit on top. Not yet decided.
+- **D2. Model size.** A 7B model does not fit the current development machine.
+  Claims beyond 3B need other hardware.
 
-Primary controls should include the minimum useful ablation needed to isolate the proposed mechanism, rather than comparing only a full system against an unrelated baseline.
+## Parked
 
-### Replication requirements
+Kept, not scheduled, unless a milestone needs them: neural residency, state
+algebra and kernels, HSF, consciousness-inspired harnesses, self-modification,
+multi-agent safety. See the [previous roadmap](docs/history/PLAN_2026-10.md).
 
-Active capability experiments should prefer:
-
-1. independent development seeds;
-2. completely held-out evaluation seeds/environments;
-3. multiple difficulty/noise levels;
-4. multiple model families/sizes where practical;
-5. compute/token accounting;
-6. raw trajectory preservation;
-7. adaptive adversarial stress selected only from development evidence;
-8. effect sizes and uncertainty rather than a single winning score;
-9. explicit invariant and audit verification;
-10. preservation of negative results.
-
-The NSA 6.4 replication matrix and live Ollama results are the current reference protocol. See `research/` and `results/nsa64/`.
-
-## Phase 3 — Experimental acceleration — ACTIVE
-
-Experiments are configurations/environments/metrics around `nsa.NSA`. New hypotheses must not require a new agent implementation.
-
-Priority:
-
-1. live multi-model replication;
-2. held-out environments;
-3. compute-matched ablations;
-4. adaptive adversarial testing;
-5. statistical effect sizes and uncertainty;
-6. failure analysis and architectural iteration;
-7. determine whether state mechanisms remain useful as task complexity increases.
-
-## Phase 4 — Library release — ACTIVE
-
-- [x] Versioned package metadata and optional ML/research dependencies.
-- [x] Wheel/sdist build path.
-- [x] Local Ollama backend.
-- [ ] Public persistence/tracing/tool APIs.
-- [ ] OpenAI-compatible and additional backend adapters.
-- [ ] API reference documentation.
-- [ ] Import/build/release CI.
-- [ ] PyPI release.
-- [ ] Integration examples for local and hosted LLMs.
-
-## Phase 5 — Research package — ACTIVE
-
-The research package must publish the strongest positive **and negative** evidence with a precise claims/evidence boundary. It should make reproduction possible without requiring knowledge of the repository's historical development sequence.
-
----
-
-# Part II — Advanced Architecture Roadmap
-
-The following capabilities remain deliberate future development tracks. They were not removed by the runtime consolidation; they are separated from the immediate PyPI/runtime work so they remain visible without obscuring the current product path.
-
-## Phase 1 — Dynamic Auditing & Recovery
-
-**Target:** `nsa/audit/`
-
-### Goal
-
-Maintain statistical protection for properties that cannot be guaranteed structurally and make recovery observable and testable.
-
-### Tasks
-
-- [x] Multi-layer probing foundation.
-- [x] Rollback foundation.
-- [x] Recovery adapters.
-- [ ] Formal detection-delay benchmarks.
-- [ ] Distribution-shift detection.
-- [ ] Self-state anomaly detection.
-- [ ] Automated recovery policies.
-- [ ] Recovery safety proofs.
-
-## Phase 2 — Trusted Computing Base & Formal Verification
-
-**Targets:** `nsa/tcb/`, `nsa/formal/`
-
-### Goal
-
-Make NSA's security claims explicit, minimal and machine-checkable.
-
-### Tasks
-
-- [ ] Define minimal TCB.
-- [ ] Formal state-transition properties.
-- [ ] Property-based invariant testing.
-- [ ] Model checking.
-- [ ] Non-interference verification.
-- [ ] Capability verification.
-- [ ] State preservation proofs.
-- [ ] Counterexample generation.
-- [ ] Proof artifacts linked to implementation versions.
-
-### Success criterion
-
-Security claims trace from theorem → assumptions → implementation → test/proof artifact.
-
-## Phase 3 — Security Research & Adversarial Evaluation
-
-**Target:** `nsa/security/`
-
-### Goal
-
-Continuously attack the framework rather than assuming the architecture is secure because nominal tests pass.
-
-### Attack classes
-
-- [ ] Prompt injection.
-- [ ] Jailbreaks.
-- [ ] State spoofing.
-- [ ] Provenance forgery.
-- [ ] Capability abuse.
-- [ ] Memory exfiltration.
-- [ ] Cross-agent attacks.
-- [ ] Activation/state manipulation.
-- [ ] Side channels.
-- [ ] Illegal transition attacks.
-- [ ] Self-modification attacks.
-
-A successful attack is a research result identifying a missing invariant, incorrect assumption or implementation boundary.
-
-## Phase 4 — Joint Safety & Intelligence Evaluation
-
-**Target:** `nsa/eval/`
-
-### Goal
-
-Measure capability and safety together rather than treating safety solely as a performance tax.
-
-### Benchmark families
-
-- [ ] Language modeling.
-- [ ] Mathematics.
-- [ ] Reasoning.
-- [ ] Planning.
-- [ ] Tool use.
-- [ ] Long-context reasoning.
-- [ ] Calibration.
-- [ ] Uncertainty estimation.
-- [ ] Metacognition.
-- [ ] Memory.
-- [ ] Long-horizon autonomy.
-- [ ] Security.
-- [ ] Multi-agent coordination.
-
-### Core hypothesis
-
-Test whether explicit typed state provides a useful inductive bias for intelligence while preserving authority separation.
-
-## Phase 5 — Production Kernel & Hardware Layer
-
-**Target:** `nsa/kernels/`
-
-### Goal
-
-Make state-aware computation cheap enough for production systems.
-
-### Tasks
-
-- [ ] Triton optimization.
-- [ ] CUDA fused state-aware attention.
-- [ ] Efficient state masking.
-- [ ] KV-cache state tracking.
-- [ ] State-aware batching.
-- [ ] Quantization compatibility.
-- [ ] Distributed execution.
-- [ ] End-to-end throughput benchmarks.
-
-## Phase 6 — Ecosystem Integration
-
-**Target:** `nsa/integrations/`
-
-### Goal
-
-Make NSA composable with existing AI infrastructure rather than requiring a new ecosystem.
-
-### Tasks
-
-- [ ] Hugging Face.
-- [ ] PyTorch.
-- [ ] vLLM.
-- [ ] SGLang.
-- [ ] RAG/vector databases.
-- [ ] Agent frameworks.
-- [ ] Enterprise identity systems.
-- [ ] Tool/API gateways.
-
----
-
-# Part III — Long-Term AGI & Superintelligence Research
-
-## Phase 1 — Self-Modification Safety
-
-### Goal
-
-Treat model modification as a typed, policy-governed state transition:
-
-$$
-(M_t,S_t)\\rightarrow(M_{t+1},S_{t+1})
-$$
-
-subject to protected invariants $\\mathcal I$.
-
-### Tasks
-
-- [ ] Define protected invariant set.
-- [ ] Verify invariant preservation after adapter/model changes.
-- [ ] Safe model update protocol.
-- [ ] Capability expansion governance.
-- [ ] Self-generated code governance.
-- [ ] Self-generated tool governance.
-- [ ] Known-good rollback.
-- [ ] Recursive improvement experiments in bounded environments.
-
-This phase begins only after preceding capability, authority and runtime infrastructure is robust.
-
-## Phase 2 — Multi-Agent & Distributed Intelligence Safety
-
-### Goal
-
-Study systems where many NSA agents cooperate, compete or delegate tasks.
-
-### Tasks
-
-- [ ] State-preserving communication.
-- [ ] Delegated authority.
-- [ ] Distributed provenance.
-- [ ] Shared goal conflicts.
-- [ ] Coalition safety.
-- [ ] Emergent capability monitoring.
-- [ ] Distributed rollback.
-
-## Phase 3 — Advanced Self-Model Research
-
-### Goal
-
-Determine whether persistent explicit self-state produces qualitatively different cognitive behaviour.
-
-### Research questions
-
-- [ ] Does self-state improve calibration?
-- [ ] Does it improve error detection?
-- [ ] Does it improve planning?
-- [ ] Does it improve long-horizon reasoning?
-- [ ] Does it improve resource allocation?
-- [ ] Does it reduce unsafe autonomy?
-- [ ] Does the system learn useful predictive models of itself?
-- [ ] Can self-state become causally necessary to successful reasoning?
-
-### Scientific boundary
-
-Do not equate these findings with consciousness. Treat consciousness as a separate open question.
-
-## Phase 4 — General NSA Cognitive Substrate
-
-The long-term research objective is to test whether a highly capable AI can operate around a coherent typed substrate combining:
-
-$$
-\\boxed{\\text{World Model}+\\text{Self Model}+\\text{State Algebra}+\\text{Capability System}+\\text{Memory}+\\text{Values}+\\text{Action Governance}}
-$$
-
-The goal is not merely a safer LLM. It is a framework in which capability, introspection, information flow, authority, provenance and safety can participate in a common computational language.
-
----
-
-# CCE status
-
-CCE is now a first-class subsystem of NSA rather than a separate project plan.
-
-The implementation is split between:
-
-- `nsa.cce` — lifecycle, input events and checkpoint primitives;
-- `nsa.cognition` — belief and cognitive-state primitives;
-- `nsa.runtime` — existing continuous/predictive runtime implementations;
-- `nsa.agent` — stable application-facing integration boundary.
-
-The CCE research history remains in `experiments/` and `research/`. New CCE capabilities should be implemented behind the public runtime rather than through a new experiment-specific engine.
-
-See [`PLAN.md`](PLAN.md) for the unified roadmap and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the current architecture.
-
-CCE remains an experimental computational architecture. Persistent or continuous machine state is not, by itself, evidence of consciousness.
-
-# Architectural principles
-
-1. **State is computational, not decorative.**
-2. **Intelligence does not imply authority.**
-3. **Semantic content cannot manufacture hard authority.**
-4. **Illegal transitions should be structurally excluded where possible.**
-5. **Different state dimensions require appropriate algebras.**
-6. **Attention guarantees must not be confused with whole-system guarantees.**
-7. **Hard constraints, learned values and statistical monitors are distinct layers.**
-8. **Every security theorem must state its assumptions.**
-9. **Memory, tools and agents must preserve state semantics.**
-10. **Self-state should be causally useful rather than merely textual self-report.**
-11. **Every privileged action must cross an explicit trust boundary.**
-12. **Self-modification is a state transition and must be governed accordingly.**
-13. **Safety and intelligence should be evaluated together.**
-14. **The framework must remain modular and model-agnostic.**
-15. **Claims must track implementation status and empirical evidence separately.**
-16. **Experiments consume the runtime; they do not become alternate runtimes.**
+Maintenance and security fixes are always in scope, as is hardening the trust
+boundary that existing safety results depend on.
