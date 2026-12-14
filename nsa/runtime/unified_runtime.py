@@ -11,6 +11,7 @@ import asyncio
 import copy
 import inspect
 import time
+from math import isfinite
 from dataclasses import dataclass, field, replace
 from typing import Any, Mapping, Protocol, Sequence
 
@@ -56,6 +57,43 @@ class RuntimeSelfModel:
     confidence: float = 0.0
     uncertainty: float = 1.0
     state_revision: int = 0
+    predictive_reliability: float | None = None
+    resolved_prediction_count: int = 0
+    regional_predictive_reliability: tuple[tuple[str, float], ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class PredictionCalibration:
+    """Runtime-owned summary of prediction errors observed in the environment.
+
+    Reliability is a bounded transform of mean error (1 / (1 + mean_error)),
+    not a probability that the next prediction will be correct. Raw errors are
+    retained so callers can choose a domain-specific interpretation.
+    """
+
+    resolved_count: int = 0
+    mean_error: float | None = None
+    recent_error: float | None = None
+    reliability: float | None = None
+    last_observed_at: float | None = None
+
+    def observe(self, error: float, observed_at: float, *, alpha: float = 0.2) -> "PredictionCalibration":
+        if not isfinite(error) or error < 0.0:
+            raise ValueError("prediction error must be finite and non-negative")
+        if not isfinite(observed_at):
+            raise ValueError("observed_at must be finite")
+        if not 0.0 < alpha <= 1.0:
+            raise ValueError("alpha must be in (0, 1]")
+        count = self.resolved_count + 1
+        mean = error if self.mean_error is None else self.mean_error + (error - self.mean_error) / count
+        recent = error if self.recent_error is None else alpha * error + (1.0 - alpha) * self.recent_error
+        return PredictionCalibration(
+            resolved_count=count,
+            mean_error=mean,
+            recent_error=recent,
+            reliability=1.0 / (1.0 + mean),
+            last_observed_at=observed_at,
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,6 +107,8 @@ class CognitiveRuntimeState:
     predictions: tuple[Prediction, ...] = ()
     prediction_errors: tuple[Mapping[str, Any], ...] = ()
     prediction_outcomes: tuple[PredictionOutcome, ...] = ()
+    prediction_calibration: PredictionCalibration = field(default_factory=PredictionCalibration)
+    regional_prediction_calibration: tuple[tuple[str, PredictionCalibration], ...] = ()
     information_needs: tuple[Any, ...] = ()
     goals: tuple[Mapping[str, Any], ...] = ()
     memory: tuple[MemoryRecord, ...] = ()
@@ -213,6 +253,8 @@ class UnifiedCognitiveRuntime:
                 predictions=predictions,
                 prediction_errors=prediction_errors,
                 prediction_outcomes=before.prediction_outcomes[-self._limits[2]:],
+                prediction_calibration=before.prediction_calibration,
+                regional_prediction_calibration=before.regional_prediction_calibration,
                 information_needs=needs,
                 goals=goals,
                 memory=before.memory,
@@ -283,15 +325,66 @@ class UnifiedCognitiveRuntime:
         if not isinstance(outcome, PredictionOutcome):
             raise TypeError("outcome must be PredictionOutcome")
         async with self._lock:
-            known = {str(item.metadata.get("prediction_id", "")) for item in self._state.predictions}
-            known.update(str(item.metadata.get("id", "")) for item in self._state.predictions)
-            # Prediction IDs are carried in metadata by providers; unknown outcomes are rejected.
-            if outcome.prediction_id not in known:
-                raise KeyError(f"unknown prediction_id: {outcome.prediction_id}")
             current = self._state
+            matches = [
+                item for item in current.predictions
+                if str(item.metadata.get("prediction_id") or item.metadata.get("id") or "") == outcome.prediction_id
+            ]
+            if not matches:
+                raise KeyError(f"unknown prediction_id: {outcome.prediction_id}")
+            if len(matches) > 1:
+                raise ValueError(f"ambiguous prediction_id: {outcome.prediction_id}")
+            prior_outcomes = [
+                item for item in current.prediction_outcomes
+                if item.prediction_id == outcome.prediction_id
+            ]
+            if any(item.resolved for item in prior_outcomes):
+                raise ValueError(f"prediction already has a resolved outcome: {outcome.prediction_id}")
+            if prior_outcomes and not outcome.resolved:
+                raise ValueError(f"prediction already has an unresolved outcome: {outcome.prediction_id}")
+
+            calibration = current.prediction_calibration
+            errors = current.prediction_errors
+            self_model = replace(current.self_model, state_revision=current.revision + 1)
+            regional_calibrations = dict(current.regional_prediction_calibration)
+            if outcome.resolved:
+                prediction = matches[0]
+                calibration = calibration.observe(outcome.error, outcome.observed_at)
+                errors = (errors + ({
+                    "prediction_id": outcome.prediction_id,
+                    "expected": copy.deepcopy(prediction.value),
+                    "observed": copy.deepcopy(outcome.values),
+                    "error": outcome.error,
+                    "prediction_confidence": prediction.confidence,
+                    "observed_at": outcome.observed_at,
+                    "source": "runtime_outcome",
+                },))[-self._limits[2]:]
+                source = (
+                    prediction.metadata.get("source")
+                    or prediction.metadata.get("region_id")
+                    or prediction.metadata.get("source_id")
+                )
+                regional = dict(self_model.regional_predictive_reliability)
+                if isinstance(source, str) and source:
+                    regional_calibration = regional_calibrations.get(source, PredictionCalibration())
+                    regional_calibration = regional_calibration.observe(outcome.error, outcome.observed_at)
+                    regional_calibrations[source] = regional_calibration
+                    regional[source] = 1.0 / (1.0 + regional_calibration.recent_error)
+                self_model = replace(
+                    self_model,
+                    predictive_reliability=calibration.reliability,
+                    resolved_prediction_count=calibration.resolved_count,
+                    regional_predictive_reliability=tuple(sorted(regional.items())),
+                    state_revision=current.revision + 1,
+                )
+
             self._state = self._replace(
                 current,
                 prediction_outcomes=(current.prediction_outcomes + (outcome,))[-self._limits[2]:],
+                prediction_errors=errors,
+                prediction_calibration=calibration,
+                regional_prediction_calibration=tuple(sorted(regional_calibrations.items())),
+                self_model=self_model,
             )
             return self.state
 
@@ -329,5 +422,5 @@ class UnifiedCognitiveRuntime:
 
 __all__ = [
     "ActionAuthorizer", "ActionExecutor", "CognitiveRuntimeState",
-    "CognitiveRuntimeStep", "DenyActions", "RuntimeSelfModel", "UnifiedCognitiveRuntime",
+    "CognitiveRuntimeStep", "DenyActions", "PredictionCalibration", "RuntimeSelfModel", "UnifiedCognitiveRuntime",
 ]

@@ -1,8 +1,11 @@
 import asyncio
 
 import torch
+import pytest
 
 from nsa.cognition.model import CognitiveProposal
+from nsa.cognition.interfaces import Prediction
+from nsa.runtime.state_contracts import PredictionOutcome
 from nsa.runtime.cce_persistent_state import PersistentCognitiveState
 from nsa.runtime.integrated_runtime import IntegratedCognitiveRuntime, IntegratedObservation
 from nsa.runtime.operating_runtime import NSAOperatingRuntime
@@ -76,3 +79,58 @@ def test_integrated_runtime_keeps_sensory_and_cognitive_state_owners_distinct():
     assert sensory.snapshot().update_count == 1
     assert cognition.state.revision == 1
     assert cognition.state.memory == ()
+
+
+
+class SourcePredictiveModel:
+    def __init__(self):
+        self.calls = 0
+
+    async def propose(self, context):
+        self.calls += 1
+        if self.calls == 1:
+            return CognitiveProposal(predictions=(
+                Prediction(
+                    "camera movement",
+                    confidence=0.8,
+                    metadata={"prediction_id": "camera-p1", "source": "camera"},
+                ),
+            ))
+        return CognitiveProposal(confidence=0.8)
+
+
+def test_prediction_failures_reallocate_integrated_attention_to_that_source():
+    state = PersistentCognitiveState(8)
+    sensory = NSAOperatingRuntime(state, attention_capacity=1)
+    cognition = UnifiedCognitiveRuntime(SourcePredictiveModel())
+    runtime = IntegratedCognitiveRuntime(
+        sensory, cognition, predictive_attention_weight=0.2
+    )
+
+    # Establish both local sensory regions with equally predictable signals.
+    asyncio.run(runtime.step([
+        signal("microphone", [0.2, 0.3], 1.0),
+        signal("camera", [0.4, 0.5], 1.0),
+    ], dt=0.1))
+
+    # The environment reports that the camera prediction was substantially wrong.
+    calibrated = asyncio.run(cognition.record_prediction_outcome(
+        PredictionOutcome("camera-p1", 2.0, (0.9,), 3.0)
+    ))
+    assert calibrated.self_model.regional_predictive_reliability == (
+        ("camera", pytest.approx(0.25)),
+    )
+
+    # Equal, repeated observations have comparable local novelty. The source
+    # with a poor predictive track record receives extra global attention.
+    result = asyncio.run(runtime.step([
+        signal("microphone", [0.2, 0.3], 2.0),
+        signal("camera", [0.4, 0.5], 2.0),
+    ], dt=0.1))
+    selected = [
+        item.candidate.signal.source
+        for item in result.sensory.sensory.attention
+        if item.selected
+    ]
+    assert selected == ["camera"]
+    assert cognition.state.self_model.regional_predictive_reliability == calibrated.self_model.regional_predictive_reliability

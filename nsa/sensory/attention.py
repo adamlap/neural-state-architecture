@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from math import isfinite
+from typing import Mapping
 
 from nsa.sensory.signals import NeuralSignal
 
@@ -47,6 +48,7 @@ class SalienceCompetition:
         prediction_weight: float = 0.30,
         goal_weight: float = 0.25,
         novelty_weight: float = 0.10,
+        reliability_weight: float = 0.0,
     ):
         if capacity < 1:
             raise ValueError("capacity must be >= 1")
@@ -57,16 +59,37 @@ class SalienceCompetition:
             raise ValueError("at least one attention weight must be positive")
         total = sum(weights)
         self.capacity = int(capacity)
+        if not isfinite(reliability_weight) or reliability_weight < 0.0:
+            raise ValueError("reliability_weight must be finite and >= 0")
         self.weights = tuple(weight / total for weight in weights)
+        self.reliability_weight = float(reliability_weight)
+        self._source_reliability: dict[str, float] = {}
+
+    def set_source_reliability(self, values: Mapping[str, float]) -> None:
+        """Set runtime-derived source reliability used to focus uncertain regions."""
+        normalized: dict[str, float] = {}
+        for source, reliability in values.items():
+            if not isinstance(source, str) or not source:
+                raise ValueError("source reliability keys must be non-empty strings")
+            if not isfinite(reliability) or not 0.0 <= reliability <= 1.0:
+                raise ValueError("source reliability values must be finite and in [0, 1]")
+            normalized[source] = float(reliability)
+        self._source_reliability = normalized
 
     def score(self, candidate: AttentionCandidate) -> float:
         salience, prediction, goal, novelty = self.weights
-        return (
+        base_score = (
             salience * candidate.signal.salience
             + prediction * min(1.0, candidate.prediction_error)
             + goal * min(1.0, candidate.goal_relevance)
             + novelty * min(1.0, candidate.novelty)
         )
+        reliability = self._source_reliability.get(candidate.signal.source)
+        uncertainty_bonus = (
+            self.reliability_weight * (1.0 - reliability) * candidate.signal.salience
+            if reliability is not None else 0.0
+        )
+        return base_score + uncertainty_bonus
 
     def select(self, candidates: list[AttentionCandidate]) -> tuple[AttentionResult, ...]:
         scored = [(self.score(candidate), index, candidate)

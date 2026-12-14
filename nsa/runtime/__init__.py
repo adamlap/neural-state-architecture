@@ -46,6 +46,7 @@ _EXPORTS = {
     "ActionExecutor": ("nsa.runtime.unified_runtime", "ActionExecutor"),
     "CognitiveRuntimeState": ("nsa.runtime.unified_runtime", "CognitiveRuntimeState"),
     "CognitiveRuntimeStep": ("nsa.runtime.unified_runtime", "CognitiveRuntimeStep"),
+    "PredictionCalibration": ("nsa.runtime.unified_runtime", "PredictionCalibration"),
     "DenyActions": ("nsa.runtime.unified_runtime", "DenyActions"),
     "RuntimeSelfModel": ("nsa.runtime.unified_runtime", "RuntimeSelfModel"),
     "UnifiedCognitiveRuntime": ("nsa.runtime.unified_runtime", "UnifiedCognitiveRuntime"),
