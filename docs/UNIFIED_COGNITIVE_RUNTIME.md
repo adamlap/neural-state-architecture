@@ -98,3 +98,27 @@ The integrated runtime can use source-level prediction history to adjust which s
 `RuntimeSelfModel.regional_predictive_reliability` exposes the current per-source trend. `IntegratedCognitiveRuntime` feeds this runtime-owned map into `SalienceCompetition` before processing the next batch. Regions with weaker recent predictive reliability receive a bounded attention bonus, scaled by the signal's own salience. This encourages the system to inspect sources it has recently modelled poorly, without allowing the model to directly set attention scores or bypass the configured capacity.
 
 The additional influence is controlled by `predictive_attention_weight` (default `0.15`, constrained to `[0, 1]`). Standalone `SalienceCompetition` retains its original behaviour unless a reliability weight is explicitly enabled. Source-level reliability is a trend signal, not a sensor trust verdict: it changes attention allocation, not whether an observation is accepted as evidence.
+
+## Cognitive effort allocation
+
+Allocation is opt-in. Pass an `allocator`, and optionally a `deep_model`:
+
+```python
+runtime = UnifiedCognitiveRuntime(
+    fast_model, deep_model=slow_model, allocator=AdaptiveDepthAllocator(),
+)
+```
+
+Before each step the allocator chooses `fast` or `deep`. The choice is passed to the model as `context.metadata["depth"]`; deep steps use `deep_model` when one is supplied, so a single model may instead read the metadata and adjust itself.
+
+`CognitiveRuntimeState.decisions` is a bounded ledger of each choice, its reason, inputs, wall-clock cost, prediction ids and action result. When a prediction is resolved, its error is credited to the decision that made it and to that depth's `StrategyPerformance`. A model proposal has no way to write either.
+
+`AdaptiveDepthAllocator` applies, in order: an urgent information need (from the previous step) means deep; once both depths have enough resolved predictions, deep is used only if fast has a worse recent error; otherwise uncertainty decides. Every tenth decision samples the other depth, except when a need is urgent.
+
+Limitations:
+
+- Uncertainty is `1 - confidence` as reported by the model, so an overconfident model is corrected only by resolved predictions and exploration samples.
+- The two depths handle different situations, so comparing their errors is a heuristic, not a controlled experiment. Use `FixedDepthAllocator` as a baseline on an identical task set before claiming a benefit.
+- A step whose model call raises is not recorded.
+- Goal selection, memory retrieval, information gathering and concurrent processes are not yet allocated.
+

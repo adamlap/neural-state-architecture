@@ -18,6 +18,9 @@ from typing import Any, Mapping, Protocol, Sequence
 from nsa.cognition.interfaces import ActionCandidate, Prediction
 from nsa.cognition.model import CognitiveContext, CognitiveModel, CognitiveProposal
 from nsa.cognition.tools import ToolRegistry
+from nsa.runtime.allocation import (
+    AllocationInputs, CognitiveAllocator, DecisionRecord, Depth, StrategyPerformance,
+)
 from nsa.runtime.state_contracts import (
     MemoryRecord, MemoryValidation, PredictionOutcome,
     WorkspaceSnapshot,
@@ -120,6 +123,14 @@ class CognitiveRuntimeState:
     last_action_result: Any = None
     model_confidence: float = 0.0
     uncertainty: float = 1.0
+    decisions: tuple[DecisionRecord, ...] = ()
+    decision_count: int = 0
+    fast_performance: StrategyPerformance = field(
+        default_factory=lambda: StrategyPerformance(Depth.FAST)
+    )
+    deep_performance: StrategyPerformance = field(
+        default_factory=lambda: StrategyPerformance(Depth.DEEP)
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,6 +145,7 @@ class CognitiveRuntimeStep:
     action_executed: bool
     action_result: Any = None
     action_error: str | None = None
+    decision: DecisionRecord | None = None
 
 
 class UnifiedCognitiveRuntime:
@@ -149,6 +161,10 @@ class UnifiedCognitiveRuntime:
     The default runtime can think, maintain state and identify information gaps,
     but cannot perform external effects. It serializes steps so concurrent callers
     cannot overwrite one another's cognitive transitions.
+
+    With an ``allocator``, each step first chooses a reasoning depth, passes it as
+    ``context.metadata["depth"]``, calls ``deep_model`` (if given) for deep
+    steps, and records the decision, its cost and later prediction errors.
     """
 
     def __init__(
@@ -166,11 +182,20 @@ class UnifiedCognitiveRuntime:
         max_information_needs: int = 128,
         max_goals: int = 128,
         clock=time.time,
+        allocator: CognitiveAllocator | None = None,
+        deep_model: CognitiveModel | None = None,
+        max_decisions: int = 256,
+        timer=time.perf_counter,
     ) -> None:
-        limits = (max_observations, max_beliefs, max_predictions, max_memory, max_information_needs, max_goals)
+        limits = (max_observations, max_beliefs, max_predictions, max_memory, max_information_needs, max_goals, max_decisions)
         if any(not isinstance(value, int) or value < 1 for value in limits):
             raise ValueError("runtime retention limits must be positive integers")
+        if deep_model is not None and allocator is None:
+            raise ValueError("deep_model requires an allocator")
         self.model = model
+        self.allocator = allocator
+        self.deep_model = deep_model
+        self._timer = timer
         self.tools = tools or ToolRegistry()
         self.authorizer = authorizer or DenyActions()
         self.executor = executor
@@ -215,17 +240,35 @@ class UnifiedCognitiveRuntime:
             incoming = tuple(copy.deepcopy(tuple(observations)))
             available = (before.observations + incoming)[-self._limits[0]:]
             active_task = task or before.active_task
+            depth, reason = None, ""
+            metadata = {"state_revision": before.revision}
+            model = self.model
+            if self.allocator is not None:
+                inputs = AllocationInputs(
+                    uncertainty=before.uncertainty,
+                    need_urgency=before.decisions[-1].proposed_urgency if before.decisions else 0.0,
+                    decision_count=before.decision_count,
+                    fast=before.fast_performance,
+                    deep=before.deep_performance,
+                )
+                depth, reason = self.allocator.decide(inputs)
+                depth = Depth(depth)
+                metadata["depth"] = depth.value
+                if depth is Depth.DEEP and self.deep_model is not None:
+                    model = self.deep_model
             context = CognitiveContext(
                 state=copy.deepcopy(before),
                 observations=copy.deepcopy(available),
                 tools=copy.deepcopy(self.tools.all()),
                 system=system,
                 task=active_task,
-                metadata={"state_revision": before.revision},
+                metadata=metadata,
             )
-            proposal = self.model.propose(context)
+            started = self._timer()
+            proposal = model.propose(context)
             if inspect.isawaitable(proposal):
                 proposal = await proposal
+            cost_seconds = max(0.0, self._timer() - started)
             if not isinstance(proposal, CognitiveProposal):
                 raise TypeError("CognitiveModel.propose must return CognitiveProposal")
             # The model may retain references to its proposal objects. Detach
@@ -258,6 +301,10 @@ class UnifiedCognitiveRuntime:
                 information_needs=needs,
                 goals=goals,
                 memory=before.memory,
+                decisions=before.decisions,
+                decision_count=before.decision_count,
+                fast_performance=before.fast_performance,
+                deep_performance=before.deep_performance,
                 workspace=workspace,
                 last_action_id=before.last_action_id,
                 last_action_result=before.last_action_result,
@@ -308,6 +355,33 @@ class UnifiedCognitiveRuntime:
                         except Exception as exc:
                             action_error = f"{type(exc).__name__}: {exc}"
 
+            record = None
+            if depth is not None:
+                record = DecisionRecord(
+                    decision_id=f"decision-{next_state.revision}",
+                    depth=depth,
+                    reason=reason,
+                    uncertainty=inputs.uncertainty,
+                    need_urgency=inputs.need_urgency,
+                    cost_seconds=cost_seconds,
+                    proposed_urgency=max((need.urgency for need in proposal.information_needs), default=0.0),
+                    prediction_ids=tuple(
+                        prediction_id for item in proposal.predictions
+                        if (prediction_id := self._prediction_id(item))
+                    ),
+                    action_executed=executed,
+                    action_error=action_error,
+                )
+                name = f"{depth.value}_performance"
+                next_state = replace(
+                    next_state,
+                    decisions=(next_state.decisions + (record,))[-self._limits[6]:],
+                    decision_count=next_state.decision_count + 1,
+                    **{name: getattr(next_state, name).with_decision(
+                        cost_seconds, executed=executed, failed=action_error is not None,
+                    )},
+                )
+
             self._state = next_state
             return CognitiveRuntimeStep(
                 revision_before=before.revision,
@@ -318,6 +392,7 @@ class UnifiedCognitiveRuntime:
                 action_executed=executed,
                 action_result=copy.deepcopy(action_result),
                 action_error=action_error,
+                decision=record,
             )
 
     async def record_prediction_outcome(self, outcome: PredictionOutcome) -> CognitiveRuntimeState:
@@ -328,7 +403,7 @@ class UnifiedCognitiveRuntime:
             current = self._state
             matches = [
                 item for item in current.predictions
-                if str(item.metadata.get("prediction_id") or item.metadata.get("id") or "") == outcome.prediction_id
+                if self._prediction_id(item) == outcome.prediction_id
             ]
             if not matches:
                 raise KeyError(f"unknown prediction_id: {outcome.prediction_id}")
@@ -347,7 +422,20 @@ class UnifiedCognitiveRuntime:
             errors = current.prediction_errors
             self_model = replace(current.self_model, state_revision=current.revision + 1)
             regional_calibrations = dict(current.regional_prediction_calibration)
+            decisions = current.decisions
+            performance = {
+                Depth.FAST: current.fast_performance,
+                Depth.DEEP: current.deep_performance,
+            }
             if outcome.resolved:
+                # Credit the decision that produced the prediction, if retained.
+                for index in range(len(decisions) - 1, -1, -1):
+                    record = decisions[index]
+                    if outcome.prediction_id in record.prediction_ids:
+                        updated = replace(record, errors=record.errors + (outcome.error,))
+                        decisions = decisions[:index] + (updated,) + decisions[index + 1:]
+                        performance[record.depth] = performance[record.depth].with_error(outcome.error)
+                        break
                 prediction = matches[0]
                 calibration = calibration.observe(outcome.error, outcome.observed_at)
                 errors = (errors + ({
@@ -385,6 +473,9 @@ class UnifiedCognitiveRuntime:
                 prediction_calibration=calibration,
                 regional_prediction_calibration=tuple(sorted(regional_calibrations.items())),
                 self_model=self_model,
+                decisions=decisions,
+                fast_performance=performance[Depth.FAST],
+                deep_performance=performance[Depth.DEEP],
             )
             return self.state
 
@@ -399,6 +490,10 @@ class UnifiedCognitiveRuntime:
             memory = (current.memory + (copy.deepcopy(record),))[-self._limits[3]:]
             self._state = self._replace(current, memory=memory)
             return self.state
+
+    @staticmethod
+    def _prediction_id(prediction: Prediction) -> str:
+        return str(prediction.metadata.get("prediction_id") or prediction.metadata.get("id") or "")
 
     @staticmethod
     def _select_action(candidates: Sequence[ActionCandidate]) -> ActionCandidate | None:

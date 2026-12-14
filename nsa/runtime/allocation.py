@@ -1,0 +1,160 @@
+"""Runtime-owned allocation of cognitive effort.
+
+Before each cognitive cycle an allocator chooses how much reasoning to spend.
+The runtime records that choice, what it cost and, once the environment resolves
+the resulting predictions, how well it worked. Models can read this history but
+cannot write it: a proposal has no field that reaches the ledger.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+from enum import Enum
+from math import isfinite
+from typing import Protocol
+
+
+class Depth(str, Enum):
+    FAST = "fast"
+    DEEP = "deep"
+
+
+@dataclass(frozen=True, slots=True)
+class StrategyPerformance:
+    """Running cost and observed prediction error for one reasoning depth."""
+
+    depth: Depth
+    decisions: int = 0
+    mean_cost_seconds: float | None = None
+    resolved_count: int = 0
+    recent_error: float | None = None
+    actions_executed: int = 0
+    actions_failed: int = 0
+
+    def with_decision(self, cost_seconds: float, *, executed: bool, failed: bool) -> "StrategyPerformance":
+        count = self.decisions + 1
+        previous = self.mean_cost_seconds
+        cost = cost_seconds if previous is None else previous + (cost_seconds - previous) / count
+        return replace(
+            self,
+            decisions=count,
+            mean_cost_seconds=cost,
+            actions_executed=self.actions_executed + int(executed),
+            actions_failed=self.actions_failed + int(failed),
+        )
+
+    def with_error(self, error: float, *, alpha: float = 0.2) -> "StrategyPerformance":
+        previous = self.recent_error
+        recent = error if previous is None else alpha * error + (1.0 - alpha) * previous
+        return replace(self, resolved_count=self.resolved_count + 1, recent_error=recent)
+
+
+@dataclass(frozen=True, slots=True)
+class AllocationInputs:
+    """Everything an allocator may base a decision on."""
+
+    uncertainty: float
+    need_urgency: float
+    decision_count: int
+    fast: StrategyPerformance
+    deep: StrategyPerformance
+
+
+@dataclass(frozen=True, slots=True)
+class DecisionRecord:
+    """One ledger entry: the choice, why it was made and what followed."""
+
+    decision_id: str
+    depth: Depth
+    reason: str
+    uncertainty: float
+    need_urgency: float
+    cost_seconds: float
+    proposed_urgency: float = 0.0
+    prediction_ids: tuple[str, ...] = ()
+    errors: tuple[float, ...] = ()
+    action_executed: bool = False
+    action_error: str | None = None
+
+
+class CognitiveAllocator(Protocol):
+    def decide(self, inputs: AllocationInputs) -> tuple[Depth, str]:
+        """Return the depth to use and a short auditable reason."""
+        ...
+
+
+class FixedDepthAllocator:
+    """Always choose one depth; the baseline an adaptive policy must beat."""
+
+    def __init__(self, depth: Depth) -> None:
+        self.depth = Depth(depth)
+
+    def decide(self, inputs: AllocationInputs) -> tuple[Depth, str]:
+        return self.depth, "fixed"
+
+
+class AdaptiveDepthAllocator:
+    """Deterministic fast/deep policy.
+
+    An urgent information need always gets deep reasoning. Otherwise, once both
+    depths have enough resolved predictions, their recent errors decide. Before
+    that, current uncertainty decides. Every ``explore_interval``-th decision
+    takes the other depth so that neither one stops being measured.
+
+    Errors of the two depths come from different situations, so the comparison
+    is a heuristic, not a controlled measurement. ``error_tolerance`` is in the
+    same domain-dependent units as the reported prediction errors.
+    """
+
+    def __init__(
+        self,
+        *,
+        uncertainty_threshold: float = 0.5,
+        urgency_threshold: float = 0.7,
+        error_tolerance: float = 0.05,
+        min_samples: int = 5,
+        explore_interval: int | None = 10,
+    ) -> None:
+        for name, value in (
+            ("uncertainty_threshold", uncertainty_threshold),
+            ("urgency_threshold", urgency_threshold),
+        ):
+            if not 0.0 <= value <= 1.0:
+                raise ValueError(f"{name} must be in [0, 1]")
+        if not isfinite(error_tolerance) or error_tolerance < 0.0:
+            raise ValueError("error_tolerance must be finite and >= 0")
+        if min_samples < 1:
+            raise ValueError("min_samples must be >= 1")
+        if explore_interval is not None and explore_interval < 2:
+            raise ValueError("explore_interval must be None or >= 2")
+        self.uncertainty_threshold = uncertainty_threshold
+        self.urgency_threshold = urgency_threshold
+        self.error_tolerance = error_tolerance
+        self.min_samples = min_samples
+        self.explore_interval = explore_interval
+
+    def decide(self, inputs: AllocationInputs) -> tuple[Depth, str]:
+        if inputs.need_urgency >= self.urgency_threshold:
+            return Depth.DEEP, "urgent information need"
+
+        fast, deep = inputs.fast, inputs.deep
+        if min(fast.resolved_count, deep.resolved_count) >= self.min_samples:
+            if fast.recent_error <= deep.recent_error + self.error_tolerance:
+                depth, reason = Depth.FAST, "deep has not reduced prediction error"
+            else:
+                depth, reason = Depth.DEEP, "fast has predicted worse"
+        elif inputs.uncertainty >= self.uncertainty_threshold:
+            depth, reason = Depth.DEEP, "high uncertainty"
+        else:
+            depth, reason = Depth.FAST, "low uncertainty"
+
+        interval = self.explore_interval
+        if interval is not None and inputs.decision_count % interval == interval - 1:
+            other = Depth.FAST if depth is Depth.DEEP else Depth.DEEP
+            return other, "exploration sample"
+        return depth, reason
+
+
+__all__ = [
+    "AdaptiveDepthAllocator", "AllocationInputs", "CognitiveAllocator",
+    "DecisionRecord", "Depth", "FixedDepthAllocator", "StrategyPerformance",
+]
