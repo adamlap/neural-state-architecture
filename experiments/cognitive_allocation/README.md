@@ -58,7 +58,25 @@ on seed 4, so it finds the hard tasks that self-reported confidence missed.
 It does not yet save much time. Excluding model loading it used about 20% (seed 3)
 and 35% (seed 4) less than always-deep, but reloading on every switch, forced by
 keeping one model resident, erased that on seed 3 and left about 7% on seed 4.
-Keeping both models loaded was not measured.
+
+### Both models loaded
+
+Same tasks with `OLLAMA_MAX_LOADED_MODELS=2`. Available memory stayed above
+5.2 GiB.
+
+| Seed | Arm | Accuracy | Call time |
+|---|---|---|---|
+| 3 | fixed deep | 90% | 205 s |
+| 3 | adaptive, agreement | 87.5% | 133 s (35% less) |
+| 4 | fixed deep | 90% | 196 s |
+| 4 | adaptive, agreement | 82.5% | 112 s (43% less) |
+
+Raw data: `results/cognitive_allocation_ollama_both_loaded_seed{3,4}.json`.
+
+Agreement accuracy was one task in forty lower than in the one-model runs on
+each seed, although the settings and fixed arms were unchanged, so treat
+differences of that size as noise. The saving costs 2.5 to 7.5 points of
+accuracy against always-deep.
 
 ## Information seeking
 

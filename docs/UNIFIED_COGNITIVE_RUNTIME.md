@@ -121,7 +121,7 @@ Limitations:
 
 - Uncertainty is `1 - confidence` as reported by the model, so an overconfident model is corrected only by resolved predictions and exploration samples.
 - The two depths handle different situations, so comparing their errors is a heuristic, not a controlled experiment. Use `FixedDepthAllocator` as a baseline on an identical task set before claiming a benefit.
-- In a [live-model test](../experiments/cognitive_allocation/README.md) the policy failed on self-reported confidence, which was always full. The agreement check reached 85-90% accuracy against 90% for always-deep, but model reloading removed most of the time saved.
+- In a [live-model test](../experiments/cognitive_allocation/README.md) the policy failed on self-reported confidence, which was always full. The agreement check reached 85-90% accuracy against 90% for always-deep, and, with both models loaded, took 35-43% less time (82.5-87.5% accuracy in those runs). Reloading models on each switch removes most of that saving.
 - A step whose model call raises is not recorded.
 - Concurrent processes are not yet allocated.
 
