@@ -240,3 +240,66 @@ def test_unresolved_prediction_outcome_does_not_change_reliability():
 def test_prediction_calibration_is_exported_from_public_packages():
     assert RuntimePredictionCalibration is PublicPredictionCalibration
     assert RuntimePredictionCalibration().resolved_count == 0
+
+
+class GatedModel:
+    """Blocks inside propose until released."""
+
+    def __init__(self):
+        self.entered = asyncio.Event()
+        self.release = asyncio.Event()
+        self.contexts = []
+
+    async def propose(self, context):
+        self.contexts.append(context)
+        if len(self.contexts) == 2:
+            self.entered.set()
+            await self.release.wait()
+        return CognitiveProposal(
+            predictions=(Prediction("x", metadata={"prediction_id": f"p{len(self.contexts)}"}),),
+        )
+
+
+def test_evidence_recorded_while_the_model_thinks_is_not_blocked_or_lost():
+    async def go():
+        model = GatedModel()
+        runtime = UnifiedCognitiveRuntime(model)
+        await runtime.step()
+        thinking = asyncio.create_task(runtime.step(observations=("asked",)))
+        await model.entered.wait()
+
+        await asyncio.wait_for(runtime.add_observation("arrived"), 1)
+        await asyncio.wait_for(
+            runtime.record_prediction_outcome(PredictionOutcome("p1", 1.0, (1.0,), 0.3)), 1,
+        )
+        await asyncio.wait_for(runtime.add_memory(MemoryRecord(
+            "m1", MemoryKind.EPISODIC, "seen", "test", 0.5, MemoryValidation.PROVISIONAL, 1.0,
+        )), 1)
+        model.release.set()
+        return model, runtime, await thinking
+
+    model, runtime, result = asyncio.run(go())
+    state = runtime.state
+
+    assert model.contexts[1].state.memory == ()
+    assert state.observations == ("arrived", "asked")
+    assert [item.record_id for item in state.memory] == ["m1"]
+    assert state.prediction_calibration.resolved_count == 1
+    assert (result.revision_before, result.revision_after, state.revision) == (4, 5, 5)
+
+
+def test_concurrent_steps_still_run_one_at_a_time():
+    async def go():
+        model = GatedModel()
+        runtime = UnifiedCognitiveRuntime(model)
+        await runtime.step()
+        first = asyncio.create_task(runtime.step())
+        await model.entered.wait()
+        second = asyncio.create_task(runtime.step())
+        await asyncio.sleep(0)
+        waiting = len(model.contexts)
+        model.release.set()
+        await asyncio.gather(first, second)
+        return waiting, model.contexts[2].state.revision, runtime.state.revision
+
+    assert asyncio.run(go()) == (2, 2, 3)

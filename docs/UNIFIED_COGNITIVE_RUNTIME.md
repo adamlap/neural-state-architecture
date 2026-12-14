@@ -4,7 +4,7 @@ NSA's unified runtime makes the model a replaceable cognition provider while NSA
 
 ## What it does
 
-A call to `UnifiedCognitiveRuntime.step()` performs one serialized cycle:
+A call to `UnifiedCognitiveRuntime.step()` performs one cycle, one at a time:
 
 1. Supplies the model with a detached snapshot of current state, recent observations, task and registered tool descriptions.
 2. Receives a typed `CognitiveProposal` containing any combination of belief updates, predictions, prediction errors, information needs, goal updates and candidate actions.
@@ -71,7 +71,7 @@ This boundary prevents semantic content such as a model response claiming elevat
 - Memory records carry explicit provisional, verified or rejected status and evidence identifiers.
 - Verified memory requires at least one evidence identifier.
 - Runtime snapshots returned to callers and passed to the model are detached copies.
-- Concurrent steps and state mutations are serialized; one cognitive step produces one revision.
+- Cognitive steps run one at a time and each produces one revision. Observations, outcomes and memory can be recorded while a model is thinking; they are kept, and the next step sees them. Authorization and action execution still hold the state lock.
 - Retention limits are configurable to bound memory use.
 
 This runtime is an integration point for NSA's existing CCE, epistemic, provenance, trust and policy components. It does not claim that a language model's generated text is an internal neural state, nor does it claim that soft-state bookkeeping alone creates general intelligence.
@@ -123,7 +123,7 @@ Limitations:
 - The two depths handle different situations, so comparing their errors is a heuristic, not a controlled experiment. Use `FixedDepthAllocator` as a baseline on an identical task set before claiming a benefit.
 - In a [live-model test](../experiments/cognitive_allocation/README.md) the policy failed on self-reported confidence, which was always full. The agreement check reached 85-90% accuracy against 90% for always-deep, and, with both models loaded, took 35-43% less time (82.5-87.5% accuracy in those runs). Reloading models on each switch removes most of that saving.
 - A step whose model call raises is not recorded.
-- Concurrent processes are not yet allocated.
+- Evidence intake runs alongside thinking, but the runtime does not schedule several model calls in parallel.
 
 ## Goal and information-need focus
 

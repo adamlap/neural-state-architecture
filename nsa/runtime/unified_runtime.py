@@ -240,6 +240,9 @@ class UnifiedCognitiveRuntime:
             )
         self._limits = limits
         self._clock = clock
+        # _step_lock orders cognitive cycles; _lock guards state and is not held
+        # while a model is thinking, so evidence can still be recorded.
+        self._step_lock = asyncio.Lock()
         self._lock = asyncio.Lock()
 
     @property
@@ -264,9 +267,14 @@ class UnifiedCognitiveRuntime:
         observations: Sequence[Any] = (),
         system: str | None = None,
     ) -> CognitiveRuntimeStep:
-        """Run one serialized cognitive cycle and commit its governed transition."""
-        async with self._lock:
-            before = self._state
+        """Run one serialized cognitive cycle and commit its governed transition.
+
+        The model reasons over the state as it was when the step began. Anything
+        recorded meanwhile is kept and is visible to the next step.
+        """
+        async with self._step_lock:
+            async with self._lock:
+                before = self._state
             incoming = tuple(copy.deepcopy(tuple(observations)))
             available = (before.observations + incoming)[-self._limits[0]:]
             active_task = task or before.active_task
@@ -330,175 +338,178 @@ class UnifiedCognitiveRuntime:
                 proposal = await self._propose(model, make_context({}))
             cost_seconds = max(0.0, self._timer() - started)
 
-            now = float(self._clock())
-            beliefs = (before.beliefs + tuple(copy.deepcopy(proposal.belief_updates)))[-self._limits[1]:]
-            predictions = (before.predictions + tuple(proposal.predictions))[-self._limits[2]:]
-            prediction_errors = (before.prediction_errors + tuple(copy.deepcopy(proposal.prediction_errors)))[-self._limits[2]:]
-            cycle = before.cycle_count + 1
-            raised = tuple(copy.deepcopy(proposal.information_needs))
-            updates = tuple(copy.deepcopy(proposal.goal_updates))
-            if self.focus is None:
-                needs, goals = before.information_needs + raised, before.goals + updates
-            else:
-                needs = self.focus.merge_needs(before.information_needs, raised, cycle)
-                goals = self.focus.merge_goals(before.goals, updates)
-            needs, goals = needs[-self._limits[4]:], goals[-self._limits[5]:]
-            workspace = WorkspaceSnapshot(
-                revision=before.workspace.revision + 1,
-                updated_at=now,
-                active_task=active_task,
-                selected_signal_ids=before.workspace.selected_signal_ids,
-                expires_at=before.workspace.expires_at if before.workspace.expires_at is not None and before.workspace.expires_at >= now else None,
-            )
-            next_state = CognitiveRuntimeState(
-                revision=before.revision + 1,
-                active_task=active_task,
-                observations=available,
-                beliefs=beliefs,
-                predictions=predictions,
-                prediction_errors=prediction_errors,
-                prediction_outcomes=before.prediction_outcomes[-self._limits[2]:],
-                prediction_calibration=before.prediction_calibration,
-                regional_prediction_calibration=before.regional_prediction_calibration,
-                information_needs=needs,
-                goals=goals,
-                memory=before.memory,
-                cycle_count=cycle,
-                sought_needs=before.sought_needs,
-                decisions=before.decisions,
-                decision_count=before.decision_count,
-                fast_performance=before.fast_performance,
-                deep_performance=before.deep_performance,
-                workspace=workspace,
-                last_action_id=before.last_action_id,
-                last_action_result=before.last_action_result,
-                model_confidence=proposal.confidence,
-                uncertainty=1.0 - proposal.confidence,
-                self_model=replace(
-                    before.self_model,
-                    available_capabilities=tuple(sorted({tool.capability for tool in self.tools.all()})),
-                    confidence=proposal.confidence,
+            async with self._lock:
+                current = self._state
+                available = (current.observations + incoming)[-self._limits[0]:]
+                now = float(self._clock())
+                beliefs = (current.beliefs + tuple(copy.deepcopy(proposal.belief_updates)))[-self._limits[1]:]
+                predictions = (current.predictions + tuple(proposal.predictions))[-self._limits[2]:]
+                prediction_errors = (current.prediction_errors + tuple(copy.deepcopy(proposal.prediction_errors)))[-self._limits[2]:]
+                cycle = current.cycle_count + 1
+                raised = tuple(copy.deepcopy(proposal.information_needs))
+                updates = tuple(copy.deepcopy(proposal.goal_updates))
+                if self.focus is None:
+                    needs, goals = current.information_needs + raised, current.goals + updates
+                else:
+                    needs = self.focus.merge_needs(current.information_needs, raised, cycle)
+                    goals = self.focus.merge_goals(current.goals, updates)
+                needs, goals = needs[-self._limits[4]:], goals[-self._limits[5]:]
+                workspace = WorkspaceSnapshot(
+                    revision=current.workspace.revision + 1,
+                    updated_at=now,
+                    active_task=active_task,
+                    selected_signal_ids=current.workspace.selected_signal_ids,
+                    expires_at=current.workspace.expires_at if current.workspace.expires_at is not None and current.workspace.expires_at >= now else None,
+                )
+                next_state = CognitiveRuntimeState(
+                    revision=current.revision + 1,
+                    active_task=active_task,
+                    observations=available,
+                    beliefs=beliefs,
+                    predictions=predictions,
+                    prediction_errors=prediction_errors,
+                    prediction_outcomes=current.prediction_outcomes[-self._limits[2]:],
+                    prediction_calibration=current.prediction_calibration,
+                    regional_prediction_calibration=current.regional_prediction_calibration,
+                    information_needs=needs,
+                    goals=goals,
+                    memory=current.memory,
+                    cycle_count=cycle,
+                    sought_needs=current.sought_needs,
+                    decisions=current.decisions,
+                    decision_count=current.decision_count,
+                    fast_performance=current.fast_performance,
+                    deep_performance=current.deep_performance,
+                    workspace=workspace,
+                    last_action_id=current.last_action_id,
+                    last_action_result=current.last_action_result,
+                    model_confidence=proposal.confidence,
                     uncertainty=1.0 - proposal.confidence,
-                    state_revision=before.revision + 1,
-                ),
-            )
+                    self_model=replace(
+                        current.self_model,
+                        available_capabilities=tuple(sorted({tool.capability for tool in self.tools.all()})),
+                        confidence=proposal.confidence,
+                        uncertainty=1.0 - proposal.confidence,
+                        state_revision=current.revision + 1,
+                    ),
+                )
 
-            selected = self._select_action(proposal.action_candidates)
-            sought = None
-            if self.seeker is not None and not proposal.action_candidates:
-                recent = tuple(
-                    (key, at) for key, at in next_state.sought_needs
-                    if cycle - at < self.seeker.retry_after
-                )
-                plan = self.seeker.plan(
-                    next_state.information_needs, self.tools.all(), {key for key, _ in recent},
-                )
-                if plan is not None:
-                    need, selected = plan
-                    sought = need.question
-                    recent += ((need_key(sought), cycle),)
-                next_state = replace(next_state, sought_needs=recent[-self._limits[4]:])
-            authorized = False
-            executed = False
-            action_result = None
-            action_error = None
-            if selected is not None:
-                tool = self.tools.get(selected.action_id)
-                # If a registry is in use, candidates must match a declared capability.
-                if tool is not None:
-                    if tool.capability not in selected.required_capabilities:
-                        selected = None
-                    else:
-                        # Risk, reversibility and required capability come from the
-                        # trusted registry, never from model-supplied action metadata.
-                        selected = replace(
-                            selected,
-                            risk=tool.risk,
-                            reversible=tool.reversible,
-                            required_capabilities=(tool.capability,),
-                        )
-                elif self.tools.all():
-                    selected = None
+                selected = self._select_action(proposal.action_candidates)
+                sought = None
+                if self.seeker is not None and not proposal.action_candidates:
+                    recent = tuple(
+                        (key, at) for key, at in next_state.sought_needs
+                        if cycle - at < self.seeker.retry_after
+                    )
+                    plan = self.seeker.plan(
+                        next_state.information_needs, self.tools.all(), {key for key, _ in recent},
+                    )
+                    if plan is not None:
+                        need, selected = plan
+                        sought = need.question
+                        recent += ((need_key(sought), cycle),)
+                    next_state = replace(next_state, sought_needs=recent[-self._limits[4]:])
+                authorized = False
+                executed = False
+                action_result = None
+                action_error = None
                 if selected is not None:
-                    authorized = bool(self.authorizer.authorize(copy.deepcopy(next_state), copy.deepcopy(selected)))
-                    if authorized and self.executor is not None:
-                        try:
-                            action_result = await self.executor.execute(selected)
-                            executed = True
-                            next_state = replace(
-                                next_state,
-                                last_action_id=selected.action_id,
-                                last_action_result=copy.deepcopy(action_result),
+                    tool = self.tools.get(selected.action_id)
+                    # If a registry is in use, candidates must match a declared capability.
+                    if tool is not None:
+                        if tool.capability not in selected.required_capabilities:
+                            selected = None
+                        else:
+                            # Risk, reversibility and required capability come from the
+                            # trusted registry, never from model-supplied action metadata.
+                            selected = replace(
+                                selected,
+                                risk=tool.risk,
+                                reversible=tool.reversible,
+                                required_capabilities=(tool.capability,),
                             )
-                        except Exception as exc:
-                            action_error = f"{type(exc).__name__}: {exc}"
+                    elif self.tools.all():
+                        selected = None
+                    if selected is not None:
+                        authorized = bool(self.authorizer.authorize(copy.deepcopy(next_state), copy.deepcopy(selected)))
+                        if authorized and self.executor is not None:
+                            try:
+                                action_result = await self.executor.execute(selected)
+                                executed = True
+                                next_state = replace(
+                                    next_state,
+                                    last_action_id=selected.action_id,
+                                    last_action_result=copy.deepcopy(action_result),
+                                )
+                            except Exception as exc:
+                                action_error = f"{type(exc).__name__}: {exc}"
 
-            if sought is not None and executed:
-                # The answer is unverified evidence: an observation, not memory.
-                gathered = {
-                    "kind": "information",
-                    "question": sought,
-                    "tool": selected.action_id,
-                    "result": copy.deepcopy(action_result),
-                }
-                if isinstance(action_result, str):
-                    gathered["text"] = action_result
-                next_state = replace(
-                    next_state,
-                    observations=(next_state.observations + (gathered,))[-self._limits[0]:],
-                    information_needs=tuple(
-                        need for need in next_state.information_needs
-                        if need_key(need.question) != need_key(sought)
-                    ),
-                )
+                if sought is not None and executed:
+                    # The answer is unverified evidence: an observation, not memory.
+                    gathered = {
+                        "kind": "information",
+                        "question": sought,
+                        "tool": selected.action_id,
+                        "result": copy.deepcopy(action_result),
+                    }
+                    if isinstance(action_result, str):
+                        gathered["text"] = action_result
+                    next_state = replace(
+                        next_state,
+                        observations=(next_state.observations + (gathered,))[-self._limits[0]:],
+                        information_needs=tuple(
+                            need for need in next_state.information_needs
+                            if need_key(need.question) != need_key(sought)
+                        ),
+                    )
 
-            record = None
-            if depth is not None:
-                record = DecisionRecord(
-                    decision_id=f"decision-{next_state.revision}",
-                    depth=depth,
-                    reason=reason,
-                    uncertainty=inputs.uncertainty,
-                    need_urgency=inputs.need_urgency,
-                    cost_seconds=cost_seconds,
-                    proposed_urgency=max((need.urgency for need in proposal.information_needs), default=0.0),
-                    prediction_ids=tuple(
-                        prediction_id for item in proposal.predictions
-                        if (prediction_id := self._prediction_id(item))
-                    ),
+                record = None
+                if depth is not None:
+                    record = DecisionRecord(
+                        decision_id=f"decision-{next_state.revision}",
+                        depth=depth,
+                        reason=reason,
+                        uncertainty=inputs.uncertainty,
+                        need_urgency=inputs.need_urgency,
+                        cost_seconds=cost_seconds,
+                        proposed_urgency=max((need.urgency for need in proposal.information_needs), default=0.0),
+                        prediction_ids=tuple(
+                            prediction_id for item in proposal.predictions
+                            if (prediction_id := self._prediction_id(item))
+                        ),
+                        action_executed=executed,
+                        action_error=action_error,
+                        sought_question=sought,
+                        disagreement=disagreement,
+                        retrieved_memory_ids=retrieved_ids,
+                    )
+                    name = f"{depth.value}_performance"
+                    next_state = replace(
+                        next_state,
+                        decisions=(next_state.decisions + (record,))[-self._limits[6]:],
+                        decision_count=next_state.decision_count + 1,
+                        **{name: getattr(next_state, name).with_decision(
+                            cost_seconds,
+                            # Runtime-initiated actions say nothing about this depth.
+                            executed=executed and sought is None,
+                            failed=action_error is not None and sought is None,
+                        )},
+                    )
+
+                self._state = next_state
+                return CognitiveRuntimeStep(
+                    revision_before=current.revision,
+                    revision_after=next_state.revision,
+                    proposal=proposal,
+                    selected_action=selected,
+                    action_authorized=authorized,
                     action_executed=executed,
+                    action_result=copy.deepcopy(action_result),
                     action_error=action_error,
-                    sought_question=sought,
-                    disagreement=disagreement,
+                    decision=record,
                     retrieved_memory_ids=retrieved_ids,
+                    sought_question=sought,
                 )
-                name = f"{depth.value}_performance"
-                next_state = replace(
-                    next_state,
-                    decisions=(next_state.decisions + (record,))[-self._limits[6]:],
-                    decision_count=next_state.decision_count + 1,
-                    **{name: getattr(next_state, name).with_decision(
-                        cost_seconds,
-                        # Runtime-initiated actions say nothing about this depth.
-                        executed=executed and sought is None,
-                        failed=action_error is not None and sought is None,
-                    )},
-                )
-
-            self._state = next_state
-            return CognitiveRuntimeStep(
-                revision_before=before.revision,
-                revision_after=next_state.revision,
-                proposal=proposal,
-                selected_action=selected,
-                action_authorized=authorized,
-                action_executed=executed,
-                action_result=copy.deepcopy(action_result),
-                action_error=action_error,
-                decision=record,
-                retrieved_memory_ids=retrieved_ids,
-                sought_question=sought,
-            )
 
     async def record_prediction_outcome(self, outcome: PredictionOutcome) -> CognitiveRuntimeState:
         """Attach observed evidence to a prior prediction without rewriting it."""
