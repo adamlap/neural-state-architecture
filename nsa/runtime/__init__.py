@@ -49,6 +49,7 @@ _EXPORTS = {
     "Depth": ("nsa.runtime.allocation", "Depth"),
     "FixedDepthAllocator": ("nsa.runtime.allocation", "FixedDepthAllocator"),
     "StrategyPerformance": ("nsa.runtime.allocation", "StrategyPerformance"),
+    "CognitiveFocus": ("nsa.runtime.focus", "CognitiveFocus"),
     "ActionAuthorizer": ("nsa.runtime.unified_runtime", "ActionAuthorizer"),
     "ActionExecutor": ("nsa.runtime.unified_runtime", "ActionExecutor"),
     "CognitiveRuntimeState": ("nsa.runtime.unified_runtime", "CognitiveRuntimeState"),

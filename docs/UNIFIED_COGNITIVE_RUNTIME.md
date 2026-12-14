@@ -120,5 +120,15 @@ Limitations:
 - Uncertainty is `1 - confidence` as reported by the model, so an overconfident model is corrected only by resolved predictions and exploration samples.
 - The two depths handle different situations, so comparing their errors is a heuristic, not a controlled experiment. Use `FixedDepthAllocator` as a baseline on an identical task set before claiming a benefit.
 - A step whose model call raises is not recorded.
-- Goal selection, memory retrieval, information gathering and concurrent processes are not yet allocated.
+- Memory retrieval, information gathering and concurrent processes are not yet allocated.
+
+## Goal and information-need focus
+
+Focus is opt-in: pass `focus=CognitiveFocus()`. Without it, goals and needs accumulate as before.
+
+- Goals are merged by `id`, else by `goal` text. A `status` of `done`, `completed`, `abandoned` or `cancelled` retires one.
+- Needs are merged by question text and expire after `need_ttl` cycles unless raised again. `resolve_information_need()` retires one the caller has answered.
+- The model is shown the `max_goals` highest `priority` goals (default priority 0.5) and the `max_needs` needs with the highest urgency plus expected information gain. State keeps the rest.
+
+Priority, urgency and gain are model-reported, so ranking reflects the model's own estimate. A low-priority goal can stay hidden indefinitely. Matching is textual: a reworded goal or question counts as a new one.
 

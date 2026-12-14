@@ -21,6 +21,7 @@ from nsa.cognition.tools import ToolRegistry
 from nsa.runtime.allocation import (
     AllocationInputs, CognitiveAllocator, DecisionRecord, Depth, StrategyPerformance,
 )
+from nsa.runtime.focus import CognitiveFocus, need_key
 from nsa.runtime.state_contracts import (
     MemoryRecord, MemoryValidation, PredictionOutcome,
     WorkspaceSnapshot,
@@ -123,6 +124,7 @@ class CognitiveRuntimeState:
     last_action_result: Any = None
     model_confidence: float = 0.0
     uncertainty: float = 1.0
+    cycle_count: int = 0
     decisions: tuple[DecisionRecord, ...] = ()
     decision_count: int = 0
     fast_performance: StrategyPerformance = field(
@@ -165,6 +167,9 @@ class UnifiedCognitiveRuntime:
     With an ``allocator``, each step first chooses a reasoning depth, passes it as
     ``context.metadata["depth"]``, calls ``deep_model`` (if given) for deep
     steps, and records the decision, its cost and later prediction errors.
+
+    With a ``focus`` policy, repeated goals and needs are merged, finished or
+    stale ones retired, and the model is shown only the highest ranked.
     """
 
     def __init__(
@@ -186,6 +191,7 @@ class UnifiedCognitiveRuntime:
         deep_model: CognitiveModel | None = None,
         max_decisions: int = 256,
         timer=time.perf_counter,
+        focus: CognitiveFocus | None = None,
     ) -> None:
         limits = (max_observations, max_beliefs, max_predictions, max_memory, max_information_needs, max_goals, max_decisions)
         if any(not isinstance(value, int) or value < 1 for value in limits):
@@ -196,6 +202,7 @@ class UnifiedCognitiveRuntime:
         self.allocator = allocator
         self.deep_model = deep_model
         self._timer = timer
+        self.focus = focus
         self.tools = tools or ToolRegistry()
         self.authorizer = authorizer or DenyActions()
         self.executor = executor
@@ -256,8 +263,15 @@ class UnifiedCognitiveRuntime:
                 metadata["depth"] = depth.value
                 if depth is Depth.DEEP and self.deep_model is not None:
                     model = self.deep_model
+            visible = copy.deepcopy(before)
+            if self.focus is not None:
+                visible = replace(
+                    visible,
+                    goals=self.focus.select_goals(visible.goals),
+                    information_needs=self.focus.select_needs(visible.information_needs),
+                )
             context = CognitiveContext(
-                state=copy.deepcopy(before),
+                state=visible,
                 observations=copy.deepcopy(available),
                 tools=copy.deepcopy(self.tools.all()),
                 system=system,
@@ -279,8 +293,15 @@ class UnifiedCognitiveRuntime:
             beliefs = (before.beliefs + tuple(copy.deepcopy(proposal.belief_updates)))[-self._limits[1]:]
             predictions = (before.predictions + tuple(proposal.predictions))[-self._limits[2]:]
             prediction_errors = (before.prediction_errors + tuple(copy.deepcopy(proposal.prediction_errors)))[-self._limits[2]:]
-            needs = (before.information_needs + tuple(copy.deepcopy(proposal.information_needs)))[-self._limits[4]:]
-            goals = (before.goals + tuple(copy.deepcopy(proposal.goal_updates)))[-self._limits[5]:]
+            cycle = before.cycle_count + 1
+            raised = tuple(copy.deepcopy(proposal.information_needs))
+            updates = tuple(copy.deepcopy(proposal.goal_updates))
+            if self.focus is None:
+                needs, goals = before.information_needs + raised, before.goals + updates
+            else:
+                needs = self.focus.merge_needs(before.information_needs, raised, cycle)
+                goals = self.focus.merge_goals(before.goals, updates)
+            needs, goals = needs[-self._limits[4]:], goals[-self._limits[5]:]
             workspace = WorkspaceSnapshot(
                 revision=before.workspace.revision + 1,
                 updated_at=now,
@@ -301,6 +322,7 @@ class UnifiedCognitiveRuntime:
                 information_needs=needs,
                 goals=goals,
                 memory=before.memory,
+                cycle_count=cycle,
                 decisions=before.decisions,
                 decision_count=before.decision_count,
                 fast_performance=before.fast_performance,
@@ -477,6 +499,19 @@ class UnifiedCognitiveRuntime:
                 fast_performance=performance[Depth.FAST],
                 deep_performance=performance[Depth.DEEP],
             )
+            return self.state
+
+    async def resolve_information_need(self, question: str) -> CognitiveRuntimeState:
+        """Retire a need once the caller has supplied what it asked for."""
+        key = need_key(question)
+        async with self._lock:
+            current = self._state
+            remaining = tuple(
+                need for need in current.information_needs if need_key(need.question) != key
+            )
+            if len(remaining) == len(current.information_needs):
+                raise KeyError(f"unknown information need: {question}")
+            self._state = self._replace(current, information_needs=remaining)
             return self.state
 
     async def add_memory(self, record: MemoryRecord) -> CognitiveRuntimeState:
