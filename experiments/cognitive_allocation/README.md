@@ -1,0 +1,49 @@
+# Cognitive allocation on live models
+
+`run_ollama.py` compares fixed-fast, fixed-deep and adaptive allocation, and
+probes whether real models fill information needs well enough to be acted on.
+
+```bash
+python -m experiments.cognitive_allocation.run_ollama --deep-reason --out results/out.json
+```
+
+## Results
+
+qwen2.5:0.5b (fast) and qwen2.5:3b (deep), CPU, `num_ctx` 2048, 40 generated
+tasks (20 easy, 20 hard), one seed, one run of each configuration.
+
+| Arm | Accuracy | Hard tasks | Call time | of which model loading |
+|---|---|---|---|---|
+| fixed fast | 60% | 25% | 13 s | 1 s |
+| fixed deep, answer only | 58% | 15% | 61 s | 4 s |
+| fixed deep, reasoning first | 90% | 80% | 201 s | 3 s |
+| adaptive, deep answer only | 63% | 25% | 34 s | 15 s |
+| adaptive, deep reasoning first | 63% | 25% | 56 s | 17 s |
+
+Raw data: `results/cognitive_allocation_ollama.json` (answer only) and
+`results/cognitive_allocation_ollama_reasoning.json` (reasoning first).
+
+**The adaptive policy did not work.** The fast model reported confidence 1.0 on
+all 40 tasks while being right on 60%, so after the first step the policy always
+saw zero uncertainty. It chose fast for every hard task. Deep had only five
+resolved predictions by the last task, so the error comparison never applied.
+
+A bigger model that had to answer immediately was not better than the small one.
+The gain came from letting it reason.
+
+With one model loaded at a time, switching depth costs a reload.
+
+## Information seeking
+
+| Model | Needs sought | Answered correctly after seeking |
+|---|---|---|
+| qwen2.5:0.5b | 3 / 8 | 2 |
+| qwen2.5:3b | 6 / 8 | 6 |
+
+Inspected misses scored their own need's information gain between 0 and 0.25,
+below the seeker's threshold, or named no capability. The 0.5b model also
+invented port numbers instead of asking.
+
+## Not tested
+
+Goal focus and memory retrieval have no live-model measurement.

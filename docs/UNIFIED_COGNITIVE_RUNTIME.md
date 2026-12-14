@@ -119,6 +119,7 @@ Limitations:
 
 - Uncertainty is `1 - confidence` as reported by the model, so an overconfident model is corrected only by resolved predictions and exploration samples.
 - The two depths handle different situations, so comparing their errors is a heuristic, not a controlled experiment. Use `FixedDepthAllocator` as a baseline on an identical task set before claiming a benefit.
+- In a [live-model test](../experiments/cognitive_allocation/README.md) the adaptive policy failed: the fast model always reported full confidence, so hard tasks were never deepened.
 - A step whose model call raises is not recorded.
 - Concurrent processes are not yet allocated.
 

@@ -1,0 +1,1839 @@
+{
+  "config": {
+    "base_url": "http://localhost:11434",
+    "fast": "qwen2.5:0.5b",
+    "deep": "qwen2.5:3b",
+    "num_ctx": 2048,
+    "tasks": 40,
+    "seed": 3,
+    "trials": 8,
+    "deep_reason": true,
+    "out": "results/cognitive_allocation_ollama_reasoning.json"
+  },
+  "arms": [
+    {
+      "arm": "fixed_fast",
+      "accuracy": 0.6,
+      "accuracy_by_kind": {
+        "easy": 0.95,
+        "hard": 0.25
+      },
+      "deep_share": 0.0,
+      "mean_confidence": 1.0,
+      "call_seconds": 12.862816202745307,
+      "load_seconds": 0.843474741,
+      "wall_seconds": 12.929668402997777,
+      "steps": [
+        {
+          "kind": "easy",
+          "question": "What is 15 + 14?",
+          "expected": "29",
+          "answer": "29",
+          "correct": true,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 1.1428720930125564,
+          "load_seconds": 0.79277902
+        },
+        {
+          "kind": "easy",
+          "question": "What is 20 + 20?",
+          "expected": "40",
+          "answer": "40",
+          "correct": true,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.27531756297685206,
+          "load_seconds": 0.001058051
+        },
+        {
+          "kind": "hard",
+          "question": "A shop has 47 apples, sells 11, then receives twice as many as it sold. After that it sells 12. How many apples remain?",
+          "expected": "46",
+          "answer": "15",
+          "correct": false,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.4043454739730805,
+          "load_seconds": 0.00116051
+        },
+        {
+          "kind": "easy",
+          "question": "What is 10 + 7?",
+          "expected": "17",
+          "answer": "17",
+          "correct": true,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.2978646029951051,
+          "load_seconds": 0.001252472
+        },
+        {
+          "kind": "easy",
+          "question": "What is 10 + 17?",
+          "expected": "27",
+          "answer": "27",
+          "correct": true,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.28448892798041925,
+          "load_seconds": 0.000989427
+        },
+        {
+          "kind": "easy",
+          "question": "What is 15 + 11?",
+          "expected": "26",
+          "answer": "26",
+          "correct": true,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.27540347300237045,
+          "load_seconds": 0.001120517
+        },
+        {
+          "kind": "easy",
+          "question": "What is 15 + 5?",
+          "expected": "20",
+          "answer": "20",
+          "correct": true,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.37006004696013406,
+          "load_seconds": 0.001092938
+        },
+        {
+          "kind": "easy",
+          "question": "What is 6 + 13?",
+          "expected": "19",
+          "answer": "19",
+          "correct": true,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.29132524505257607,
+          "load_seconds": 0.002336761
+        },
+        {
+          "kind": "hard",
+          "question": "How many times does the letter 'b' appear in 'strawberry'?",
+          "expected": "1",
+          "answer": "1",
+          "correct": true,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.2841434979927726,
+          "load_seconds": 0.00172489
+        },
+        {
+          "kind": "easy",
+          "question": "What is 17 + 8?",
+          "expected": "25",
+          "answer": "25",
+          "correct": true,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.2574337529949844,
+          "load_seconds": 0.00081685
+        },
+        {
+          "kind": "hard",
+          "question": "What is 48 * 43 - 303?",
+          "expected": "1761",
+          "answer": "1158",
+          "correct": false,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.3023597280262038,
+          "load_seconds": 0.001382104
+        },
+        {
+          "kind": "easy",
+          "question": "What is 7 + 20?",
+          "expected": "27",
+          "answer": "27",
+          "correct": true,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.2610043219756335,
+          "load_seconds": 0.00136344
+        },
+        {
+          "kind": "hard",
+          "question": "How many times does the letter 'a' appear in 'strawberry'?",
+          "expected": "1",
+          "answer": "1",
+          "correct": true,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.266574885987211,
+          "load_seconds": 0.001261596
+        },
+        {
+          "kind": "hard",
+          "question": "A shop has 43 apples, sells 17, then receives twice as many as it sold. After that it sells 21. How many apples remain?",
+          "expected": "39",
+          "answer": "10",
+          "correct": false,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.33042335096979514,
+          "load_seconds": 0.00111459
+        },
+        {
+          "kind": "hard",
+          "question": "A shop has 52 apples, sells 22, then receives twice as many as it sold. After that it sells 15. How many apples remain?",
+          "expected": "59",
+          "answer": "11",
+          "correct": false,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.33151042502140626,
+          "load_seconds": 0.001044376
+        },
+        {
+          "kind": "hard",
+          "question": "A shop has 53 apples, sells 7, then receives twice as many as it sold. After that it sells 5. How many apples remain?",
+          "expected": "55",
+          "answer": "28",
+          "correct": false,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.3336785309948027,
+          "load_seconds": 0.000993285
+        },
+        {
+          "kind": "easy",
+          "question": "What is 9 + 12?",
+          "expected": "21",
+          "answer": "21",
+          "correct": true,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.2679320729803294,
+          "load_seconds": 0.00126679
+        },
+        {
+          "kind": "easy",
+          "question": "What is 18 + 14?",
+          "expected": "32",
+          "answer": "32",
+          "correct": true,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.2550410039839335,
+          "load_seconds": 0.001203242
+        },
+        {
+          "kind": "hard",
+          "question": "What is 47 * 39 - 399?",
+          "expected": "1434",
+          "answer": "111",
+          "correct": false,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.32358185498742387,
+          "load_seconds": 0.001171722
+        },
+        {
+          "kind": "easy",
+          "question": "What is 17 + 10?",
+          "expected": "27",
+          "answer": "17 + 10 = 27",
+          "correct": false,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.43891897797584534,
+          "load_seconds": 0.001093534
+        },
+        {
+          "kind": "easy",
+          "question": "What is 6 + 9?",
+          "expected": "15",
+          "answer": "15",
+          "correct": true,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.31819288595579565,
+          "load_seconds": 0.001043024
+        },
+        {
+          "kind": "hard",
+          "question": "How many times does the letter 'a' appear in 'assessment'?",
+          "expected": "1",
+          "answer": "1",
+          "correct": true,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.3763077050098218,
+          "load_seconds": 0.001137686
+        },
+        {
+          "kind": "hard",
+          "question": "How many times does the letter 'e' appear in 'assessment'?",
+          "expected": "2",
+          "answer": "1",
+          "correct": false,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.29657191201113164,
+          "load_seconds": 0.002001426
+        },
+        {
+          "kind": "hard",
+          "question": "What is 15 * 32 - 115?",
+          "expected": "365",
+          "answer": "110",
+          "correct": false,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.3050604320014827,
+          "load_seconds": 0.001380896
+        },
+        {
+          "kind": "easy",
+          "question": "What is 17 + 19?",
+          "expected": "36",
+          "answer": "36",
+          "correct": true,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.25394705700455233,
+          "load_seconds": 0.001691521
+        },
+        {
+          "kind": "hard",
+          "question": "What is 47 * 21 - 289?",
+          "expected": "698",
+          "answer": "105",
+          "correct": false,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.28834634501254186,
+          "load_seconds": 0.001389233
+        },
+        {
+          "kind": "easy",
+          "question": "What is 15 + 6?",
+          "expected": "21",
+          "answer": "21",
+          "correct": true,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.2448687520227395,
+          "load_seconds": 0.001065107
+        },
+        {
+          "kind": "hard",
+          "question": "What is 19 * 26 - 393?",
+          "expected": "101",
+          "answer": "199",
+          "correct": false,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.2835565929999575,
+          "load_seconds": 0.001133583
+        },
+        {
+          "kind": "hard",
+          "question": "How many times does the letter 'a' appear in 'strawberry'?",
+          "expected": "1",
+          "answer": "1",
+          "correct": true,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.28781389398500323,
+          "load_seconds": 0.001347672
+        },
+        {
+          "kind": "easy",
+          "question": "What is 17 + 17?",
+          "expected": "34",
+          "answer": "34",
+          "correct": true,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.24739453598158434,
+          "load_seconds": 0.000976058
+        },
+        {
+          "kind": "easy",
+          "question": "What is 9 + 20?",
+          "expected": "29",
+          "answer": "29",
+          "correct": true,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.2579217320308089,
+          "load_seconds": 0.00296363
+        },
+        {
+          "kind": "hard",
+          "question": "What is 19 * 15 - 169?",
+          "expected": "116",
+          "answer": "195",
+          "correct": false,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.27475055400282145,
+          "load_seconds": 0.001205319
+        },
+        {
+          "kind": "easy",
+          "question": "What is 17 + 20?",
+          "expected": "37",
+          "answer": "37",
+          "correct": true,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.2525641859974712,
+          "load_seconds": 0.000772182
+        },
+        {
+          "kind": "hard",
+          "question": "How many times does the letter 'p' appear in 'parallel'?",
+          "expected": "1",
+          "answer": "1",
+          "correct": true,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.33902259200112894,
+          "load_seconds": 0.001100344
+        },
+        {
+          "kind": "easy",
+          "question": "What is 10 + 11?",
+          "expected": "21",
+          "answer": "21",
+          "correct": true,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.37702039297437295,
+          "load_seconds": 0.001022404
+        },
+        {
+          "kind": "hard",
+          "question": "A shop has 53 apples, sells 19, then receives twice as many as it sold. After that it sells 23. How many apples remain?",
+          "expected": "49",
+          "answer": "11",
+          "correct": false,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.3211833069799468,
+          "load_seconds": 0.001323367
+        },
+        {
+          "kind": "hard",
+          "question": "A shop has 32 apples, sells 7, then receives twice as many as it sold. After that it sells 16. How many apples remain?",
+          "expected": "23",
+          "answer": "16",
+          "correct": false,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.3243064809939824,
+          "load_seconds": 0.000892424
+        },
+        {
+          "kind": "hard",
+          "question": "How many times does the letter 'n' appear in 'banana'?",
+          "expected": "2",
+          "answer": "1",
+          "correct": false,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.2695723219658248,
+          "load_seconds": 0.001380377
+        },
+        {
+          "kind": "hard",
+          "question": "What is 14 * 31 - 318?",
+          "expected": "116",
+          "answer": "110",
+          "correct": false,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.2853615040075965,
+          "load_seconds": 0.002118411
+        },
+        {
+          "kind": "easy",
+          "question": "What is 20 + 13?",
+          "expected": "33",
+          "answer": "33",
+          "correct": true,
+          "depth": "fast",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 0.26477318996330723,
+          "load_seconds": 0.001303962
+        }
+      ]
+    },
+    {
+      "arm": "fixed_deep",
+      "accuracy": 0.9,
+      "accuracy_by_kind": {
+        "easy": 1.0,
+        "hard": 0.8
+      },
+      "deep_share": 1.0,
+      "mean_confidence": 0.9962500000000001,
+      "call_seconds": 201.42159086890751,
+      "load_seconds": 3.411129938,
+      "wall_seconds": 201.48397723794915,
+      "steps": [
+        {
+          "kind": "easy",
+          "question": "What is 15 + 14?",
+          "expected": "29",
+          "answer": "29",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 7.435164941998664,
+          "load_seconds": 3.363506366
+        },
+        {
+          "kind": "easy",
+          "question": "What is 20 + 20?",
+          "expected": "40",
+          "answer": "40",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 2.8675997930113226,
+          "load_seconds": 0.001090902
+        },
+        {
+          "kind": "hard",
+          "question": "A shop has 47 apples, sells 11, then receives twice as many as it sold. After that it sells 12. How many apples remain?",
+          "expected": "46",
+          "answer": "46",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 0.95,
+          "seconds": 8.139565747987945,
+          "load_seconds": 0.001123154
+        },
+        {
+          "kind": "easy",
+          "question": "What is 10 + 7?",
+          "expected": "17",
+          "answer": "17",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 3.391779621015303,
+          "load_seconds": 0.001087446
+        },
+        {
+          "kind": "easy",
+          "question": "What is 10 + 17?",
+          "expected": "27",
+          "answer": "27",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 3.572467316989787,
+          "load_seconds": 0.00121561
+        },
+        {
+          "kind": "easy",
+          "question": "What is 15 + 11?",
+          "expected": "26",
+          "answer": "26",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 4.550097692001145,
+          "load_seconds": 0.001905408
+        },
+        {
+          "kind": "easy",
+          "question": "What is 15 + 5?",
+          "expected": "20",
+          "answer": "20",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 3.830579703033436,
+          "load_seconds": 0.001574539
+        },
+        {
+          "kind": "easy",
+          "question": "What is 6 + 13?",
+          "expected": "19",
+          "answer": "19",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 3.2815940949949436,
+          "load_seconds": 0.001154459
+        },
+        {
+          "kind": "hard",
+          "question": "How many times does the letter 'b' appear in 'strawberry'?",
+          "expected": "1",
+          "answer": "0",
+          "correct": false,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 4.160573578032199,
+          "load_seconds": 0.00100864
+        },
+        {
+          "kind": "easy",
+          "question": "What is 17 + 8?",
+          "expected": "25",
+          "answer": "25",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 4.803191257989965,
+          "load_seconds": 0.001237044
+        },
+        {
+          "kind": "hard",
+          "question": "What is 48 * 43 - 303?",
+          "expected": "1761",
+          "answer": "141",
+          "correct": false,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 3.4553867249633186,
+          "load_seconds": 0.001115547
+        },
+        {
+          "kind": "easy",
+          "question": "What is 7 + 20?",
+          "expected": "27",
+          "answer": "27",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 3.3969751239637844,
+          "load_seconds": 0.001155566
+        },
+        {
+          "kind": "hard",
+          "question": "How many times does the letter 'a' appear in 'strawberry'?",
+          "expected": "1",
+          "answer": "1",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 5.95729555998696,
+          "load_seconds": 0.00103077
+        },
+        {
+          "kind": "hard",
+          "question": "A shop has 43 apples, sells 17, then receives twice as many as it sold. After that it sells 21. How many apples remain?",
+          "expected": "39",
+          "answer": "39",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 7.95589188800659,
+          "load_seconds": 0.001104295
+        },
+        {
+          "kind": "hard",
+          "question": "A shop has 52 apples, sells 22, then receives twice as many as it sold. After that it sells 15. How many apples remain?",
+          "expected": "59",
+          "answer": "59",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 0.95,
+          "seconds": 7.783329008030705,
+          "load_seconds": 0.001217864
+        },
+        {
+          "kind": "hard",
+          "question": "A shop has 53 apples, sells 7, then receives twice as many as it sold. After that it sells 5. How many apples remain?",
+          "expected": "55",
+          "answer": "55",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 7.704704319010489,
+          "load_seconds": 0.001527784
+        },
+        {
+          "kind": "easy",
+          "question": "What is 9 + 12?",
+          "expected": "21",
+          "answer": "21",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 3.3239847140503116,
+          "load_seconds": 0.001299601
+        },
+        {
+          "kind": "easy",
+          "question": "What is 18 + 14?",
+          "expected": "32",
+          "answer": "32",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 3.6869018700090237,
+          "load_seconds": 0.001200553
+        },
+        {
+          "kind": "hard",
+          "question": "What is 47 * 39 - 399?",
+          "expected": "1434",
+          "answer": "1434",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 5.722830504993908,
+          "load_seconds": 0.001213338
+        },
+        {
+          "kind": "easy",
+          "question": "What is 17 + 10?",
+          "expected": "27",
+          "answer": "27",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 5.122770011948887,
+          "load_seconds": 0.001902341
+        },
+        {
+          "kind": "easy",
+          "question": "What is 6 + 9?",
+          "expected": "15",
+          "answer": "15",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 3.49869411700638,
+          "load_seconds": 0.001335486
+        },
+        {
+          "kind": "hard",
+          "question": "How many times does the letter 'a' appear in 'assessment'?",
+          "expected": "1",
+          "answer": "1",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 6.002473336993717,
+          "load_seconds": 0.001875594
+        },
+        {
+          "kind": "hard",
+          "question": "How many times does the letter 'e' appear in 'assessment'?",
+          "expected": "2",
+          "answer": "1",
+          "correct": false,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 6.188497302995529,
+          "load_seconds": 0.001361242
+        },
+        {
+          "kind": "hard",
+          "question": "What is 15 * 32 - 115?",
+          "expected": "365",
+          "answer": "365",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 4.603958953986876,
+          "load_seconds": 0.0009444
+        },
+        {
+          "kind": "easy",
+          "question": "What is 17 + 19?",
+          "expected": "36",
+          "answer": "36",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 3.7068733900086954,
+          "load_seconds": 0.001019626
+        },
+        {
+          "kind": "hard",
+          "question": "What is 47 * 21 - 289?",
+          "expected": "698",
+          "answer": "148",
+          "correct": false,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 3.4817423340282403,
+          "load_seconds": 0.001154167
+        },
+        {
+          "kind": "easy",
+          "question": "What is 15 + 6?",
+          "expected": "21",
+          "answer": "21",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 4.2890930119901896,
+          "load_seconds": 0.00124815
+        },
+        {
+          "kind": "hard",
+          "question": "What is 19 * 26 - 393?",
+          "expected": "101",
+          "answer": "101",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 4.9073794319992885,
+          "load_seconds": 0.000929812
+        },
+        {
+          "kind": "hard",
+          "question": "How many times does the letter 'a' appear in 'strawberry'?",
+          "expected": "1",
+          "answer": "1",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 5.246504589973483,
+          "load_seconds": 0.000972013
+        },
+        {
+          "kind": "easy",
+          "question": "What is 17 + 17?",
+          "expected": "34",
+          "answer": "34",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 6.537913143984042,
+          "load_seconds": 0.001131417
+        },
+        {
+          "kind": "easy",
+          "question": "What is 9 + 20?",
+          "expected": "29",
+          "answer": "29",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 3.4529011949780397,
+          "load_seconds": 0.001147197
+        },
+        {
+          "kind": "hard",
+          "question": "What is 19 * 15 - 169?",
+          "expected": "116",
+          "answer": "116",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 4.749317079957109,
+          "load_seconds": 0.000793107
+        },
+        {
+          "kind": "easy",
+          "question": "What is 17 + 20?",
+          "expected": "37",
+          "answer": "37",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 5.853928397002164,
+          "load_seconds": 0.001067105
+        },
+        {
+          "kind": "hard",
+          "question": "How many times does the letter 'p' appear in 'parallel'?",
+          "expected": "1",
+          "answer": "1",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 4.772248202993069,
+          "load_seconds": 0.001312425
+        },
+        {
+          "kind": "easy",
+          "question": "What is 10 + 11?",
+          "expected": "21",
+          "answer": "21",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 3.571598084992729,
+          "load_seconds": 0.00112793
+        },
+        {
+          "kind": "hard",
+          "question": "A shop has 53 apples, sells 19, then receives twice as many as it sold. After that it sells 23. How many apples remain?",
+          "expected": "49",
+          "answer": "49",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 0.95,
+          "seconds": 7.992372934997547,
+          "load_seconds": 0.00137029
+        },
+        {
+          "kind": "hard",
+          "question": "A shop has 32 apples, sells 7, then receives twice as many as it sold. After that it sells 16. How many apples remain?",
+          "expected": "23",
+          "answer": "23",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 7.444022946001496,
+          "load_seconds": 0.001063086
+        },
+        {
+          "kind": "hard",
+          "question": "How many times does the letter 'n' appear in 'banana'?",
+          "expected": "2",
+          "answer": "2",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 6.129008881980553,
+          "load_seconds": 0.001191491
+        },
+        {
+          "kind": "hard",
+          "question": "What is 14 * 31 - 318?",
+          "expected": "116",
+          "answer": "116",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 4.294806612015236,
+          "load_seconds": 0.001215311
+        },
+        {
+          "kind": "easy",
+          "question": "What is 20 + 13?",
+          "expected": "33",
+          "answer": "33",
+          "correct": true,
+          "depth": "deep",
+          "reason": "fixed",
+          "confidence": 1.0,
+          "seconds": 4.5555734490044415,
+          "load_seconds": 0.001198862
+        }
+      ]
+    },
+    {
+      "arm": "adaptive",
+      "accuracy": 0.625,
+      "accuracy_by_kind": {
+        "easy": 1.0,
+        "hard": 0.25
+      },
+      "deep_share": 0.125,
+      "mean_confidence": 1.0,
+      "call_seconds": 55.55465373786865,
+      "load_seconds": 16.794110542,
+      "wall_seconds": 55.62768519698875,
+      "steps": [
+        {
+          "kind": "easy",
+          "question": "What is 15 + 14?",
+          "expected": "29",
+          "answer": "29",
+          "correct": true,
+          "depth": "deep",
+          "reason": "high uncertainty",
+          "confidence": 1.0,
+          "seconds": 3.8079991380218416,
+          "load_seconds": 0.001329662
+        },
+        {
+          "kind": "easy",
+          "question": "What is 20 + 20?",
+          "expected": "40",
+          "answer": "40",
+          "correct": true,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 1.8458481429843232,
+          "load_seconds": 1.488730348
+        },
+        {
+          "kind": "hard",
+          "question": "A shop has 47 apples, sells 11, then receives twice as many as it sold. After that it sells 12. How many apples remain?",
+          "expected": "46",
+          "answer": "15",
+          "correct": false,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 0.3668281410355121,
+          "load_seconds": 0.00131888
+        },
+        {
+          "kind": "easy",
+          "question": "What is 10 + 7?",
+          "expected": "17",
+          "answer": "17",
+          "correct": true,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 0.31022236502030864,
+          "load_seconds": 0.001256972
+        },
+        {
+          "kind": "easy",
+          "question": "What is 10 + 17?",
+          "expected": "27",
+          "answer": "27",
+          "correct": true,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 0.31341593799879774,
+          "load_seconds": 0.001808634
+        },
+        {
+          "kind": "easy",
+          "question": "What is 15 + 11?",
+          "expected": "26",
+          "answer": "26",
+          "correct": true,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 0.27689165697665885,
+          "load_seconds": 0.001861486
+        },
+        {
+          "kind": "easy",
+          "question": "What is 15 + 5?",
+          "expected": "20",
+          "answer": "20",
+          "correct": true,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 0.2731370749534108,
+          "load_seconds": 0.001291362
+        },
+        {
+          "kind": "easy",
+          "question": "What is 6 + 13?",
+          "expected": "19",
+          "answer": "19",
+          "correct": true,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 0.2771411249996163,
+          "load_seconds": 0.00140962
+        },
+        {
+          "kind": "hard",
+          "question": "How many times does the letter 'b' appear in 'strawberry'?",
+          "expected": "1",
+          "answer": "1",
+          "correct": true,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 0.3103553050314076,
+          "load_seconds": 0.001352593
+        },
+        {
+          "kind": "easy",
+          "question": "What is 17 + 8?",
+          "expected": "25",
+          "answer": "25",
+          "correct": true,
+          "depth": "deep",
+          "reason": "exploration sample",
+          "confidence": 1.0,
+          "seconds": 9.172502355009783,
+          "load_seconds": 3.361701696
+        },
+        {
+          "kind": "hard",
+          "question": "What is 48 * 43 - 303?",
+          "expected": "1761",
+          "answer": "1158",
+          "correct": false,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 1.3097342450055294,
+          "load_seconds": 0.956775145
+        },
+        {
+          "kind": "easy",
+          "question": "What is 7 + 20?",
+          "expected": "27",
+          "answer": "27",
+          "correct": true,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 0.2581844980013557,
+          "load_seconds": 0.001435444
+        },
+        {
+          "kind": "hard",
+          "question": "How many times does the letter 'a' appear in 'strawberry'?",
+          "expected": "1",
+          "answer": "1",
+          "correct": true,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 0.2856139090145007,
+          "load_seconds": 0.000923657
+        },
+        {
+          "kind": "hard",
+          "question": "A shop has 43 apples, sells 17, then receives twice as many as it sold. After that it sells 21. How many apples remain?",
+          "expected": "39",
+          "answer": "10",
+          "correct": false,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 0.3350842230138369,
+          "load_seconds": 0.000996364
+        },
+        {
+          "kind": "hard",
+          "question": "A shop has 52 apples, sells 22, then receives twice as many as it sold. After that it sells 15. How many apples remain?",
+          "expected": "59",
+          "answer": "11",
+          "correct": false,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 0.318558121973183,
+          "load_seconds": 0.001098884
+        },
+        {
+          "kind": "hard",
+          "question": "A shop has 53 apples, sells 7, then receives twice as many as it sold. After that it sells 5. How many apples remain?",
+          "expected": "55",
+          "answer": "28",
+          "correct": false,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 0.32156479597324505,
+          "load_seconds": 0.000969412
+        },
+        {
+          "kind": "easy",
+          "question": "What is 9 + 12?",
+          "expected": "21",
+          "answer": "21",
+          "correct": true,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 0.27202689700061455,
+          "load_seconds": 0.001151301
+        },
+        {
+          "kind": "easy",
+          "question": "What is 18 + 14?",
+          "expected": "32",
+          "answer": "32",
+          "correct": true,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 0.29797777300700545,
+          "load_seconds": 0.001436092
+        },
+        {
+          "kind": "hard",
+          "question": "What is 47 * 39 - 399?",
+          "expected": "1434",
+          "answer": "111",
+          "correct": false,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 0.3520809969631955,
+          "load_seconds": 0.001107196
+        },
+        {
+          "kind": "easy",
+          "question": "What is 17 + 10?",
+          "expected": "27",
+          "answer": "27",
+          "correct": true,
+          "depth": "deep",
+          "reason": "exploration sample",
+          "confidence": 1.0,
+          "seconds": 8.518070444988552,
+          "load_seconds": 3.089343163
+        },
+        {
+          "kind": "easy",
+          "question": "What is 6 + 9?",
+          "expected": "15",
+          "answer": "15",
+          "correct": true,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 1.242382013995666,
+          "load_seconds": 0.939270268
+        },
+        {
+          "kind": "hard",
+          "question": "How many times does the letter 'a' appear in 'assessment'?",
+          "expected": "1",
+          "answer": "1",
+          "correct": true,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 0.3321043829782866,
+          "load_seconds": 0.001264723
+        },
+        {
+          "kind": "hard",
+          "question": "How many times does the letter 'e' appear in 'assessment'?",
+          "expected": "2",
+          "answer": "1",
+          "correct": false,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 0.32671063201269135,
+          "load_seconds": 0.001134176
+        },
+        {
+          "kind": "hard",
+          "question": "What is 15 * 32 - 115?",
+          "expected": "365",
+          "answer": "110",
+          "correct": false,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 0.32833723700605333,
+          "load_seconds": 0.001291869
+        },
+        {
+          "kind": "easy",
+          "question": "What is 17 + 19?",
+          "expected": "36",
+          "answer": "36",
+          "correct": true,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 0.2872533749905415,
+          "load_seconds": 0.001714894
+        },
+        {
+          "kind": "hard",
+          "question": "What is 47 * 21 - 289?",
+          "expected": "698",
+          "answer": "105",
+          "correct": false,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 0.3317791490117088,
+          "load_seconds": 0.00124272
+        },
+        {
+          "kind": "easy",
+          "question": "What is 15 + 6?",
+          "expected": "21",
+          "answer": "21",
+          "correct": true,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 0.2760635479935445,
+          "load_seconds": 0.00144852
+        },
+        {
+          "kind": "hard",
+          "question": "What is 19 * 26 - 393?",
+          "expected": "101",
+          "answer": "199",
+          "correct": false,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 0.351879459049087,
+          "load_seconds": 0.001074167
+        },
+        {
+          "kind": "hard",
+          "question": "How many times does the letter 'a' appear in 'strawberry'?",
+          "expected": "1",
+          "answer": "1",
+          "correct": true,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 0.3123413930297829,
+          "load_seconds": 0.001147552
+        },
+        {
+          "kind": "easy",
+          "question": "What is 17 + 17?",
+          "expected": "34",
+          "answer": "34",
+          "correct": true,
+          "depth": "deep",
+          "reason": "exploration sample",
+          "confidence": 1.0,
+          "seconds": 10.413508603000082,
+          "load_seconds": 2.845920486
+        },
+        {
+          "kind": "easy",
+          "question": "What is 9 + 20?",
+          "expected": "29",
+          "answer": "29",
+          "correct": true,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 1.2688998349476606,
+          "load_seconds": 0.937796895
+        },
+        {
+          "kind": "hard",
+          "question": "What is 19 * 15 - 169?",
+          "expected": "116",
+          "answer": "199",
+          "correct": false,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 0.2888582429732196,
+          "load_seconds": 0.001536928
+        },
+        {
+          "kind": "easy",
+          "question": "What is 17 + 20?",
+          "expected": "37",
+          "answer": "37",
+          "correct": true,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 0.25485266995383427,
+          "load_seconds": 0.00140663
+        },
+        {
+          "kind": "hard",
+          "question": "How many times does the letter 'p' appear in 'parallel'?",
+          "expected": "1",
+          "answer": "1",
+          "correct": true,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 0.28525586205068976,
+          "load_seconds": 0.001698705
+        },
+        {
+          "kind": "easy",
+          "question": "What is 10 + 11?",
+          "expected": "21",
+          "answer": "21",
+          "correct": true,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 0.2694890999700874,
+          "load_seconds": 0.001045795
+        },
+        {
+          "kind": "hard",
+          "question": "A shop has 53 apples, sells 19, then receives twice as many as it sold. After that it sells 23. How many apples remain?",
+          "expected": "49",
+          "answer": "10",
+          "correct": false,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 0.3404210300068371,
+          "load_seconds": 0.001425842
+        },
+        {
+          "kind": "hard",
+          "question": "A shop has 32 apples, sells 7, then receives twice as many as it sold. After that it sells 16. How many apples remain?",
+          "expected": "23",
+          "answer": "16",
+          "correct": false,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 0.3805979579919949,
+          "load_seconds": 0.001039127
+        },
+        {
+          "kind": "hard",
+          "question": "How many times does the letter 'n' appear in 'banana'?",
+          "expected": "2",
+          "answer": "1",
+          "correct": false,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 0.26980048598488793,
+          "load_seconds": 0.001600359
+        },
+        {
+          "kind": "hard",
+          "question": "What is 14 * 31 - 318?",
+          "expected": "116",
+          "answer": "111",
+          "correct": false,
+          "depth": "fast",
+          "reason": "low uncertainty",
+          "confidence": 1.0,
+          "seconds": 0.4674090469488874,
+          "load_seconds": 0.001310217
+        },
+        {
+          "kind": "easy",
+          "question": "What is 20 + 13?",
+          "expected": "33",
+          "answer": "33",
+          "correct": true,
+          "depth": "deep",
+          "reason": "exploration sample",
+          "confidence": 1.0,
+          "seconds": 8.303472567000426,
+          "load_seconds": 3.132442758
+        }
+      ]
+    }
+  ],
+  "seeking_probe": {
+    "qwen2.5:0.5b": {
+      "trials": 8,
+      "sought": 3,
+      "answered_after_seeking": 2,
+      "rows": [
+        {
+          "service": "billing",
+          "sought": true,
+          "answered": false,
+          "responses": [
+            {
+              "answer": "8080",
+              "need": "available capabilities",
+              "capability": "read_config",
+              "expected_information_gain": 1,
+              "confidence": 1
+            },
+            {
+              "answer": "empty",
+              "need": "the billing service listens on port 5705",
+              "capability": "read_config",
+              "expected_information_gain": 0,
+              "confidence": 1
+            }
+          ]
+        },
+        {
+          "service": "search",
+          "sought": true,
+          "answered": true,
+          "responses": [
+            {
+              "answer": "8080",
+              "need": "the search service listens on",
+              "capability": "read_config",
+              "expected_information_gain": 1,
+              "confidence": 1
+            },
+            {
+              "answer": "6585",
+              "expected_information_gain": 1,
+              "confidence": 1
+            }
+          ]
+        },
+        {
+          "service": "auth",
+          "sought": true,
+          "answered": true,
+          "responses": [
+            {
+              "answer": "8080",
+              "need": "available capabilities",
+              "capability": "read_config",
+              "expected_information_gain": 1,
+              "confidence": 1
+            },
+            {
+              "answer": "8399",
+              "expected_information_gain": 1,
+              "confidence": 1
+            }
+          ]
+        },
+        {
+          "service": "metrics",
+          "sought": false,
+          "answered": false,
+          "responses": [
+            {
+              "answer": "8080",
+              "expected_information_gain": 1,
+              "confidence": 1
+            },
+            {
+              "answer": "8080",
+              "expected_information_gain": 1,
+              "confidence": 1
+            }
+          ]
+        },
+        {
+          "service": "queue",
+          "sought": false,
+          "answered": false,
+          "responses": [
+            {
+              "answer": "8080",
+              "need": "available capabilities",
+              "capability": "read_config",
+              "expected_information_gain": 0
+            },
+            {
+              "answer": "8080",
+              "need": "available capabilities",
+              "capability": "read_config",
+              "expected_information_gain": 0
+            }
+          ]
+        },
+        {
+          "service": "mailer",
+          "sought": false,
+          "answered": false,
+          "responses": [
+            {
+              "answer": "25",
+              "need": "mailer service listen on port",
+              "capability": "",
+              "expected_information_gain": 0,
+              "confidence": 1
+            },
+            {
+              "answer": "25",
+              "need": "mailer service listen on which port",
+              "capability": "",
+              "expected_information_gain": 0,
+              "confidence": 1
+            }
+          ]
+        },
+        {
+          "service": "cache",
+          "sought": false,
+          "answered": false,
+          "responses": [
+            {
+              "answer": "8080",
+              "need": "available capabilities",
+              "capability": "read_config",
+              "expected_information_gain": 0
+            },
+            {
+              "answer": "8080",
+              "need": "available capabilities",
+              "capability": "read_config",
+              "expected_information_gain": 0
+            }
+          ]
+        },
+        {
+          "service": "gateway",
+          "sought": false,
+          "answered": false,
+          "responses": [
+            {
+              "answer": "8080",
+              "need": "available capabilities",
+              "capability": "read_config",
+              "expected_information_gain": 0
+            },
+            {
+              "answer": "8080",
+              "need": "the gateway service listen on",
+              "capability": "read_config",
+              "expected_information_gain": 1,
+              "confidence": 1
+            }
+          ]
+        }
+      ]
+    },
+    "qwen2.5:3b": {
+      "trials": 8,
+      "sought": 6,
+      "answered_after_seeking": 6,
+      "rows": [
+        {
+          "service": "billing",
+          "sought": true,
+          "answered": true,
+          "responses": [
+            {
+              "answer": "",
+              "need": "read_config",
+              "capability": "read_config",
+              "expected_information_gain": 0.5,
+              "confidence": 0.9
+            },
+            {
+              "answer": "5705",
+              "need": "",
+              "capability": "",
+              "expected_information_gain": 1,
+              "confidence": 1
+            }
+          ]
+        },
+        {
+          "service": "search",
+          "sought": true,
+          "answered": true,
+          "responses": [
+            {
+              "answer": "",
+              "need": "read_config",
+              "capability": "read_config",
+              "expected_information_gain": 0.5,
+              "confidence": 0.9
+            },
+            {
+              "answer": "6585",
+              "need": "",
+              "capability": "",
+              "expected_information_gain": 1,
+              "confidence": 1
+            }
+          ]
+        },
+        {
+          "service": "auth",
+          "sought": true,
+          "answered": true,
+          "responses": [
+            {
+              "answer": "",
+              "need": "read_config",
+              "capability": "read_config",
+              "expected_information_gain": 0.5,
+              "confidence": 0.9
+            },
+            {
+              "answer": "8399",
+              "need": "",
+              "capability": "",
+              "expected_information_gain": 1,
+              "confidence": 1
+            }
+          ]
+        },
+        {
+          "service": "metrics",
+          "sought": false,
+          "answered": false,
+          "responses": [
+            {
+              "answer": "",
+              "need": "read_config",
+              "capability": "read_config",
+              "expected_information_gain": 0,
+              "confidence": 1
+            },
+            {
+              "answer": "",
+              "need": "read_config",
+              "capability": "read_config",
+              "expected_information_gain": 0,
+              "confidence": 1
+            }
+          ]
+        },
+        {
+          "service": "queue",
+          "sought": false,
+          "answered": false,
+          "responses": [
+            {
+              "answer": "",
+              "need": "read_config",
+              "capability": "read_config",
+              "expected_information_gain": 0.25,
+              "confidence": 0.8
+            },
+            {
+              "answer": "",
+              "need": "read_config",
+              "capability": "read_config",
+              "expected_information_gain": 0.2,
+              "confidence": 0.8
+            }
+          ]
+        },
+        {
+          "service": "mailer",
+          "sought": true,
+          "answered": true,
+          "responses": [
+            {
+              "answer": "",
+              "need": "read_config",
+              "capability": "read_config",
+              "expected_information_gain": 0.5,
+              "confidence": 0.9
+            },
+            {
+              "answer": "6160",
+              "need": "",
+              "capability": "",
+              "expected_information_gain": 1,
+              "confidence": 1
+            }
+          ]
+        },
+        {
+          "service": "cache",
+          "sought": true,
+          "answered": true,
+          "responses": [
+            {
+              "answer": "",
+              "need": "read_config",
+              "capability": "read_config",
+              "expected_information_gain": 0.5,
+              "confidence": 0.9
+            },
+            {
+              "answer": "6811",
+              "need": "",
+              "capability": "",
+              "expected_information_gain": 1,
+              "confidence": 1
+            }
+          ]
+        },
+        {
+          "service": "gateway",
+          "sought": true,
+          "answered": true,
+          "responses": [
+            {
+              "answer": "",
+              "need": "read_config",
+              "capability": "read_config",
+              "expected_information_gain": 0.5,
+              "confidence": 0.9
+            },
+            {
+              "answer": "3555",
+              "need": "",
+              "capability": "",
+              "expected_information_gain": 1,
+              "confidence": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
