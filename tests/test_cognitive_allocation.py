@@ -130,10 +130,13 @@ class Sampler:
     def __init__(self, *answers):
         self.answers = list(answers)
         self.samples = []
+        self.predictions = ()
 
     async def propose(self, context):
         self.samples.append(context.metadata.get("sample"))
-        return CognitiveProposal(rationale=self.answers.pop(0), confidence=1.0)
+        return CognitiveProposal(
+            rationale=self.answers.pop(0), confidence=1.0, predictions=self.predictions,
+        )
 
 
 @pytest.mark.parametrize("fast_answers, depth, committed", [
@@ -160,3 +163,30 @@ def test_fast_agreement_decides_depth_despite_full_confidence(fast_answers, dept
 def test_agreement_requires_an_allocator():
     with pytest.raises(ValueError):
         UnifiedCognitiveRuntime(Model("a"), agreement=lambda proposal: 1)
+
+
+def test_wrong_agreed_answers_make_agreement_untrusted():
+    fast, deep = Sampler(*["4"] * 6), Sampler("deep")
+    runtime = UnifiedCognitiveRuntime(
+        fast, deep_model=deep,
+        allocator=AdaptiveDepthAllocator(min_samples=2, explore_interval=None),
+        agreement=lambda proposal: proposal.rationale,
+    )
+
+    async def go():
+        depths = []
+        for index in range(3):
+            fast.answers[:2] = ["4", "4"]
+            prediction = (Prediction("4", metadata={"prediction_id": f"q{index}"}),)
+            fast.predictions = prediction
+            result = await runtime.step()
+            depths.append((result.decision.depth, result.decision.reason))
+            if result.decision.depth is Depth.FAST:
+                await runtime.record_prediction_outcome(PredictionOutcome(f"q{index}", 1.0, (0.0,), 1.0))
+        return depths
+
+    depths = asyncio.run(go())
+
+    assert [item[0] for item in depths] == [Depth.FAST, Depth.FAST, Depth.DEEP]
+    assert depths[-1][1] == "agreed fast answers have been wrong"
+    assert runtime.state.agreed_performance.resolved_count == 2

@@ -115,6 +115,8 @@ Before each step the allocator chooses `fast` or `deep`. The choice is passed to
 
 Pass `agreement=`, a function from a proposal to the answer it gives, to judge difficulty without trusting self-reported confidence. The fast model is then sampled twice, with `context.metadata["sample"]` 0 and 1 so an adapter can randomise the second. Differing or `None` answers mean deep; matching answers commit sample 0 at no further cost. This needs tasks whose answers can be compared, and it cannot catch a model that is consistently wrong.
 
+Agreement can be wrong. Once `min_samples` outcomes of agreed fast answers are resolved, a recent error above `max_agreed_error` (default 0.25) sends agreeing steps deep as well; exploration samples let it recover. This is one rate for all tasks, not per kind of task.
+
 `AdaptiveDepthAllocator` applies, in order (the agreement result, when present, replaces the two evidence rules): an urgent information need (from the previous step) means deep; once both depths have enough resolved predictions, deep is used only if fast has a worse recent error; otherwise uncertainty decides. Every tenth decision samples the other depth, except when a need is urgent.
 
 Limitations:
@@ -131,6 +133,7 @@ Focus is opt-in: pass `focus=CognitiveFocus()`. Without it, goals and needs accu
 
 - Goals are merged by `id`, else by `goal` text. A `status` of `done`, `completed`, `abandoned` or `cancelled` retires one.
 - Needs are merged by question text and expire after `need_ttl` cycles unless raised again. `resolve_information_need()` retires one the caller has answered.
+- The top ranked goal is passed as `context.metadata["current_goal"]`, so a model does not have to compare priorities.
 - The model is shown the `max_goals` highest `priority` goals (default priority 0.5) and the `max_needs` needs with the highest urgency plus expected information gain. State keeps the rest.
 
 Priority, urgency and gain are model-reported, so ranking reflects the model's own estimate. A low-priority goal can stay hidden indefinitely. Matching is textual: a reworded goal or question counts as a new one.

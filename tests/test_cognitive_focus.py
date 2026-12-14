@@ -107,3 +107,20 @@ def test_placeholder_ids_do_not_merge_distinct_goals():
     run(runtime, 1)
 
     assert [goal["goal"] for goal in runtime.state.goals] == ["find the cause", "tell customers"]
+
+
+def test_runtime_names_the_top_goal_so_the_model_need_not_rank():
+    seen = []
+
+    class Reader(Scripted):
+        async def propose(self, context):
+            seen.append(context.metadata.get("current_goal"))
+            return await super().propose(context)
+
+    model = Reader(CognitiveProposal(
+        goal_updates=({"goal": "low", "priority": 0.1}, {"goal": "high", "priority": 0.9}),
+    ))
+    run(UnifiedCognitiveRuntime(model, focus=CognitiveFocus()), 2)
+
+    assert seen[0] is None
+    assert seen[1]["goal"] == "high"

@@ -59,6 +59,8 @@ class AllocationInputs:
     deep: StrategyPerformance
     # 0.0 or 1.0 when two fast samples were compared; None when not probed.
     disagreement: float | None = None
+    # Outcomes of earlier fast steps whose two samples agreed.
+    agreed: StrategyPerformance | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,7 +104,8 @@ class AdaptiveDepthAllocator:
 
     An urgent information need always gets deep reasoning. Otherwise, if fast
     samples were compared for this step, disagreement means deep and agreement
-    means fast. Without that probe, once both depths have enough resolved
+    means fast, unless agreed answers have recently been wrong more than
+    ``max_agreed_error`` of the time, which also means deep. Without that probe, once both depths have enough resolved
     predictions their recent errors decide, and before that current uncertainty
     decides. Every ``explore_interval``-th decision
     takes the other depth so that neither one stops being measured.
@@ -120,6 +123,7 @@ class AdaptiveDepthAllocator:
         error_tolerance: float = 0.05,
         min_samples: int = 5,
         explore_interval: int | None = 10,
+        max_agreed_error: float = 0.25,
     ) -> None:
         for name, value in (
             ("uncertainty_threshold", uncertainty_threshold),
@@ -133,6 +137,9 @@ class AdaptiveDepthAllocator:
             raise ValueError("min_samples must be >= 1")
         if explore_interval is not None and explore_interval < 2:
             raise ValueError("explore_interval must be None or >= 2")
+        if not isfinite(max_agreed_error) or max_agreed_error < 0.0:
+            raise ValueError("max_agreed_error must be finite and >= 0")
+        self.max_agreed_error = max_agreed_error
         self.uncertainty_threshold = uncertainty_threshold
         self.urgency_threshold = urgency_threshold
         self.error_tolerance = error_tolerance
@@ -145,8 +152,14 @@ class AdaptiveDepthAllocator:
 
         fast, deep = inputs.fast, inputs.deep
         if inputs.disagreement is not None:
+            agreed = inputs.agreed
             if inputs.disagreement > 0.0:
                 depth, reason = Depth.DEEP, "fast samples disagree"
+            elif (
+                agreed is not None and agreed.resolved_count >= self.min_samples
+                and agreed.recent_error > self.max_agreed_error
+            ):
+                depth, reason = Depth.DEEP, "agreed fast answers have been wrong"
             else:
                 depth, reason = Depth.FAST, "fast samples agree"
         elif min(fast.resolved_count, deep.resolved_count) >= self.min_samples:

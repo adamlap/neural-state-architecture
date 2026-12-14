@@ -136,6 +136,9 @@ class CognitiveRuntimeState:
     deep_performance: StrategyPerformance = field(
         default_factory=lambda: StrategyPerformance(Depth.DEEP)
     )
+    agreed_performance: StrategyPerformance = field(
+        default_factory=lambda: StrategyPerformance(Depth.FAST)
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -288,6 +291,9 @@ class UnifiedCognitiveRuntime:
                     goals=self.focus.select_goals(visible.goals),
                     information_needs=self.focus.select_needs(visible.information_needs),
                 )
+            if self.focus is not None and visible.goals:
+                # Ranking is arithmetic; do not ask a model to redo it.
+                metadata["current_goal"] = copy.deepcopy(dict(visible.goals[0]))
             retrieved_ids: tuple[str, ...] = ()
             if self.retriever is not None:
                 query = [active_task]
@@ -329,6 +335,7 @@ class UnifiedCognitiveRuntime:
                     fast=before.fast_performance,
                     deep=before.deep_performance,
                     disagreement=disagreement,
+                    agreed=before.agreed_performance,
                 )
                 depth, reason = self.allocator.decide(inputs)
                 depth = Depth(depth)
@@ -383,6 +390,7 @@ class UnifiedCognitiveRuntime:
                     decision_count=current.decision_count,
                     fast_performance=current.fast_performance,
                     deep_performance=current.deep_performance,
+                    agreed_performance=current.agreed_performance,
                     workspace=workspace,
                     last_action_id=current.last_action_id,
                     last_action_result=current.last_action_result,
@@ -538,6 +546,7 @@ class UnifiedCognitiveRuntime:
                 raise ValueError(f"prediction already has an unresolved outcome: {outcome.prediction_id}")
 
             calibration = current.prediction_calibration
+            agreed = current.agreed_performance
             errors = current.prediction_errors
             self_model = replace(current.self_model, state_revision=current.revision + 1)
             regional_calibrations = dict(current.regional_prediction_calibration)
@@ -554,6 +563,8 @@ class UnifiedCognitiveRuntime:
                         updated = replace(record, errors=record.errors + (outcome.error,))
                         decisions = decisions[:index] + (updated,) + decisions[index + 1:]
                         performance[record.depth] = performance[record.depth].with_error(outcome.error)
+                        if record.depth is Depth.FAST and record.disagreement == 0.0:
+                            agreed = agreed.with_error(outcome.error)
                         break
                 prediction = matches[0]
                 calibration = calibration.observe(outcome.error, outcome.observed_at)
@@ -595,6 +606,7 @@ class UnifiedCognitiveRuntime:
                 decisions=decisions,
                 fast_performance=performance[Depth.FAST],
                 deep_performance=performance[Depth.DEEP],
+                agreed_performance=agreed,
             )
             return self.state
 
