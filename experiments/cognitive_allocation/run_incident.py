@@ -4,6 +4,7 @@ Each scenario names a failing service. Memory records which three components it
 depends on, among records for many other services. One of the three is
 unhealthy, and only a lookup tool can say which. The task is to name it.
 
+Arms ending in ``_checked`` also reject answers that no lookup supports.
 Every arm uses the same prompt and tool. Plain arms show all memory and execute
 whatever the model asks to look up (the harness records the result as an
 observation). Full arms add agreement routing, retrieval, goal focus and
@@ -105,6 +106,8 @@ class Diagnoser:
             f"- {item['result']}" for item in context.observations
             if isinstance(item, dict) and "result" in item
         )
+        if any(isinstance(item, dict) and item.get("kind") == "rejected_answer" for item in context.observations):
+            gathered += "\n- Your earlier answer was rejected: no lookup showed it unhealthy. Look it up first."
         goal = context.metadata.get("current_goal")
         working = '"reasoning": "<work it out step by step>", ' if self.reason else ""
         prompt = (
@@ -148,6 +151,17 @@ class Diagnoser:
         )
 
 
+def lookup_supports(proposal, observations):
+    """An answer stands only if a lookup reported that component unhealthy."""
+    answer = str(proposal.predictions[0].value)
+    if not answer:
+        return None
+    return any(
+        f"{answer}: UNHEALTHY" in str(item.get("result", ""))
+        for item in observations if isinstance(item, dict)
+    )
+
+
 def agreement_key(proposal):
     """Two samples agree if they answer alike, or ask about the same components."""
     answer = str(proposal.predictions[0].value)
@@ -168,6 +182,8 @@ class Allow:
 
 async def run_arm(name, args, records, cases, components, embed) -> dict:
     plain = name.startswith("plain")
+    checked = name.endswith("_checked")
+    base = name.removesuffix("_checked")
     rows = []
     # Outcome history persists across scenarios, as it would in a long-running system.
     history: dict = {}
@@ -179,28 +195,32 @@ async def run_arm(name, args, records, cases, components, embed) -> dict:
             "tools": ToolRegistry((ToolSpec("lookup", "read"),)),
             "authorizer": Allow(), "executor": lookup,
             "initial_state": CognitiveRuntimeState(memory=tuple(records), **history),
+            "evidence": lookup_supports if checked else None,
         }
         if plain:
-            model = deep if name == "plain_deep" else fast
+            model = deep if base == "plain_deep" else fast
         else:
             model = fast
             options.update(
                 deep_model=deep, allocator=AdaptiveDepthAllocator(), agreement=agreement_key,
                 focus=CognitiveFocus(), seeker=InformationSeeker(),
-                retriever=None if name == "full_no_retrieval" else MemoryRetriever(max_records=5, embed=embed),
+                retriever=None if base == "full_no_retrieval" else MemoryRetriever(max_records=5, embed=embed),
             )
         runtime = UnifiedCognitiveRuntime(model, **options)
         task = f"The {case['service']} service is failing. Which component it depends on is unhealthy?"
-        answer, steps, depths = "", 0, []
+        answer, steps, depths, reasons, rejections = "", 0, [], [], 0
         started = time.perf_counter()
         for steps in range(1, args.max_steps + 1):
             step = await runtime.step(task)
             if step.decision is not None:
                 depths.append(step.decision.depth.value)
+                reasons.append(step.decision.reason)
             if plain and step.action_executed:
                 await runtime.add_observation({"result": step.action_result})
             prediction = step.proposal.predictions[0]
             answer = str(prediction.value)
+            if step.supported is False:
+                answer, rejections = "", rejections + 1
             if answer:
                 if step.decision is not None:
                     await runtime.record_prediction_outcome(PredictionOutcome(
@@ -216,7 +236,7 @@ async def run_arm(name, args, records, cases, components, embed) -> dict:
         rows.append({
             "service": case["service"], "culprit": case["culprit"], "answer": answer,
             "correct": answer == case["culprit"], "steps": steps, "lookups": lookup.calls,
-            "fast_calls": fast.calls, "deep_calls": deep.calls, "depths": depths,
+            "fast_calls": fast.calls, "deep_calls": deep.calls, "depths": depths, "reasons": reasons, "rejections": rejections,
             "seconds": time.perf_counter() - started,
         })
     summary = {
@@ -225,6 +245,7 @@ async def run_arm(name, args, records, cases, components, embed) -> dict:
         "wrong_answers": sum(bool(r["answer"]) and not r["correct"] for r in rows),
         "no_answer": sum(not r["answer"] for r in rows),
         "lookups": sum(r["lookups"] for r in rows),
+        "rejections": sum(r["rejections"] for r in rows),
         "fast_calls": sum(r["fast_calls"] for r in rows),
         "deep_calls": sum(r["deep_calls"] for r in rows),
         "seconds": sum(r["seconds"] for r in rows),

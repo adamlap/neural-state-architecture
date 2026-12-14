@@ -156,6 +156,7 @@ class CognitiveRuntimeStep:
     decision: DecisionRecord | None = None
     retrieved_memory_ids: tuple[str, ...] = ()
     sought_question: str | None = None
+    supported: bool | None = None
 
 
 class UnifiedCognitiveRuntime:
@@ -186,6 +187,10 @@ class UnifiedCognitiveRuntime:
     With a ``retriever``, the model is shown only the memories relevant to the
     current task, goals, needs and new text observations.
 
+    ``evidence`` is ``(proposal, observations) -> bool | None``. False means the
+    proposal's answer is unsupported: its beliefs and predictions are not
+    committed, and ``step.supported`` tells the caller not to use it.
+
     With a ``seeker``, a step whose model proposed no action may instead request
     evidence for one information need, subject to the same authorizer.
     """
@@ -213,6 +218,7 @@ class UnifiedCognitiveRuntime:
         focus: CognitiveFocus | None = None,
         retriever: MemoryRetriever | None = None,
         seeker: InformationSeeker | None = None,
+        evidence: Callable[[CognitiveProposal, tuple[Any, ...]], bool | None] | None = None,
     ) -> None:
         limits = (max_observations, max_beliefs, max_predictions, max_memory, max_information_needs, max_goals, max_decisions)
         if any(not isinstance(value, int) or value < 1 for value in limits):
@@ -229,6 +235,7 @@ class UnifiedCognitiveRuntime:
         self.focus = focus
         self.retriever = retriever
         self.seeker = seeker
+        self.evidence = evidence
         self.tools = tools or ToolRegistry()
         self.authorizer = authorizer or DenyActions()
         self.executor = executor
@@ -336,6 +343,7 @@ class UnifiedCognitiveRuntime:
                     deep=before.deep_performance,
                     disagreement=disagreement,
                     agreed=before.agreed_performance,
+                    previous_unsupported=bool(before.decisions) and before.decisions[-1].supported is False,
                 )
                 depth, reason = self.allocator.decide(inputs)
                 depth = Depth(depth)
@@ -352,8 +360,21 @@ class UnifiedCognitiveRuntime:
                 current = self._state
                 available = (current.observations + incoming)[-self._limits[0]:]
                 now = float(self._clock())
-                beliefs = (current.beliefs + tuple(copy.deepcopy(proposal.belief_updates)))[-self._limits[1]:]
-                predictions = (current.predictions + tuple(proposal.predictions))[-self._limits[2]:]
+                supported = None
+                if self.evidence is not None:
+                    # Only evidence the runtime holds counts, never the proposal's own claims.
+                    supported = self.evidence(copy.deepcopy(proposal), copy.deepcopy(available))
+                rejected = supported is False
+                claimed_beliefs = () if rejected else tuple(copy.deepcopy(proposal.belief_updates))
+                claimed_predictions = () if rejected else tuple(proposal.predictions)
+                if rejected:
+                    available = (available + ({
+                        "kind": "rejected_answer",
+                        "text": "an answer was rejected because no evidence supports it",
+                    },))[-self._limits[0]:]
+                confidence = 0.0 if rejected else proposal.confidence
+                beliefs = (current.beliefs + claimed_beliefs)[-self._limits[1]:]
+                predictions = (current.predictions + claimed_predictions)[-self._limits[2]:]
                 prediction_errors = (current.prediction_errors + tuple(copy.deepcopy(proposal.prediction_errors)))[-self._limits[2]:]
                 cycle = current.cycle_count + 1
                 raised = tuple(copy.deepcopy(proposal.information_needs))
@@ -394,13 +415,13 @@ class UnifiedCognitiveRuntime:
                     workspace=workspace,
                     last_action_id=current.last_action_id,
                     last_action_result=current.last_action_result,
-                    model_confidence=proposal.confidence,
-                    uncertainty=1.0 - proposal.confidence,
+                    model_confidence=confidence,
+                    uncertainty=1.0 - confidence,
                     self_model=replace(
                         current.self_model,
                         available_capabilities=tuple(sorted({tool.capability for tool in self.tools.all()})),
-                        confidence=proposal.confidence,
-                        uncertainty=1.0 - proposal.confidence,
+                        confidence=confidence,
+                        uncertainty=1.0 - confidence,
                         state_revision=current.revision + 1,
                     ),
                 )
@@ -485,13 +506,14 @@ class UnifiedCognitiveRuntime:
                         cost_seconds=cost_seconds,
                         proposed_urgency=max((need.urgency for need in proposal.information_needs), default=0.0),
                         prediction_ids=tuple(
-                            prediction_id for item in proposal.predictions
+                            prediction_id for item in claimed_predictions
                             if (prediction_id := self._prediction_id(item))
                         ),
                         action_executed=executed,
                         action_error=action_error,
                         sought_question=sought,
                         disagreement=disagreement,
+                        supported=supported,
                         retrieved_memory_ids=retrieved_ids,
                     )
                     name = f"{depth.value}_performance"
@@ -520,6 +542,7 @@ class UnifiedCognitiveRuntime:
                     decision=record,
                     retrieved_memory_ids=retrieved_ids,
                     sought_question=sought,
+                    supported=supported,
                 )
 
     async def record_prediction_outcome(self, outcome: PredictionOutcome) -> CognitiveRuntimeState:

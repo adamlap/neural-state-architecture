@@ -159,3 +159,9 @@ When the model proposes no action, the seeker may pick one need whose expected g
 A successful result is appended to observations as unverified evidence, never to memory, and the need is retired. A denied or failed request keeps the need and waits `retry_after` cycles.
 
 The safety restriction relies on tools being registered with accurate `side_effect` and `reversible` flags; `side_effect` defaults to `False`, so set it explicitly. The question text is model-written and reaches the executor, which must treat it as untrusted input.
+
+## Evidence check
+
+Pass `evidence=`, a function `(proposal, observations) -> bool | None`, to stop unsupported answers. `None` means the proposal makes no claim to check. On `False`, its beliefs and predictions are not committed, uncertainty is set to 1, a rejection notice is added to observations and an `AdaptiveDepthAllocator` makes the next step deep. `step.supported` is `False`; the caller must not act on that answer.
+
+The check sees only observations the runtime holds, not the proposal's claims. What counts as support is domain-specific, so there is no default. Actions and information needs in a rejected proposal are still processed, subject to their usual controls.

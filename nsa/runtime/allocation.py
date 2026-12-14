@@ -61,6 +61,7 @@ class AllocationInputs:
     disagreement: float | None = None
     # Outcomes of earlier fast steps whose two samples agreed.
     agreed: StrategyPerformance | None = None
+    previous_unsupported: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,6 +82,7 @@ class DecisionRecord:
     retrieved_memory_ids: tuple[str, ...] = ()
     sought_question: str | None = None
     disagreement: float | None = None
+    supported: bool | None = None
 
 
 class CognitiveAllocator(Protocol):
@@ -102,7 +104,8 @@ class FixedDepthAllocator:
 class AdaptiveDepthAllocator:
     """Deterministic fast/deep policy.
 
-    An urgent information need always gets deep reasoning. Otherwise, if fast
+    An urgent information need, or a previous answer rejected for lack of
+    evidence, always gets deep reasoning. Otherwise, if fast
     samples were compared for this step, disagreement means deep and agreement
     means fast, unless agreed answers have recently been wrong more than
     ``max_agreed_error`` of the time, which also means deep. Without that probe, once both depths have enough resolved
@@ -149,6 +152,8 @@ class AdaptiveDepthAllocator:
     def decide(self, inputs: AllocationInputs) -> tuple[Depth, str]:
         if inputs.need_urgency >= self.urgency_threshold:
             return Depth.DEEP, "urgent information need"
+        if inputs.previous_unsupported:
+            return Depth.DEEP, "previous answer lacked evidence"
 
         fast, deep = inputs.fast, inputs.deep
         if inputs.disagreement is not None:
