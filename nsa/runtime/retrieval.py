@@ -1,13 +1,17 @@
 """Runtime-owned retrieval of the memories relevant to one cognitive cycle.
 
-This is a lexical baseline: it matches words, not meaning. It decides what the
-model is shown and never changes a record's validation status.
+By default this matches words, not meaning. Supply ``embed`` to also match by
+similarity; it is any ``embed(list_of_texts) -> list_of_vectors`` function, the
+same contract as ``nsa.cognition.conditions``, so no model server is required.
+Retrieval decides what the model is shown and never changes a record's
+validation status.
 """
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
-from typing import Any, Mapping, Sequence
+from dataclasses import dataclass, field
+from math import isfinite, sqrt
+from typing import Any, Callable, Mapping, Sequence
 
 from nsa.runtime.state_contracts import MemoryRecord, MemoryValidation
 
@@ -28,36 +32,81 @@ def observation_text(observation: Any) -> str:
     return observation if isinstance(observation, str) else ""
 
 
+Embed = Callable[[list[str]], Sequence[Sequence[float]]]
+
+
+def _unit_vector(values: Sequence[float]) -> tuple[float, ...]:
+    vector = tuple(float(value) for value in values)
+    if not vector or not all(isfinite(value) for value in vector):
+        raise ValueError("embeddings must be non-empty and finite")
+    norm = sqrt(sum(value * value for value in vector))
+    return tuple(value / norm for value in vector) if norm else vector
+
+
 @dataclass(frozen=True, slots=True)
 class MemoryRetriever:
-    """Choose at most ``max_records`` memories that share words with the query.
+    """Choose at most ``max_records`` memories relevant to the query.
 
-    Nothing is retrieved when no record reaches ``min_shared_terms``. Rejected
-    and expired records are never returned. Records are ranked by shared words,
-    then verification, confidence and recency.
+    A record qualifies by sharing ``min_shared_terms`` words with the query or,
+    with ``embed``, by reaching ``min_similarity`` cosine similarity to it.
+    Records are ranked by shared words (plus similarity when embedding), then
+    verification, confidence and recency. Rejected and expired records are never
+    returned. A good ``min_similarity`` depends on the embedding model.
     """
 
     max_records: int = 5
     min_shared_terms: int = 1
+    embed: Embed | None = None
+    min_similarity: float = 0.3
+    _cache: dict = field(default_factory=dict, init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         if self.max_records < 1 or self.min_shared_terms < 1:
             raise ValueError("retrieval limits must be >= 1")
+        if not -1.0 <= self.min_similarity <= 1.0:
+            raise ValueError("min_similarity must be in [-1, 1]")
+
+    def _similarities(self, text: str, contents: Sequence[str]) -> list[float]:
+        """Cosine similarity of each content to ``text``, embedding each content once."""
+        wanted = list(dict.fromkeys(contents))
+        missing = [content for content in wanted if content not in self._cache]
+        vectors = list(self.embed([text, *missing]))
+        if len(vectors) != len(missing) + 1:
+            raise ValueError("embed must return one vector per text")
+        query, *fresh = (_unit_vector(vector) for vector in vectors)
+        cache = {content: self._cache[content] for content in wanted if content in self._cache}
+        cache.update(zip(missing, fresh))
+        # Keep only what is still in memory, so the cache stays bounded.
+        self._cache.clear()
+        self._cache.update(cache)
+        if any(len(cache[content]) != len(query) for content in wanted):
+            raise ValueError("embeddings must share one dimension")
+        return [sum(a * b for a, b in zip(query, cache[content])) for content in contents]
 
     def retrieve(
         self, memory: Sequence[MemoryRecord], query: Sequence[str], now: float
     ) -> tuple[MemoryRecord, ...]:
-        wanted = terms(" ".join(query))
+        text = " ".join(part for part in query if part)
+        wanted = terms(text)
+        usable = [
+            record for record in memory
+            if record.validation is not MemoryValidation.REJECTED
+            and (record.expires_at is None or record.expires_at >= now)
+        ]
+        similarities = None
+        if self.embed is not None and usable:
+            similarities = self._similarities(text, [record.content for record in usable])
         ranked = []
-        for record in memory:
-            if record.validation is MemoryValidation.REJECTED:
-                continue
-            if record.expires_at is not None and record.expires_at < now:
-                continue
+        for index, record in enumerate(usable):
             shared = len(wanted & terms(record.content))
-            if shared >= self.min_shared_terms:
+            score = float(shared)
+            relevant = shared >= self.min_shared_terms
+            if similarities is not None:
+                score += similarities[index]
+                relevant = relevant or similarities[index] >= self.min_similarity
+            if relevant:
                 verified = record.validation is MemoryValidation.VERIFIED
-                ranked.append(((shared, verified, record.confidence, record.created_at), record))
+                ranked.append(((score, verified, record.confidence, record.created_at), record))
         ranked.sort(key=lambda item: item[0], reverse=True)
         return tuple(record for _, record in ranked[: self.max_records])
 

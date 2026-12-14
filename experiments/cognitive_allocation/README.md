@@ -109,6 +109,22 @@ Retrieval fixed the errors on matching wording and cut the prompt from about
 could answer from the full list. It did not save time here: an unchanging
 memory block is cached by the server (3b: 54 s for all, 60 s retrieved).
 
+With embeddings (`--embed --retrieval-only`, all-MiniLM-L6-v2, default
+`min_similarity` 0.3, not tuned). "Found" means the record holding the answer
+was among those shown. Seeds 3 and 4 change the facts, not the question wording.
+
+| Memory shown | Paraphrases found | 0.5b correct (seed 3, 4) | 3b correct (seed 3, 4) |
+|---|---|---|---|
+| all | 10/10 | 0, 1 | 6, 5 |
+| word match | 0/10 | 0, 0 | 0, 0 |
+| word match + embeddings | 6/10 | 4, 3 | 5, 4 |
+
+All three found every same-worded record, and both retrieval arms answered those
+20/20. Embeddings recover most paraphrases but still miss four in ten, so with a
+memory this small, showing all of it keeps more answers reachable.
+
+Raw data: `results/cognitive_allocation_retrieval_embed_seed{3,4}.json`.
+
 Goal selection: name the highest-priority goal, 20 trials.
 
 | Model | 30 goals shown | 3 goals shown |

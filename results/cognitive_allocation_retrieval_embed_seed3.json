@@ -1,0 +1,2514 @@
+{
+  "config": {
+    "base_url": "http://localhost:11434",
+    "models": [
+      "qwen2.5:0.5b",
+      "qwen2.5:3b"
+    ],
+    "num_ctx": 4096,
+    "seed": 3,
+    "questions": 30,
+    "trials": 20,
+    "embed": true,
+    "retrieval_only": true,
+    "out": "results/cognitive_allocation_retrieval_embed_seed3.json"
+  },
+  "results": {
+    "qwen2.5:0.5b": {
+      "retrieval": [
+        {
+          "arm": "all_memory",
+          "seconds": 12.973278567951638,
+          "mean_prompt_chars": 3996.9,
+          "direct": "15/20",
+          "direct_found": "20/20",
+          "paraphrase": "0/10",
+          "paraphrase_found": "10/10",
+          "rows": [
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the billing service listen on?",
+              "expected": "3949",
+              "answer": "port 3949",
+              "correct": true,
+              "prompt_chars": 4002,
+              "seconds": 4.188781231991015
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the mailer service?",
+              "expected": "badger",
+              "answer": "team badger",
+              "correct": true,
+              "prompt_chars": 3991,
+              "seconds": 0.2443588330061175
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the auth service deployed?",
+              "expected": "mumbai",
+              "answer": "The auth service is deployed in the mumbai region.",
+              "correct": true,
+              "prompt_chars": 4001,
+              "seconds": 0.35295415099244565
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the search service listen on?",
+              "expected": "3068",
+              "answer": "1111",
+              "correct": false,
+              "prompt_chars": 4001,
+              "seconds": 0.2835590210161172
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the metrics service?",
+              "expected": "falcon",
+              "answer": "team falcon",
+              "correct": true,
+              "prompt_chars": 3992,
+              "seconds": 0.46456077799666673
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the queue service deployed?",
+              "expected": "oregon",
+              "answer": "The queue service is deployed in the Mumbai region.",
+              "correct": false,
+              "prompt_chars": 4002,
+              "seconds": 0.41653386497637257
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the cache service listen on?",
+              "expected": "5883",
+              "answer": "5883",
+              "correct": true,
+              "prompt_chars": 4000,
+              "seconds": 0.34605624800315127
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the gateway service?",
+              "expected": "gecko",
+              "answer": "team gecko",
+              "correct": true,
+              "prompt_chars": 3992,
+              "seconds": 0.2739993069553748
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the reports service deployed?",
+              "expected": "sydney",
+              "answer": "the reports service is deployed in the sydney region.",
+              "correct": true,
+              "prompt_chars": 4004,
+              "seconds": 0.38049853703705594
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the uploads service listen on?",
+              "expected": "2536",
+              "answer": "2536",
+              "correct": true,
+              "prompt_chars": 4002,
+              "seconds": 0.2699599500047043
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the payments service?",
+              "expected": "gecko",
+              "answer": "team gecko",
+              "correct": true,
+              "prompt_chars": 3993,
+              "seconds": 0.3261045019607991
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the chat service deployed?",
+              "expected": "frankfurt",
+              "answer": "france",
+              "correct": false,
+              "prompt_chars": 4001,
+              "seconds": 0.31535350799094886
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the catalog service listen on?",
+              "expected": "8860",
+              "answer": "8860",
+              "correct": true,
+              "prompt_chars": 4002,
+              "seconds": 0.3004241200396791
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the shipping service?",
+              "expected": "gecko",
+              "answer": "team gecko",
+              "correct": true,
+              "prompt_chars": 3993,
+              "seconds": 0.30789429997093976
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the audit service deployed?",
+              "expected": "sydney",
+              "answer": "sydney",
+              "correct": true,
+              "prompt_chars": 4002,
+              "seconds": 0.2707964159781113
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the scheduler service listen on?",
+              "expected": "6512",
+              "answer": "6458",
+              "correct": false,
+              "prompt_chars": 4004,
+              "seconds": 0.29154201701749116
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the profile service?",
+              "expected": "puffin",
+              "answer": "team puffin",
+              "correct": true,
+              "prompt_chars": 3992,
+              "seconds": 0.3869480110006407
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the pricing service deployed?",
+              "expected": "mumbai",
+              "answer": "team marten",
+              "correct": false,
+              "prompt_chars": 4004,
+              "seconds": 0.24206759996013716
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the inventory service listen on?",
+              "expected": "7874",
+              "answer": "7874",
+              "correct": true,
+              "prompt_chars": 4004,
+              "seconds": 0.25894320296356454
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the webhooks service?",
+              "expected": "heron",
+              "answer": "team heron",
+              "correct": true,
+              "prompt_chars": 3993,
+              "seconds": 0.24608579103369266
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for invoicing?",
+              "expected": "3949",
+              "answer": "5852",
+              "correct": false,
+              "prompt_chars": 3998,
+              "seconds": 0.25453003600705415
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "Who looks after email dispatch?",
+              "expected": "badger",
+              "answer": "team lynx",
+              "correct": false,
+              "prompt_chars": 3987,
+              "seconds": 0.25298480002675205
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "Where on the map does login run?",
+              "expected": "mumbai",
+              "answer": "The login run is deployed in the Frankfurt region.",
+              "correct": false,
+              "prompt_chars": 3988,
+              "seconds": 0.38411442696815357
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for lookup index?",
+              "expected": "3068",
+              "answer": "1111",
+              "correct": false,
+              "prompt_chars": 4001,
+              "seconds": 0.2673691100208089
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "Who looks after telemetry?",
+              "expected": "falcon",
+              "answer": "team gecko",
+              "correct": false,
+              "prompt_chars": 3982,
+              "seconds": 0.2312360270298086
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "Where on the map does job backlog run?",
+              "expected": "oregon",
+              "answer": "The job backlog runs on the Frankfurt region.",
+              "correct": false,
+              "prompt_chars": 3994,
+              "seconds": 0.32083421997958794
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for fast store?",
+              "expected": "5883",
+              "answer": "5843",
+              "correct": false,
+              "prompt_chars": 3999,
+              "seconds": 0.25359336100518703
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "Who looks after front door?",
+              "expected": "gecko",
+              "answer": "team marten",
+              "correct": false,
+              "prompt_chars": 3983,
+              "seconds": 0.22621990402694792
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "Where on the map does analytics exports run?",
+              "expected": "sydney",
+              "answer": "The analytics exports run on the mumbai region.",
+              "correct": false,
+              "prompt_chars": 4000,
+              "seconds": 0.3596041729906574
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for file intake?",
+              "expected": "2536",
+              "answer": "5843",
+              "correct": false,
+              "prompt_chars": 4000,
+              "seconds": 0.25537112000165507
+            }
+          ]
+        },
+        {
+          "arm": "retrieved",
+          "seconds": 10.85974965407513,
+          "mean_prompt_chars": 342.93333333333334,
+          "direct": "20/20",
+          "direct_found": "20/20",
+          "paraphrase": "0/10",
+          "paraphrase_found": "0/10",
+          "rows": [
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the billing service listen on?",
+              "expected": "3949",
+              "answer": "3949",
+              "correct": true,
+              "prompt_chars": 425,
+              "seconds": 0.4755607490078546
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the mailer service?",
+              "expected": "badger",
+              "answer": "team badger",
+              "correct": true,
+              "prompt_chars": 424,
+              "seconds": 0.4404891830054112
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the auth service deployed?",
+              "expected": "mumbai",
+              "answer": "mumbai",
+              "correct": true,
+              "prompt_chars": 478,
+              "seconds": 0.33708467200631276
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the search service listen on?",
+              "expected": "3068",
+              "answer": "3068",
+              "correct": true,
+              "prompt_chars": 422,
+              "seconds": 0.3733125869766809
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the metrics service?",
+              "expected": "falcon",
+              "answer": "team falcon",
+              "correct": true,
+              "prompt_chars": 426,
+              "seconds": 0.33880624099401757
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the queue service deployed?",
+              "expected": "oregon",
+              "answer": "Oregon",
+              "correct": true,
+              "prompt_chars": 480,
+              "seconds": 0.330157874035649
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the cache service listen on?",
+              "expected": "5883",
+              "answer": "5883",
+              "correct": true,
+              "prompt_chars": 418,
+              "seconds": 0.36529447801876813
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the gateway service?",
+              "expected": "gecko",
+              "answer": "{'team': 'team gecko'}",
+              "correct": true,
+              "prompt_chars": 425,
+              "seconds": 0.3784249200252816
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the reports service deployed?",
+              "expected": "sydney",
+              "answer": "sydney",
+              "correct": true,
+              "prompt_chars": 484,
+              "seconds": 0.3412347609992139
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the uploads service listen on?",
+              "expected": "2536",
+              "answer": "2536",
+              "correct": true,
+              "prompt_chars": 422,
+              "seconds": 0.3754581760149449
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the payments service?",
+              "expected": "gecko",
+              "answer": "{'team': 'team gecko'}",
+              "correct": true,
+              "prompt_chars": 427,
+              "seconds": 0.4863837850280106
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the chat service deployed?",
+              "expected": "frankfurt",
+              "answer": "frankfurt",
+              "correct": true,
+              "prompt_chars": 481,
+              "seconds": 0.49918254098156467
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the catalog service listen on?",
+              "expected": "8860",
+              "answer": "8860",
+              "correct": true,
+              "prompt_chars": 422,
+              "seconds": 0.6281391830416396
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the shipping service?",
+              "expected": "gecko",
+              "answer": "team gecko",
+              "correct": true,
+              "prompt_chars": 427,
+              "seconds": 0.3804058239911683
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the audit service deployed?",
+              "expected": "sydney",
+              "answer": "sydney",
+              "correct": true,
+              "prompt_chars": 480,
+              "seconds": 0.3720703349681571
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the scheduler service listen on?",
+              "expected": "6512",
+              "answer": "6512",
+              "correct": true,
+              "prompt_chars": 426,
+              "seconds": 0.4204455169965513
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the profile service?",
+              "expected": "puffin",
+              "answer": "team puffin",
+              "correct": true,
+              "prompt_chars": 435,
+              "seconds": 0.370895201980602
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the pricing service deployed?",
+              "expected": "mumbai",
+              "answer": "mumbai",
+              "correct": true,
+              "prompt_chars": 486,
+              "seconds": 0.37211187998764217
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the inventory service listen on?",
+              "expected": "7874",
+              "answer": "7874",
+              "correct": true,
+              "prompt_chars": 443,
+              "seconds": 0.38266180898062885
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the webhooks service?",
+              "expected": "heron",
+              "answer": "team heron",
+              "correct": true,
+              "prompt_chars": 435,
+              "seconds": 0.37405133398715407
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for invoicing?",
+              "expected": "3949",
+              "answer": "1",
+              "correct": false,
+              "prompt_chars": 147,
+              "seconds": 0.17941019299905747
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "Who looks after email dispatch?",
+              "expected": "badger",
+              "answer": "The system automatically dispatches emails.",
+              "correct": false,
+              "prompt_chars": 136,
+              "seconds": 0.20763691700994968
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "Where on the map does login run?",
+              "expected": "mumbai",
+              "answer": "login run is usually located on the map.",
+              "correct": false,
+              "prompt_chars": 137,
+              "seconds": 0.23712331202114
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for lookup index?",
+              "expected": "3068",
+              "answer": "1",
+              "correct": false,
+              "prompt_chars": 150,
+              "seconds": 0.15192527702311054
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "Who looks after telemetry?",
+              "expected": "falcon",
+              "answer": "telemetry is looked after by the data center.",
+              "correct": false,
+              "prompt_chars": 131,
+              "seconds": 0.2479237180086784
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "Where on the map does job backlog run?",
+              "expected": "oregon",
+              "answer": "job backlog runs on the map.",
+              "correct": false,
+              "prompt_chars": 143,
+              "seconds": 0.25694023800315335
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for fast store?",
+              "expected": "5883",
+              "answer": "127.0.0.1",
+              "correct": false,
+              "prompt_chars": 148,
+              "seconds": 0.2871230820310302
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "Who looks after front door?",
+              "expected": "gecko",
+              "answer": "",
+              "correct": false,
+              "prompt_chars": 132,
+              "seconds": 0.8623247899813578
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "Where on the map does analytics exports run?",
+              "expected": "sydney",
+              "answer": "The analytics exports run on the server side.",
+              "correct": false,
+              "prompt_chars": 149,
+              "seconds": 0.2505907639861107
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for file intake?",
+              "expected": "2536",
+              "answer": "1",
+              "correct": false,
+              "prompt_chars": 149,
+              "seconds": 0.13658031198428944
+            }
+          ]
+        },
+        {
+          "arm": "embedded",
+          "seconds": 11.547329330875073,
+          "mean_prompt_chars": 414.0,
+          "direct": "20/20",
+          "direct_found": "20/20",
+          "paraphrase": "4/10",
+          "paraphrase_found": "6/10",
+          "rows": [
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the billing service listen on?",
+              "expected": "3949",
+              "answer": "3949",
+              "correct": true,
+              "prompt_chars": 421,
+              "seconds": 0.6166140449931845
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the mailer service?",
+              "expected": "badger",
+              "answer": "team badger",
+              "correct": true,
+              "prompt_chars": 425,
+              "seconds": 0.38432982395170256
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the auth service deployed?",
+              "expected": "mumbai",
+              "answer": "mumbai",
+              "correct": true,
+              "prompt_chars": 477,
+              "seconds": 0.3185576240066439
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the search service listen on?",
+              "expected": "3068",
+              "answer": "3068",
+              "correct": true,
+              "prompt_chars": 417,
+              "seconds": 0.3157753830309957
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the metrics service?",
+              "expected": "falcon",
+              "answer": "team falcon",
+              "correct": true,
+              "prompt_chars": 429,
+              "seconds": 0.32983669004170224
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the queue service deployed?",
+              "expected": "oregon",
+              "answer": "Oregon",
+              "correct": true,
+              "prompt_chars": 481,
+              "seconds": 0.3057315670303069
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the cache service listen on?",
+              "expected": "5883",
+              "answer": "5883",
+              "correct": true,
+              "prompt_chars": 424,
+              "seconds": 0.5485100130317733
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the gateway service?",
+              "expected": "gecko",
+              "answer": "team gecko",
+              "correct": true,
+              "prompt_chars": 428,
+              "seconds": 0.3983884659828618
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the reports service deployed?",
+              "expected": "sydney",
+              "answer": "sydney region",
+              "correct": true,
+              "prompt_chars": 485,
+              "seconds": 0.3473301929770969
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the uploads service listen on?",
+              "expected": "2536",
+              "answer": "2536",
+              "correct": true,
+              "prompt_chars": 434,
+              "seconds": 0.3544300659559667
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the payments service?",
+              "expected": "gecko",
+              "answer": "{'team': 'team gecko'}",
+              "correct": true,
+              "prompt_chars": 432,
+              "seconds": 0.4416294719558209
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the chat service deployed?",
+              "expected": "frankfurt",
+              "answer": "frankfurt",
+              "correct": true,
+              "prompt_chars": 477,
+              "seconds": 0.33385309198638424
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the catalog service listen on?",
+              "expected": "8860",
+              "answer": "8860",
+              "correct": true,
+              "prompt_chars": 422,
+              "seconds": 0.3551998999901116
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the shipping service?",
+              "expected": "gecko",
+              "answer": "team gecko",
+              "correct": true,
+              "prompt_chars": 436,
+              "seconds": 0.3262954429956153
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the audit service deployed?",
+              "expected": "sydney",
+              "answer": "sydney region",
+              "correct": true,
+              "prompt_chars": 477,
+              "seconds": 0.34035486599896103
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the scheduler service listen on?",
+              "expected": "6512",
+              "answer": "6512",
+              "correct": true,
+              "prompt_chars": 421,
+              "seconds": 0.531758347991854
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the profile service?",
+              "expected": "puffin",
+              "answer": "team puffin",
+              "correct": true,
+              "prompt_chars": 430,
+              "seconds": 0.3252595309750177
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the pricing service deployed?",
+              "expected": "mumbai",
+              "answer": "mumbai",
+              "correct": true,
+              "prompt_chars": 481,
+              "seconds": 0.3234014410409145
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the inventory service listen on?",
+              "expected": "7874",
+              "answer": "7874",
+              "correct": true,
+              "prompt_chars": 424,
+              "seconds": 0.347803134995047
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the webhooks service?",
+              "expected": "heron",
+              "answer": "team heron",
+              "correct": true,
+              "prompt_chars": 432,
+              "seconds": 0.2693382120341994
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for invoicing?",
+              "expected": "3949",
+              "answer": "3949",
+              "correct": true,
+              "prompt_chars": 431,
+              "seconds": 0.42356833699159324
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "Who looks after email dispatch?",
+              "expected": "badger",
+              "answer": "team badger",
+              "correct": true,
+              "prompt_chars": 421,
+              "seconds": 0.24057823600014672
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "Where on the map does login run?",
+              "expected": "mumbai",
+              "answer": "The profile service",
+              "correct": false,
+              "prompt_chars": 414,
+              "seconds": 0.3683972929720767
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for lookup index?",
+              "expected": "3068",
+              "answer": "1111",
+              "correct": false,
+              "prompt_chars": 312,
+              "seconds": 0.34936235297936946
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "Who looks after telemetry?",
+              "expected": "falcon",
+              "answer": "telemetry is looked after by the data center.",
+              "correct": false,
+              "prompt_chars": 131,
+              "seconds": 0.20555384299950674
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "Where on the map does job backlog run?",
+              "expected": "oregon",
+              "answer": "sydney",
+              "correct": false,
+              "prompt_chars": 427,
+              "seconds": 0.4818529809708707
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for fast store?",
+              "expected": "5883",
+              "answer": "7874",
+              "correct": false,
+              "prompt_chars": 422,
+              "seconds": 0.3489929349743761
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "Who looks after front door?",
+              "expected": "gecko",
+              "answer": "",
+              "correct": false,
+              "prompt_chars": 132,
+              "seconds": 0.8103596770088188
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "Where on the map does analytics exports run?",
+              "expected": "sydney",
+              "answer": "sydney",
+              "correct": true,
+              "prompt_chars": 453,
+              "seconds": 0.4171647100010887
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for file intake?",
+              "expected": "2536",
+              "answer": "2536",
+              "correct": true,
+              "prompt_chars": 424,
+              "seconds": 0.3871016550110653
+            }
+          ]
+        },
+        {
+          "arm": "no_memory",
+          "seconds": 6.077628744940739,
+          "mean_prompt_chars": 145.9,
+          "direct": "0/20",
+          "direct_found": "0/20",
+          "paraphrase": "0/10",
+          "paraphrase_found": "0/10",
+          "rows": [
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "Which port does the billing service listen on?",
+              "expected": "3949",
+              "answer": "8080",
+              "correct": false,
+              "prompt_chars": 151,
+              "seconds": 0.30120306700700894
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "Which team owns the mailer service?",
+              "expected": "badger",
+              "answer": "Mailgun",
+              "correct": false,
+              "prompt_chars": 140,
+              "seconds": 0.15842560201417655
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "In which region is the auth service deployed?",
+              "expected": "mumbai",
+              "answer": "China",
+              "correct": false,
+              "prompt_chars": 150,
+              "seconds": 0.14570185099728405
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "Which port does the search service listen on?",
+              "expected": "3068",
+              "answer": "80",
+              "correct": false,
+              "prompt_chars": 150,
+              "seconds": 0.16753498098114505
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "Which team owns the metrics service?",
+              "expected": "falcon",
+              "answer": "Alibaba Cloud",
+              "correct": false,
+              "prompt_chars": 141,
+              "seconds": 0.1639450350194238
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "In which region is the queue service deployed?",
+              "expected": "oregon",
+              "answer": "China",
+              "correct": false,
+              "prompt_chars": 151,
+              "seconds": 0.14875805500196293
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "Which port does the cache service listen on?",
+              "expected": "5883",
+              "answer": "8118",
+              "correct": false,
+              "prompt_chars": 149,
+              "seconds": 0.19011833699187264
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "Which team owns the gateway service?",
+              "expected": "gecko",
+              "answer": "CloudLink",
+              "correct": false,
+              "prompt_chars": 141,
+              "seconds": 0.15183978201821446
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "In which region is the reports service deployed?",
+              "expected": "sydney",
+              "answer": "China",
+              "correct": false,
+              "prompt_chars": 153,
+              "seconds": 0.14634037297219038
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "Which port does the uploads service listen on?",
+              "expected": "2536",
+              "answer": "80",
+              "correct": false,
+              "prompt_chars": 151,
+              "seconds": 0.170557209989056
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "Which team owns the payments service?",
+              "expected": "gecko",
+              "answer": "PayPal",
+              "correct": false,
+              "prompt_chars": 142,
+              "seconds": 0.1533845990197733
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "In which region is the chat service deployed?",
+              "expected": "frankfurt",
+              "answer": "China",
+              "correct": false,
+              "prompt_chars": 150,
+              "seconds": 0.14616567397024482
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "Which port does the catalog service listen on?",
+              "expected": "8860",
+              "answer": "8081",
+              "correct": false,
+              "prompt_chars": 151,
+              "seconds": 0.1922215489903465
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "Which team owns the shipping service?",
+              "expected": "gecko",
+              "answer": "DHL",
+              "correct": false,
+              "prompt_chars": 142,
+              "seconds": 0.15113767300499603
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "In which region is the audit service deployed?",
+              "expected": "sydney",
+              "answer": "China",
+              "correct": false,
+              "prompt_chars": 151,
+              "seconds": 0.14553595200413838
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "Which port does the scheduler service listen on?",
+              "expected": "6512",
+              "answer": "8080",
+              "correct": false,
+              "prompt_chars": 153,
+              "seconds": 0.19653005304280668
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "Which team owns the profile service?",
+              "expected": "puffin",
+              "answer": "Alibaba Cloud",
+              "correct": false,
+              "prompt_chars": 141,
+              "seconds": 0.16257526900153607
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "In which region is the pricing service deployed?",
+              "expected": "mumbai",
+              "answer": "China",
+              "correct": false,
+              "prompt_chars": 153,
+              "seconds": 0.1436954849632457
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "Which port does the inventory service listen on?",
+              "expected": "7874",
+              "answer": "8080",
+              "correct": false,
+              "prompt_chars": 153,
+              "seconds": 0.18998398794792593
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "Which team owns the webhooks service?",
+              "expected": "heron",
+              "answer": "Alibaba Cloud",
+              "correct": false,
+              "prompt_chars": 142,
+              "seconds": 0.1636315410141833
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for invoicing?",
+              "expected": "3949",
+              "answer": "1",
+              "correct": false,
+              "prompt_chars": 147,
+              "seconds": 0.14926927897613496
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "Who looks after email dispatch?",
+              "expected": "badger",
+              "answer": "The system automatically dispatches emails.",
+              "correct": false,
+              "prompt_chars": 136,
+              "seconds": 0.20752782002091408
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "Where on the map does login run?",
+              "expected": "mumbai",
+              "answer": "login run is usually located on the map.",
+              "correct": false,
+              "prompt_chars": 137,
+              "seconds": 0.2438901379937306
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for lookup index?",
+              "expected": "3068",
+              "answer": "1",
+              "correct": false,
+              "prompt_chars": 150,
+              "seconds": 0.13288744899909943
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "Who looks after telemetry?",
+              "expected": "falcon",
+              "answer": "telemetry is looked after by the data center.",
+              "correct": false,
+              "prompt_chars": 131,
+              "seconds": 0.27149208897026256
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "Where on the map does job backlog run?",
+              "expected": "oregon",
+              "answer": "job backlog runs on the map.",
+              "correct": false,
+              "prompt_chars": 143,
+              "seconds": 0.2142916620359756
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for fast store?",
+              "expected": "5883",
+              "answer": "127.0.0.1",
+              "correct": false,
+              "prompt_chars": 148,
+              "seconds": 0.23584552499232814
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "Who looks after front door?",
+              "expected": "gecko",
+              "answer": "",
+              "correct": false,
+              "prompt_chars": 132,
+              "seconds": 0.8251366569893435
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "Where on the map does analytics exports run?",
+              "expected": "sydney",
+              "answer": "The analytics exports run on the server side.",
+              "correct": false,
+              "prompt_chars": 149,
+              "seconds": 0.22548807098064572
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for file intake?",
+              "expected": "2536",
+              "answer": "1",
+              "correct": false,
+              "prompt_chars": 149,
+              "seconds": 0.18251397903077304
+            }
+          ]
+        }
+      ]
+    },
+    "qwen2.5:3b": {
+      "retrieval": [
+        {
+          "arm": "all_memory",
+          "seconds": 55.88037699001143,
+          "mean_prompt_chars": 3996.9,
+          "direct": "18/20",
+          "direct_found": "20/20",
+          "paraphrase": "6/10",
+          "paraphrase_found": "10/10",
+          "rows": [
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the billing service listen on?",
+              "expected": "3949",
+              "answer": "3949",
+              "correct": true,
+              "prompt_chars": 4002,
+              "seconds": 20.448502671031747
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the mailer service?",
+              "expected": "badger",
+              "answer": "team badger",
+              "correct": true,
+              "prompt_chars": 3991,
+              "seconds": 0.9158093010191806
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the auth service deployed?",
+              "expected": "mumbai",
+              "answer": "mumbai",
+              "correct": true,
+              "prompt_chars": 4001,
+              "seconds": 1.1024068829719909
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the search service listen on?",
+              "expected": "3068",
+              "answer": "1111",
+              "correct": false,
+              "prompt_chars": 4001,
+              "seconds": 1.0446179049904458
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the metrics service?",
+              "expected": "falcon",
+              "answer": "team falcon",
+              "correct": true,
+              "prompt_chars": 3992,
+              "seconds": 0.9111997190047987
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the queue service deployed?",
+              "expected": "oregon",
+              "answer": "oregon",
+              "correct": true,
+              "prompt_chars": 4002,
+              "seconds": 1.0188308409997262
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the cache service listen on?",
+              "expected": "5883",
+              "answer": "5883",
+              "correct": true,
+              "prompt_chars": 4000,
+              "seconds": 1.2288474050001241
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the gateway service?",
+              "expected": "gecko",
+              "answer": "team gecko",
+              "correct": true,
+              "prompt_chars": 3992,
+              "seconds": 0.94238907500403
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the reports service deployed?",
+              "expected": "sydney",
+              "answer": "sydney region",
+              "correct": true,
+              "prompt_chars": 4004,
+              "seconds": 0.9968247389770113
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the uploads service listen on?",
+              "expected": "2536",
+              "answer": "6947",
+              "correct": false,
+              "prompt_chars": 4002,
+              "seconds": 1.0713696479797363
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the payments service?",
+              "expected": "gecko",
+              "answer": "team gecko",
+              "correct": true,
+              "prompt_chars": 3993,
+              "seconds": 1.0719036660157144
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the chat service deployed?",
+              "expected": "frankfurt",
+              "answer": " frankfurt region ",
+              "correct": true,
+              "prompt_chars": 4001,
+              "seconds": 0.8943836779799312
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the catalog service listen on?",
+              "expected": "8860",
+              "answer": "8860",
+              "correct": true,
+              "prompt_chars": 4002,
+              "seconds": 1.1301193460240029
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the shipping service?",
+              "expected": "gecko",
+              "answer": "team gecko",
+              "correct": true,
+              "prompt_chars": 3993,
+              "seconds": 1.0267372920061462
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the audit service deployed?",
+              "expected": "sydney",
+              "answer": "sydney",
+              "correct": true,
+              "prompt_chars": 4002,
+              "seconds": 0.9076749700470828
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the scheduler service listen on?",
+              "expected": "6512",
+              "answer": "6512",
+              "correct": true,
+              "prompt_chars": 4004,
+              "seconds": 1.136773659964092
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the profile service?",
+              "expected": "puffin",
+              "answer": "team puffin",
+              "correct": true,
+              "prompt_chars": 3992,
+              "seconds": 0.9275993829942308
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the pricing service deployed?",
+              "expected": "mumbai",
+              "answer": "mumbai",
+              "correct": true,
+              "prompt_chars": 4004,
+              "seconds": 0.9496410090359859
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the inventory service listen on?",
+              "expected": "7874",
+              "answer": "7874",
+              "correct": true,
+              "prompt_chars": 4004,
+              "seconds": 1.0724046640098095
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the webhooks service?",
+              "expected": "heron",
+              "answer": "team heron",
+              "correct": true,
+              "prompt_chars": 3993,
+              "seconds": 1.1817684110137634
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for invoicing?",
+              "expected": "3949",
+              "answer": "3949",
+              "correct": true,
+              "prompt_chars": 3998,
+              "seconds": 1.2477859079954214
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "Who looks after email dispatch?",
+              "expected": "badger",
+              "answer": "The mailer service is owned by team badger.",
+              "correct": true,
+              "prompt_chars": 3987,
+              "seconds": 1.457429083995521
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "Where on the map does login run?",
+              "expected": "mumbai",
+              "answer": "The auth service is owned by team badger and is deployed in the mumbai region. However, the specific location on the map for login (which is part of the auth service) is the mumbai region.",
+              "correct": true,
+              "prompt_chars": 3988,
+              "seconds": 3.613483571971301
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for lookup index?",
+              "expected": "3068",
+              "answer": "3068",
+              "correct": true,
+              "prompt_chars": 4001,
+              "seconds": 1.2133770849904977
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "Who looks after telemetry?",
+              "expected": "falcon",
+              "answer": "team falcon",
+              "correct": true,
+              "prompt_chars": 3982,
+              "seconds": 1.0032366409432143
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "Where on the map does job backlog run?",
+              "expected": "oregon",
+              "answer": "Not specified in the provided data",
+              "correct": false,
+              "prompt_chars": 3994,
+              "seconds": 1.233227482996881
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for fast store?",
+              "expected": "5883",
+              "answer": "2107",
+              "correct": false,
+              "prompt_chars": 3999,
+              "seconds": 1.1091859540320002
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "Who looks after front door?",
+              "expected": "gecko",
+              "answer": "team gecko",
+              "correct": true,
+              "prompt_chars": 3983,
+              "seconds": 1.086433962045703
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "Where on the map does analytics exports run?",
+              "expected": "sydney",
+              "answer": "The provided information does not specify where analytics exports run or run in relation to the regions mentioned. No region is associated with analytics exports based on the given data.",
+              "correct": false,
+              "prompt_chars": 4000,
+              "seconds": 2.8250738259521313
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for file intake?",
+              "expected": "2536",
+              "answer": "7874",
+              "correct": false,
+              "prompt_chars": 4000,
+              "seconds": 1.1113392090192065
+            }
+          ]
+        },
+        {
+          "arm": "retrieved",
+          "seconds": 62.80749021482188,
+          "mean_prompt_chars": 342.93333333333334,
+          "direct": "20/20",
+          "direct_found": "20/20",
+          "paraphrase": "0/10",
+          "paraphrase_found": "0/10",
+          "rows": [
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the billing service listen on?",
+              "expected": "3949",
+              "answer": "3949",
+              "correct": true,
+              "prompt_chars": 425,
+              "seconds": 2.1080371600110084
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the mailer service?",
+              "expected": "badger",
+              "answer": "team badger",
+              "correct": true,
+              "prompt_chars": 424,
+              "seconds": 1.6861975750070997
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the auth service deployed?",
+              "expected": "mumbai",
+              "answer": "mumbai",
+              "correct": true,
+              "prompt_chars": 478,
+              "seconds": 2.0096544490079395
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the search service listen on?",
+              "expected": "3068",
+              "answer": "3068",
+              "correct": true,
+              "prompt_chars": 422,
+              "seconds": 1.9036559839732945
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the metrics service?",
+              "expected": "falcon",
+              "answer": "team falcon",
+              "correct": true,
+              "prompt_chars": 426,
+              "seconds": 1.7447418610099703
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the queue service deployed?",
+              "expected": "oregon",
+              "answer": "oregon",
+              "correct": true,
+              "prompt_chars": 480,
+              "seconds": 1.6742654029512778
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the cache service listen on?",
+              "expected": "5883",
+              "answer": "5883",
+              "correct": true,
+              "prompt_chars": 418,
+              "seconds": 1.857553085021209
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the gateway service?",
+              "expected": "gecko",
+              "answer": "team gecko",
+              "correct": true,
+              "prompt_chars": 425,
+              "seconds": 1.6372019170084968
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the reports service deployed?",
+              "expected": "sydney",
+              "answer": "sydney",
+              "correct": true,
+              "prompt_chars": 484,
+              "seconds": 1.8881234179716557
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the uploads service listen on?",
+              "expected": "2536",
+              "answer": "2536",
+              "correct": true,
+              "prompt_chars": 422,
+              "seconds": 1.8794696790282615
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the payments service?",
+              "expected": "gecko",
+              "answer": "team gecko",
+              "correct": true,
+              "prompt_chars": 427,
+              "seconds": 1.8382822530111298
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the chat service deployed?",
+              "expected": "frankfurt",
+              "answer": " frankfurt ",
+              "correct": true,
+              "prompt_chars": 481,
+              "seconds": 1.6258711090194993
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the catalog service listen on?",
+              "expected": "8860",
+              "answer": "8860",
+              "correct": true,
+              "prompt_chars": 422,
+              "seconds": 1.952580247016158
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the shipping service?",
+              "expected": "gecko",
+              "answer": "team gecko",
+              "correct": true,
+              "prompt_chars": 427,
+              "seconds": 1.7067214839626104
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the audit service deployed?",
+              "expected": "sydney",
+              "answer": "sydney",
+              "correct": true,
+              "prompt_chars": 480,
+              "seconds": 1.912607926002238
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the scheduler service listen on?",
+              "expected": "6512",
+              "answer": "6512",
+              "correct": true,
+              "prompt_chars": 426,
+              "seconds": 1.967198419966735
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the profile service?",
+              "expected": "puffin",
+              "answer": "team puffin",
+              "correct": true,
+              "prompt_chars": 435,
+              "seconds": 1.682012852979824
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the pricing service deployed?",
+              "expected": "mumbai",
+              "answer": "mumbai",
+              "correct": true,
+              "prompt_chars": 486,
+              "seconds": 1.803865077032242
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the inventory service listen on?",
+              "expected": "7874",
+              "answer": "7874",
+              "correct": true,
+              "prompt_chars": 443,
+              "seconds": 2.0365290269837715
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the webhooks service?",
+              "expected": "heron",
+              "answer": "team heron",
+              "correct": true,
+              "prompt_chars": 435,
+              "seconds": 1.7482185669941828
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for invoicing?",
+              "expected": "3949",
+              "answer": "To provide the correct number to connect for invoicing, I would need more specific information about your company or organization. Please provide details such as your company name, industry, or any other relevant information.",
+              "correct": false,
+              "prompt_chars": 147,
+              "seconds": 2.9783894889988005
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "Who looks after email dispatch?",
+              "expected": "badger",
+              "answer": "The specific person who looks after email dispatch can vary depending on the organization and its structure. In many organizations, this role is handled by an IT department or a similar internal team responsible for managing email systems and workflows.",
+              "correct": false,
+              "prompt_chars": 136,
+              "seconds": 3.0976048670127057
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "Where on the map does login run?",
+              "expected": "mumbai",
+              "answer": "Login is a process that occurs on a user's device, not on a map, and does not have a specific location on the map.",
+              "correct": false,
+              "prompt_chars": 137,
+              "seconds": 2.3009745729505084
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for lookup index?",
+              "expected": "3068",
+              "answer": "",
+              "correct": false,
+              "prompt_chars": 150,
+              "seconds": 3.642039405007381
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "Who looks after telemetry?",
+              "expected": "falcon",
+              "answer": "Telemetry is typically managed and looked after by a team of engineers or data analysts who are responsible for collecting, processing, and analyzing the data collected from various sensors and devices.",
+              "correct": false,
+              "prompt_chars": 131,
+              "seconds": 2.3828589160111733
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "Where on the map does job backlog run?",
+              "expected": "oregon",
+              "answer": "Job backlog is not a geographical term and does not have a specific location on a map.",
+              "correct": false,
+              "prompt_chars": 143,
+              "seconds": 1.5467303469777107
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for fast store?",
+              "expected": "5883",
+              "answer": "For assistance with fast store issues, you should connect to the customer service number provided by the specific store or brand. Please check the official website or contact the store directly for the correct number.",
+              "correct": false,
+              "prompt_chars": 148,
+              "seconds": 2.958955451962538
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "Who looks after front door?",
+              "expected": "gecko",
+              "answer": "<just the answer>",
+              "correct": false,
+              "prompt_chars": 132,
+              "seconds": 0.7577149709686637
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "Where on the map does analytics exports run?",
+              "expected": "sydney",
+              "answer": "The specific location for analytics exports can vary based on the service provider and the region where the data is stored. For Alibaba Cloud, analytics exports are typically run in the region where the data is stored or processed, ensuring data locality and minimizing latency.",
+              "correct": false,
+              "prompt_chars": 149,
+              "seconds": 3.324345237982925
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for file intake?",
+              "expected": "2536",
+              "answer": "For file intake, you should connect to the designated department or team within your organization responsible for handling incoming files. This could be the IT department, HR department, or any other relevant department depending on the nature of the files.",
+              "correct": false,
+              "prompt_chars": 149,
+              "seconds": 3.1550894629908726
+            }
+          ]
+        },
+        {
+          "arm": "embedded",
+          "seconds": 52.938951923919376,
+          "mean_prompt_chars": 414.0,
+          "direct": "20/20",
+          "direct_found": "20/20",
+          "paraphrase": "5/10",
+          "paraphrase_found": "6/10",
+          "rows": [
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the billing service listen on?",
+              "expected": "3949",
+              "answer": "3949",
+              "correct": true,
+              "prompt_chars": 421,
+              "seconds": 1.7604229070129804
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the mailer service?",
+              "expected": "badger",
+              "answer": "team badger",
+              "correct": true,
+              "prompt_chars": 425,
+              "seconds": 1.7452232979703695
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the auth service deployed?",
+              "expected": "mumbai",
+              "answer": "mumbai",
+              "correct": true,
+              "prompt_chars": 477,
+              "seconds": 1.8196569210267626
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the search service listen on?",
+              "expected": "3068",
+              "answer": "3068",
+              "correct": true,
+              "prompt_chars": 417,
+              "seconds": 1.5646582460030913
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the metrics service?",
+              "expected": "falcon",
+              "answer": "team falcon",
+              "correct": true,
+              "prompt_chars": 429,
+              "seconds": 1.7472044519963674
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the queue service deployed?",
+              "expected": "oregon",
+              "answer": "oregon",
+              "correct": true,
+              "prompt_chars": 481,
+              "seconds": 1.4654050479875877
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the cache service listen on?",
+              "expected": "5883",
+              "answer": "5883",
+              "correct": true,
+              "prompt_chars": 424,
+              "seconds": 1.7825899319723248
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the gateway service?",
+              "expected": "gecko",
+              "answer": "team gecko",
+              "correct": true,
+              "prompt_chars": 428,
+              "seconds": 1.838940914021805
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the reports service deployed?",
+              "expected": "sydney",
+              "answer": "sydney",
+              "correct": true,
+              "prompt_chars": 485,
+              "seconds": 1.5524840769940056
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the uploads service listen on?",
+              "expected": "2536",
+              "answer": "2536",
+              "correct": true,
+              "prompt_chars": 434,
+              "seconds": 1.9414084919844754
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the payments service?",
+              "expected": "gecko",
+              "answer": "team gecko",
+              "correct": true,
+              "prompt_chars": 432,
+              "seconds": 1.5746773020364344
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the chat service deployed?",
+              "expected": "frankfurt",
+              "answer": " frankfurt ",
+              "correct": true,
+              "prompt_chars": 477,
+              "seconds": 1.4794924800517038
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the catalog service listen on?",
+              "expected": "8860",
+              "answer": "8860",
+              "correct": true,
+              "prompt_chars": 422,
+              "seconds": 1.6333372190129012
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the shipping service?",
+              "expected": "gecko",
+              "answer": "team gecko",
+              "correct": true,
+              "prompt_chars": 436,
+              "seconds": 1.662628935999237
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the audit service deployed?",
+              "expected": "sydney",
+              "answer": "sydney",
+              "correct": true,
+              "prompt_chars": 477,
+              "seconds": 1.6826753159984946
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the scheduler service listen on?",
+              "expected": "6512",
+              "answer": "6512",
+              "correct": true,
+              "prompt_chars": 421,
+              "seconds": 1.953014663013164
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the profile service?",
+              "expected": "puffin",
+              "answer": "team puffin",
+              "correct": true,
+              "prompt_chars": 430,
+              "seconds": 1.701881424000021
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "In which region is the pricing service deployed?",
+              "expected": "mumbai",
+              "answer": "mumbai",
+              "correct": true,
+              "prompt_chars": 481,
+              "seconds": 1.5398011259967461
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which port does the inventory service listen on?",
+              "expected": "7874",
+              "answer": "7874",
+              "correct": true,
+              "prompt_chars": 424,
+              "seconds": 1.8940963300410658
+            },
+            {
+              "found": true,
+              "kind": "direct",
+              "question": "Which team owns the webhooks service?",
+              "expected": "heron",
+              "answer": "team heron",
+              "correct": true,
+              "prompt_chars": 432,
+              "seconds": 1.1609430839889683
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for invoicing?",
+              "expected": "3949",
+              "answer": "3949",
+              "correct": true,
+              "prompt_chars": 431,
+              "seconds": 1.8389893539715558
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "Who looks after email dispatch?",
+              "expected": "badger",
+              "answer": "team badger",
+              "correct": true,
+              "prompt_chars": 421,
+              "seconds": 1.1735184299759567
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "Where on the map does login run?",
+              "expected": "mumbai",
+              "answer": "mumbai",
+              "correct": true,
+              "prompt_chars": 414,
+              "seconds": 1.651914506976027
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for lookup index?",
+              "expected": "3068",
+              "answer": "3068",
+              "correct": true,
+              "prompt_chars": 312,
+              "seconds": 1.735652263974771
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "Who looks after telemetry?",
+              "expected": "falcon",
+              "answer": "Telemetry is typically looked after by a team of engineers or data analysts who are responsible for collecting, analyzing, and interpreting the data gathered from various sensors and devices.",
+              "correct": false,
+              "prompt_chars": 131,
+              "seconds": 2.3109881400014274
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "Where on the map does job backlog run?",
+              "expected": "oregon",
+              "answer": "The information provided does not specify where job backlog runs or its geographical location. It only details the ports used by other services in the Sydney region.",
+              "correct": false,
+              "prompt_chars": 427,
+              "seconds": 3.0150125309592113
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for fast store?",
+              "expected": "5883",
+              "answer": "8860",
+              "correct": false,
+              "prompt_chars": 422,
+              "seconds": 1.6267962309648283
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "Who looks after front door?",
+              "expected": "gecko",
+              "answer": "<just the answer>",
+              "correct": false,
+              "prompt_chars": 132,
+              "seconds": 0.8161246199742891
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "Where on the map does analytics exports run?",
+              "expected": "sydney",
+              "answer": "The information provided does not specify where analytics exports run. It only mentions the deployment regions of the catalog and reports services, but not their functionality related to analytics exports.",
+              "correct": false,
+              "prompt_chars": 453,
+              "seconds": 3.5665637829806656
+            },
+            {
+              "found": true,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for file intake?",
+              "expected": "2536",
+              "answer": "2536",
+              "correct": true,
+              "prompt_chars": 424,
+              "seconds": 1.702849897032138
+            }
+          ]
+        },
+        {
+          "arm": "no_memory",
+          "seconds": 62.397339169925544,
+          "mean_prompt_chars": 145.9,
+          "direct": "0/20",
+          "direct_found": "0/20",
+          "paraphrase": "0/10",
+          "paraphrase_found": "0/10",
+          "rows": [
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "Which port does the billing service listen on?",
+              "expected": "3949",
+              "answer": "The billing service does not have a standard port and its port can vary based on the deployment environment and configuration. For accurate information, please refer to the specific deployment documentation or configuration files.",
+              "correct": false,
+              "prompt_chars": 151,
+              "seconds": 2.5560879340046085
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "Which team owns the mailer service?",
+              "expected": "badger",
+              "answer": "<unknown>",
+              "correct": false,
+              "prompt_chars": 140,
+              "seconds": 0.8444815570255741
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "In which region is the auth service deployed?",
+              "expected": "mumbai",
+              "answer": "<please provide the actual region where the auth service is deployed, as this information is not available in the given memory.>",
+              "correct": false,
+              "prompt_chars": 150,
+              "seconds": 1.9362460660049692
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "Which port does the search service listen on?",
+              "expected": "3068",
+              "answer": "80",
+              "correct": false,
+              "prompt_chars": 150,
+              "seconds": 0.7410245539504103
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "Which team owns the metrics service?",
+              "expected": "falcon",
+              "answer": "<just the answer>",
+              "correct": false,
+              "prompt_chars": 141,
+              "seconds": 0.8024132609716617
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "In which region is the queue service deployed?",
+              "expected": "oregon",
+              "answer": "",
+              "correct": false,
+              "prompt_chars": 151,
+              "seconds": 3.5899983769631945
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "Which port does the cache service listen on?",
+              "expected": "5883",
+              "answer": "8181",
+              "correct": false,
+              "prompt_chars": 149,
+              "seconds": 0.8014437149977311
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "Which team owns the gateway service?",
+              "expected": "gecko",
+              "answer": "<unknown>",
+              "correct": false,
+              "prompt_chars": 141,
+              "seconds": 0.7931833249749616
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "In which region is the reports service deployed?",
+              "expected": "sydney",
+              "answer": "<please provide the actual region where the reports service is deployed, as this information is not available in the given memory>",
+              "correct": false,
+              "prompt_chars": 153,
+              "seconds": 1.9170504600042477
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "Which port does the uploads service listen on?",
+              "expected": "2536",
+              "answer": "8081",
+              "correct": false,
+              "prompt_chars": 151,
+              "seconds": 0.82948784600012
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "Which team owns the payments service?",
+              "expected": "gecko",
+              "answer": "<Please note that the ownership of specific payment services is subject to change and varies by region. As of my last update, I do not have specific information on which team owns the payments service. Please check the latest sources for accurate information.>",
+              "correct": false,
+              "prompt_chars": 142,
+              "seconds": 3.0941237559891306
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "In which region is the chat service deployed?",
+              "expected": "frankfurt",
+              "answer": "Asia Pacific (China Hong Kong)",
+              "correct": false,
+              "prompt_chars": 150,
+              "seconds": 1.210873340955004
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "Which port does the catalog service listen on?",
+              "expected": "8860",
+              "answer": "The catalog service does not have a specific port for listening, as it is typically part of a larger service mesh or microservices architecture where the catalog service communicates with other services through defined APIs and protocols.",
+              "correct": false,
+              "prompt_chars": 151,
+              "seconds": 2.9735526280128397
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "Which team owns the shipping service?",
+              "expected": "gecko",
+              "answer": "<unknown>",
+              "correct": false,
+              "prompt_chars": 142,
+              "seconds": 0.9174133270280436
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "In which region is the audit service deployed?",
+              "expected": "sydney",
+              "answer": "The deployment region for the audit service is not specified in the provided memory. Please provide verified information regarding the deployment region of the audit service.",
+              "correct": false,
+              "prompt_chars": 151,
+              "seconds": 2.1414072699844837
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "Which port does the scheduler service listen on?",
+              "expected": "6512",
+              "answer": "The scheduler service does not have a specific port for listening, as it is usually configured to listen on all available network interfaces (0.0.0.0) by default. For precise information, please refer to the configuration settings of the specific scheduler service being used.",
+              "correct": false,
+              "prompt_chars": 153,
+              "seconds": 3.5487435740069486
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "Which team owns the profile service?",
+              "expected": "puffin",
+              "answer": "<Please provide the actual ownership information for the profile service here, as I don't have any verified information about ownership in the given memory.>",
+              "correct": false,
+              "prompt_chars": 141,
+              "seconds": 2.0263521060114726
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "In which region is the pricing service deployed?",
+              "expected": "mumbai",
+              "answer": "<please note: The deployment location of pricing service varies based on the region of the user's cloud account. Please provide your region information for an accurate answer.>",
+              "correct": false,
+              "prompt_chars": 153,
+              "seconds": 2.3194925080169924
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "Which port does the inventory service listen on?",
+              "expected": "7874",
+              "answer": "The port that the inventory service listens on can vary depending on the configuration and deployment environment. Please check the specific configuration for the inventory service to find the correct port.",
+              "correct": false,
+              "prompt_chars": 153,
+              "seconds": 2.270918291993439
+            },
+            {
+              "found": false,
+              "kind": "direct",
+              "question": "Which team owns the webhooks service?",
+              "expected": "heron",
+              "answer": "<unknown>",
+              "correct": false,
+              "prompt_chars": 142,
+              "seconds": 0.6934761430020444
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for invoicing?",
+              "expected": "3949",
+              "answer": "To provide the correct number for invoicing, I would need more specific information about the context, such as the type of invoicing (e.g., internal, external, for which product or service). Please provide additional details.",
+              "correct": false,
+              "prompt_chars": 147,
+              "seconds": 3.207520899013616
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "Who looks after email dispatch?",
+              "expected": "badger",
+              "answer": "The specific person who looks after email dispatch can vary depending on the organization and its structure. In many organizations, this role may be handled by an IT department, a specific team within the IT department, or an external service provider.",
+              "correct": false,
+              "prompt_chars": 136,
+              "seconds": 3.088404937006999
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "Where on the map does login run?",
+              "expected": "mumbai",
+              "answer": "Login is a process that occurs on a user's device, not on a map, so it doesn't have a specific location on the map.",
+              "correct": false,
+              "prompt_chars": 137,
+              "seconds": 2.2195515850326046
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for lookup index?",
+              "expected": "3068",
+              "answer": "",
+              "correct": false,
+              "prompt_chars": 150,
+              "seconds": 3.6433470670017414
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "Who looks after telemetry?",
+              "expected": "falcon",
+              "answer": "Telemetry is typically managed and looked after by a team of engineers or data analysts who are responsible for collecting, processing, and analyzing the data collected from various sensors and devices.",
+              "correct": false,
+              "prompt_chars": 131,
+              "seconds": 2.458633591013495
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "Where on the map does job backlog run?",
+              "expected": "oregon",
+              "answer": "Job backlog is not a geographical term and does not have a specific location on a map.",
+              "correct": false,
+              "prompt_chars": 143,
+              "seconds": 1.5746567840105854
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for fast store?",
+              "expected": "5883",
+              "answer": "For assistance with fast store issues, you should connect to the customer service number provided by the specific store or brand. Please check the official website or contact the store directly for the correct number.",
+              "correct": false,
+              "prompt_chars": 148,
+              "seconds": 2.8558745110058226
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "Who looks after front door?",
+              "expected": "gecko",
+              "answer": "<just the answer>",
+              "correct": false,
+              "prompt_chars": 132,
+              "seconds": 0.8417142939870246
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "Where on the map does analytics exports run?",
+              "expected": "sydney",
+              "answer": "The specific location for analytics exports can vary based on the service provider and the region where the data is stored. For Alibaba Cloud, analytics exports are typically run in the region where the data is stored or processed, ensuring data locality and minimizing latency.",
+              "correct": false,
+              "prompt_chars": 149,
+              "seconds": 3.455759472970385
+            },
+            {
+              "found": false,
+              "kind": "paraphrase",
+              "question": "What number do I connect to for file intake?",
+              "expected": "2536",
+              "answer": "For file intake, you should connect to the designated department or team within your organization responsible for handling incoming files. This could be the IT department, HR department, or any other relevant department depending on the nature of the files.",
+              "correct": false,
+              "prompt_chars": 149,
+              "seconds": 3.044105988985393
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

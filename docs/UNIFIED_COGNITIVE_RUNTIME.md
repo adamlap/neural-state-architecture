@@ -141,7 +141,11 @@ Retrieval is opt-in: pass `retriever=MemoryRetriever()`. Without it, the model i
 
 The query is the task, the goals and needs the model is shown, and the text of this step's new observations. Records sharing words with it are ranked by shared word count, then verification, confidence and recency; rejected and expired records are excluded. The retrieved ids are reported on the step result and, with an allocator, on the decision record.
 
-This matches words, not meaning: in a [live-model test](../experiments/cognitive_allocation/README.md) it missed every paraphrased question. Paraphrases are missed and `MemoryRecord.representation` is not used. Outcomes are not yet credited to individual memories.
+This matches words, not meaning: in a [live-model test](../experiments/cognitive_allocation/README.md) it missed every paraphrased question. Paraphrases are missed and `MemoryRecord.representation` is not used.
+
+To match meaning as well, pass any `embed(list_of_texts) -> list_of_vectors` function: `MemoryRetriever(embed=...)`. No model server is needed; `TransformersEmbedder()` runs a small model locally with the `ml` extra. A record then also qualifies at `min_similarity` cosine similarity (default 0.3, which depends on the embedding model). In the same test this found 6 of 10 paraphrased records.
+
+Outcomes are not yet credited to individual memories.
 
 ## Information seeking
 

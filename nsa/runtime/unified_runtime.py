@@ -294,7 +294,10 @@ class UnifiedCognitiveRuntime:
                 query += [need.question for need in visible.information_needs]
                 query += [str(goal.get("goal", "")) for goal in visible.goals]
                 query += [observation_text(item) for item in incoming]
-                records = self.retriever.retrieve(visible.memory, query, float(self._clock()))
+                # An embedder may be slow; keep the event loop free for intake.
+                records = await asyncio.to_thread(
+                    self.retriever.retrieve, visible.memory, query, float(self._clock()),
+                )
                 visible = replace(visible, memory=records)
                 retrieved_ids = tuple(record.record_id for record in records)
                 metadata["retrieved_memory_ids"] = retrieved_ids

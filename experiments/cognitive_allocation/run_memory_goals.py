@@ -22,6 +22,7 @@ import time
 from experiments.cognitive_allocation.run_ollama import generate, unit
 from experiments.research_common.memory_guard import prepare_model
 from nsa.cognition.model import CognitiveProposal
+from nsa.runtime.embedders import DEFAULT_MODEL, TransformersEmbedder
 from nsa.runtime.focus import CognitiveFocus
 from nsa.runtime.retrieval import MemoryRetriever
 from nsa.runtime.state_contracts import MemoryKind, MemoryRecord, MemoryValidation
@@ -108,15 +109,18 @@ class Answerer:
         return CognitiveProposal()
 
 
-async def retrieval_probe(base_url, model, num_ctx, seed, limit) -> list[dict]:
+async def retrieval_probe(base_url, model, num_ctx, seed, limit, embed=None) -> list[dict]:
     records, facts = build_memory(seed)
     questions = build_questions(facts)[:limit]
-    arms = []
-    for arm, memory, retriever in (
+    choices = [
         ("all_memory", records, None),
         ("retrieved", records, MemoryRetriever()),
         ("no_memory", [], None),
-    ):
+    ]
+    if embed is not None:
+        choices.insert(2, ("embedded", records, MemoryRetriever(embed=embed)))
+    arms = []
+    for arm, memory, retriever in choices:
         adapter = Answerer(base_url, model, num_ctx)
         runtime = UnifiedCognitiveRuntime(
             adapter, retriever=retriever,
@@ -125,8 +129,12 @@ async def retrieval_probe(base_url, model, num_ctx, seed, limit) -> list[dict]:
         rows = []
         for kind, question, expected in questions:
             started = time.perf_counter()
-            await runtime.step(question)
+            step = await runtime.step(question)
+            # Was the record holding the answer among those shown?
+            shown = [r for r in memory if retriever is None or r.record_id in step.retrieved_memory_ids]
+            found = any(re.search(rf"\b{re.escape(expected)}\b", r.content) for r in shown)
             rows.append({
+                "found": found,
                 "kind": kind, "question": question, "expected": expected, "answer": adapter.answer,
                 "correct": bool(re.search(rf"\b{re.escape(expected)}\b", adapter.answer.casefold())),
                 "prompt_chars": adapter.prompt_chars, "seconds": time.perf_counter() - started,
@@ -136,6 +144,7 @@ async def retrieval_probe(base_url, model, num_ctx, seed, limit) -> list[dict]:
         for kind in ("direct", "paraphrase"):
             chosen = [r for r in rows if r["kind"] == kind]
             summary[kind] = f"{sum(r['correct'] for r in chosen)}/{len(chosen)}"
+            summary[f"{kind}_found"] = f"{sum(r['found'] for r in chosen)}/{len(chosen)}"
         print(model, json.dumps(summary), flush=True)
         arms.append({**summary, "rows": rows})
     return arms
@@ -254,17 +263,23 @@ async def main() -> None:
     parser.add_argument("--seed", type=int, default=3)
     parser.add_argument("--questions", type=int, default=30)
     parser.add_argument("--trials", type=int, default=20)
+    parser.add_argument("--embed", action="store_true", help=f"add an arm using {DEFAULT_MODEL}")
+    parser.add_argument("--retrieval-only", action="store_true")
     parser.add_argument("--out", required=True)
     args = parser.parse_args()
 
+    embed = TransformersEmbedder() if args.embed else None
     results = {}
     for model in args.models:
         prepare_model(args.base_url, model, args.num_ctx)
         results[model] = {
-            "retrieval": await retrieval_probe(args.base_url, model, args.num_ctx, args.seed, args.questions),
-            "selection": await selection_probe(args.base_url, model, args.num_ctx, args.trials),
-            "duplication": await duplication_probe(args.base_url, model, args.num_ctx),
+            "retrieval": await retrieval_probe(
+                args.base_url, model, args.num_ctx, args.seed, args.questions, embed,
+            ),
         }
+        if not args.retrieval_only:
+            results[model]["selection"] = await selection_probe(args.base_url, model, args.num_ctx, args.trials)
+            results[model]["duplication"] = await duplication_probe(args.base_url, model, args.num_ctx)
         with open(args.out, "w") as handle:
             json.dump({"config": vars(args), "results": results}, handle, indent=2)
 

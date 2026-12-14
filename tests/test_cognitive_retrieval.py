@@ -1,5 +1,7 @@
 import asyncio
 
+import pytest
+
 from nsa import MemoryRetriever
 from nsa.cognition.model import CognitiveProposal
 from nsa.runtime.allocation import Depth, FixedDepthAllocator
@@ -63,3 +65,36 @@ def test_nothing_is_retrieved_when_nothing_matches_and_default_shows_all():
 
     assert asyncio.run(go(retriever=MemoryRetriever())) == ()
     assert len(asyncio.run(go())) == 1
+
+
+class Concepts:
+    """A toy embedder: one axis for billing ideas, one for everything else."""
+
+    def __init__(self):
+        self.calls = []
+
+    def __call__(self, texts):
+        self.calls.append(list(texts))
+        return [[1.0, 0.0] if ("billing" in text or "invoicing" in text) else [0.0, 1.0] for text in texts]
+
+
+def test_embedding_finds_a_paraphrase_that_words_miss_and_embeds_records_once():
+    memory = (record("billing", "the billing port is 8080"), record("fruit", "bananas are yellow"))
+    concepts = Concepts()
+    retriever = MemoryRetriever(embed=concepts)
+
+    assert MemoryRetriever().retrieve(memory, ("invoicing",), now=1.0) == ()
+    for _ in range(2):
+        found = retriever.retrieve(memory, ("invoicing",), now=1.0)
+        assert [item.record_id for item in found] == ["billing"]
+    assert [len(call) for call in concepts.calls] == [3, 1]
+
+
+@pytest.mark.parametrize("embed", [
+    lambda texts: [],
+    lambda texts: [[float("nan")] for _ in texts],
+    lambda texts: [[1.0] * (index + 1) for index in range(len(texts))],
+])
+def test_malformed_embeddings_are_rejected(embed):
+    with pytest.raises(ValueError):
+        MemoryRetriever(embed=embed).retrieve((record("a", "x y"),), ("x",), now=1.0)
