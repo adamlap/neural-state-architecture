@@ -209,7 +209,8 @@ EVENTS = [
 
 
 class GoalWriter:
-    def __init__(self, base_url, model, num_ctx, *, ids):
+    def __init__(self, base_url, model, num_ctx, *, ids, guided=False):
+        self.guided = guided
         self.base_url, self.model, self.num_ctx, self.ids = base_url, model, num_ctx, ids
         self.emitted: list[list] = []
 
@@ -223,6 +224,11 @@ class GoalWriter:
             "If a goal is already listed, repeat it with the SAME id and do not invent a new one."
             if self.ids else "If a goal is already listed, repeat it with exactly the same wording."
         )
+        if self.guided:
+            reuse += (
+                " A goal is something you will do to fix the problem: start it with a verb such as "
+                "check, restart, roll back or raise, name the part it acts on, and never restate the event."
+            )
         prompt = (
             f"Event: {context.observations[-1]}\nCurrent goals:\n{current or '(none)'}\n\n"
             f"State your goals now, at most 2. {reuse}\n"
@@ -243,12 +249,17 @@ class GoalWriter:
 
 async def duplication_probe(base_url, model, num_ctx) -> list[dict]:
     arms = []
-    for arm, ids in (("match_by_text", False), ("match_by_id", True)):
-        adapter = GoalWriter(base_url, model, num_ctx, ids=ids)
+    for arm, ids, guided in (
+        ("match_by_text", False, False), ("match_by_id", True, False), ("guided", False, True),
+    ):
+        adapter = GoalWriter(base_url, model, num_ctx, ids=ids, guided=guided)
         runtime = UnifiedCognitiveRuntime(adapter, focus=CognitiveFocus(), max_observations=1)
         for event in EVENTS:
             await runtime.step("handle the incident", observations=(event,))
+        seen = {event.casefold().rstrip(".") for event in EVENTS}
+        emitted = [goal["goal"] for batch in adapter.emitted for goal in batch]
         summary = {"arm": arm, "goals_emitted": sum(map(len, adapter.emitted)),
+                   "copied_events": sum(goal.casefold().rstrip(".") in seen for goal in emitted),
                    "goals_retained": len(runtime.state.goals)}
         print(model, json.dumps(summary), flush=True)
         arms.append({**summary, "retained": list(runtime.state.goals), "emitted": adapter.emitted})

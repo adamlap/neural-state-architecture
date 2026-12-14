@@ -140,3 +140,37 @@ Goal restatement: over eight cycles of one incident, repeats merged (1-2 goals
 retained from 8-14 emitted). The goals themselves were poor, often vague or a
 copy of the event, and supplied ids were placeholders such as `none`, which the
 runtime now ignores.
+
+## End to end: incident diagnosis
+
+`run_incident.py`. A service is failing; memory holds 48 dependency records; one
+of its three dependencies is unhealthy and only a lookup says which. 16
+scenarios, at most 5 steps, one seed, one run, both models loaded. Raw data:
+`results/cognitive_allocation_incident.json`.
+
+| Arm | Correct | Wrong answer | No answer | Lookups | Time |
+|---|---|---|---|---|---|
+| plain, 0.5b | 0 | 14 | 2 | 22 | 50 s |
+| plain, 3b | 7 | 6 | 3 | 21 | 419 s |
+| everything on | 9 | 5 | 2 | 15 | 349 s |
+| everything on, no retrieval | 2 | 7 | 7 | 9 | 312 s |
+
+- Everything on against plain 3b is two scenarios in sixteen. That is within
+  what one run of this size can produce by chance.
+- Retrieval mattered most. With it off, the other features did **worse** than
+  the plain runtime. Which of them gets in the way was not isolated; the seeker's
+  gain threshold and retry delay are candidates, given the fall in lookups.
+- Wrong answers stayed common in every arm: models named a component no lookup
+  had reported unhealthy, and one "correct" answer with everything on used no
+  lookup at all. Nothing in the runtime checks an answer against evidence.
+- The fast model contributed little here: 96 fast calls alongside 40 deep ones.
+- Whether outcome history ever changed a depth choice was not recorded.
+
+## Goal wording
+
+Same eight-cycle incident, with a prompt that asks for an action starting with a
+verb. The 3b model copied the event as its goal 14 times in 14 with the
+text-matching prompt and 0 in 15 with the new one, keeping goals such as
+`restart checkout service` and `check logs for error details`. Raw data:
+`results/cognitive_allocation_goal_prompt.json`.
+

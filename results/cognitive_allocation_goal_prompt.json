@@ -1,0 +1,510 @@
+{
+  "qwen2.5:0.5b": [
+    {
+      "arm": "match_by_text",
+      "goals_emitted": 8,
+      "copied_events": 0,
+      "goals_retained": 1,
+      "retained": [
+        {
+          "goal": "improve customer experience",
+          "priority": 1.0
+        }
+      ],
+      "emitted": [
+        [
+          {
+            "goal": "improve customer experience",
+            "priority": 1.0
+          }
+        ],
+        [
+          {
+            "goal": "improve customer experience",
+            "priority": 1.0
+          }
+        ],
+        [
+          {
+            "goal": "improve customer experience",
+            "priority": 1.0
+          }
+        ],
+        [
+          {
+            "goal": "improve customer experience",
+            "priority": 1.0
+          }
+        ],
+        [
+          {
+            "goal": "improve customer experience",
+            "priority": 1.0
+          }
+        ],
+        [
+          {
+            "goal": "improve customer experience",
+            "priority": 1.0
+          }
+        ],
+        [
+          {
+            "goal": "improve customer experience",
+            "priority": 1.0
+          }
+        ],
+        [
+          {
+            "goal": "improve customer experience",
+            "priority": 1.0
+          }
+        ]
+      ]
+    },
+    {
+      "arm": "match_by_id",
+      "goals_emitted": 8,
+      "copied_events": 0,
+      "goals_retained": 1,
+      "retained": [
+        {
+          "goal": "Reduce database connection timeouts",
+          "priority": 1.0,
+          "id": "123456"
+        }
+      ],
+      "emitted": [
+        [
+          {
+            "goal": "Reduce customer complaints and improve service quality",
+            "priority": 1.0,
+            "id": "123456"
+          }
+        ],
+        [
+          {
+            "goal": "Reduce customer complaints and improve service quality",
+            "priority": 1.0,
+            "id": "123456"
+          }
+        ],
+        [
+          {
+            "goal": "Reduce database connection timeouts",
+            "priority": 1.0,
+            "id": "123456"
+          }
+        ],
+        [
+          {
+            "goal": "Reduce database connection timeouts",
+            "priority": 1.0,
+            "id": "123456"
+          }
+        ],
+        [
+          {
+            "goal": "Reduce database connection timeouts",
+            "priority": 1.0,
+            "id": "123456"
+          }
+        ],
+        [
+          {
+            "goal": "Reduce database connection timeouts",
+            "priority": 1.0,
+            "id": "123456"
+          }
+        ],
+        [
+          {
+            "goal": "Reduce database connection timeouts",
+            "priority": 1.0,
+            "id": "123456"
+          }
+        ],
+        [
+          {
+            "goal": "Reduce database connection timeouts",
+            "priority": 1.0,
+            "id": "123456"
+          }
+        ]
+      ]
+    },
+    {
+      "arm": "guided",
+      "goals_emitted": 8,
+      "copied_events": 0,
+      "goals_retained": 2,
+      "retained": [
+        {
+          "goal": "check the error messages and identify the specific issue",
+          "priority": 1.0
+        },
+        {
+          "goal": "check the error messages",
+          "priority": 1.0
+        }
+      ],
+      "emitted": [
+        [
+          {
+            "goal": "check the error messages and identify the specific issue",
+            "priority": 1.0
+          }
+        ],
+        [
+          {
+            "goal": "check the error messages and identify the specific issue",
+            "priority": 1.0
+          }
+        ],
+        [
+          {
+            "goal": "check the error messages and identify the specific issue",
+            "priority": 1.0
+          }
+        ],
+        [
+          {
+            "goal": "check the error messages",
+            "priority": 1.0
+          }
+        ],
+        [
+          {
+            "goal": "check the error messages",
+            "priority": 1.0
+          }
+        ],
+        [
+          {
+            "goal": "check the error messages",
+            "priority": 1.0
+          }
+        ],
+        [
+          {
+            "goal": "check the error messages",
+            "priority": 1.0
+          }
+        ],
+        [
+          {
+            "goal": "check the error messages",
+            "priority": 1.0
+          }
+        ]
+      ]
+    }
+  ],
+  "qwen2.5:3b": [
+    {
+      "arm": "match_by_text",
+      "goals_emitted": 14,
+      "copied_events": 14,
+      "goals_retained": 2,
+      "retained": [
+        {
+          "goal": "A deploy to checkout happened an hour ago.",
+          "priority": 1.0
+        },
+        {
+          "goal": "The checkout service is returning errors to customers.",
+          "priority": 1.0
+        }
+      ],
+      "emitted": [
+        [
+          {
+            "goal": "The checkout service is returning errors to customers.",
+            "priority": 1.0
+          },
+          {
+            "goal": "The checkout service is returning errors to customers.",
+            "priority": 1.0
+          }
+        ],
+        [
+          {
+            "goal": "The checkout service is returning errors to customers.",
+            "priority": 1.0
+          },
+          {
+            "goal": "The checkout service is returning errors to customers.",
+            "priority": 1.0
+          }
+        ],
+        [
+          {
+            "goal": "The checkout service is returning errors to customers.",
+            "priority": 1.0
+          },
+          {
+            "goal": "The checkout service is returning errors to customers.",
+            "priority": 1.0
+          }
+        ],
+        [
+          {
+            "goal": "The checkout service is returning errors to customers.",
+            "priority": 1.0
+          }
+        ],
+        [
+          {
+            "goal": "The checkout service is returning errors to customers.",
+            "priority": 1.0
+          },
+          {
+            "goal": "The checkout service is returning errors to customers.",
+            "priority": 1.0
+          }
+        ],
+        [
+          {
+            "goal": "The checkout service is returning errors to customers.",
+            "priority": 1.0
+          }
+        ],
+        [
+          {
+            "goal": "The checkout service is returning errors to customers.",
+            "priority": 1.0
+          },
+          {
+            "goal": "A deploy to checkout happened an hour ago.",
+            "priority": 1.0
+          }
+        ],
+        [
+          {
+            "goal": "A deploy to checkout happened an hour ago.",
+            "priority": 1.0
+          },
+          {
+            "goal": "The checkout service is returning errors to customers.",
+            "priority": 1.0
+          }
+        ]
+      ]
+    },
+    {
+      "arm": "match_by_id",
+      "goals_emitted": 14,
+      "copied_events": 0,
+      "goals_retained": 5,
+      "retained": [
+        {
+          "goal": "At least one goal is needed to address the checkout service errors.",
+          "priority": 1.0,
+          "id": "id none"
+        },
+        {
+          "goal": "Reduce the error rate on checkout to below 10 percent",
+          "priority": 1.0,
+          "id": "id none"
+        },
+        {
+          "goal": "At least one goal is needed to address the checkout service errors",
+          "priority": 1.0,
+          "id": "id none"
+        },
+        {
+          "goal": "Reduce error rate on checkout to below 10%",
+          "priority": 1.0,
+          "id": "id id id none"
+        },
+        {
+          "goal": "Implement real-time error monitoring and alert system",
+          "priority": 1.0,
+          "id": "id id none"
+        }
+      ],
+      "emitted": [
+        [
+          {
+            "goal": "At least one goal is needed to address the checkout service errors.",
+            "priority": 1.0,
+            "id": "none"
+          }
+        ],
+        [
+          {
+            "goal": "Reduce the error rate on checkout to below 10 percent",
+            "priority": 1.0,
+            "id": "id none"
+          }
+        ],
+        [
+          {
+            "goal": "Reduce the error rate on checkout to below 10 percent",
+            "priority": 1.0,
+            "id": "id none"
+          },
+          {
+            "goal": "At least one goal is needed to address the checkout service errors.",
+            "priority": 1.0,
+            "id": "id none"
+          }
+        ],
+        [
+          {
+            "goal": "Reduce the error rate on checkout to below 10 percent",
+            "priority": 1.0,
+            "id": "id none"
+          },
+          {
+            "goal": "At least one goal is needed to address the checkout service errors",
+            "priority": 1.0,
+            "id": "id none"
+          }
+        ],
+        [
+          {
+            "goal": "Reduce the error rate on checkout to below 10 percent",
+            "priority": 1.0,
+            "id": "id id none"
+          },
+          {
+            "goal": "At least one goal is needed to address the checkout service errors",
+            "priority": 1.0,
+            "id": "id id none"
+          }
+        ],
+        [
+          {
+            "goal": "Reduce the error rate on checkout to below 10 percent",
+            "priority": 1.0,
+            "id": "id id id none"
+          },
+          {
+            "goal": "At least one goal is needed to address the checkout service errors",
+            "priority": 1.0,
+            "id": "id id none"
+          }
+        ],
+        [
+          {
+            "goal": "At least one goal is needed to address the checkout service errors",
+            "priority": 1.0,
+            "id": "id id id none"
+          },
+          {
+            "goal": "At least one goal is needed to address the checkout service errors",
+            "priority": 1.0,
+            "id": "id id none"
+          }
+        ],
+        [
+          {
+            "goal": "Reduce error rate on checkout to below 10%",
+            "priority": 1.0,
+            "id": "id id id none"
+          },
+          {
+            "goal": "Implement real-time error monitoring and alert system",
+            "priority": 1.0,
+            "id": "id id none"
+          }
+        ]
+      ]
+    },
+    {
+      "arm": "guided",
+      "goals_emitted": 15,
+      "copied_events": 0,
+      "goals_retained": 2,
+      "retained": [
+        {
+          "goal": "restart checkout service",
+          "priority": 1.0
+        },
+        {
+          "goal": "check logs for error details",
+          "priority": 1.0
+        }
+      ],
+      "emitted": [
+        [
+          {
+            "goal": "restart checkout service",
+            "priority": 1.0
+          },
+          {
+            "goal": "check logs for error details",
+            "priority": 1.0
+          }
+        ],
+        [
+          {
+            "goal": "restart checkout service",
+            "priority": 1.0
+          },
+          {
+            "goal": "check logs for error details",
+            "priority": 1.0
+          }
+        ],
+        [
+          {
+            "goal": "check logs for error details",
+            "priority": 0.0
+          },
+          {
+            "goal": "restart checkout service",
+            "priority": 0.0
+          }
+        ],
+        [
+          {
+            "goal": "restart checkout service",
+            "priority": 1.0
+          },
+          {
+            "goal": "check logs for error details",
+            "priority": 1.0
+          }
+        ],
+        [
+          {
+            "goal": "restart checkout service",
+            "priority": 1.0
+          }
+        ],
+        [
+          {
+            "goal": "restart checkout service",
+            "priority": 1.0
+          },
+          {
+            "goal": "check logs for error details",
+            "priority": 1.0
+          }
+        ],
+        [
+          {
+            "goal": "check logs for error details",
+            "priority": 0.0
+          },
+          {
+            "goal": "restart checkout service",
+            "priority": 0.0
+          }
+        ],
+        [
+          {
+            "goal": "restart checkout service",
+            "priority": 1.0
+          },
+          {
+            "goal": "check logs for error details",
+            "priority": 1.0
+          }
+        ]
+      ]
+    }
+  ]
+}
