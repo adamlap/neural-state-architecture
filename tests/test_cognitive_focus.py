@@ -97,3 +97,13 @@ def test_without_focus_entries_accumulate_unchanged():
     assert len(runtime.state.goals) == 2
     assert len(runtime.state.information_needs) == 2
     assert "raised_at_cycle" not in runtime.state.information_needs[0].metadata
+
+
+def test_placeholder_ids_do_not_merge_distinct_goals():
+    model = Scripted(CognitiveProposal(goal_updates=(
+        {"id": "none", "goal": "find the cause"}, {"id": "None", "goal": "tell customers"},
+    )))
+    runtime = UnifiedCognitiveRuntime(model, focus=CognitiveFocus())
+    run(runtime, 1)
+
+    assert [goal["goal"] for goal in runtime.state.goals] == ["find the cause", "tell customers"]

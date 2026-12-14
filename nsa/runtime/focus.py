@@ -13,6 +13,7 @@ from nsa.cognition.model import InformationNeedProposal
 
 _FINISHED = frozenset({"done", "completed", "abandoned", "cancelled"})
 _RAISED = "raised_at_cycle"
+_NO_ID = frozenset({"", "none", "null", "n/a", "id none"})
 
 
 def _normalise(text: str) -> str:
@@ -25,8 +26,10 @@ def need_key(question: str) -> str:
 
 def goal_key(goal: Mapping[str, Any]) -> tuple[str, str] | None:
     """Identify a goal by ``id``, else by its ``goal`` text."""
-    if goal.get("id") is not None:
-        return "id", str(goal["id"])
+    # Live models write placeholders such as "none"; those must not merge goals.
+    identifier = str(goal.get("id") if goal.get("id") is not None else "").strip()
+    if _normalise(identifier) not in _NO_ID:
+        return "id", identifier
     text = goal.get("goal")
     return ("goal", _normalise(text)) if isinstance(text, str) and text.strip() else None
 

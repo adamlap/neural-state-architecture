@@ -89,6 +89,38 @@ Inspected misses scored their own need's information gain between 0 and 0.25,
 below the seeker's threshold, or named no capability. The 0.5b model also
 invented port numbers instead of asking.
 
-## Not tested
+## Memory retrieval and goal focus
 
-Goal focus and memory retrieval have no live-model measurement.
+`run_memory_goals.py`, `num_ctx` 4096, one model loaded at a time, one run.
+Raw data: `results/cognitive_allocation_memory_goals.json`.
+
+Retrieval: 65 records (60 verified facts, 5 newer wrong provisional ones), 20
+questions worded like the records and 10 paraphrased.
+
+| Model | Memory shown | Same wording | Paraphrased |
+|---|---|---|---|
+| 0.5b | all | 15/20 | 0/10 |
+| 0.5b | retrieved | 20/20 | 0/10 |
+| 3b | all | 18/20 | 6/10 |
+| 3b | retrieved | 20/20 | 0/10 |
+
+Retrieval fixed the errors on matching wording and cut the prompt from about
+4000 to 340 characters, but lost every paraphrased question that the 3b model
+could answer from the full list. It did not save time here: an unchanging
+memory block is cached by the server (3b: 54 s for all, 60 s retrieved).
+
+Goal selection: name the highest-priority goal, 20 trials.
+
+| Model | 30 goals shown | 3 goals shown |
+|---|---|---|
+| 0.5b | 0/20 | 18/20 |
+| 3b | 5/20 | 7/20 |
+
+Focus helps the choice, but the 3b model was still usually wrong among three.
+The runtime already ranks by priority, so take the top goal from the runtime
+rather than asking a model to compare numbers.
+
+Goal restatement: over eight cycles of one incident, repeats merged (1-2 goals
+retained from 8-14 emitted). The goals themselves were poor, often vague or a
+copy of the event, and supplied ids were placeholders such as `none`, which the
+runtime now ignores.
