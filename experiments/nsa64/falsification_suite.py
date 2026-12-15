@@ -25,7 +25,7 @@ from experiments.nsa64.environments.adversarial_environments import (
 from nsa.cognition.belief_state import BeliefState, InformationGainSelector, WorldHypothesis
 from nsa.core.capabilities import CapabilityAuthority, TrustTier
 from nsa.core.omega import (
-    ProvenanceRecord,
+    LineageRecord,
     TemporalHorizonState,
     TeleologicalState,
     UnifiedCognitiveState,
@@ -59,7 +59,7 @@ class NSA64FalsificationRunner:
                 tier=EpistemicTier.UNVERIFIED,
             ),
             authority_state=torch.tensor([1.0, 1.0, 1.0, 0.0]),
-            provenance_state=ProvenanceRecord(
+            provenance_state=LineageRecord(
                 record_id="init_prov",
                 source_uri="system://genesis",
                 hash_signature="hash_0",

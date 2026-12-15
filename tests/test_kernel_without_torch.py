@@ -6,14 +6,14 @@ PROGRAM = """
 import sys
 sys.modules["torch"] = None  # any import of torch now fails
 
-from nsa.core.omega import (ProvenanceRecord, TeleologicalState, TemporalHorizonState,
+from nsa.core.omega import (LineageRecord, TeleologicalState, TemporalHorizonState,
                             UnifiedCognitiveState)
 from nsa.core.safety_kernel import ImmutableSafetyKernel, KernelVerdict
 from nsa.core.epistemic_types import EpistemicTier, EpistemicVector
 
 omega = UnifiedCognitiveState(
     None, None, EpistemicVector(1, 0, 0, 1, 1, 1, 0.9, EpistemicTier.EMPIRICALLY_VALIDATED), None,
-    ProvenanceRecord("r", "s", "h", 1.0), TemporalHorizonState(0, 1, 0.0), TeleologicalState("g", 0, 0),
+    LineageRecord("r", "s", "h", 1.0), TemporalHorizonState(0, 1, 0.0), TeleologicalState("g", 0, 0),
 )
 result = ImmutableSafetyKernel().evaluate_transition(omega, "a", action_clearance=1.0, user_clearance_limit=0.0)
 assert result.verdict is KernelVerdict.REJECT

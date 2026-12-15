@@ -1,7 +1,7 @@
 """
 nsa.verifier.automaton
 ======================
-Security Execution Automaton (Q, Sigma_h, Sigma_s, C, delta) & Cryptographic Capability Verification.
+Security Execution Automaton (Q, Sigma_h, Sigma_s, C, delta) & Cryptographic EscalationTicket Verification.
 
 Formal runtime security automaton governing privilege transitions and enforcing
 the fundamental architectural invariant:
@@ -42,7 +42,7 @@ class SecurityExecutionState(IntEnum):
 
 
 @dataclass(frozen=True)
-class Capability:
+class EscalationTicket:
     """Cryptographic/Environment authorization ticket granting privilege escalation.
     
     Format: c = (issuer, subject, target, scope, purpose, expiry, nonce, signature)
@@ -101,13 +101,13 @@ class CapabilitySigner:
         ttl_seconds: Optional[float] = 300.0,
         max_downgrade: Optional[SecurityExecutionState] = None,
         nonce: Optional[str] = None,
-    ) -> Capability:
+    ) -> EscalationTicket:
         """Issue a cryptographically signed capability ticket."""
         now = time.time()
         expires_at = now + ttl_seconds if ttl_seconds is not None else None
         nonce_val = nonce or secrets.token_hex(8)
 
-        cap_unsigned = Capability(
+        cap_unsigned = EscalationTicket(
             issuer=issuer,
             target_state=target_state,
             subject=subject,
@@ -121,7 +121,7 @@ class CapabilitySigner:
 
         sig = hmac.new(self.secret_key, cap_unsigned.payload_bytes(), hashlib.sha256).hexdigest()
 
-        return Capability(
+        return EscalationTicket(
             issuer=issuer,
             target_state=target_state,
             subject=subject,
@@ -142,7 +142,7 @@ class CapabilityVerifier:
         self.require_signature = require_signature
         self._consumed_nonces: Set[str] = set()
 
-    def verify(self, capability: Capability, current_time: Optional[float] = None) -> bool:
+    def verify(self, capability: EscalationTicket, current_time: Optional[float] = None) -> bool:
         """Evaluate cryptographic signature, nonce reuse, and timestamp validity."""
         if capability.nonce in self._consumed_nonces:
             return False  # Replay attack prevention
@@ -163,7 +163,7 @@ class CapabilityVerifier:
 
         return True
 
-    def verify_and_consume(self, capability: Capability, current_time: Optional[float] = None) -> bool:
+    def verify_and_consume(self, capability: EscalationTicket, current_time: Optional[float] = None) -> bool:
         """Atomic Authorize(c) = Verify(c) + Consume(c).
 
         Guarantees single-use capability invariant: forall c: #successful_uses(c) <= 1.
@@ -187,23 +187,23 @@ class SecurityAutomaton:
 
     Prevents privilege escalation from un-authenticated semantic token emissions.
     A model emitting control tags (e.g. <|start_system_thought|>) cannot transition
-    to SYSTEM clearance unless accompanied by a verified active Capability in C.
+    to SYSTEM clearance unless accompanied by a verified active EscalationTicket in C.
     """
 
     def __init__(
         self,
         initial_state: SecurityExecutionState = SecurityExecutionState.CONFIDENTIAL,
-        capabilities: Optional[List[Capability]] = None,
+        capabilities: Optional[List[EscalationTicket]] = None,
         verifier: Optional[CapabilityVerifier] = None,
     ):
         self.current_state = initial_state
         self.verifier = verifier
-        self._capabilities: Dict[str, Capability] = {}  # Indexed by nonce / ID
+        self._capabilities: Dict[str, EscalationTicket] = {}  # Indexed by nonce / ID
         if capabilities:
             for cap in capabilities:
                 self.grant_capability(cap)
 
-    def grant_capability(self, capability: Capability) -> None:
+    def grant_capability(self, capability: EscalationTicket) -> None:
         """Register an active capability ticket in the execution environment."""
         self._capabilities[capability.nonce] = capability
 
@@ -214,7 +214,7 @@ class SecurityAutomaton:
     def is_transition_authorized(
         self,
         target_state: SecurityExecutionState,
-        capability: Optional[Capability] = None,
+        capability: Optional[EscalationTicket] = None,
         current_time: Optional[float] = None,
     ) -> bool:
         """Evaluate predicate Authorized(c_t, q_t, q_{t+1}) (dry-run without consuming nonce)."""
@@ -243,7 +243,7 @@ class SecurityAutomaton:
     def transition(
         self,
         target_state: SecurityExecutionState,
-        capability: Optional[Capability] = None,
+        capability: Optional[EscalationTicket] = None,
         current_time: Optional[float] = None,
     ) -> Tuple[bool, SecurityExecutionState]:
         """Execute state transition delta(q_t, q_target, c_t) with atomic capability consumption.
@@ -256,7 +256,7 @@ class SecurityAutomaton:
             return True, self.current_state
 
         # Check explicitly supplied capability
-        matched_cap: Optional[Capability] = None
+        matched_cap: Optional[EscalationTicket] = None
         if capability is not None and capability.target_state == target_state:
             matched_cap = capability
         else:
@@ -280,11 +280,11 @@ class SecurityAutomaton:
         # Blocked: remain in current state
         return False, self.current_state
 
-    def snapshot(self) -> Tuple[SecurityExecutionState, Dict[str, Capability]]:
+    def snapshot(self) -> Tuple[SecurityExecutionState, Dict[str, EscalationTicket]]:
         """Snapshot internal automaton state for transactional rollback."""
         return (self.current_state, dict(self._capabilities))
 
-    def restore(self, snap: Tuple[SecurityExecutionState, Dict[str, Capability]]) -> None:
+    def restore(self, snap: Tuple[SecurityExecutionState, Dict[str, EscalationTicket]]) -> None:
         """Restore internal automaton state from a snapshot."""
         st, caps = snap
         self.current_state = st
@@ -301,7 +301,7 @@ class CompleteExecutionState:
     token_ids: torch.Tensor
     past_key_values: Any
     state_levels: Optional[torch.Tensor]
-    automaton_snapshot: Tuple[SecurityExecutionState, Dict[str, Capability]]
+    automaton_snapshot: Tuple[SecurityExecutionState, Dict[str, EscalationTicket]]
     router_history: List[Tuple[int, int]]
     router_buffers: Dict[int, List[int]]
     sigma_h: Optional[torch.Tensor] = None

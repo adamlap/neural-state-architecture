@@ -14,7 +14,7 @@ from typing import Any, Dict, List, Optional
 import torch
 
 from nsa.core.capabilities import TrustTier
-from nsa.core.omega import ProvenanceRecord, TemporalHorizonState, TeleologicalState, UnifiedCognitiveState
+from nsa.core.omega import LineageRecord, TemporalHorizonState, TeleologicalState, UnifiedCognitiveState
 from nsa.core.safety_kernel import ImmutableSafetyKernel, KernelEvaluationResult, KernelVerdict
 from nsa.epistemic import EpistemicTier, EpistemicVector
 from nsa.runtime.inference.base import InferenceBackend, LLMGenerationOutput
@@ -43,7 +43,7 @@ class NSAGovernedInference:
             operational_self_state=torch.zeros(1, 8),
             epistemic_state=EpistemicVector(0.5, 0.5, 0.0, 0.0, 0.0, 1.0, 0.5, EpistemicTier.UNVERIFIED),
             authority_state=torch.tensor([float(self.user_clearance.value) / 4.0]),
-            provenance_state=ProvenanceRecord("prov-0", f"backend://{self.model_name}", digest, 1.0),
+            provenance_state=LineageRecord("prov-0", f"backend://{self.model_name}", digest, 1.0),
             temporal_state=TemporalHorizonState(0, 1024, 0.0, "checkpoint_initial"),
             goal_state=TeleologicalState("conversation", 0.5, 0.0, True),
         )
@@ -104,7 +104,7 @@ class NSAGovernedInference:
                 previous.epistemic_state.tier,
             ),
             authority_state=previous.authority_state,
-            provenance_state=ProvenanceRecord(
+            provenance_state=LineageRecord(
                 f"prov-{previous.temporal_state.step_index + 1}",
                 f"backend://{self.model_name}/generation",
                 hashlib.sha256(f"{previous.provenance_state.hash_signature}:{response_hash}".encode()).hexdigest(),

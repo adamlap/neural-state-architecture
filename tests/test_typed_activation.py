@@ -4,7 +4,7 @@ import pytest
 import torch
 
 from nsa.core.omega import (
-    ProvenanceRecord,
+    LineageRecord,
     TemporalHorizonState,
     TeleologicalState,
     UnifiedCognitiveState,
@@ -22,7 +22,7 @@ def make_activation() -> CanonicalTypedActivation:
         operational_self_state=torch.zeros(1, 4),
         epistemic_state=EpistemicVector(0.5, 0.5, 0.0, 0.0, 0.0, 1.0, 0.5, EpistemicTier.UNVERIFIED),
         authority_state=torch.tensor([0.25]),
-        provenance_state=ProvenanceRecord("p0", "backend://test", "abc", 1.0),
+        provenance_state=LineageRecord("p0", "backend://test", "abc", 1.0),
         temporal_state=TemporalHorizonState(0, 10, 0.0),
         goal_state=TeleologicalState("test", 0.5, 0.0),
     )

@@ -164,14 +164,14 @@ protection once R starts.
 - **K0. Founder decisions** [decided]. State domain granularity, collaborative
   identity, derived-data ownership, governance authority and adversary model
   are accepted (ADR-002 to 005, 013). The identity root of trust is still open.
-- **K1. One kernel from the parts** [decided: approved to start]. Retire the duplicate capability
-  system, `ProvenanceRecord`, `Capability` and `Decision` types (A-02, A-03). Move
-  `torch`-dependent code out of the safety kernel (A-05). Add a decision log
-  (E-01) and a hash-chained, persistable audit sink (E-02). Remove the public demo
-  secret fallback (E-11). Fix E-03 (model metadata reaches the authorizer) and
-  E-05 (hardcoded scope).
-  **Exit:** one capability type, one decision type, one audit sink; all 1,413 tests still pass; the
-  safety kernel imports without torch.
+- **K1. One kernel from the parts** [decided, done]. One capability authority,
+  one meaning per governance type name, a hash-chained persistable audit log
+  that the unified runtime writes before acting, a safety kernel that runs
+  without torch, random default secrets, and fixes for E-03 and E-05.
+  **Exit met:** one capability type, one decision type, one audit sink; all tests
+  pass; the safety kernel imports without torch. Left for later: the cognitive
+  runtime still does not call the policy engine (A-01, in R1), and standing
+  grants cannot be attenuated (E-06, in K2).
 - **K2. Domains, identity, monitor** [proposed]. `StateDomain` with owner,
   identity registry, reference monitor over the existing policy engine and gate.
   Spec Tests 1, 3, 7 and 10, each with a broken-monitor control that must fail.

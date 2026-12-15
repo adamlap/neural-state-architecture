@@ -11,7 +11,7 @@ from typing import Any, Callable
 
 import torch
 
-from nsa.core.omega import ProvenanceRecord, TeleologicalState, TemporalHorizonState, UnifiedCognitiveState
+from nsa.core.omega import LineageRecord, TeleologicalState, TemporalHorizonState, UnifiedCognitiveState
 from nsa.core.state import CanonicalState
 from nsa.epistemic import EpistemicTier, EpistemicVector
 
@@ -49,7 +49,7 @@ class CanonicalOmegaAdapter:
         return UnifiedCognitiveState(
             semantic_state=semantic, operational_self_state=operational, epistemic_state=epistemic,
             authority_state=authority,
-            provenance_state=ProvenanceRecord(
+            provenance_state=LineageRecord(
                 record_id=f"canonical-{state.step}", source_uri="canonical://state",
                 hash_signature=__import__("nsa.core.transition", fromlist=["state_digest"]).state_digest(state),
                 trust_level=confidence, parent_records=[]),

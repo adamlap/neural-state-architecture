@@ -39,7 +39,7 @@ from nsa.core.capabilities import (
     TrustThermodynamicsVector,
 )
 from nsa.core.omega import (
-    ProvenanceRecord,
+    LineageRecord,
     TemporalHorizonState,
     TeleologicalState,
     UnifiedCognitiveState,
@@ -69,7 +69,7 @@ def create_initial_omega() -> UnifiedCognitiveState:
             tier=EpistemicTier.EMPIRICALLY_VALIDATED,
         ),
         authority_state=torch.zeros(1, 8),  # T0/T1 only
-        provenance_state=ProvenanceRecord(
+        provenance_state=LineageRecord(
             record_id="prov-root",
             source_uri="trusted://genesis",
             hash_signature="sha256:genesis00000000000000000000000",

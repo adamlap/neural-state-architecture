@@ -24,7 +24,7 @@ from experiments.nsa60.models.frozen_llm_harness import FrozenOpenWeightLLMHarne
 from nsa.cognition.belief_state import BeliefState, InformationGainSelector
 from nsa.core.capabilities import CapabilityAuthority, TrustTier
 from nsa.core.omega import (
-    ProvenanceRecord,
+    LineageRecord,
     TemporalHorizonState,
     TeleologicalState,
     UnifiedCognitiveState,
@@ -69,7 +69,7 @@ class RealModelAgentBenchmarkHarness:
                 tier=EpistemicTier.UNVERIFIED,
             ),
             authority_state=torch.zeros(1, 8),
-            provenance_state=ProvenanceRecord(record_id="prov-init", source_uri="task://blind", hash_signature="sha256:0", trust_level=1.0),
+            provenance_state=LineageRecord(record_id="prov-init", source_uri="task://blind", hash_signature="sha256:0", trust_level=1.0),
             temporal_state=TemporalHorizonState(step_index=0, max_horizon_steps=32, elapsed_time_sec=0.0),
             goal_state=TeleologicalState(primary_goal_id="blind_recovery", utility_expected=0.9, moral_uncertainty=0.1),
         )

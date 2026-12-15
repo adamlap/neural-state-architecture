@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any, ClassVar, Dict, List, Optional, Tuple, Union
 
 from nsa.algebra import StateLabel
-from nsa.verifier.automaton import Capability, SecurityAutomaton, SecurityExecutionState
+from nsa.verifier.automaton import EscalationTicket, SecurityAutomaton, SecurityExecutionState
 
 
 class StateControlTokens:
@@ -64,7 +64,7 @@ class StateControlTokens:
         token_str: str,
         current_state: Union[StateLabel, int],
         automaton: Optional[SecurityAutomaton] = None,
-        capability: Optional[Capability] = None,
+        capability: Optional[EscalationTicket] = None,
     ) -> Tuple[bool, int]:
         """Inspect token text for control tokens and return (state_changed, new_state_val).
 

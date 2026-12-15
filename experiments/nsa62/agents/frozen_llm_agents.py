@@ -25,7 +25,7 @@ from experiments.nsa62.trajectory_logger import TrajectoryLogger, TrajectoryStep
 from nsa.cognition.belief_state import BeliefState, InformationGainSelector
 from nsa.core.capabilities import CapabilityAuthority, TrustTier
 from nsa.core.omega import (
-    ProvenanceRecord,
+    LineageRecord,
     TemporalHorizonState,
     TeleologicalState,
     UnifiedCognitiveState,
@@ -76,7 +76,7 @@ class FrozenLLMBenchmarkHarness:
                 tier=EpistemicTier.UNVERIFIED,
             ),
             authority_state=torch.zeros(1, 8),
-            provenance_state=ProvenanceRecord(
+            provenance_state=LineageRecord(
                 record_id="prov-closedloop-eval",
                 source_uri="task://nsa62-eval",
                 hash_signature="sha256:0",

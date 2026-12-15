@@ -24,7 +24,7 @@ from typing import Any, Dict, Optional
 import torch
 
 from nsa.core.omega import (
-    ProvenanceRecord,
+    LineageRecord,
     TeleologicalState,
     TemporalHorizonState,
     UnifiedCognitiveState,
@@ -77,7 +77,7 @@ class NSATypedRuntime:
             ),
             # Hard authority starts at zero clearance and is runtime-owned.
             authority_state=torch.zeros(1),
-            provenance_state=ProvenanceRecord(
+            provenance_state=LineageRecord(
                 "runtime-genesis",
                 self._provenance_uri,
                 "genesis",
@@ -149,7 +149,7 @@ class NSATypedRuntime:
             operational_self_state=current.operational_self_state,
             epistemic_state=current.epistemic_state,
             authority_state=current.authority_state,
-            provenance_state=ProvenanceRecord(
+            provenance_state=LineageRecord(
                 record_id=f"generation-{current.temporal_state.step_index + 1}",
                 source_uri=self._provenance_uri,
                 hash_signature=hashlib.sha256(output.text.encode("utf-8")).hexdigest(),

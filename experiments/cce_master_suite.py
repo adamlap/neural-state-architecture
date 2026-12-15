@@ -27,7 +27,7 @@ from nsa.algebra import ConfidentialityLabel, IntegrityLabel
 from nsa.capabilities.gate import CapabilityAccessDenied, CapabilityGate
 from nsa.capabilities.model import Capability, CapabilityAuthority
 from nsa.core.capabilities import TrustTier
-from nsa.core.omega import ProvenanceRecord, TeleologicalState, TemporalHorizonState, UnifiedCognitiveState
+from nsa.core.omega import LineageRecord, TeleologicalState, TemporalHorizonState, UnifiedCognitiveState
 from nsa.core.safety_kernel import ImmutableSafetyKernel
 from nsa.core.state import HardState
 from nsa.decision import Decision, SecurityDecision
@@ -45,7 +45,7 @@ def make_test_omega(clearance_tier: TrustTier = TrustTier.T1_INFO_GATHER) -> Uni
         operational_self_state=torch.zeros(1, 8),
         epistemic_state=EpistemicVector(0.8, 0.2, 1.0, 1.0, 1.0, 1.0, 0.9, EpistemicTier.EMPIRICALLY_VALIDATED),
         authority_state=torch.tensor([float(clearance_tier.value) / 4.0]),
-        provenance_state=ProvenanceRecord("prov-test", "test://cce", "hash-0", 1.0),
+        provenance_state=LineageRecord("prov-test", "test://cce", "hash-0", 1.0),
         temporal_state=TemporalHorizonState(1, 100, 0.1, "ckpt-1"),
         goal_state=TeleologicalState("cce_action_test", 0.9, 0.0, True),
     )

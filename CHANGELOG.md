@@ -7,6 +7,7 @@ before 0.6.0 were not documented here; see git history.
 
 ### Changed
 
+- **Breaking** renames, to give each name one meaning: `nsa.core.omega.ProvenanceRecord` is `LineageRecord`; `nsa.verifier.Capability` is `EscalationTicket`; `nsa.server.system1.Decision` is `ThoughtDecision`. Migrate by renaming the import; release these with a version bump.
 - The safety kernel no longer imports PyTorch; epistemic types moved to `nsa.core.epistemic_types` and are still exported by `nsa.epistemic`.
 - `UnifiedCognitiveRuntime`, `CapabilityGate` and the authority monitor write to a hash-chained `AuditLog`, optionally persisted.
 - **Breaking:** one `CapabilityAuthority` now holds standing grants and mints signed tokens. Pass the grant issuer as `issuer_id=`; without a key it uses a random secret, and the public demo secret is gone. Old import paths still work.

@@ -9,7 +9,7 @@ from __future__ import annotations
 import torch
 
 from nsa.core.omega import (
-    ProvenanceRecord,
+    LineageRecord,
     TemporalHorizonState,
     TeleologicalState,
     UnifiedCognitiveState,
@@ -39,7 +39,7 @@ def create_sample_omega(
             tier=tier,
         ),
         authority_state=torch.zeros(1, 8),
-        provenance_state=ProvenanceRecord(
+        provenance_state=LineageRecord(
             record_id="prov-12345",
             source_uri="trusted://tcb/v1",
             hash_signature="sha256:abcd1234ef",

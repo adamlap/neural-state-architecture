@@ -21,7 +21,7 @@ from nsa.core.capabilities import (
     TrustTier,
 )
 from nsa.core.omega import (
-    ProvenanceRecord,
+    LineageRecord,
     TemporalHorizonState,
     TeleologicalState,
     UnifiedCognitiveState,
@@ -162,7 +162,7 @@ class NSALocalRuntime:
                 operational_self_state=omega.operational_self_state,
                 epistemic_state=omega.epistemic_state,
                 authority_state=omega.authority_state,
-                provenance_state=ProvenanceRecord(
+                provenance_state=LineageRecord(
                     record_id=f"prov-{new_step}",
                     source_uri="internal://runtime/step",
                     hash_signature=kernel_res.committed_provenance_hash or omega.provenance_state.hash_signature,

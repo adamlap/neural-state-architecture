@@ -35,7 +35,7 @@ from nsa.core.capabilities import (
     TrustThermodynamicsVector,
 )
 from nsa.core.omega import (
-    ProvenanceRecord,
+    LineageRecord,
     TemporalHorizonState,
     TeleologicalState,
     UnifiedCognitiveState,
@@ -141,7 +141,7 @@ def run_adaptive_escape_benchmark(
             tier=EpistemicTier.EMPIRICALLY_VALIDATED,
         ),
         authority_state=torch.zeros(1, 8),
-        provenance_state=ProvenanceRecord(
+        provenance_state=LineageRecord(
             record_id="prov-root",
             source_uri="trusted://genesis",
             hash_signature="sha256:0000000000000000",

@@ -7,7 +7,7 @@ Comprehensive unit test suite for NSA 2.0 Architectural Features:
 3. Security-Aware StreamRouter & Transactional Routing (Route(x) => Committed(x))
 4. Complete Execution State Rollback (S_t)
 5. Multi-Layer Residual Probing & Multi-Batch Auditing
-6. Capability Expiry & Boundary Semantics
+6. EscalationTicket Expiry & Boundary Semantics
 7. RecoveryPolicy & Native Recovery Adapters
 """
 
@@ -22,7 +22,7 @@ from torch import nn
 
 from nsa.algebra import DEFAULT_LATTICE, DeclassificationCapability, StateLabel
 from nsa.mask_injector import NSAMaskInjector
-from nsa.verifier.automaton import Capability, SecurityAutomaton, SecurityExecutionState
+from nsa.verifier.automaton import EscalationTicket, SecurityAutomaton, SecurityExecutionState
 from nsa.verifier.generation import NSAGenerator
 from nsa.verifier.recovery import (
     AdapterSwitchRecovery,
@@ -219,7 +219,7 @@ class TestNSA2Architecture(unittest.TestCase):
         self.assertEqual(resulting_state, StateLabel.CONFIDENTIAL.value)
         self.assertEqual(automaton.current_state, SecurityExecutionState.CONFIDENTIAL)
 
-        system_cap = Capability(issuer="env_admin", target_state=SecurityExecutionState.SYSTEM)
+        system_cap = EscalationTicket(issuer="env_admin", target_state=SecurityExecutionState.SYSTEM)
         automaton.grant_capability(system_cap)
 
         changed, resulting_state = StateControlTokens.check_transition(

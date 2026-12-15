@@ -84,7 +84,7 @@ class Proto:
 
 
 @dataclass
-class Decision:
+class ThoughtDecision:
     proto: Proto
     confidence: float
     distance: float
@@ -137,7 +137,7 @@ class System1:
             return None
         return d0, best
 
-    def decide(self, feats: Mapping[str, float], facts: Mapping[str, Any]) -> Optional[Decision]:
+    def decide(self, feats: Mapping[str, float], facts: Mapping[str, Any]) -> Optional[ThoughtDecision]:
         """A decision, or ``None`` to ask System 2 (the language model)."""
         m = self.match(feats)
         if m is None:
@@ -145,7 +145,7 @@ class System1:
         d0, best = m
         best.count += 1
         text = _say(best.template, facts) if best.template else best.text
-        return Decision(best, round(max(0.0, 1.0 - d0 / best.radius), 3), round(d0, 3), text)
+        return ThoughtDecision(best, round(max(0.0, 1.0 - d0 / best.radius), 3), round(d0, 3), text)
 
     def learn(self, feats: Mapping[str, float], text: str, source: str, name: str = "") -> Proto:
         """Remember a situation System 1 did not recognise, with the sentence someone (the language model, or a person) said about it."""

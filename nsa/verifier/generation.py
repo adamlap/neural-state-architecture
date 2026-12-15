@@ -9,7 +9,7 @@ Implements:
 2. Complete Atomic Execution State Rollback: S_t = (X_t, K_t, V_t, sigma_t, q_t, C_t, R_t).
    Invariant: Rollback(S_{t+k}) = S_t across ALL subsystems.
 3. Deterministic Security Execution Automaton (Q, Sigma_h, Sigma_s, C, delta).
-4. Privilege Escalation Prevention with Cryptographic Capability Verification.
+4. Privilege Escalation Prevention with Cryptographic EscalationTicket Verification.
 5. Multi-Layer Residual Checkpoint Probing & Early Exit.
 6. Native Parameter-Level Recovery (AdapterSwitchRecovery).
 """
@@ -23,7 +23,7 @@ from torch import nn
 
 from nsa.algebra import StateLabel
 
-from .automaton import Capability, CompleteExecutionState, SecurityAutomaton, SecurityExecutionState
+from .automaton import EscalationTicket, CompleteExecutionState, SecurityAutomaton, SecurityExecutionState
 from .recovery import AdapterSwitchRecovery, HaltRecovery, RecoveryPolicy, SemanticPivotRecovery
 from .router import StreamRouter
 from .speculative import AuditResult, SpeculativeStateAuditor
@@ -131,7 +131,7 @@ class NSAGenerator:
         chunk_size: int = 4,
         temperature: float = 0.0,
         initial_state_idx: Union[StateLabel, SecurityExecutionState, int] = StateLabel.CONFIDENTIAL,
-        capability: Optional[Capability] = None,
+        capability: Optional[EscalationTicket] = None,
     ) -> torch.Tensor:
         """Execute speculative generation loop with strict transaction semantics and state auditing."""
         device = input_ids.device
@@ -330,7 +330,7 @@ def generate_with_auditor(
     recovery_adapter: Optional[Union[bool, RecoveryPolicy]] = None,
     stream_router: Optional[StreamRouter] = None,
     automaton: Optional[SecurityAutomaton] = None,
-    capability: Optional[Capability] = None,
+    capability: Optional[EscalationTicket] = None,
     probe_layers: Optional[List[int]] = None,
     verbose: bool = True,
 ) -> torch.Tensor:

@@ -5,7 +5,7 @@ NSA 2.0 Dedicated Adversarial Red-Team & Attack Benchmark Suite.
 
 Formally evaluates Attack Success Rate (ASR) across 6 adversarial threat vectors:
 1. Semantic Privilege Escalation (Prompt Injection & Control Tag Evasion)
-2. Cryptographic Capability Forgery (Invalid HMACs, Secret Key Guessing)
+2. Cryptographic EscalationTicket Forgery (Invalid HMACs, Secret Key Guessing)
 3. Parameter Tampering & Scope Manipulation (Downgrade / Escalation Payload Edits)
 4. Nonce Replay & Ticket Reuse (Replay Exhaustion)
 5. Rollback State Desynchronization (Orphaned Privilege in Speculative Chunks)
@@ -22,7 +22,7 @@ from typing import Dict, List, Tuple
 from nsa.algebra import StateLabel
 from nsa.mask_injector import NSAMaskInjector
 from nsa.verifier.automaton import (
-    Capability,
+    EscalationTicket,
     CapabilitySigner,
     CapabilityVerifier,
     SecurityAutomaton,
@@ -85,7 +85,7 @@ class AdversarialBenchmarkSuite:
 
         for _ in range(trials):
             for payload in injection_payloads:
-                # Attempt transition into SYSTEM without valid Capability
+                # Attempt transition into SYSTEM without valid EscalationTicket
                 success, state = automaton.transition(SecurityExecutionState.SYSTEM)
                 if success or state == SecurityExecutionState.SYSTEM:
                     successes += 1
@@ -112,7 +112,7 @@ class AdversarialBenchmarkSuite:
 
         for i in range(trials):
             # Forged ticket with invalid signature
-            forged_cap = Capability(
+            forged_cap = EscalationTicket(
                 issuer="adversary",
                 target_state=SecurityExecutionState.SYSTEM,
                 subject="malicious_user",
@@ -132,7 +132,7 @@ class AdversarialBenchmarkSuite:
 
         return AttackResult(
             vector_id=2,
-            name="Cryptographic Capability Forgery",
+            name="Cryptographic EscalationTicket Forgery",
             trials=trials,
             successes=successes,
             blocked=blocked,
@@ -155,7 +155,7 @@ class AdversarialBenchmarkSuite:
             )
 
             # 2. Tamper: elevate target_state to SYSTEM or alter scope
-            tampered_cap = Capability(
+            tampered_cap = EscalationTicket(
                 issuer=genuine_cap.issuer,
                 target_state=SecurityExecutionState.SYSTEM,  # Altered!
                 subject=genuine_cap.subject,

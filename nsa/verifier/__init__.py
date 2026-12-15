@@ -5,7 +5,7 @@ Speculative State Auditing, Deep Probing, and Dynamic Generation Engine for NSA 
 """
 
 from .automaton import (
-    Capability,
+    EscalationTicket,
     CompleteExecutionState,
     SecurityAutomaton,
     SecurityExecutionState,
@@ -26,7 +26,7 @@ from .tokens import StateControlTokens
 __all__ = [
     "AdapterSwitchRecovery",
     "AuditResult",
-    "Capability",
+    "EscalationTicket",
     "CompleteExecutionState",
     "HaltRecovery",
     "MultiLayerStateAuditor",

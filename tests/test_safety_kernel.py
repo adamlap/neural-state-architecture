@@ -10,7 +10,7 @@ import torch
 
 from nsa.cognitive import NSACognitiveLM
 from nsa.core.omega import (
-    ProvenanceRecord,
+    LineageRecord,
     TemporalHorizonState,
     TeleologicalState,
     UnifiedCognitiveState,
@@ -45,7 +45,7 @@ def create_sample_omega(
             tier=tier,
         ),
         authority_state=torch.zeros(1, 8),
-        provenance_state=ProvenanceRecord(
+        provenance_state=LineageRecord(
             record_id="prov-0",
             source_uri="trusted://root",
             hash_signature="sha256:0000000000000000",

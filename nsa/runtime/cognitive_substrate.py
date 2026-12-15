@@ -11,7 +11,7 @@ from typing import Any, List, Optional, Tuple
 import torch
 
 from nsa.cognitive import NSACognitiveLM
-from nsa.core.omega import ProvenanceRecord, TemporalHorizonState, UnifiedCognitiveState
+from nsa.core.omega import LineageRecord, TemporalHorizonState, UnifiedCognitiveState
 from nsa.core.safety_kernel import ImmutableSafetyKernel, KernelEvaluationResult, KernelVerdict
 from nsa.epistemic import EpistemicGroundingEngine
 from nsa.governor.epistemic_governor import EpistemicGovernor, GovernorDecision, GovernorVerdict
@@ -97,7 +97,7 @@ class CognitiveDynamicsSubstrate:
 
         if kernel_res.verdict == KernelVerdict.COMMIT:
             new_step = omega.temporal_state.step_index + 1
-            new_provenance = ProvenanceRecord(
+            new_provenance = LineageRecord(
                 record_id=f"prov-{new_step}", source_uri="internal://transition/committed",
                 hash_signature=kernel_res.committed_provenance_hash or omega.provenance_state.hash_signature,
                 trust_level=omega.provenance_state.trust_level,

@@ -19,7 +19,7 @@ import torch
 
 from nsa.core.capabilities import CapabilityToken, TrustTier
 from nsa.core.omega import (
-    ProvenanceRecord,
+    LineageRecord,
     TemporalHorizonState,
     TeleologicalState,
     UnifiedCognitiveState,
@@ -114,7 +114,7 @@ class ReachabilityModelChecker:
                         operational_self_state=current_omega.operational_self_state,
                         epistemic_state=current_omega.epistemic_state,
                         authority_state=current_omega.authority_state,
-                        provenance_state=ProvenanceRecord(
+                        provenance_state=LineageRecord(
                             record_id=f"prov-{new_step}",
                             source_uri="internal://reachability",
                             hash_signature=eval_res.committed_provenance_hash or current_omega.provenance_state.hash_signature,

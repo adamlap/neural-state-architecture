@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
 
 @dataclass
-class ProvenanceRecord:
+class LineageRecord:
     """Cryptographic provenance and evidence lineage pi_t."""
 
     record_id: str
@@ -58,7 +58,7 @@ class UnifiedCognitiveState:
     operational_self_state: torch.Tensor  # sigma_t (working memory & metacognitive state)
     epistemic_state: EpistemicVector      # epsilon_t (grounded justification)
     authority_state: torch.Tensor         # sigma_h (immutable operational clearance)
-    provenance_state: ProvenanceRecord    # pi_t (evidence lineage)
+    provenance_state: LineageRecord    # pi_t (evidence lineage)
     temporal_state: TemporalHorizonState  # tau_t (step & horizon history)
     goal_state: TeleologicalState         # g_t (normative utility & intent)
 

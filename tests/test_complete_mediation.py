@@ -11,7 +11,7 @@ import torch
 from experiments.security.adaptive_escape_suite import run_adaptive_escape_benchmark
 from experiments.security.capability_governance_scaling import run_capability_scaling_benchmark
 from nsa.core.omega import (
-    ProvenanceRecord,
+    LineageRecord,
     TemporalHorizonState,
     TeleologicalState,
     UnifiedCognitiveState,
@@ -54,7 +54,7 @@ def test_reachable_state_space_model_checker():
             tier=EpistemicTier.EMPIRICALLY_VALIDATED,
         ),
         authority_state=torch.zeros(1, 8),
-        provenance_state=ProvenanceRecord(
+        provenance_state=LineageRecord(
             record_id="prov-root",
             source_uri="trusted://root",
             hash_signature="sha256:0000000000000000",

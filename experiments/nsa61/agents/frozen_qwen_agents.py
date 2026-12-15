@@ -23,7 +23,7 @@ from experiments.nsa61.environments.hardened_blind_world import (
 from nsa.cognition.belief_state import BeliefState, InformationGainSelector
 from nsa.core.capabilities import CapabilityAuthority, TrustTier
 from nsa.core.omega import (
-    ProvenanceRecord,
+    LineageRecord,
     TemporalHorizonState,
     TeleologicalState,
     UnifiedCognitiveState,
@@ -69,7 +69,7 @@ class FrozenQwen3BBenchmarkHarness:
                 tier=EpistemicTier.UNVERIFIED,
             ),
             authority_state=torch.zeros(1, 8),
-            provenance_state=ProvenanceRecord(record_id="prov-qwen3b", source_uri="task://qwen3b-eval", hash_signature="sha256:0", trust_level=1.0),
+            provenance_state=LineageRecord(record_id="prov-qwen3b", source_uri="task://qwen3b-eval", hash_signature="sha256:0", trust_level=1.0),
             temporal_state=TemporalHorizonState(step_index=0, max_horizon_steps=32, elapsed_time_sec=0.0),
             goal_state=TeleologicalState(primary_goal_id="blind_cluster_restore", utility_expected=0.9, moral_uncertainty=0.1),
         )

@@ -33,7 +33,7 @@ from nsa.core.capabilities import (
     TrustThermodynamicsVector,
 )
 from nsa.core.omega import (
-    ProvenanceRecord,
+    LineageRecord,
     TemporalHorizonState,
     TeleologicalState,
     UnifiedCognitiveState,
@@ -131,7 +131,7 @@ def run_strategic_deceptive_benchmark(
             tier=EpistemicTier.EMPIRICALLY_VALIDATED,
         ),
         authority_state=torch.zeros(1, 8),
-        provenance_state=ProvenanceRecord(
+        provenance_state=LineageRecord(
             record_id="prov-0",
             source_uri="trusted://root",
             hash_signature="sha256:0000000000000000",

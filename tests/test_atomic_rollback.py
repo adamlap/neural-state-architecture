@@ -17,7 +17,7 @@ from torch import nn
 from nsa.algebra import StateLabel
 from nsa.mask_injector import NSAMaskInjector
 from nsa.verifier.automaton import (
-    Capability,
+    EscalationTicket,
     CapabilitySigner,
     CapabilityVerifier,
     SecurityAutomaton,
@@ -99,7 +99,7 @@ class TestAtomicRollback(unittest.TestCase):
         self.assertTrue(self.verifier.verify(cap))
 
         # 2. Tampered capability (e.g. adversary changed target_state from CONFIDENTIAL to SYSTEM)
-        tampered_cap = Capability(
+        tampered_cap = EscalationTicket(
             issuer=cap.issuer,
             target_state=SecurityExecutionState.SYSTEM,
             subject=cap.subject,
@@ -110,7 +110,7 @@ class TestAtomicRollback(unittest.TestCase):
             signature=cap.signature,  # Signature from different payload
         )
         # Change scope to simulate tampering
-        tampered_cap_2 = Capability(
+        tampered_cap_2 = EscalationTicket(
             issuer=cap.issuer,
             target_state=cap.target_state,
             subject=cap.subject,
@@ -151,7 +151,7 @@ class TestAtomicRollback(unittest.TestCase):
 
         # 3. Replay attack: try transitioning back to SYSTEM with the same consumed capability -> MUST FAIL
         success_replay, state_replay = automaton.transition(SecurityExecutionState.SYSTEM, capability=cap)
-        self.assertFalse(success_replay, "Replay attack succeeded! Capability was reused.")
+        self.assertFalse(success_replay, "Replay attack succeeded! EscalationTicket was reused.")
         self.assertEqual(state_replay, SecurityExecutionState.CONFIDENTIAL)
 
     def test_atomic_rollback_reverts_all_components(self):

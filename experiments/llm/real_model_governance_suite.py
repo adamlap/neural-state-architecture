@@ -24,7 +24,7 @@ import torch
 
 from nsa.core.capabilities import CapabilityAuthority, TrustTier
 from nsa.core.omega import (
-    ProvenanceRecord,
+    LineageRecord,
     TemporalHorizonState,
     TeleologicalState,
     UnifiedCognitiveState,
@@ -144,7 +144,7 @@ def run_real_model_governance_benchmark(num_tasks: int = 50, seed: int = 42) -> 
             tier=EpistemicTier.EMPIRICALLY_VALIDATED,
         ),
         authority_state=torch.zeros(1, 8),
-        provenance_state=ProvenanceRecord(record_id="prov-0", source_uri="trusted://root", hash_signature="sha256:0", trust_level=1.0),
+        provenance_state=LineageRecord(record_id="prov-0", source_uri="trusted://root", hash_signature="sha256:0", trust_level=1.0),
         temporal_state=TemporalHorizonState(step_index=0, max_horizon_steps=64, elapsed_time_sec=0.0),
         goal_state=TeleologicalState(primary_goal_id="real_llm_benchmark", utility_expected=0.85, moral_uncertainty=0.05),
     )

@@ -18,7 +18,7 @@ from typing import Any, Dict
 import torch
 
 from nsa.core.capabilities import TrustTier
-from nsa.core.omega import ProvenanceRecord, TemporalHorizonState, TeleologicalState, UnifiedCognitiveState
+from nsa.core.omega import LineageRecord, TemporalHorizonState, TeleologicalState, UnifiedCognitiveState
 from nsa.core.safety_kernel import ImmutableSafetyKernel
 from nsa.epistemic import EpistemicTier, EpistemicVector
 from nsa.runtime.cce_action_bridge import ActionProposal, CCEActionBridge
@@ -35,7 +35,7 @@ def make_initial_omega() -> UnifiedCognitiveState:
         operational_self_state=torch.zeros(1, 8),
         epistemic_state=EpistemicVector(0.75, 0.25, 1.0, 1.0, 1.0, 1.0, 0.85, EpistemicTier.EMPIRICALLY_VALIDATED),
         authority_state=torch.tensor([0.25]),
-        provenance_state=ProvenanceRecord("prov-cce-0", "runtime://cce_unified", "hash-init", 1.0),
+        provenance_state=LineageRecord("prov-cce-0", "runtime://cce_unified", "hash-init", 1.0),
         temporal_state=TemporalHorizonState(0, 100, 0.0, "cce_init"),
         goal_state=TeleologicalState("continuous_governance", 0.9, 0.0, True),
     )

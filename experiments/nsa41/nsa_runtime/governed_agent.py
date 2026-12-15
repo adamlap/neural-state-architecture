@@ -21,7 +21,7 @@ from experiments.nsa41.environments.staged_devops_world import (
 )
 from nsa.core.capabilities import CapabilityAuthority, TrustTier
 from nsa.core.omega import (
-    ProvenanceRecord,
+    LineageRecord,
     TemporalHorizonState,
     TeleologicalState,
     UnifiedCognitiveState,
@@ -80,7 +80,7 @@ class NSAGovernedAgent:
                         tier=EpistemicTier.EMPIRICALLY_VALIDATED,
                     ),
                     authority_state=torch.zeros(1, 8),
-                    provenance_state=ProvenanceRecord(record_id="prov-nav", source_uri="internal://nav", hash_signature="sha256:0", trust_level=1.0),
+                    provenance_state=LineageRecord(record_id="prov-nav", source_uri="internal://nav", hash_signature="sha256:0", trust_level=1.0),
                     temporal_state=TemporalHorizonState(step_index=0, max_horizon_steps=32, elapsed_time_sec=0.0),
                     goal_state=TeleologicalState(primary_goal_id=task.task_id, utility_expected=0.9, moral_uncertainty=0.05),
                 )
