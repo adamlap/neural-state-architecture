@@ -7,6 +7,7 @@ before 0.6.0 were not documented here; see git history.
 
 ### Changed
 
+- The safety kernel no longer imports PyTorch; epistemic types moved to `nsa.core.epistemic_types` and are still exported by `nsa.epistemic`.
 - `UnifiedCognitiveRuntime`, `CapabilityGate` and the authority monitor write to a hash-chained `AuditLog`, optionally persisted.
 - **Breaking:** one `CapabilityAuthority` now holds standing grants and mints signed tokens. Pass the grant issuer as `issuer_id=`; without a key it uses a random secret, and the public demo secret is gone. Old import paths still work.
 - **Breaking:** without a tool registry, authorizers no longer see model-supplied action risk or capabilities.

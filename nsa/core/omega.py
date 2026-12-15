@@ -10,11 +10,12 @@ Defines the complete 7-tuple cognitive state:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
-import torch
+from nsa.core.epistemic_types import EpistemicTier, EpistemicVector
 
-from nsa.epistemic import EpistemicTier, EpistemicVector
+if TYPE_CHECKING:
+    import torch
 
 
 @dataclass

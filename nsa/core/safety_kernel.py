@@ -6,10 +6,9 @@ import hashlib
 import math
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Tuple
-import torch
 from nsa.core.capabilities import CapabilityAuthority, CapabilityToken, TrustTier, TrustThermodynamicsVector
 from nsa.core.omega import ProvenanceRecord, UnifiedCognitiveState
-from nsa.epistemic import DualAuthorityValidator, EpistemicTier
+from nsa.core.epistemic_types import DualAuthorityValidator, EpistemicTier
 
 class KernelVerdict(enum.Enum):
     COMMIT = "COMMIT"
