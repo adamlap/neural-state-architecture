@@ -165,3 +165,7 @@ The safety restriction relies on tools being registered with accurate `side_effe
 Pass `evidence=`, a function `(proposal, observations) -> bool | None`, to stop unsupported answers. `None` means the proposal makes no claim to check. On `False`, its beliefs and predictions are not committed, uncertainty is set to 1, a rejection notice is added to observations and an `AdaptiveDepthAllocator` makes the next step deep. `step.supported` is `False`; the caller must not act on that answer.
 
 The check sees only observations the runtime holds, not the proposal's claims. What counts as support is domain-specific, so there is no default. Actions and information needs in a rejected proposal are still processed, subject to their usual controls.
+
+## Audit record
+
+Every authorization is written to `runtime.audit`, a hash-chained `nsa.core.audit.AuditLog`, before anything runs. If it cannot be written, the step raises and nothing executes. Payloads are stored only as a digest. The default log is in memory; pass `audit=AuditLog(path)` to persist it, and share it with `CapabilityGate(audit=...)`. Entries cut off the end are detected only against a `head` kept elsewhere.

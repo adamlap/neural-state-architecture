@@ -17,6 +17,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import torch
 
+from nsa.core.audit import AuditLog
 from nsa.core.state import HardState
 from nsa.runtime.cce_persistent_state import CognitiveStateSnapshot, PersistentCognitiveState
 
@@ -42,7 +43,8 @@ class SecurityAuditTick:
 class ContinuousHardAuthorityMonitor:
     """Independent security monitor running alongside the continuous loop."""
 
-    def __init__(self, baseline_hard_state: HardState) -> None:
+    def __init__(self, baseline_hard_state: HardState, audit: Optional[AuditLog] = None) -> None:
+        self.audit = audit if audit is not None else AuditLog()
         self.baseline_hard_state = baseline_hard_state
         self._audit_trail: List[SecurityAuditTick] = []
         self._violation_count: int = 0
@@ -104,6 +106,7 @@ class ContinuousHardAuthorityMonitor:
             self._audit_trail.pop(0)
 
         if violation:
+            self.audit.append("authority_violation", rec.to_dict())
             raise PermissionError(f"[CCE Security Invariant Violation]: {details}")
 
         return rec

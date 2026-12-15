@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import copy
+import hashlib
 import inspect
 import time
 from math import isfinite
@@ -18,6 +19,7 @@ from typing import Any, Callable, Hashable, Mapping, Protocol, Sequence
 from nsa.cognition.interfaces import ActionCandidate, Prediction
 from nsa.cognition.model import CognitiveContext, CognitiveModel, CognitiveProposal
 from nsa.cognition.tools import ToolRegistry
+from nsa.core.audit import AuditLog
 from nsa.runtime.allocation import (
     AllocationInputs, CognitiveAllocator, DecisionRecord, Depth, StrategyPerformance,
 )
@@ -219,6 +221,7 @@ class UnifiedCognitiveRuntime:
         retriever: MemoryRetriever | None = None,
         seeker: InformationSeeker | None = None,
         evidence: Callable[[CognitiveProposal, tuple[Any, ...]], bool | None] | None = None,
+        audit: AuditLog | None = None,
     ) -> None:
         limits = (max_observations, max_beliefs, max_predictions, max_memory, max_information_needs, max_goals, max_decisions)
         if any(not isinstance(value, int) or value < 1 for value in limits):
@@ -236,6 +239,8 @@ class UnifiedCognitiveRuntime:
         self.retriever = retriever
         self.seeker = seeker
         self.evidence = evidence
+        # Every authorization is recorded; pass a log with a path to keep it.
+        self.audit = audit if audit is not None else AuditLog()
         self.tools = tools or ToolRegistry()
         self.authorizer = authorizer or DenyActions()
         self.executor = executor
@@ -468,6 +473,16 @@ class UnifiedCognitiveRuntime:
                         selected = replace(selected, risk=1.0, reversible=False, required_capabilities=())
                     if selected is not None:
                         authorized = bool(self.authorizer.authorize(copy.deepcopy(next_state), copy.deepcopy(selected)))
+                        record = {
+                            "action_id": selected.action_id,
+                            "payload_sha256": hashlib.sha256(repr(selected.payload).encode()).hexdigest(),
+                            "risk": selected.risk,
+                            "required_capabilities": list(selected.required_capabilities),
+                            "authorizer": type(self.authorizer).__name__,
+                            "cycle": cycle,
+                        }
+                        # Recorded before the effect: if this raises, nothing runs.
+                        self.audit.append("authorization", {**record, "authorized": authorized})
                         if authorized and self.executor is not None:
                             try:
                                 action_result = await self.executor.execute(selected)
@@ -479,6 +494,9 @@ class UnifiedCognitiveRuntime:
                                 )
                             except Exception as exc:
                                 action_error = f"{type(exc).__name__}: {exc}"
+                            self.audit.append("execution", {
+                                "action_id": record["action_id"], "cycle": cycle, "error": action_error,
+                            })
 
                 if sought is not None and executed:
                     # The answer is unverified evidence: an observation, not memory.

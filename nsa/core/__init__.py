@@ -15,9 +15,11 @@ from nsa.core.transition import TransitionProposal, TransitionReceipt, Transitio
 from nsa.core.transition_cone import TransitionCone, TransitionDirection
 from nsa.core.capabilities import CapabilityAuthority, CapabilityToken, TrustThermodynamicsVector, TrustTier
 from nsa.core.capability_constraints import CapabilityConstraintEvaluator, ConstraintContext, ConstraintDecision
+from nsa.core.audit import AuditEntry, AuditIntegrityError, AuditLog
 from nsa.core.state_codec import SCHEMA_VERSION, decode_state, dumps_state, encode_state, round_trip
 
 __all__ = [
+    "AuditEntry", "AuditIntegrityError", "AuditLog",
     "BooleanDomain", "CapabilityDomain", "ConstraintSetDomain", "EnumDomain", "HeterogeneousState", "NumericRangeDomain",
     "ProbabilityInterval", "ProbabilityIntervalDomain", "TemporalWindow", "TemporalWindowDomain", "TransitionCone",
     "TransitionDirection", "CanonicalState", "SubstrateState", "GovernedSubstrateGovernor", "NeuralSubstrateCoordinator", "ComputationCandidate", "ResourceAllocation", "SubstrateTransition", "TokenEnvelope", "GoalState", "HardState", "ProvenanceState", "SemanticState", "SoftState",

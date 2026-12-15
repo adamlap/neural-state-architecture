@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from nsa.capabilities.model import Capability, CapabilityAuthority
+from nsa.core.audit import AuditLog
 from nsa.decision import Decision, SecurityDecision
 
 
@@ -41,8 +42,10 @@ class CapabilityAuditRecord:
 class CapabilityGate:
     """Mediation reference monitor between SecurityDecision and actual tool/capability execution."""
 
-    def __init__(self, authority: Optional[CapabilityAuthority] = None, strict_approval: bool = True) -> None:
+    def __init__(self, authority: Optional[CapabilityAuthority] = None, strict_approval: bool = True,
+                 audit: Optional[AuditLog] = None) -> None:
         self.authority = authority
+        self.audit = audit if audit is not None else AuditLog()
         self.strict_approval = strict_approval
         self._audit_log: List[CapabilityAuditRecord] = []
         self._invocation_count: int = 0
@@ -82,6 +85,7 @@ class CapabilityGate:
             caller=caller,
             args_digest=args_digest,
         )
+        self.audit.append("capability", rec.to_dict())
         self._audit_log.append(rec)
         return rec
 
