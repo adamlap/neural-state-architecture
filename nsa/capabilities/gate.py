@@ -93,6 +93,7 @@ class CapabilityGate:
         *args: Any,
         caller: str = "agent_system",
         approval_token: Optional[str] = None,
+        capability_scope: str = "local",
         **kwargs: Any,
     ) -> Any:
         """Execute fn if and only if decision allows and capability requirements are satisfied.
@@ -125,7 +126,7 @@ class CapabilityGate:
         # 3. Check Authority if registered
         if self.authority is not None:
             # Check if capability is authorized
-            has_cap = self.authority.allows(capability_name, subject=caller, action="execute", scope="local")
+            has_cap = self.authority.allows(capability_name, subject=caller, action="execute", scope=capability_scope)
             if not has_cap:
                 self._denial_count += 1
                 self._record_audit(capability_name, decision, permitted=False, caller=caller, args_digest=args_digest)

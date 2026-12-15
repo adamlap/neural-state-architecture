@@ -462,6 +462,10 @@ class UnifiedCognitiveRuntime:
                             )
                     elif self.tools.all():
                         selected = None
+                    else:
+                        # With no registry nothing vouches for the model's claims, so
+                        # the authorizer sees worst-case values and no capabilities.
+                        selected = replace(selected, risk=1.0, reversible=False, required_capabilities=())
                     if selected is not None:
                         authorized = bool(self.authorizer.authorize(copy.deepcopy(next_state), copy.deepcopy(selected)))
                         if authorized and self.executor is not None:
