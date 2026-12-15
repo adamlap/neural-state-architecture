@@ -4,8 +4,10 @@
 |---|---|---|
 | Disagreement between two fast answers identifies tasks worth a larger model | Empirically observed | qwen2.5 0.5b/3b, 40 generated arithmetic and counting questions, two seeds, one run each; a consistently wrong model is not caught |
 | Self-reported model confidence can steer allocation | **Refuted here** | qwen2.5 0.5b reported 1.0 on every task while 55-60% correct |
-| Cognitive allocation improves multi-step task success | **Not established** | 17/32 against 14/32 across two seeds; with the evidence check on both, 16/32 against 17/32 |
-| An evidence check stops answers that nothing supports | Observed: 21 wrong answers to 0 | By construction for an exact check and truthful tool; says nothing about fuzzy support |
+| Cognitive allocation improves multi-step task success | **Not established** | Held out, 120 cases: everything on 45%, plain 3b 33% (interval includes zero), retrieval only 73% |
+| Retrieval of relevant memory improves success on a 3B model | Observed, held out | 33% to 73% over 120 paired cases; one generated task family |
+| Routing by fast-sample agreement beats random routing at equal deep share | **Not supported** | 45% against 44%, 120 paired cases |
+| An evidence check stops answers that nothing supports | Observed: 21 wrong answers to 0 | By construction for an exact check and truthful tool; held out, wrong answers 47 to 1 but correct answers also fell, 54 to 32 |
 | A model can reliably rank its own goals | **Not supported** | qwen2.5 3b chose the top of three priorities in 7 of 20 trials |
 | Explicit NSA state can be represented and updated | Supported in implementation/tests | Implementation-specific |
 | Trusted runtime can prevent rejected actions from executing under tested assumptions | Structurally supported | Depends on trusted-boundary integrity |

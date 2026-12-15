@@ -196,3 +196,41 @@ unhealthy. Two seeds, 16 scenarios each, both models loaded. Raw data:
 - With everything on, the outcome-based rule did fire: 13 depth choices across
   the two unchecked runs were made because agreed answers had been wrong.
 
+## Held-out evaluation (seeds 101-103)
+
+`run_evaluation.py`, frozen at `f837f92` before these seeds were run. Four task
+shapes, 120 cases per arm, qwen2.5 0.5b and 3b. Raw data:
+`results/cognitive_allocation_evaluation.json`.
+
+| Arm | Correct of 120 | 95% interval | Wrong answer | No answer | Difference from plain 3b (95%) | p (Holm) |
+|---|---|---|---|---|---|---|
+| plain 3b | 40 (33%) | 26-42% | 50 | 30 | | |
+| plain 3b, evidence check | 34 (28%) | 21-37% | 3 | 83 | -5 (-13, +3) | 0.87 |
+| **3b with retrieval only** | **88 (73%)** | 65-80% | 15 | 17 | **+40 (+30, +50)** | 1e-10 |
+| reason-and-act | 35 (29%) | 22-38% | 50 | 35 | -4 (-15, +7) | 0.87 |
+| everything on | 54 (45%) | 36-54% | 47 | 19 | +12 (-1, +24) | 0.46 |
+| everything on, evidence check | 32 (27%) | 20-35% | 1 | 87 | -7 (-18, +4) | 0.87 |
+| random routing | 53 (44%) | 36-53% | 40 | 27 | +11 (-1, +23) | 0.46 |
+| without retrieval | 27 (23%) | 16-31% | 65 | 28 | -11 (-20, -2) | 0.21 |
+| without seeker | 68 (57%) | 48-65% | 38 | 14 | +23 (+12, +35) | 0.003 |
+| without agreement check | 59 (49%) | 40-58% | 37 | 24 | +16 (+3, +28) | 0.15 |
+| without goal focus | 53 (44%) | 36-53% | 44 | 23 | +11 (0, +22) | 0.43 |
+
+- **Retrieval alone beats everything on by 28 points** (95% 18-38). Most of the
+  runtime's added machinery costs accuracy on this task.
+- The agreement allocator did no better than random routing with the same share
+  of deep calls (45% against 44%).
+- Removing retrieval from the full runtime loses 22 points. It is the one part
+  shown to help.
+- Removing the seeker gained 12 points over everything on (95% 2-22), not
+  significant after correction (p 0.19).
+- The evidence check cut wrong answers (47 to 1) and also correct ones (54 to
+  32). The earlier result, where correct answers held, did not carry over. Its
+  "no fault" rule needs three healthy reports.
+- A common failure is answering "no fault" without any lookup (27 of 120 with
+  everything on). Two agreeing fast samples do not catch it.
+- Two-hop tasks fail in every arm (at most 30%).
+- Intervals on differences are about 10-12 points either side, so differences of
+  10 points are not reliably separable.
+- Comparisons other than against plain 3b were chosen after seeing the data.
+
