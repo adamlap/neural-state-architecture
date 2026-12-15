@@ -4,6 +4,7 @@ Start with [PLAN.md](../PLAN.md) for direction and [ARCHITECTURE.md](ARCHITECTUR
 
 ## Core, current
 
+- [Governance kernel](GOVERNANCE_KERNEL.md): identities, ownership, the reference monitor
 - [Unified Cognitive Runtime](UNIFIED_COGNITIVE_RUNTIME.md): allocation of cognitive effort
 - [Integrated Cognitive Runtime](INTEGRATED_COGNITIVE_RUNTIME.md), [Operating Runtime](OPERATING_RUNTIME.md)
 - [Architecture](ARCHITECTURE.md), [Development](DEVELOPMENT.md)

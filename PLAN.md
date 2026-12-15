@@ -172,10 +172,12 @@ protection once R starts.
   pass; the safety kernel imports without torch. Left for later: the cognitive
   runtime still does not call the policy engine (A-01, in R1), and standing
   grants cannot be attenuated (E-06, in K2).
-- **K2. Domains, identity, monitor** [proposed]. `StateDomain` with owner,
-  identity registry, reference monitor over the existing policy engine and gate.
-  Spec Tests 1, 3, 7 and 10, each with a broken-monitor control that must fail.
-  **Exit:** those four tests green; the controls fail as intended.
+- **K2. Domains, identity, monitor** [decided, done]. `nsa.governance`: identity
+  registry with pluggable proofs, owned domains, one reference monitor
+  ([guide](docs/GOVERNANCE_KERNEL.md)).
+  **Exit met:** Spec Tests 1, 3, 7 and 10 pass, and each fails against a monitor
+  with its check removed. The adversary is scripted; no runtime uses the kernel
+  yet, and the guide lists what it does not protect against.
 - **K3. Memory and composition** [proposed]. Owner-partitioned memory,
   promotion transition, composition lifecycle with reconciliation. Spec Tests 2,
   4, 5, 6, 8 and 9.
@@ -291,7 +293,6 @@ review.
 
 **Open (founder)**
 
-- Root of trust for an identity (registry, keys or other).
 - Scope of governance for experimental subsystems (neural residency, holographic
   state field).
 - **Model size.** A 7B model does not fit the current development machine

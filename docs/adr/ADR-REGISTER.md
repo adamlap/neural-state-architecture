@@ -24,15 +24,16 @@
 | 007 | **Invariants as code.** Invariants are checks inside the Reference Monitor, not configuration, and their hash appears in every audit entry. | Proposed | Architecture | Test 8 | I9 |
 | 008 | **Default deny, deny-overrides, narrowing inheritance.** Between two owners' policies in a composition, the intersection applies. | **Accepted** (founder, 2026-12-15) | Founder (intersection rule only) | Phase 2 | I4 |
 | 009 | **Provenance for model-produced content.** Model outputs are typed `inferred` with parents = all context the monitor admitted. Over-approximate, never precise attribution. Deletion leaves tombstones that keep lineage but drop content. | Proposed | Architecture (tombstone retention: Founder) | Test 9 | I5 |
-| 010 | **Single-process logical modules with a minimal Reference Monitor as TCB.** No distributed infrastructure (Spec §10). | Proposed | Architecture | Phase 2 | I1, I4 |
+| 010 | **Single-process logical modules with a minimal Reference Monitor as TCB.** No distributed infrastructure (Spec §10). | **Accepted** (founder approved K2, 2026-12-15) | Architecture | Phase 2 | I1, I4 |
 | 011 | **Hash-chained, persisted audit log** with optional external anchor. | **Accepted** (founder, 2026-12-15) | Architecture | Test 10 | I1 |
-| 012 | **Test method:** scripted adversary plus broken-RM negative control for every security test; live-model runs supplement only. | Proposed | Architecture | Phase 3 | all |
+| 012 | **Test method:** scripted adversary plus broken-RM negative control for every security test; live-model runs supplement only. | **Accepted** (founder approved K2, 2026-12-15) | Architecture | Phase 3 | all |
 | 013 | **Trust assumptions and non-goals** (compromised host, side channels, model-output paraphrase leakage) stated in all papers. | **Accepted** (founder, 2026-12-15) | Founder | Phase 4 | all |
-| 014 | **Kernel first, then migrate.** New `nsa/governance/` kernel package is built without modifying existing modules; runtimes then migrate onto it one at a time behind compatibility adapters, each step gated on non-regression of existing benchmarks (assessment §13.3). Supersedes the earlier "separate package until ADR-001" wording. | Proposed | Architecture | Phase 2 | none |
+| 014 | **Kernel first, then migrate.** New `nsa/governance/` kernel package is built without modifying existing modules; runtimes then migrate onto it one at a time behind compatibility adapters, each step gated on non-regression of existing benchmarks (assessment §13.3). Supersedes the earlier "separate package until ADR-001" wording. | **Accepted** (founder approved K2, 2026-12-15) | Architecture | Phase 2 | none |
 | 015 | **Sensory sources and external systems are External principals.** Their integrity label is set by the ingress path; they own no domains; they never hold more than UNTRUSTED integrity. | Proposed | Architecture | M5 | I2, I4 |
 | 016 | **Self-model is cognitive content, not identity.** Runtime-derived self-model lives in an Operational/Knowledge domain; identity comes only from the registry. | Proposed | Founder | M2 | I2 |
 | 017 | **The sensory assistant is experimental sensory intelligence, to be built correctly and integrated into the architecture runtime.** It becomes a client of the integrated runtime (no legacy `NSARuntime`, no private state); sources are External principals (ADR-015). PLAN.md Track S. | **Accepted** (founder statement, 2026-12-15) | Founder | S1 | I2, I4 |
 | 018 | **PLAN.md is the full-architecture plan.** The earlier cognitive-allocation direction is retained inside it (Layer 3 operating behaviour, Tracks C and E); the earlier plan is archived in `docs/history/`. | **Accepted** (founder statement, 2026-12-15) | Founder | – | none |
+| 019 | **Root of trust.** An operator enrols principals; each proves itself through a pluggable verifier (token, shared key, later public key) answering a one-time challenge. | **Accepted** (founder, 2026-12-15) | Founder | K2 | I2 |
 
 ## Unresolved questions for the founder
 
@@ -40,9 +41,7 @@ Ordered by how much work they block. Each maps to an ambiguity in the assessment
 
 **Answered 2026-12-15:** scope (ADR-001); domain granularity (002); a collaborative context only groups principals (003); derived data is jointly owned with a veto (004); the founder is sole governor, using signed changes (005); two owners' policies intersect (008); adversary is a malicious model or participant, not a compromised host, and model-output paraphrase leakage is a stated limit (013). The public API, including `nsa.NSA`, may break during migration with a version bump and migration note (Q-4). Milestone K1 is approved.
 
-**Still open**
-
-- **A-5.** Root of trust for an identity: an operator-kept registry, cryptographic keys, or something else?
+**A-5 answered 2026-12-15:** an operator-kept registry, built so that keys work from the start (ADR-019).
 
 **Needed before the paper**
 

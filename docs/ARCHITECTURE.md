@@ -8,6 +8,7 @@ There are several runtimes with separate state. Unifying them is milestone R2 in
 
 | Path | Owns | Role |
 |---|---|---|
+| `nsa.governance.ReferenceMonitor` | owned state domains, identities, governed tools | The kernel the others move onto ([guide](GOVERNANCE_KERNEL.md)) |
 | `nsa.runtime.UnifiedCognitiveRuntime` | beliefs, predictions, goals, needs, memory, decision ledger | Allocation of cognitive effort ([guide](UNIFIED_COGNITIVE_RUNTIME.md)) |
 | `nsa.NSA` / `NSARuntime` | `CanonicalState` | Stable governance API, described below |
 | `nsa.runtime.IntegratedCognitiveRuntime` | joins sensory state to the unified runtime | Continuous input |

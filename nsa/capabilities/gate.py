@@ -110,8 +110,8 @@ class CapabilityGate:
         args_repr = f"args={len(args)}:kwargs={sorted(kwargs.keys())}"
         args_digest = hashlib.sha256(args_repr.encode("utf-8")).hexdigest()[:8]
 
-        # 1. Check DENY or REDACT
-        if decision.decision in {Decision.DENY, Decision.REDACT}:
+        # 1. Check DENY, REDACT or ESCALATE: an action awaiting review does not run
+        if decision.decision in {Decision.DENY, Decision.REDACT, Decision.ESCALATE}:
             self._denial_count += 1
             self._record_audit(capability_name, decision, permitted=False, caller=caller, args_digest=args_digest)
             raise CapabilityAccessDenied(
