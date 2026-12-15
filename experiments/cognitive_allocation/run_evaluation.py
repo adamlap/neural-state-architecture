@@ -1,4 +1,4 @@
-"""Held-out evaluation of cognitive allocation (PLAN.md, milestone 1).
+"""Held-out evaluation of cognitive allocation (PLAN.md, milestone E1).
 
 Four task shapes, the same cases for every arm, several seeds, paired statistics.
 Seeds below 100 are for development; 101-103 are held out and must not be run

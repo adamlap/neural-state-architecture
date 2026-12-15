@@ -4,7 +4,7 @@ NSA is a **runtime substrate around a replaceable model**, not a second monolith
 
 ## Current shape
 
-There are several runtimes with separate state. Unifying them is milestone M3 in [`PLAN.md`](../PLAN.md).
+There are several runtimes with separate state. Unifying them is milestone R2 in [`PLAN.md`](../PLAN.md).
 
 | Path | Owns | Role |
 |---|---|---|
