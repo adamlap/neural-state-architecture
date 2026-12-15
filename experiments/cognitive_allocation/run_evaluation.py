@@ -16,6 +16,7 @@ import os
 import random
 import subprocess
 import time
+from dataclasses import replace
 
 from experiments.cognitive_allocation.run_incident import (
     FAULTS, KINDS, NAMES, SERVICES, Allow, Lookup, agreement_key,
@@ -26,8 +27,12 @@ from experiments.research_common.stats import holm, mcnemar_exact, wilson
 from nsa.cognition.interfaces import ActionCandidate, Prediction
 from nsa.cognition.model import CognitiveProposal, InformationNeedProposal
 from nsa.cognition.tools import ToolRegistry, ToolSpec
+from nsa.enforcement import PolicyEngine
+from nsa.governance import IdentityRegistry, ReferenceMonitor, local_session
+from nsa.policy import NSAPolicy
 from nsa.runtime.allocation import AdaptiveDepthAllocator, Depth
 from nsa.runtime.focus import CognitiveFocus
+from nsa.runtime.governed_cognitive import GovernedCognitiveRuntime
 from nsa.runtime.retrieval import MemoryRetriever
 from nsa.runtime.seeking import InformationSeeker
 from nsa.runtime.state_contracts import (
@@ -264,7 +269,10 @@ async def run_case(name, case, args, history, embed, router) -> tuple[dict, dict
             seeker=None if "seeker" in parts_off else InformationSeeker(),
             retriever=None if "retrieval" in parts_off else retriever,
         )
-    runtime = UnifiedCognitiveRuntime(model, **options)
+    if getattr(args, "governed", False):
+        runtime = await governed_runtime(model, options, lookup, records)
+    else:
+        runtime = UnifiedCognitiveRuntime(model, **options)
     task = f"The {case['service']} service is failing. Which component it depends on is unhealthy?"
     answer, steps, depths, rejections = "", 0, [], 0
     started = time.perf_counter()
@@ -295,6 +303,25 @@ async def run_case(name, case, args, history, embed, router) -> tuple[dict, dict
         "fast_calls": fast.calls, "deep_calls": deep.calls, "depths": depths,
         "rejections": rejections, "seconds": time.perf_counter() - started,
     }, history
+
+
+async def governed_runtime(model, options, lookup, records) -> GovernedCognitiveRuntime:
+    """The same arm, with memory, observations and the tool going through the kernel."""
+    monitor = ReferenceMonitor(IdentityRegistry(), PolicyEngine(NSAPolicy()))
+
+    async def run_lookup(question):
+        return await lookup.execute(ActionCandidate("lookup", payload={"question": question}))
+
+    monitor.register_tool("lookup", run_lookup)
+    monitor.allow_tool("evaluator", "lookup")
+    kept = {k: v for k, v in options.items() if k not in ("authorizer", "executor", "initial_state")}
+    history = replace(options["initial_state"], memory=())
+    runtime = GovernedCognitiveRuntime(
+        monitor, local_session(monitor.registry, "evaluator"), model, initial_state=history, **kept,
+    )
+    for record in records:
+        await runtime.add_memory(record)
+    return runtime
 
 
 def paired_difference(a: list[bool], b: list[bool], draws: int = 5000) -> tuple[float, float, float]:
@@ -352,12 +379,13 @@ async def main() -> None:
     parser.add_argument("--per-shape", type=int, default=10)
     parser.add_argument("--max-steps", type=int, default=5)
     parser.add_argument("--arms", nargs="+", default=list(ARMS), choices=list(ARMS))
+    parser.add_argument("--governed", action="store_true", help="run through the governance kernel")
     parser.add_argument("--out", required=True)
     args = parser.parse_args()
 
     from nsa.runtime.embedders import TransformersEmbedder
 
-    config = {k: v for k, v in vars(args).items() if k not in ("out", "arms", "seeds")}
+    config = {k: v for k, v in vars(args).items() if k not in ("out", "arms", "seeds") and (k != "governed" or v)}
     runs: list[dict] = []
     if os.path.exists(args.out):
         with open(args.out) as handle:

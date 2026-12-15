@@ -1,0 +1,132 @@
+"""R1: the cognitive runtime running on the governance kernel."""
+import asyncio
+from dataclasses import asdict
+
+import pytest
+
+from nsa.cognition.interfaces import ActionCandidate, Prediction
+from nsa.cognition.model import CognitiveProposal
+from nsa.cognition.tools import ToolRegistry, ToolSpec
+from nsa.enforcement import PolicyEngine
+from nsa.governance import AccessDenied, IdentityRegistry, ReferenceMonitor, local_session
+from nsa.policy import NSAPolicy, PolicyRule
+from nsa.runtime.governed_cognitive import GovernedCognitiveRuntime
+from nsa.runtime.state_contracts import MemoryKind, MemoryRecord, MemoryValidation
+from nsa.runtime.unified_runtime import CognitiveRuntimeState, UnifiedCognitiveRuntime
+
+POLICY = NSAPolicy(prohibited=(PolicyRule("destruction", patterns=("wipe",)),))
+TOOL = ToolSpec("lookup", "read")
+
+
+def memory(record_id, text):
+    return MemoryRecord(record_id, MemoryKind.SEMANTIC, text, "test", 0.9, MemoryValidation.PROVISIONAL, 1.0)
+
+
+class Model:
+    """Claims what it can see, and asks for a lookup."""
+
+    def __init__(self, question="status"):
+        self.question, self.seen = question, []
+
+    async def propose(self, context):
+        contents = [r.content for r in context.state.memory]
+        self.seen.append(contents)
+        return CognitiveProposal(
+            belief_updates=({"claim": " ".join(contents)},),
+            predictions=(Prediction("x", metadata={"prediction_id": f"p{context.state.revision}"}),),
+            action_candidates=(ActionCandidate("lookup", payload={"question": self.question},
+                                               required_capabilities=("read",)),),
+        )
+
+
+def kernel():
+    return ReferenceMonitor(IdentityRegistry(), PolicyEngine(POLICY))
+
+
+def governed(monitor, name, model, calls=None, allow=True):
+    calls = [] if calls is None else calls
+
+    async def lookup(question):
+        calls.append(question)
+        return f"answer to {question}"
+
+    if "lookup" not in monitor.tools:
+        monitor.register_tool("lookup", lookup)
+    if allow:
+        monitor.allow_tool(name, "lookup")
+    return GovernedCognitiveRuntime(monitor, local_session(monitor.registry, name), model,
+                                    tools=ToolRegistry((TOOL,)))
+
+
+def test_cognition_is_unchanged_and_its_results_are_owned():
+    class Plain:
+        async def execute(self, action):
+            return f"answer to {action.payload['question']}"
+
+    class Allow:
+        def authorize(self, state, action):
+            return True
+
+    async def go():
+        monitor = kernel()
+        ruled = governed(monitor, "a", Model())
+        plain = UnifiedCognitiveRuntime(Model(), tools=ToolRegistry((TOOL,)), authorizer=Allow(), executor=Plain())
+        for runtime in (ruled, plain):
+            await runtime.add_memory(memory("m1", "fact"))
+            await runtime.step("task")
+            await runtime.step("task")
+        return ruled, plain
+
+    ruled, plain = asyncio.run(go())
+    for name in ("memory", "beliefs", "observations", "last_action_result"):
+        assert getattr(ruled.state, name) == getattr(plain.state, name), name
+    kinds = [ruled.monitor.provenance(ruled.session, r)["kind"] for r in ruled.record_ids]
+    assert {"original", "inferred", "retrieved"} <= set(kinds)
+
+
+@pytest.mark.parametrize("question, allow", [("status", False), ("wipe the disk", True)])
+def test_ungranted_or_prohibited_tools_do_not_run_and_are_logged(question, allow):
+    calls = []
+    runtime = governed(kernel(), "a", Model(question), calls, allow=allow)
+
+    step = asyncio.run(runtime.step("task"))
+
+    assert calls == [] and not step.action_executed
+    assert any(e.kind == "access" and e.data["operation"] == "authorize" and not e.data["allowed"]
+               for e in runtime.monitor.audit.entries)
+
+
+def test_another_owners_memory_needs_consent_and_leaves_when_revoked():
+    async def go():
+        monitor = kernel()
+        a, b_model = governed(monitor, "a", Model()), Model()
+        b = governed(monitor, "b", b_model)
+        record = await a.add_memory(memory("m1", "from-a"))
+        with pytest.raises(AccessDenied):
+            await b.share_in(record)
+        monitor.grant(a.session, a.memory_domain, "b")
+        await b.share_in(record)
+        await b.step("task")
+        derived = b.record_ids[-1]
+        owners = monitor.provenance(b.session, derived)["owners"]
+        monitor.revoke(a.session, a.memory_domain, "b")
+        await b.step("task")
+        return owners, b_model, b
+
+    owners, model, b = asyncio.run(go())
+
+    assert owners == {"a", "b"}
+    assert model.seen == [["from-a"], []]
+    assert b.state.memory == ()
+    assert not any("from-a" in str(belief) for belief in b.state.beliefs)
+
+
+def test_memory_cannot_be_slipped_past_the_kernel():
+    runtime = governed(kernel(), "a", Model())
+
+    assert not hasattr(runtime, "runtime")
+    with pytest.raises(TypeError):
+        GovernedCognitiveRuntime(runtime.monitor, runtime.session, Model(), authorizer=object())
+    with pytest.raises(TypeError, match="content must enter"):
+        GovernedCognitiveRuntime(runtime.monitor, runtime.session, Model(),
+                                 initial_state=CognitiveRuntimeState(memory=(memory("m", "smuggled"),)))

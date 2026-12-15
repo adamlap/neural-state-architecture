@@ -1,0 +1,152 @@
+"""UnifiedCognitiveRuntime running on the governance kernel (milestone R1).
+
+Memory and observations enter through the reference monitor, so another owner's
+content reaches the model only with consent. What the model concludes is
+recorded as ``inferred`` and owned by everyone whose data was in context. Tools
+are authorized and run by the monitor. Cognition itself is unchanged.
+
+The runtime's working state is a private cache of admitted content. When shared
+memory is revoked, it and the conclusions recorded from it are removed from the
+cache before the next cycle. Goals and needs are not, and the session's lineage
+keeps the former owner's veto on later records: open a new session to shed it.
+"""
+from __future__ import annotations
+
+import inspect
+from dataclasses import asdict
+from typing import Any, Mapping, Sequence
+
+from nsa.cognition.interfaces import ActionCandidate
+from nsa.cognition.model import CognitiveModel
+from nsa.governance import AccessDenied, ReferenceMonitor, Session
+from nsa.runtime.state_contracts import MemoryRecord
+from nsa.runtime.unified_runtime import CognitiveRuntimeState, CognitiveRuntimeStep, UnifiedCognitiveRuntime
+
+
+_CONTENT = ("memory", "beliefs", "predictions", "observations", "goals", "information_needs", "last_action_result")
+
+
+def _arguments(action: ActionCandidate) -> Mapping[str, Any]:
+    payload = action.payload
+    return payload if isinstance(payload, Mapping) else ({} if payload is None else {"payload": payload})
+
+
+class _Authorizer:
+    def __init__(self, monitor: ReferenceMonitor, session: Session) -> None:
+        self.monitor, self.session = monitor, session
+
+    def authorize(self, state: CognitiveRuntimeState, action: ActionCandidate) -> bool:
+        return self.monitor.authorize(self.session, action.action_id, _arguments(action))
+
+
+class _Executor:
+    def __init__(self, monitor: ReferenceMonitor, session: Session) -> None:
+        self.monitor, self.session = monitor, session
+
+    async def execute(self, action: ActionCandidate) -> Any:
+        result = self.monitor.execute(self.session, action.action_id, _arguments(action))
+        return await result if inspect.isawaitable(result) else result
+
+
+class GovernedCognitiveRuntime:
+    """One principal's cognitive loop. Takes the runtime's options except the
+    authorizer, executor and audit log, which the kernel owns. An initial state
+    may carry counters and performance history, not content."""
+
+    def __init__(self, monitor: ReferenceMonitor, session: Session, model: CognitiveModel, **options: Any) -> None:
+        owned = {"authorizer", "executor", "audit"} & options.keys()
+        if owned:
+            raise TypeError(f"the kernel provides {sorted(owned)}")
+        start = options.get("initial_state")
+        if start is not None and any(getattr(start, name) for name in _CONTENT):
+            raise TypeError("content must enter through add_memory, add_observation or share_in")
+        self.monitor, self.session = monitor, session
+        self.memory_domain = monitor.create_domain(session, "memory", "cognition")
+        self.observation_domain = monitor.create_domain(session, "operational", "observations")
+        self.knowledge_domain = monitor.create_domain(session, "knowledge", "conclusions")
+        self._runtime = UnifiedCognitiveRuntime(
+            model, authorizer=_Authorizer(monitor, session), executor=_Executor(monitor, session),
+            audit=monitor.audit, **options,
+        )
+        self.record_ids: list[str] = []  # everything written, oldest first
+        # What has been admitted to the model: record id -> (kind of content, content).
+        self._context: dict[str, tuple[str, Any]] = {}
+        self._shared: dict[str, str] = {}  # kernel record -> memory id
+
+    @property
+    def state(self) -> CognitiveRuntimeState:
+        return self._runtime.state
+
+    def _write(self, domain: str, value: Any, kind: str, parents: Sequence[str] = ()) -> str:
+        record = self.monitor.write(self.session, domain, value, kind=kind, parents=parents)
+        self.record_ids.append(record)
+        return record
+
+    async def add_memory(self, record: MemoryRecord) -> str:
+        """Own memory; returns the kernel record id, which others can be granted."""
+        record_id = self._write(self.memory_domain, record, "original")
+        await self._runtime.add_memory(record)
+        self._context[record_id] = ("memory_ids", record.record_id)
+        return record_id
+
+    async def share_in(self, record_id: str) -> None:
+        """Admit another owner's memory record; raises AccessDenied without consent."""
+        record = self.monitor.read(self.session, record_id)
+        await self._runtime.add_memory(record)
+        self._context[record_id] = ("memory_ids", record.record_id)
+        self._shared[record_id] = record.record_id
+
+    async def add_observation(self, observation: Any, *, kind: str = "user-provided") -> str:
+        record_id = self._write(self.observation_domain, observation, kind)
+        await self._runtime.add_observation(observation)
+        self._context[record_id] = ("observations", observation)
+        return record_id
+
+    def _readable(self, record_id: str) -> bool:
+        try:
+            self.monitor.provenance(self.session, record_id)
+        except AccessDenied:
+            return False
+        return True
+
+    async def _drop_revoked(self) -> None:
+        """When shared memory is withdrawn, forget it and all that derived from it."""
+        if all(self._readable(record_id) for record_id in self._shared):
+            return
+        gone: dict[str, list[Any]] = {}
+        for record_id in [r for r in self._context if not self._readable(r)]:
+            field, content = self._context.pop(record_id)
+            self._shared.pop(record_id, None)
+            gone.setdefault(field, []).append(content)
+        await self._runtime.forget(**gone)
+
+    def _conclude(self, domain: str, field: str, content: Any, value: Any, kind: str, parents: tuple[str, ...]) -> None:
+        record_id = self._write(domain, value, kind, parents)
+        # After a revoke the session's lineage can make its own new records
+        # unreadable; those cannot be cited as parents.
+        if self._readable(record_id):
+            self._context[record_id] = (field, content)
+
+    async def step(self, task: str | None = None, *, observations: Sequence[Any] = ()) -> CognitiveRuntimeStep:
+        await self._drop_revoked()
+        for observation in observations:
+            await self.add_observation(observation)
+        step = await self._runtime.step(task)
+        # Over-approximate lineage: a conclusion derives from everything admitted.
+        context = tuple(self._context)
+        if step.supported is not False:
+            for belief in step.proposal.belief_updates:
+                self._conclude(self.knowledge_domain, "beliefs", dict(belief), dict(belief), "inferred", context)
+            for prediction in step.proposal.predictions:
+                self._conclude(self.knowledge_domain, "predictions", prediction, asdict(prediction),
+                               "inferred", context)
+        if step.action_executed:
+            self._conclude(self.observation_domain, "observations", step.action_result, step.action_result,
+                           "retrieved", context)
+        return step
+
+    async def record_prediction_outcome(self, outcome: Any) -> Any:
+        return await self._runtime.record_prediction_outcome(outcome)
+
+
+__all__ = ["GovernedCognitiveRuntime"]

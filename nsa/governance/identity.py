@@ -124,7 +124,8 @@ class IdentityRegistry:
             self._challenges[value] = (principal_id, now + seconds)
         return value
 
-    def open_session(self, principal_id: str, challenge: bytes, proof: bytes) -> Session:
+    def open_session(self, principal_id: str, challenge: bytes, proof: bytes, *,
+                     seconds: float | None = None) -> Session:
         with self._lock:
             issued = self._challenges.pop(challenge, None)  # one use, right or wrong
             stored = self._credentials.get(principal_id)
@@ -136,7 +137,8 @@ class IdentityRegistry:
             if not valid:
                 raise AccessDenied("authentication failed")
             token = secrets.token_hex(32)
-            self._sessions[token] = (principal_id, self._clock() + self._session_seconds)
+            lifetime = self._session_seconds if seconds is None else seconds
+            self._sessions[token] = (principal_id, self._clock() + lifetime)
             return Session(token, principal_id)
 
     def principal_of(self, session: Session) -> str:
@@ -147,4 +149,15 @@ class IdentityRegistry:
             return entry[0]
 
 
-__all__ = ["AccessDenied", "HmacKey", "IdentityRegistry", "OperatorToken", "ProofVerifier", "Session", "hmac_proof"]
+def local_session(registry: IdentityRegistry, name: str = "local") -> Session:
+    """A principal for one process, so single-user code needs no identity setup.
+
+    Enrols ``name`` with a random secret nobody else holds; the session lasts as
+    long as the registry. Call once per name.
+    """
+    secret = secrets.token_bytes(32)
+    registry.enrol(name, OperatorToken.kind, secret)
+    return registry.open_session(name, registry.challenge(name), secret, seconds=float("inf"))
+
+
+__all__ = ["local_session", "AccessDenied", "HmacKey", "IdentityRegistry", "OperatorToken", "ProofVerifier", "Session", "hmac_proof"]

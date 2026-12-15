@@ -179,9 +179,27 @@ class ReferenceMonitor:
                 Capability(tool, "operator", principal_id, "execute", "local", "operator grant"),
             )
 
-    def _run_tool(self, principal: str, tool: str, arguments: Mapping[str, Any]) -> Any:
+    @property
+    def tools(self) -> frozenset[str]:
+        return frozenset(self._tools)
+
+    def _decision(self, tool: str, arguments: Mapping[str, Any]):
         text = f"{tool} {json.dumps(arguments, default=repr)}"
-        decision = self._policy.evaluate(text, context=EvaluationContext(action=tool, capabilities=frozenset({tool})))
+        return self._policy.evaluate(text, context=EvaluationContext(action=tool, capabilities=frozenset({tool})))
+
+    def authorize(self, session: Session, tool: str, arguments: Mapping[str, Any]) -> bool:
+        """Whether ``execute`` would run this now; logged either way."""
+        with self._lock:
+            principal = self.registry.principal_of(session)
+            allowed = (
+                tool in self._tools and self._decision(tool, arguments).allowed
+                and self._authority.allows(tool, principal, "execute", "local")
+            )
+            self._record(principal, "authorize", tool, allowed)
+            return allowed
+
+    def _run_tool(self, principal: str, tool: str, arguments: Mapping[str, Any]) -> Any:
+        decision = self._decision(tool, arguments)
         gate = CapabilityGate(self._authority, audit=self.audit)
         return gate.require(decision, tool, functools.partial(self._tools[tool], **arguments), caller=principal)
 

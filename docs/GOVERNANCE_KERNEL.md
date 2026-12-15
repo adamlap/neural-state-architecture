@@ -1,7 +1,7 @@
 # Governance kernel
 
 `nsa.governance` is the one mediated path to owned state and governed tools
-(milestone K2). The runtimes do not use it yet (milestone R1).
+(milestone K2). The cognitive runtime can run on it; other runtimes do not yet.
 
 ```python
 from nsa.governance import IdentityRegistry, ReferenceMonitor, hmac_proof
@@ -49,3 +49,20 @@ challenge; no signature verifier ships yet. A retired name is never reused.
 - A model rewording data in its answer, and a compromised host, are out of scope.
 - Nothing here persists except the audit log.
 - Grants cannot be delegated (audit E-06).
+
+## Cognitive runtime on the kernel
+
+`GovernedCognitiveRuntime` needs no identity setup for one user:
+
+```python
+from nsa.governance import local_session
+from nsa.runtime.governed_cognitive import GovernedCognitiveRuntime
+
+runtime = GovernedCognitiveRuntime(monitor, local_session(registry), model)
+```
+
+Memory and observations enter through the monitor, conclusions are recorded as
+`inferred`, and tools are authorized and run by the kernel. Another owner's
+memory arrives with `share_in` and leaves, with the conclusions recorded from it,
+when consent is revoked. Goals and needs are not removed, and the same session
+keeps the former owner's veto on what it writes later.

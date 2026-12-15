@@ -56,6 +56,10 @@ def test_every_arm_runs_a_case_with_a_scripted_model(monkeypatch):
         router = ev.RandomAllocator(0.5, 0) if name == "random_routing" else None
         row, _ = asyncio.run(ev.run_case(name, case, args, {}, lambda texts: [[1.0]] * len(texts), router))
         assert row["correct"] and row["lookups"] >= 1, (name, row)
+    args.governed = True
+    for name in ("retrieval_deep", "full"):
+        row, _ = asyncio.run(ev.run_case(name, case, args, {}, lambda texts: [[1.0]] * len(texts), None))
+        assert row["correct"] and row["lookups"] >= 1, (name, row)
     json.dumps(row)
 
 

@@ -680,6 +680,29 @@ class UnifiedCognitiveRuntime:
             self._state = self._replace(current, memory=memory)
             return self.state
 
+    async def forget(
+        self,
+        *,
+        memory_ids: Sequence[str] = (),
+        beliefs: Sequence[Mapping[str, Any]] = (),
+        predictions: Sequence[Prediction] = (),
+        observations: Sequence[Any] = (),
+    ) -> CognitiveRuntimeState:
+        """Drop content, for example when consent to use it is withdrawn."""
+        gone = frozenset(memory_ids)
+        async with self._lock:
+            current = self._state
+            drop_result = current.last_action_result is not None and current.last_action_result in observations
+            self._state = self._replace(
+                current,
+                memory=tuple(r for r in current.memory if r.record_id not in gone),
+                beliefs=tuple(b for b in current.beliefs if b not in beliefs),
+                predictions=tuple(p for p in current.predictions if p not in predictions),
+                observations=tuple(o for o in current.observations if o not in observations),
+                last_action_result=None if drop_result else current.last_action_result,
+            )
+            return self.state
+
     @staticmethod
     async def _propose(model: CognitiveModel, context: CognitiveContext) -> CognitiveProposal:
         proposal = model.propose(context)
