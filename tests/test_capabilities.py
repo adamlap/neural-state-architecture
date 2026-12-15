@@ -19,7 +19,7 @@ def capability(**overrides):
 
 
 def test_authority_issues_only_its_own_capabilities():
-    authority = CapabilityAuthority("runtime")
+    authority = CapabilityAuthority(issuer_id="runtime")
     issued = authority.issue(capability())
     assert issued.allows("cap-1", "agent-1", "filesystem.read", "/safe/data")
 
@@ -28,7 +28,7 @@ def test_authority_issues_only_its_own_capabilities():
 
 
 def test_capability_is_narrowly_scoped():
-    authority = CapabilityAuthority("runtime").issue(capability())
+    authority = CapabilityAuthority(issuer_id="runtime").issue(capability())
     assert not authority.allows("cap-1", "agent-1", "filesystem.write", "/safe/data")
     assert not authority.allows("cap-1", "agent-1", "filesystem.read", "/other")
     assert not authority.allows("cap-1", "agent-2", "filesystem.read", "/safe/data")
@@ -36,5 +36,5 @@ def test_capability_is_narrowly_scoped():
 
 def test_expired_capability_is_rejected():
     expired = capability(expires_at=datetime.now(timezone.utc) - timedelta(seconds=1))
-    authority = CapabilityAuthority("runtime").issue(expired)
+    authority = CapabilityAuthority(issuer_id="runtime").issue(expired)
     assert not authority.allows("cap-1", "agent-1", "filesystem.read", "/safe/data")

@@ -70,7 +70,7 @@ Canonical `nsa`, `nsa.core`, `nsa.cce` and `nsa.cognition` imports no longer eag
 
 ## Production key management
 
-`CapabilityAuthority.from_environment()` requires an explicit `NSA_CAPABILITY_MASTER_SECRET` (configurable variable name). The historical demo key remains only for backwards-compatible research fixtures and must not be used for production deployments.
+`CapabilityAuthority.from_environment()` requires an explicit `NSA_CAPABILITY_MASTER_SECRET` (configurable variable name). With no key, an authority uses a fresh random secret, so its tokens are valid only inside that process.
 
 ## Verification strategy
 

@@ -1,5 +1,6 @@
 """NSA capability-theoretic authorization and trust hierarchy."""
 from __future__ import annotations
+import copy
 import enum
 import functools
 import hashlib
@@ -9,9 +10,9 @@ import os
 import secrets
 import threading
 import time
-import warnings
 from dataclasses import dataclass, field
-from typing import Any, Dict, Optional, Set, Tuple
+from datetime import datetime, timezone
+from typing import Any, Dict, Iterable, Optional, Set, Tuple
 
 class TrustTier(enum.IntEnum):
     T0_COGNITION = 0
@@ -19,6 +20,31 @@ class TrustTier(enum.IntEnum):
     T2_REVERSIBLE = 2
     T3_SIDE_EFFECTS = 3
     T4_CRITICAL = 4
+
+@dataclass(frozen=True)
+class Capability:
+    """A standing, narrowly scoped grant issued outside model semantics.
+
+    The authority holds it and checks it by lookup; unlike a CapabilityToken it
+    is never handed to the caller as proof.
+    """
+
+    capability_id: str
+    issuer: str
+    subject: str
+    action: str
+    scope: str
+    purpose: str
+    expires_at: datetime | None = None
+    nonce: str | None = None
+
+    def valid_for(self, subject: str, action: str, scope: str, now: datetime | None = None) -> bool:
+        now = now or datetime.now(timezone.utc)
+        if self.subject != subject or self.action != action or self.scope != scope:
+            return False
+        if self.expires_at is not None and now >= self.expires_at:
+            return False
+        return True
 
 @dataclass(frozen=True)
 class CapabilityToken:
@@ -74,27 +100,61 @@ def _locked(method):
     return wrapper
 
 class CapabilityAuthority:
-    """External authority capable of minting and validating capabilities.
+    """The one authority for standing grants and signed tokens.
+
+    Grants are held by the authority and matched on subject, action and scope.
+    Tokens are signed, handed to a bearer and checked for replay.
 
     A capability can be *reserved* while an asynchronous effect is in flight.
     Reservation closes the concurrent-use window without consuming authority
     until the external operation has succeeded. Failed operations release the
     reservation and leave the token reusable.
     """
-    DEMO_SECRET = b"nsa-tcb-master-secret-key-3.0"
-    def __init__(self, master_secret_key: Optional[bytes] = None) -> None:
-        if master_secret_key is None:
-            warnings.warn(
-                "CapabilityAuthority is using the built-in demo secret, which is public: anyone can forge "
-                "tokens. Pass master_secret_key or use CapabilityAuthority.from_environment().",
-                RuntimeWarning, stacklevel=2)
-        self._master_secret = master_secret_key if master_secret_key is not None else self.DEMO_SECRET
+    def __init__(self, master_secret_key: Optional[bytes] = None, *, issuer_id: str = "runtime_tcb",
+                 capabilities: Iterable[Capability] = ()) -> None:
+        if isinstance(master_secret_key, str):
+            raise TypeError("master_secret_key must be bytes; name the grant issuer with issuer_id=")
+        # Without a key, a fresh random one: tokens are only valid inside this process.
+        self._master_secret = secrets.token_bytes(32) if master_secret_key is None else master_secret_key
         if not self._master_secret: raise ValueError("master_secret_key must be non-empty")
+        self.issuer_id = issuer_id
+        self.capabilities: frozenset[Capability] = frozenset()
+        for capability in capabilities:
+            self.capabilities |= {self._own(capability)}
         # replay/reservation state is check-then-act; serialise it so a one-shot token
         # cannot be consumed twice by concurrent callers
         self._lock = threading.RLock()
         self._consumed_nonces: Set[str] = set()
         self._reserved_nonces: Dict[str, str] = {}
+
+    def _own(self, capability: Capability) -> Capability:
+        if capability.issuer != self.issuer_id:
+            raise PermissionError("capability issuer does not match authority")
+        return capability
+
+    def issue(self, capability: Capability) -> "CapabilityAuthority":
+        """Return an authority that also holds this grant; this one is unchanged.
+
+        Both share the secret and the replay state.
+        """
+        widened = copy.copy(self)
+        widened.capabilities = self.capabilities | {self._own(capability)}
+        return widened
+
+    def match(self, capability_id: str, subject: str, action: str, scope: str) -> Optional[Capability]:
+        for c in self.capabilities:
+            if c.capability_id == capability_id and c.valid_for(subject, action, scope):
+                return c
+        return None
+
+    def allows(self, capability_id: str, subject: str, action: str, scope: str) -> bool:
+        return self.match(capability_id, subject, action, scope) is not None
+
+    def get(self, capability_id: str) -> Capability:
+        for capability in self.capabilities:
+            if capability.capability_id == capability_id:
+                return capability
+        raise PermissionError(f"unknown capability: {capability_id}")
 
     @classmethod
     def ephemeral(cls) -> "CapabilityAuthority":
@@ -183,4 +243,4 @@ class CapabilityAuthority:
         ok, reason = self.verify_capability(token, action_id, required_tier, current_time)
         return (False, reason) if not ok else self.consume_capability(token)
 
-__all__ = ["CapabilityToken", "CapabilityAuthority", "TrustThermodynamicsVector", "TrustTier"]
+__all__ = ["Capability", "CapabilityToken", "CapabilityAuthority", "TrustThermodynamicsVector", "TrustTier"]

@@ -90,7 +90,7 @@ def test_capability_gate_with_authority_registry():
         scope="local",
         purpose="reading metrics",
     )
-    auth = CapabilityAuthority("root_authority").issue(cap)
+    auth = CapabilityAuthority(issuer_id="root_authority").issue(cap)
     gate = CapabilityGate(authority=auth)
 
     allow_decision = SecurityDecision(

@@ -31,7 +31,7 @@ def test_without_a_registry_the_authorizer_never_sees_model_risk_claims():
 
 
 def test_gate_checks_the_scope_the_caller_names():
-    authority = CapabilityAuthority("root").issue(
+    authority = CapabilityAuthority(issuer_id="root").issue(
         Capability("write", "root", "agent", "execute", "project-a", "test"),
     )
     gate = CapabilityGate(authority)

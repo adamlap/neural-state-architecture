@@ -71,7 +71,7 @@ partial and stated there.
 | Finding | Consequence |
 |---|---|
 | The cognitive runtime does not call the policy engine, capability gate or taint tracking (A-01) | Allocation is governed only by whatever authorizer a caller injects; default denies all actions |
-| Two capability systems with the same class name; only one signed (A-02) | One must go |
+| ~~Two capability systems~~ one authority now (A-02 fixed) | Standing grants are still unsigned lookups and cannot be attenuated (E-06) |
 | No owner or principal on any state (A-04) | Spec Tests 1, 3 and 6 cannot be written yet |
 | Authorisation decisions in the cognitive runtime leave no record without an allocator (E-01); audit logs are in-memory (E-02) | Spec Test 10 unmet |
 | Safety kernel imports `torch` (A-05) | The trusted base is larger than it should be |

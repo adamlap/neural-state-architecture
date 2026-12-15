@@ -1,7 +1,6 @@
 """Regression tests for capability handling in the governed transaction engines."""
 import asyncio
 import threading
-import warnings
 
 import pytest
 
@@ -119,25 +118,6 @@ def test_a_token_can_only_be_consumed_once_across_threads():
     [t.start() for t in threads]
     [t.join() for t in threads]
     assert len(wins) == 1
-
-
-def test_default_demo_secret_warns():
-    with pytest.warns(RuntimeWarning, match="demo secret"):
-        CapabilityAuthority()
-    with warnings.catch_warnings():
-        warnings.simplefilter("error")
-        CapabilityAuthority(b"explicit-secret")  # explicit key: no warning
-
-
-def test_library_defaults_do_not_use_the_public_demo_secret():
-    from nsa.core.safety_kernel import ImmutableSafetyKernel
-    with warnings.catch_warnings():
-        warnings.simplefilter("error")
-        kernel = ImmutableSafetyKernel()
-    forged = CapabilityAuthority.DEMO_SECRET
-    token = CapabilityAuthority(forged).mint_capability("p", "a", "s", TrustTier.T2_REVERSIBLE)
-    ok, _ = kernel.capability_authority.verify_capability(token, "a", TrustTier.T2_REVERSIBLE)
-    assert not ok  # a token signed with the well-known secret is rejected
 
 
 def test_max_calls_token_is_renewable_across_ticks_sync():
