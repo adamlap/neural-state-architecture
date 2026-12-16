@@ -185,13 +185,15 @@ protection once R starts.
 
 ### Track R: runtime consolidation (absorbs the earlier M3, "one cognitive path")
 
-- **R1. Cognitive runtime on the kernel.** Wrap `UnifiedCognitiveRuntime` state as
-  owned domains behind a compatibility adapter; route authorisation through the
-  monitor; type beliefs and observations with provenance and integrity (R-01).
-  No behaviour change intended.
-  **Exit:** the E1 evaluation reproduces (everything on 45%, retrieval only 73%,
-  within its intervals); every authorisation yields a logged decision. If
-  behaviour degrades, record it and escalate; do not adjust the benchmark.
+- **R1. Cognitive runtime on the kernel** [decided, done except integrity
+  labels]. `GovernedCognitiveRuntime`: memory and observations enter through the
+  monitor, conclusions are recorded as inferred, tools are authorized and run
+  there.
+  **Exit met:** on E1's cases, retrieval only reproduces exactly (88 of 120) and
+  everything on is within its interval (60 against 54); every authorisation is
+  logged.
+  **Not done:** beliefs and observations carry provenance but no integrity
+  label (R-01), and the integrated runtime does not use the kernel.
 - **R2. Fold the other runtimes in.** `nsa.NSA`, the CCE persistent state and the
   integrated runtime move onto domains; duplicate state paths are removed
   ([state ownership audit](research/NSA_STATE_OWNERSHIP_AUDIT.md)).

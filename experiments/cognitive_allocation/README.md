@@ -234,3 +234,20 @@ shapes, 120 cases per arm, qwen2.5 0.5b and 3b. Raw data:
   10 points are not reliably separable.
 - Comparisons other than against plain 3b were chosen after seeing the data.
 
+### The same evaluation through the governance kernel
+
+`--governed`, at `941b529`, same 120 cases. Raw data:
+`results/cognitive_allocation_evaluation_governed.json`.
+
+| Arm | Correct, direct | Correct, kernel | Cases with the same answer |
+|---|---|---|---|
+| retrieval only | 88 | 88 | 120 |
+| everything on | 54 | 60 | 102 |
+
+With a stand-in model whose reply depends only on its prompt, both paths sent
+identical prompts and produced identical rows in all ten arms tried (random
+routing excluded). The difference in the full arm therefore starts in the model
+server's replies, not in the kernel. It also shows that rerunning the full arm
+on the same cases can move by about 6 of 120, so smaller gaps between its
+variants mean little.
+
