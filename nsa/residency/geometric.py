@@ -119,6 +119,9 @@ class GeometricResidencyPredictor(ResidencyPredictor):
                 self.baseline.predict(regions, state, current_region)
             )
 
+        if self.geometry_weight == 0.0:
+            return baseline_scores or {region.region_id: 0.0 for region in regions}
+
         context = _context_text(state)
         if not context:
             return baseline_scores or {region.region_id: 0.0 for region in regions}
