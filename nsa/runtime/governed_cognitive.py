@@ -109,19 +109,24 @@ class GovernedCognitiveRuntime:
         """Retrieve geometrically related admitted records, rechecking live consent."""
         if self.geometry is None:
             raise RuntimeError("geometric cognition is disabled; supply geometry_embedder")
-        matches = self.geometry.query(query, top_k=top_k)
+        matches = self.geometry.query(query, top_k=max(top_k, self.geometry.size))
         readable = []
         for match in matches:
             if self._readable(match.source_id):
                 readable.append(match)
             else:
                 self.geometry.remove_source(match.source_id)
-        return tuple(readable)
+        return tuple(readable[:top_k])
 
     @property
     def geometric_trajectory(self):
-        """Recent trajectory summary, or None when geometry is disabled/empty."""
-        return None if self.geometry is None else self.geometry.trajectory()
+        """Recent consent-valid trajectory, or None when disabled/empty."""
+        if self.geometry is None:
+            return None
+        for source_id in tuple(self._context):
+            if not self._readable(source_id):
+                self.geometry.remove_source(source_id)
+        return self.geometry.trajectory()
 
     async def add_memory(self, record: MemoryRecord) -> str:
         """Own memory; returns the kernel record id, which others can be granted."""
