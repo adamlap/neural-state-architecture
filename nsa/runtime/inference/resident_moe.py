@@ -21,6 +21,7 @@ from nsa.residency import (
     GeometricResidencyPredictor,
 )
 from nsa.residency.accelerate_prefetch import AccelerateDiskPrefetcher
+from nsa.residency.predictor import HeuristicResidencyPredictor
 from nsa.residency.io_pipeline import AsyncMaterializationPipeline
 from nsa.residency.moe_regions import build_moe_regions, detect_moe_spec, infer_moe_spec_from_model
 from nsa.residency.quantized_storage import QuantizedRegionStore
