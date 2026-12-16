@@ -39,7 +39,8 @@ _LAZY = {
         name: ("nsa.cognition.system_one_runtime", name)
         for name in ("DecisionQuestion", "SystemOneDecision", "SystemOneTick", "SystemOneController", "DeterministicSystemOneBackend", "CallableSystemOneBackend", "SystemOneBackend")
     },
-    "FrozenCausalLMLogitBackend": ("nsa.cognition.system_one_hf", "FrozenCausalLMLogitBackend"),\n    **{name: ("nsa.cognition.geometric_dynamics", name) for name in ("DynamicsFit", "LearnedGeometricDynamics")},
+    "FrozenCausalLMLogitBackend": ("nsa.cognition.system_one_hf", "FrozenCausalLMLogitBackend"),
+    **{name: ("nsa.cognition.geometric_dynamics", name) for name in ("DynamicsFit", "LearnedGeometricDynamics")},
     **{name: ("nsa.cognition.trust", name) for name in ("TrustPolicy", "TrustLedger", "TrustedAnswer", "decide_with_trust")},
 }
 
