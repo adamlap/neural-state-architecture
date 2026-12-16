@@ -102,3 +102,26 @@ def test_neural_residency_manager_uses_geometric_task_relevance_in_its_plan():
     scores = {decision.region_id: decision.score for decision in plan}
 
     assert scores["vision"] > scores["language"]
+
+
+def test_predictor_rejects_non_finite_configuration():
+    import pytest
+
+    with pytest.raises(ValueError, match="geometry_weight"):
+        GeometricResidencyPredictor(embed, geometry_weight=float("nan"))
+    with pytest.raises(ValueError, match="temperature"):
+        GeometricResidencyPredictor(embed, temperature=float("inf"))
+
+
+def test_execution_feedback_still_trains_transition_baseline():
+    baseline = HeuristicResidencyPredictor()
+    predictor = GeometricResidencyPredictor(embed, baseline=baseline)
+    predictor.observe("layer.0", "language", {"tags": ["language"]})
+
+    scores = predictor.predict(
+        [NeuralRegion("vision"), NeuralRegion("language")],
+        {},
+        current_region="layer.0",
+    )
+
+    assert scores["language"] == 1.0
