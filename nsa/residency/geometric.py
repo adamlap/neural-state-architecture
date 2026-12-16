@@ -29,6 +29,8 @@ def _context_text(state: Mapping[str, object]) -> str:
 
 def _region_text(region: NeuralRegion) -> str:
     parts = [region.region_id]
+    if region.semantic_description.strip():
+        parts.append(region.semantic_description.strip())
     parts.extend(region.semantic_tags)
     parts.extend(region.parameter_prefixes)
     parts.extend(f"depends on {item}" for item in region.dependencies)
