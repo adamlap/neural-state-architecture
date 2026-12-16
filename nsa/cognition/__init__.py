@@ -41,7 +41,8 @@ _LAZY = {
     },
     "FrozenCausalLMLogitBackend": ("nsa.cognition.system_one_hf", "FrozenCausalLMLogitBackend"),
     **{name: ("nsa.cognition.geometric_dynamics", name) for name in ("DynamicsFit", "LearnedGeometricDynamics")},
-    **{name: ("nsa.cognition.contextual_dynamics", name) for name in ("ContextualTransition", "ContextualDynamicsFit", "DynamicsRoute", "ContextualGeometricDynamics")},\n    **{name: ("nsa.cognition.temporal_trajectory", name) for name in ("TrajectoryCandidate", "TemporalPrediction", "TrajectoryFit", "PredictionError", "TemporalTrajectoryMemory")},
+    **{name: ("nsa.cognition.contextual_dynamics", name) for name in ("ContextualTransition", "ContextualDynamicsFit", "DynamicsRoute", "ContextualGeometricDynamics")},
+    **{name: ("nsa.cognition.temporal_trajectory", name) for name in ("TrajectoryCandidate", "TemporalPrediction", "TrajectoryFit", "PredictionError", "TemporalTrajectoryMemory")},
     **{name: ("nsa.cognition.trust", name) for name in ("TrustPolicy", "TrustLedger", "TrustedAnswer", "decide_with_trust")},
 }
 
