@@ -186,7 +186,34 @@ class GovernedCognitiveRuntime:
         await self._drop_revoked()
         for observation in observations:
             await self.add_observation(observation)
-        step = await self._runtime.step(task)
+        runtime_context: dict[str, Any] = {}
+        if self.geometry is not None:
+            geometric_items = []
+            active_task = task or self.state.active_task
+            if active_task:
+                memory_by_id = {item.record_id: item for item in self.state.memory}
+                for match in self.geometric_recall(active_task, top_k=5):
+                    admitted = self._context.get(match.source_id)
+                    if admitted is None or admitted[0] != "memory_ids":
+                        continue
+                    record = memory_by_id.get(admitted[1])
+                    if record is None:
+                        continue
+                    geometric_items.append({
+                        "record_id": record.record_id,
+                        "content": record.content,
+                        "source": record.source,
+                        "confidence": record.confidence,
+                        "validation": record.validation.value,
+                        "similarity": match.score,
+                    })
+            trajectory = self.geometric_trajectory
+            runtime_context["geometric"] = {
+                "metric": self.geometry.metric,
+                "memory": tuple(geometric_items),
+                "trajectory": asdict(trajectory) if trajectory is not None else None,
+            }
+        step = await self._runtime.step(task, context_metadata=runtime_context)
         # Over-approximate lineage: a conclusion derives from everything admitted.
         context = tuple(self._context)
         if step.supported is not False:
