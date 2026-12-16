@@ -96,6 +96,10 @@ _LAZY = {
     "RuntimeSelfModel": ("nsa.runtime.unified_runtime", "RuntimeSelfModel"),
     "IntegratedCognitiveRuntime": ("nsa.runtime.integrated_runtime", "IntegratedCognitiveRuntime"),
     "IntegratedCognitiveStep": ("nsa.runtime.integrated_runtime", "IntegratedCognitiveStep"),
+    "GeometricCognitiveSubstrate": ("nsa.cognition.geometry", "GeometricCognitiveSubstrate"),
+    "GeometricMatch": ("nsa.cognition.geometry", "GeometricMatch"),
+    "GeometricPoint": ("nsa.cognition.geometry", "GeometricPoint"),
+    "GeometricTrajectory": ("nsa.cognition.geometry", "GeometricTrajectory"),
     "IntegratedObservation": ("nsa.runtime.integrated_runtime", "IntegratedObservation"),
 }
 

@@ -64,6 +64,10 @@ _EXPORTS = {
     "IntegratedCognitiveRuntime": ("nsa.runtime.integrated_runtime", "IntegratedCognitiveRuntime"),
     "IntegratedCognitiveStep": ("nsa.runtime.integrated_runtime", "IntegratedCognitiveStep"),
     "IntegratedObservation": ("nsa.runtime.integrated_runtime", "IntegratedObservation"),
+    "GeometricCognitiveSubstrate": ("nsa.cognition.geometry", "GeometricCognitiveSubstrate"),
+    "GeometricMatch": ("nsa.cognition.geometry", "GeometricMatch"),
+    "GeometricPoint": ("nsa.cognition.geometry", "GeometricPoint"),
+    "GeometricTrajectory": ("nsa.cognition.geometry", "GeometricTrajectory"),
 }
 
 __all__ = list(_EXPORTS)

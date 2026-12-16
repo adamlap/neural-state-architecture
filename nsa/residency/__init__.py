@@ -8,6 +8,7 @@ from nsa.residency.instrumentation import instrument_decoder_layers
 from nsa.residency.controller import ActiveResidencyController, PrefetchTask
 from nsa.residency.cognitive import cognitive_state_features
 from nsa.residency.learned import OnlineResidencyPredictor
+from nsa.residency.geometric import GeometricResidencyPredictor
 from nsa.residency.trace import ResidencyTrace
 from nsa.residency.accelerate_prefetch import AccelerateDiskPrefetcher
 from nsa.residency.execution_backend import CpuBackend, DeviceBuffer, DeviceInfo, ExecutionBackend, TransferMetrics, value_nbytes
@@ -35,7 +36,7 @@ __all__ = [
     "ResidencyPolicy", "ResidencyDecision", "ResidencyCache", "ResidencyPredictor",
     "HeuristicResidencyPredictor", "NeuralResidencyManager", "instrument_decoder_layers",
     "ActiveResidencyController", "PrefetchTask", "cognitive_state_features",
-    "OnlineResidencyPredictor", "ResidencyTrace", "AccelerateDiskPrefetcher",
+    "OnlineResidencyPredictor", "GeometricResidencyPredictor", "ResidencyTrace", "AccelerateDiskPrefetcher",
     "CpuBackend", "DeviceBuffer", "DeviceInfo", "ExecutionBackend", "TransferMetrics", "value_nbytes",
     "ExecutionGraph", "ExecutionGraphRunner", "ExecutionMetrics", "ExecutionOp",
     "compile_execution_graph", "compile_residency_regions", "ModelResidencyPlan", "build_model_residency_plan",

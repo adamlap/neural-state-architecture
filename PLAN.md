@@ -306,6 +306,7 @@ The earlier plan parked these. They now have a place.
 |---|---|
 | Neural residency, kernels, backends, KV cache | Inference infrastructure behind the model integration interface; out of the Spec's scope; maintained, not extended |
 | Holographic state field, state algebra | Candidate memory and attention mechanisms inside Layer 3; opt-in until they beat a baseline (principle 6) |
+| Geometric Cognitive Substrate (GCS) | Opt-in metric retrieval, observation trajectories and task-aware neural-region relevance over caller-supplied embeddings; derived records remain owner-mediated, while residency policy retains placement authority ([design](docs/GEOMETRIC_COGNITIVE_SUBSTRATE.md)) |
 | Multi-agent safety | Becomes composition (K3), no longer a separate protocol |
 | Consciousness-inspired harnesses, self-modification | Remain parked; self-modification of governance is excluded by invariant I9 |
 

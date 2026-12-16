@@ -13,6 +13,7 @@ from nsa.residency import ActiveResidencyController, MemoryTier, NeuralRegion, N
 from nsa.residency.accelerate_prefetch import AccelerateDiskPrefetcher
 from nsa.residency.sizing import layer_sizes
 from nsa.residency.predictor import HeuristicResidencyPredictor
+from nsa.residency.geometric import GeometricResidencyPredictor
 
 class SelectiveStorageTransformersBackend(InferenceBackend):
     """Disk-backed Transformers inference with NSA residency planning."""
@@ -35,7 +36,8 @@ class SelectiveStorageTransformersBackend(InferenceBackend):
                  prefetch: bool=True, hot_layers: int=2, warm_layers: int=2, no_split_module_classes: Optional[List[str]]=None,
                  dtype: str="auto", offload_folder: Optional[str]=None, trust_remote_code: bool=False,
                  lookahead: int=2, storage_mode: str="selective", learned_predictor: bool=False,
-                 adaptive_lookahead: bool=False, min_lookahead: int=1, max_lookahead: Optional[int]=None) -> None:
+                 adaptive_lookahead: bool=False, min_lookahead: int=1, max_lookahead: Optional[int]=None,
+                 geometry_embedder: Optional[Any]=None, geometry_weight: float=0.35) -> None:
         self.model_name=model_name
         self.model_path=model_path or model_name
         self.mode=BackendMode(mode) if isinstance(mode,str) else mode
@@ -52,6 +54,7 @@ class SelectiveStorageTransformersBackend(InferenceBackend):
             raise ValueError("storage_mode must be selective, resident, or disk")
         self.storage_mode = storage_mode
         self.learned_predictor = bool(learned_predictor)
+        self.geometry_enabled = geometry_embedder is not None
         self.adaptive_lookahead = bool(adaptive_lookahead)
         self.min_lookahead = max(0, int(min_lookahead))
         self.max_lookahead = max(self.min_lookahead, int(max_lookahead)) if max_lookahead is not None else (max(self.min_lookahead, 8) if self.adaptive_lookahead else max(self.min_lookahead, self.lookahead))
@@ -65,16 +68,23 @@ class SelectiveStorageTransformersBackend(InferenceBackend):
         self.residency_controller: Optional[ActiveResidencyController]=None
         self._active_residency_state: Mapping[str, object] = {"tags": []}
         self.trace=ResidencyTrace()
-        predictor = None
         if self.learned_predictor:
             from nsa.residency.learned import OnlineResidencyPredictor
-            predictor = OnlineResidencyPredictor()
+            baseline = OnlineResidencyPredictor()
+        else:
+            baseline = HeuristicResidencyPredictor()
+        predictor = (
+            GeometricResidencyPredictor(
+                geometry_embedder, baseline=baseline, geometry_weight=geometry_weight,
+            )
+            if geometry_embedder is not None else baseline
+        )
         self.residency=NeuralResidencyManager(
             ResidencyPolicy(
                 vram_budget_bytes=int(vram_budget_gb*1024**3),
                 ram_budget_bytes=int(ram_budget_gb*1024**3),
             ),
-            predictor=predictor or HeuristicResidencyPredictor(),
+            predictor=predictor,
         )
         self.residency.trace = self.trace
 
@@ -268,9 +278,8 @@ class SelectiveStorageTransformersBackend(InferenceBackend):
         if not self._loaded: self.load_model()
         import torch
         assert self.model is not None and self.tokenizer is not None
-        # Residency features come from NSA cognitive state only; prompt text is
-        # deliberately not turned into residency tags.
-        self._active_residency_state = cognitive_state_features(state)
+        # The active prompt is a semantic relevance hint, never a residency tag.
+        self._active_residency_state = cognitive_state_features(state, semantic_context=prompt)
         self.residency.set_active_state(self._active_residency_state)
         decisions=self.residency.plan(self._active_residency_state)
         for decision in decisions: self.residency.scores[decision.region_id]=decision.score
