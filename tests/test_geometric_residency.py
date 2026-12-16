@@ -125,3 +125,41 @@ def test_execution_feedback_still_trains_transition_baseline():
     )
 
     assert scores["language"] == 1.0
+
+
+def test_cognitive_features_preserve_task_text_without_turning_it_into_tags():
+    from nsa.residency.cognitive import cognitive_state_features
+
+    features = cognitive_state_features(
+        {"goal": "inspect images", "tags": ["vision"]},
+        semantic_context="classify this photograph",
+    )
+
+    assert features["semantic_context"] == "classify this photograph inspect images"
+    assert features["tags"] == ["vision"]
+
+
+def test_selective_storage_backend_can_opt_into_prompt_conditioned_geometry():
+    from nsa.residency.geometric import GeometricResidencyPredictor
+    from nsa.runtime.inference.resident_transformers import SelectiveStorageTransformersBackend
+
+    backend = SelectiveStorageTransformersBackend(
+        mode="mock", device="cpu", geometry_embedder=embed,
+    )
+
+    assert isinstance(backend.residency.predictor, GeometricResidencyPredictor)
+    assert backend.geometry_enabled is True
+    backend.close()
+
+
+def test_moe_and_dense_substrate_backend_can_opt_into_prompt_conditioned_geometry():
+    from nsa.residency.geometric import GeometricResidencyPredictor
+    from nsa.runtime.inference.resident_moe import SubstrateTransformersBackend
+
+    backend = SubstrateTransformersBackend(
+        model_name="test-moe", mode="mock", device="cpu", geometry_embedder=embed,
+    )
+
+    assert isinstance(backend.residency.predictor, GeometricResidencyPredictor)
+    assert backend.geometry_enabled is True
+    backend.close()
