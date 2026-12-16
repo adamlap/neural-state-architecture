@@ -195,3 +195,21 @@ def test_region_descriptors_are_embedded_in_one_batch_and_cached():
     predictor.predict(regions, {"task": "language"})
     assert len(batches) == 3  # cached region descriptors; only task is re-embedded
     assert len(batches[-1]) == 1
+
+
+def test_natural_language_region_description_controls_semantic_match():
+    predictor = GeometricResidencyPredictor(embed, geometry_weight=1.0)
+    regions = [
+        NeuralRegion(
+            "expert.0",
+            semantic_description="understands visual scenes and image features",
+        ),
+        NeuralRegion(
+            "expert.1",
+            semantic_description="understands spoken language and dialogue",
+        ),
+    ]
+
+    scores = predictor.predict(regions, {"semantic_context": "vision"})
+
+    assert scores["expert.0"] > scores["expert.1"]
