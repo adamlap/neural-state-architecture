@@ -281,6 +281,7 @@ class UnifiedCognitiveRuntime:
         *,
         observations: Sequence[Any] = (),
         system: str | None = None,
+        context_metadata: Mapping[str, Any] | None = None,
     ) -> CognitiveRuntimeStep:
         """Run one serialized cognitive cycle and commit its governed transition.
 
@@ -295,6 +296,8 @@ class UnifiedCognitiveRuntime:
             active_task = task or before.active_task
             depth, reason, inputs = None, "", None
             metadata = {"state_revision": before.revision}
+            if context_metadata:
+                metadata["runtime_context"] = copy.deepcopy(dict(context_metadata))
             model = self.model
             visible = copy.deepcopy(before)
             if self.focus is not None:
