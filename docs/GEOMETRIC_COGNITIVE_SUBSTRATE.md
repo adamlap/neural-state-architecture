@@ -102,3 +102,17 @@ entries are removed. The embedder must be stable across task and region text.
 This is a relevance prior, not a measured prediction of next execution; it
 must be evaluated against transition-only and tag-only baselines on held-out
 execution traces before being enabled by default.
+
+
+### Inference backend opt-in
+
+Both SelectiveStorageTransformersBackend and SubstrateTransformersBackend accept
+geometry_embedder and geometry_weight constructor arguments. Supplying an
+embedder opts the backend into geometric residency; leaving it unset preserves
+the existing heuristic/online predictor. The active generation prompt is
+passed as semantic_context (capped at 4,000 characters), not converted into
+residency tags. Existing cognitive-state tags and goal text are retained.
+
+The embedder is application-supplied, so this path adds no mandatory model
+download or network dependency. It should normally batch/cache region
+descriptors and embed only the current task at generation time.
