@@ -213,3 +213,19 @@ def test_natural_language_region_description_controls_semantic_match():
     scores = predictor.predict(regions, {"semantic_context": "vision"})
 
     assert scores["expert.0"] > scores["expert.1"]
+
+
+def test_zero_geometry_weight_disables_semantic_relevance():
+    baseline = HeuristicResidencyPredictor()
+    baseline.observe_transition("a", "b")
+    predictor = GeometricResidencyPredictor(
+        embed, baseline=baseline, geometry_weight=0.0,
+    )
+
+    scores = predictor.predict(
+        [NeuralRegion("vision"), NeuralRegion("language")],
+        {"task": "vision"},
+        current_region="a",
+    )
+
+    assert scores == {"vision": 0.0, "language": 1.0}
