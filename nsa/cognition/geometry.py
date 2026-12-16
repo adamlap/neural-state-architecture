@@ -105,7 +105,13 @@ class GeometricCognitiveSubstrate:
         encoded = self.embed(items)
         if len(encoded) != len(items):
             raise ValueError("embedder must return exactly one vector per input")
-        return tuple(_vector(item, dimension=self._dimension) for item in encoded)
+        dimension = self._dimension
+        vectors = []
+        for item in encoded:
+            vector = _vector(item, dimension=dimension)
+            dimension = len(vector) if dimension is None else dimension
+            vectors.append(vector)
+        return tuple(vectors)
 
     def encode(self, text: str) -> tuple[float, ...]:
         return self.encode_many((text,))[0]
