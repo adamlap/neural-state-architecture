@@ -98,13 +98,17 @@ class GeometricCognitiveSubstrate:
     def dimension(self) -> int | None:
         return self._dimension
 
-    def encode(self, text: str) -> tuple[float, ...]:
-        if not isinstance(text, str) or not text.strip():
-            raise ValueError("geometric text must be a non-empty string")
-        encoded = self.embed([text])
-        if len(encoded) != 1:
+    def encode_many(self, texts: Sequence[str]) -> tuple[tuple[float, ...], ...]:
+        items = tuple(texts)
+        if not items or any(not isinstance(text, str) or not text.strip() for text in items):
+            raise ValueError("geometric texts must be non-empty strings")
+        encoded = self.embed(items)
+        if len(encoded) != len(items):
             raise ValueError("embedder must return exactly one vector per input")
-        return _vector(encoded[0], dimension=self._dimension)
+        return tuple(_vector(item, dimension=self._dimension) for item in encoded)
+
+    def encode(self, text: str) -> tuple[float, ...]:
+        return self.encode_many((text,))[0]
 
     def add(
         self,
@@ -153,12 +157,13 @@ class GeometricCognitiveSubstrate:
         self._trajectory = [item for item in self._trajectory if item[0] != source_id]
         return len(removed) + before - len(self._trajectory)
 
-    def query(self, text: str, *, top_k: int = 5) -> tuple[GeometricMatch, ...]:
+    def _rank_vector(self, query: tuple[float, ...], top_k: int) -> tuple[GeometricMatch, ...]:
         if top_k <= 0:
             raise ValueError("top_k must be positive")
+        if self._dimension is not None and len(query) != self._dimension:
+            raise ValueError("query vector dimension does not match the geometric space")
         if not self._points:
             return ()
-        query = self.encode(text)
         matches = []
         for point in self._points.values():
             if self.metric == "cosine":
@@ -169,6 +174,30 @@ class GeometricCognitiveSubstrate:
             matches.append(GeometricMatch(point.record_id, point.source_id, score, point.confidence))
         matches.sort(key=lambda item: (-item.score, item.record_id))
         return tuple(matches[:top_k])
+
+    def query(self, text: str, *, top_k: int = 5) -> tuple[GeometricMatch, ...]:
+        if top_k <= 0:
+            raise ValueError("top_k must be positive")
+        if not self._points:
+            return ()
+        return self._rank_vector(self.encode(text), top_k)
+
+    def analogy(self, a: str, b: str, c: str, *, top_k: int = 5) -> tuple[GeometricMatch, ...]:
+        """Solve a:b :: c:? with the vector offset b - a + c.
+
+        This is a representation-space transformation, not causal inference.
+        Its quality depends entirely on the supplied embedding model.
+        """
+        if top_k <= 0:
+            raise ValueError("top_k must be positive")
+        if not self._points:
+            return ()
+        va, vb, vc = self.encode_many((a, b, c))
+        transformed = _vector(
+            tuple(bv - av + cv for av, bv, cv in zip(va, vb, vc, strict=True)),
+            dimension=self._dimension,
+        )
+        return self._rank_vector(transformed, top_k)
 
     def trajectory(self) -> GeometricTrajectory | None:
         if not self._trajectory:
