@@ -116,3 +116,19 @@ residency tags. Existing cognitive-state tags and goal text are retained.
 The embedder is application-supplied, so this path adds no mandatory model
 download or network dependency. It should normally batch/cache region
 descriptors and embed only the current task at generation time.
+
+
+### Semantic region descriptions
+
+NeuralRegion now accepts an optional semantic_description. Applications can
+use it to describe a region's learned function in natural language (for
+example, "visual scene and image feature processing") rather than relying
+only on opaque layer IDs and parameter paths. The geometric predictor embeds
+this description alongside structural tags and dependencies. This is
+especially important for specialist-level MoE residency: expert indices alone
+do not tell the embedding model what an expert has learned.
+
+Descriptions should come from model documentation, validated profiling or
+application-owned metadata. Do not infer specialist meaning from expert
+numbers. If no description is available, the predictor falls back to the
+structural descriptor and should be treated as a weaker relevance signal.
