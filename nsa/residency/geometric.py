@@ -83,16 +83,25 @@ class GeometricResidencyPredictor(ResidencyPredictor):
         for stale in set(self._region_signatures) - active:
             self.geometry.remove_source(stale)
             self._region_signatures.pop(stale, None)
+
+        pending: list[tuple[NeuralRegion, str]] = []
         for region in regions:
             descriptor = _region_text(region)
             if self._region_signatures.get(region.region_id) == descriptor:
                 continue
             self.geometry.remove_source(region.region_id)
-            self.geometry.add(
-                f"region:{region.region_id}", descriptor,
-                source_id=region.region_id,
-            )
-            self._region_signatures[region.region_id] = descriptor
+            pending.append((region, descriptor))
+
+        # Batch only changed descriptors. This avoids one embedder/model call
+        # per region when a model is first registered or its layout changes.
+        if pending:
+            vectors = self.geometry.encode_many([descriptor for _, descriptor in pending])
+            for (region, descriptor), vector in zip(pending, vectors, strict=True):
+                self.geometry.add_vector(
+                    f"region:{region.region_id}", vector,
+                    source_id=region.region_id,
+                )
+                self._region_signatures[region.region_id] = descriptor
 
     def predict(
         self,
