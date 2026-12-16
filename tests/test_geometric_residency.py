@@ -4,17 +4,15 @@ from nsa.residency.types import NeuralRegion
 
 
 def embed(texts):
-    vectors = {
-        "vision": (1.0, 0.0, 0.0),
-        "image encoder vision image": (1.0, 0.0, 0.0),
-        "language": (0.0, 1.0, 0.0),
-        "text decoder language text": (0.0, 1.0, 0.0),
-        "audio": (0.0, 0.0, 1.0),
-    }
     result = []
     for text in texts:
-        key = text.lower()
-        result.append(vectors.get(key, (0.0, 0.0, 1.0)))
+        lowered = text.lower()
+        if "vision" in lowered:
+            result.append((1.0, 0.0, 0.0))
+        elif "language" in lowered:
+            result.append((0.0, 1.0, 0.0))
+        else:
+            result.append((0.0, 0.0, 1.0))
     return result
 
 
