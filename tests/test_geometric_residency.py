@@ -1,0 +1,86 @@
+from nsa.residency.geometric import GeometricResidencyPredictor
+from nsa.residency.predictor import HeuristicResidencyPredictor
+from nsa.residency.types import NeuralRegion
+
+
+def embed(texts):
+    vectors = {
+        "vision": (1.0, 0.0, 0.0),
+        "image encoder vision image": (1.0, 0.0, 0.0),
+        "language": (0.0, 1.0, 0.0),
+        "text decoder language text": (0.0, 1.0, 0.0),
+        "audio": (0.0, 0.0, 1.0),
+    }
+    result = []
+    for text in texts:
+        key = text.lower()
+        result.append(vectors.get(key, (0.0, 0.0, 1.0)))
+    return result
+
+
+def test_task_geometry_prioritises_semantically_relevant_regions():
+    predictor = GeometricResidencyPredictor(embed, geometry_weight=1.0)
+    regions = [
+        NeuralRegion("vision", parameter_prefixes=("image encoder",), semantic_tags=("vision",)),
+        NeuralRegion("language", parameter_prefixes=("text decoder",), semantic_tags=("language",)),
+    ]
+
+    scores = predictor.predict(regions, {"task": "vision"})
+
+    assert scores["vision"] > scores["language"]
+    assert abs(sum(scores.values()) - 1.0) < 1e-9
+
+
+def test_geometry_blends_with_execution_transition_evidence():
+    baseline = HeuristicResidencyPredictor()
+    baseline.observe_transition("layer.0", "language")
+    predictor = GeometricResidencyPredictor(
+        embed, baseline=baseline, geometry_weight=0.25,
+    )
+    regions = [
+        NeuralRegion("vision", semantic_tags=("vision",)),
+        NeuralRegion("language", semantic_tags=("language",)),
+    ]
+
+    scores = predictor.predict(regions, {"task": "vision"}, current_region="layer.0")
+
+    assert scores["language"] > scores["vision"]
+    assert abs(sum(scores.values()) - 1.0) < 1e-9
+
+
+def test_missing_semantic_context_falls_back_to_baseline():
+    baseline = HeuristicResidencyPredictor()
+    baseline.observe_transition("a", "b")
+    predictor = GeometricResidencyPredictor(embed, baseline=baseline)
+    regions = [NeuralRegion("a"), NeuralRegion("b")]
+
+    scores = predictor.predict(regions, {}, current_region="a")
+
+    assert scores == {"a": 0.0, "b": 1.0}
+
+
+def test_region_descriptor_changes_refresh_geometry_cache():
+    predictor = GeometricResidencyPredictor(embed, geometry_weight=1.0)
+    regions = [NeuralRegion("region", semantic_tags=("vision",))]
+
+    predictor.predict(regions, {"task": "vision"})
+    first = predictor._region_signatures["region"]
+    predictor.predict(
+        [NeuralRegion("region", semantic_tags=("language",))],
+        {"task": "vision"},
+    )
+
+    assert predictor._region_signatures["region"] != first
+    assert predictor.geometry.size == 1
+
+
+def test_region_removal_drops_stale_geometric_points():
+    predictor = GeometricResidencyPredictor(embed, geometry_weight=1.0)
+    predictor.predict(
+        [NeuralRegion("vision", semantic_tags=("vision",)),
+         NeuralRegion("language", semantic_tags=("language",))],
+        {"task": "vision"},
+    )
+    predictor.predict([NeuralRegion("vision", semantic_tags=("vision",))], {"task": "vision"})
+
+    assert predictor.geometry.size == 1
