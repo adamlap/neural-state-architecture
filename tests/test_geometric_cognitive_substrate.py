@@ -60,7 +60,7 @@ def test_source_removal_clears_derived_points_and_trajectory():
 
 
 def test_invalid_dimensions_and_non_finite_vectors_are_rejected():
-    space = GeometricCognitiveSubstrate(lambda texts: [(1.0, 2.0)] * len(texts))
+    space = GeometricCognitiveSubstrate(\n        lambda texts: [(1.0, 2.0) if text == "a" else (1.0, 2.0, 3.0) for text in texts]\n    )
     space.add("one", "a")
     with pytest.raises(ValueError, match="dimension"):
         space.add("two", "b")
