@@ -11,7 +11,7 @@ __all__ = [
     "ActionCandidate", "ActionSelector", "BeliefUpdater", "InformationGainModel", "Prediction", "PredictionError", "Predictor",
     "DeliberationDecision", "InformationNeed", "InformationSeekingPlanner", "UncertaintyDrivenDeliberator",
     "LatentCognitiveField", "LatentFieldConfig", "LatentThoughtVector", "CounterfactualSimulator", "CounterfactualBranch", "CounterfactualEvaluation", "SystemOneDecisionEngine", "TypedDecisionSchema", "CalibratedDecision", "CognitiveContext", "CognitiveModel", "CognitiveProposal", "InformationNeedProposal", "ToolRegistry", "ToolSpec",
-    "DecisionQuestion", "SystemOneDecision", "SystemOneTick", "SystemOneController", "DeterministicSystemOneBackend", "CallableSystemOneBackend", "SystemOneBackend",
+    "DecisionQuestion", "SystemOneDecision", "SystemOneTick", "SystemOneController", "DeterministicSystemOneBackend", "CallableSystemOneBackend", "SystemOneBackend", "DynamicsFit", "LearnedGeometricDynamics",
     "FrozenCausalLMLogitBackend", "TrustPolicy", "TrustLedger", "TrustedAnswer", "decide_with_trust",
     "CognitiveMetrics", "CognitiveState", "CognitiveSubstrate", "CognitiveSwitches", "IntegrationGraph",
     "PredictionState", "SelfModelState", "WorkspaceCandidate", "WorkspaceState",
@@ -40,6 +40,7 @@ _LAZY = {
         for name in ("DecisionQuestion", "SystemOneDecision", "SystemOneTick", "SystemOneController", "DeterministicSystemOneBackend", "CallableSystemOneBackend", "SystemOneBackend")
     },
     "FrozenCausalLMLogitBackend": ("nsa.cognition.system_one_hf", "FrozenCausalLMLogitBackend"),
+    **{name: ("nsa.cognition.geometric_dynamics", name) for name in ("DynamicsFit", "LearnedGeometricDynamics")},
     **{name: ("nsa.cognition.trust", name) for name in ("TrustPolicy", "TrustLedger", "TrustedAnswer", "decide_with_trust")},
 }
 
