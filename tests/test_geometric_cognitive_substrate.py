@@ -91,3 +91,22 @@ def test_geometric_analogy_applies_vector_offset():
 
     assert matches[0].record_id == "answer"
     assert matches[0].score == pytest.approx(1.0)
+
+
+def test_add_vector_indexes_precomputed_representation_without_embedding():
+    calls = []
+    space = GeometricCognitiveSubstrate(lambda texts: calls.append(tuple(texts)) or [(1.0, 0.0)])
+    point = space.add_vector("precomputed", (0.0, 1.0), source_id="source")
+
+    assert point.vector == (0.0, 1.0)
+    assert point.source_id == "source"
+    assert calls == []
+
+
+def test_add_vector_enforces_space_dimension_and_cosine_validity():
+    space = GeometricCognitiveSubstrate(embed)
+    space.add_vector("first", (1.0, 0.0, 0.0))
+    with pytest.raises(ValueError, match="dimension"):
+        space.add_vector("wrong", (1.0, 0.0))
+    with pytest.raises(ValueError, match="zero vectors"):
+        GeometricCognitiveSubstrate(embed).add_vector("zero", (0.0, 0.0, 0.0))
