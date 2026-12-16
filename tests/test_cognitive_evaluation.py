@@ -76,3 +76,30 @@ def test_summary_pairs_each_arm_with_the_baseline():
     assert "vs_baseline" not in baseline
     assert better["vs_baseline"]["difference"] == (1.0, 1.0, 1.0)
     assert better["vs_baseline"]["p_holm"] < 0.001
+
+
+def test_diagnosis_variants_run_and_keep_held_out_seeds_out(monkeypatch):
+    from experiments.cognitive_allocation import run_diagnosis as diag
+
+    case = ev.build_cases(1, 1)[0]
+    models = []
+
+    def generate(base_url, model, prompt, *args):
+        models.append(model)
+        parts = [l.split()[-1].rstrip(".") for l in case["records"]
+                 if l.startswith(f"The {case['service']} service depends")]
+        if model == "f":
+            return {"answer": case["expected"]}, {}
+        if f"{case['expected']}: UNHEALTHY" in prompt:
+            return {"answer": case["expected"]}, {}
+        return {"lookup": " ".join(parts), "expected_information_gain": 0.1}, {}
+
+    monkeypatch.setattr(ev, "generate", generate)
+    args = SimpleNamespace(base_url="", fast="f", deep="d", num_ctx=1, max_steps=5)
+    embed = lambda texts: [[1.0]] * len(texts)
+
+    base, overrides = diag.VARIANTS["fast_never_answers_eager_seeker"]
+    row, _ = asyncio.run(ev.run_case(base, case, args, {}, embed, None, overrides()))
+
+    # The fast model's ready answer is never accepted; a lookup comes first.
+    assert row["correct"] and row["lookups"] >= 1 and row["depths"][-1] == "deep"

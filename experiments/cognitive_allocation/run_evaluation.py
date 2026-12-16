@@ -232,7 +232,7 @@ class RandomAllocator:
         return (Depth.DEEP if deep else Depth.FAST), "random"
 
 
-async def run_case(name, case, args, history, embed, router) -> tuple[dict, dict]:
+async def run_case(name, case, args, history, embed, router, overrides=None) -> tuple[dict, dict]:
     parts_off = ARMS[name]
     plain = parts_off is None
     records = tuple(
@@ -269,6 +269,7 @@ async def run_case(name, case, args, history, embed, router) -> tuple[dict, dict
             seeker=None if "seeker" in parts_off else InformationSeeker(),
             retriever=None if "retrieval" in parts_off else retriever,
         )
+    options.update(overrides or {})  # diagnosis variants; see run_diagnosis.py
     if getattr(args, "governed", False):
         runtime = await governed_runtime(model, options, lookup, records)
     else:
