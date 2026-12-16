@@ -116,6 +116,34 @@ class GeometricCognitiveSubstrate:
     def encode(self, text: str) -> tuple[float, ...]:
         return self.encode_many((text,))[0]
 
+    def add_vector(
+        self,
+        record_id: str,
+        vector: Sequence[float],
+        *,
+        source_id: str | None = None,
+        confidence: float = 1.0,
+    ) -> GeometricPoint:
+        """Index an already encoded vector without invoking the embedder."""
+        if not record_id:
+            raise ValueError("record_id is required")
+        if not isfinite(confidence) or not 0.0 <= confidence <= 1.0:
+            raise ValueError("confidence must be finite and in [0, 1]")
+        encoded = _vector(vector, dimension=self._dimension)
+        if self.metric == "cosine" and sum(value * value for value in encoded) == 0.0:
+            raise ValueError("cosine geometry does not accept zero vectors")
+        point = GeometricPoint(record_id, source_id or record_id, encoded, confidence)
+        if record_id in self._points:
+            self._order.remove(record_id)
+        elif self._dimension is None:
+            self._dimension = len(encoded)
+        self._points[record_id] = point
+        self._order.append(record_id)
+        while len(self._order) > self.max_points:
+            expired = self._order.pop(0)
+            self._points.pop(expired, None)
+        return point
+
     def add(
         self,
         record_id: str,
@@ -124,24 +152,9 @@ class GeometricCognitiveSubstrate:
         source_id: str | None = None,
         confidence: float = 1.0,
     ) -> GeometricPoint:
-        if not record_id:
-            raise ValueError("record_id is required")
-        if not isfinite(confidence) or not 0.0 <= confidence <= 1.0:
-            raise ValueError("confidence must be finite and in [0, 1]")
-        vector = self.encode(text)
-        if self.metric == "cosine" and sum(v * v for v in vector) == 0.0:
-            raise ValueError("cosine geometry does not accept zero vectors")
-        point = GeometricPoint(record_id, source_id or record_id, vector, confidence)
-        if record_id in self._points:
-            self._order.remove(record_id)
-        elif self._dimension is None:
-            self._dimension = len(vector)
-        self._points[record_id] = point
-        self._order.append(record_id)
-        while len(self._order) > self.max_points:
-            expired = self._order.pop(0)
-            self._points.pop(expired, None)
-        return point
+        return self.add_vector(
+            record_id, self.encode(text), source_id=source_id, confidence=confidence,
+        )
 
     def observe(self, observation_id: str, text: str) -> tuple[float, ...]:
         if not observation_id:
