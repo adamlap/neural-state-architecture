@@ -217,7 +217,7 @@ def test_natural_language_region_description_controls_semantic_match():
 
 def test_zero_geometry_weight_disables_semantic_relevance():
     baseline = HeuristicResidencyPredictor()
-    baseline.observe_transition("a", "b")
+    baseline.observe_transition("a", "language")
     predictor = GeometricResidencyPredictor(
         embed, baseline=baseline, geometry_weight=0.0,
     )
