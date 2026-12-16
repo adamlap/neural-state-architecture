@@ -173,3 +173,25 @@ def test_active_prompt_is_passed_as_semantic_context_by_feature_adapter():
     assert features["semantic_context"] == "summarize the image"
     assert features["tags"] == []
     assert features["uncertainty"] == 0.5
+
+
+def test_region_descriptors_are_embedded_in_one_batch_and_cached():
+    batches = []
+
+    def recording_embed(texts):
+        batches.append(tuple(texts))
+        return embed(texts)
+
+    predictor = GeometricResidencyPredictor(recording_embed, geometry_weight=1.0)
+    regions = [
+        NeuralRegion("vision", semantic_tags=("vision",)),
+        NeuralRegion("language", semantic_tags=("language",)),
+    ]
+
+    predictor.predict(regions, {"task": "vision"})
+    assert len(batches) == 2  # one batch for regions, one for the active task
+    assert len(batches[0]) == 2
+
+    predictor.predict(regions, {"task": "language"})
+    assert len(batches) == 3  # cached region descriptors; only task is re-embedded
+    assert len(batches[-1]) == 1
