@@ -18,6 +18,7 @@ from nsa.residency import (
     ResidencyPolicy,
     ResidencyTrace,
     cognitive_state_features,
+    GeometricResidencyPredictor,
 )
 from nsa.residency.accelerate_prefetch import AccelerateDiskPrefetcher
 from nsa.residency.io_pipeline import AsyncMaterializationPipeline
@@ -50,6 +51,8 @@ class SubstrateTransformersBackend(InferenceBackend):
         dtype: str = "auto",
         offload_folder: Optional[str] = None,
         trust_remote_code: bool = False,
+        geometry_embedder: Optional[Any] = None,
+        geometry_weight: float = 0.35,
     ) -> None:
         self.model_name = model_name
         self.model_path = model_path or model_name
@@ -75,10 +78,18 @@ class SubstrateTransformersBackend(InferenceBackend):
 
         self._active_residency_state: Mapping[str, object] = {"tags": []}
         self.trace = ResidencyTrace()
+        baseline = HeuristicResidencyPredictor()
+        predictor = (
+            GeometricResidencyPredictor(
+                geometry_embedder, baseline=baseline, geometry_weight=geometry_weight,
+            )
+            if geometry_embedder is not None else baseline
+        )
+        self.geometry_enabled = geometry_embedder is not None
         self.residency = NeuralResidencyManager(ResidencyPolicy(
             vram_budget_bytes=int(vram_budget_gb * 1024**3),
             ram_budget_bytes=int(ram_budget_gb * 1024**3),
-        ))
+        ), predictor=predictor)
         self.residency.trace = self.trace
 
         self.quantized_store = QuantizedRegionStore(target_precision=precision) if quantized_cold_tier else None
@@ -253,7 +264,7 @@ class SubstrateTransformersBackend(InferenceBackend):
             self.load_model()
 
         assert self.model is not None and self.tokenizer is not None
-        self._active_residency_state = cognitive_state_features(state)
+        self._active_residency_state = cognitive_state_features(state, semantic_context=prompt)
         token_context = dict(self._active_residency_state)
         token_context["prompt"] = prompt[:512]
         self.coordinator.observe_token(__import__("nsa.core.substrate_coordinator", fromlist=["TokenEnvelope"]).TokenEnvelope(token_id=self.residency.current_region or 0, cognitive_state=token_context))
