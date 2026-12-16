@@ -46,9 +46,12 @@ PyTorch.
 Pass geometry_embedder=my_embedder to GovernedCognitiveRuntime. Only
 memories and observations that have first passed through the monitor are
 indexed. Geometric records are written as derived records with their source
-record as parent. Use runtime.geometric_recall(task) to retrieve ranked
-source IDs and runtime.geometric_trajectory to inspect the recent embedded
-observation path.
+record as parent. On each step, the governed adapter adds up to five ranked,
+consent-checked memory excerpts and the recent trajectory summary under
+model context metadata at runtime_context.geometric. This supplements rather
+than replaces the existing retriever. Use runtime.geometric_recall(task) to
+inspect ranked source IDs and runtime.geometric_trajectory to inspect the
+recent embedded observation path.
 
 If a shared memory grant is revoked, the adapter removes its points before
 the next cognitive step; recall also checks current monitor readability. The
