@@ -48,7 +48,7 @@ def test_geometry_blends_with_execution_transition_evidence():
 
 def test_missing_semantic_context_falls_back_to_baseline():
     baseline = HeuristicResidencyPredictor()
-    baseline.observe_transition("a", "language")
+    baseline.observe_transition("a", "b")
     predictor = GeometricResidencyPredictor(embed, baseline=baseline)
     regions = [NeuralRegion("a"), NeuralRegion("b")]
 
@@ -217,7 +217,7 @@ def test_natural_language_region_description_controls_semantic_match():
 
 def test_zero_geometry_weight_disables_semantic_relevance():
     baseline = HeuristicResidencyPredictor()
-    baseline.observe_transition("a", "b")
+    baseline.observe_transition("a", "language")
     predictor = GeometricResidencyPredictor(
         embed, baseline=baseline, geometry_weight=0.0,
     )
