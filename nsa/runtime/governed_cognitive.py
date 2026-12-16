@@ -16,6 +16,7 @@ import inspect
 from dataclasses import asdict
 from typing import Any, Mapping, Sequence
 
+from nsa.cognition.geometry import GeometricCognitiveSubstrate, GeometricMatch
 from nsa.cognition.interfaces import ActionCandidate
 from nsa.cognition.model import CognitiveModel
 from nsa.governance import AccessDenied, ReferenceMonitor, Session
@@ -57,6 +58,8 @@ class GovernedCognitiveRuntime:
         owned = {"authorizer", "executor", "audit"} & options.keys()
         if owned:
             raise TypeError(f"the kernel provides {sorted(owned)}")
+        geometry_embedder = options.pop("geometry_embedder", None)
+        geometry_metric = options.pop("geometry_metric", "cosine")
         start = options.get("initial_state")
         if start is not None and any(getattr(start, name) for name in _CONTENT):
             raise TypeError("content must enter through add_memory, add_observation or share_in")
@@ -64,6 +67,14 @@ class GovernedCognitiveRuntime:
         self.memory_domain = monitor.create_domain(session, "memory", "cognition")
         self.observation_domain = monitor.create_domain(session, "operational", "observations")
         self.knowledge_domain = monitor.create_domain(session, "knowledge", "conclusions")
+        self.geometry_domain = (
+            monitor.create_domain(session, "operational", "geometric-cognition")
+            if geometry_embedder is not None else None
+        )
+        self.geometry = (
+            GeometricCognitiveSubstrate(geometry_embedder, metric=geometry_metric)
+            if geometry_embedder is not None else None
+        )
         self._runtime = UnifiedCognitiveRuntime(
             model, authorizer=_Authorizer(monitor, session), executor=_Executor(monitor, session),
             audit=monitor.audit, **options,
@@ -82,9 +93,40 @@ class GovernedCognitiveRuntime:
         self.record_ids.append(record)
         return record
 
+    def _index_geometry(self, record_id: str, text: str, *, confidence: float = 1.0) -> None:
+        if self.geometry is None or self.geometry_domain is None:
+            return
+        point = self.geometry.add(record_id, text, source_id=record_id, confidence=confidence)
+        try:
+            self._write(self.geometry_domain, {
+                "record_id": record_id, "vector": point.vector, "metric": self.geometry.metric,
+            }, "derived", parents=(record_id,))
+        except Exception:
+            self.geometry.remove_source(record_id)
+            raise
+
+    def geometric_recall(self, query: str, *, top_k: int = 5) -> tuple[GeometricMatch, ...]:
+        """Retrieve geometrically related admitted records, rechecking live consent."""
+        if self.geometry is None:
+            raise RuntimeError("geometric cognition is disabled; supply geometry_embedder")
+        matches = self.geometry.query(query, top_k=top_k)
+        readable = []
+        for match in matches:
+            if self._readable(match.source_id):
+                readable.append(match)
+            else:
+                self.geometry.remove_source(match.source_id)
+        return tuple(readable)
+
+    @property
+    def geometric_trajectory(self):
+        """Recent trajectory summary, or None when geometry is disabled/empty."""
+        return None if self.geometry is None else self.geometry.trajectory()
+
     async def add_memory(self, record: MemoryRecord) -> str:
         """Own memory; returns the kernel record id, which others can be granted."""
         record_id = self._write(self.memory_domain, record, "original")
+        self._index_geometry(record_id, record.content, confidence=record.confidence)
         await self._runtime.add_memory(record)
         self._context[record_id] = ("memory_ids", record.record_id)
         return record_id
@@ -92,12 +134,18 @@ class GovernedCognitiveRuntime:
     async def share_in(self, record_id: str) -> None:
         """Admit another owner's memory record; raises AccessDenied without consent."""
         record = self.monitor.read(self.session, record_id)
+        if isinstance(record, MemoryRecord):
+            self._index_geometry(record_id, record.content, confidence=record.confidence)
         await self._runtime.add_memory(record)
         self._context[record_id] = ("memory_ids", record.record_id)
         self._shared[record_id] = record.record_id
 
     async def add_observation(self, observation: Any, *, kind: str = "user-provided") -> str:
         record_id = self._write(self.observation_domain, observation, kind)
+        if isinstance(observation, str) and observation.strip():
+            self._index_geometry(record_id, observation)
+            if self.geometry is not None:
+                self.geometry.observe(record_id, observation)
         await self._runtime.add_observation(observation)
         self._context[record_id] = ("observations", observation)
         return record_id
@@ -117,6 +165,8 @@ class GovernedCognitiveRuntime:
         for record_id in [r for r in self._context if not self._readable(r)]:
             field, content = self._context.pop(record_id)
             self._shared.pop(record_id, None)
+            if self.geometry is not None:
+                self.geometry.remove_source(record_id)
             gone.setdefault(field, []).append(content)
         await self._runtime.forget(**gone)
 
