@@ -73,3 +73,19 @@ def test_cosine_geometry_rejects_zero_vectors():
     space = GeometricCognitiveSubstrate(lambda texts: [(0.0, 0.0)])
     with pytest.raises(ValueError, match="zero vectors"):
         space.add("zero", "text")
+
+
+def test_geometric_analogy_applies_vector_offset():
+    vectors = {
+        "king": (1.0, 0.0, 0.0),
+        "queen": (1.0, 1.0, 0.0),
+        "man": (0.0, 0.0, 1.0),
+        "woman": (0.0, 1.0, 1.0),
+    }
+    space = GeometricCognitiveSubstrate(lambda texts: [vectors[text] for text in texts])
+    space.add("answer", "woman")
+
+    matches = space.analogy("king", "queen", "man")
+
+    assert matches[0].record_id == "answer"
+    assert matches[0].score == pytest.approx(1.0)
