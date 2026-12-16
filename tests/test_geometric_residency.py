@@ -7,9 +7,9 @@ def embed(texts):
     result = []
     for text in texts:
         lowered = text.lower()
-        if "vision" in lowered:
+        if any(term in lowered for term in ("vision", "visual", "image")):
             result.append((1.0, 0.0, 0.0))
-        elif "language" in lowered:
+        elif any(term in lowered for term in ("language", "spoken", "dialogue")):
             result.append((0.0, 1.0, 0.0))
         else:
             result.append((0.0, 0.0, 1.0))
