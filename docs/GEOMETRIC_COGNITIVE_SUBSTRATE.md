@@ -76,3 +76,29 @@ explicit representations and falsifiable experiments. In particular:
 
 GCS remains opt-in until it beats a fixed baseline. Its outputs are evidence
 for cognition, never governance decisions.
+
+
+## Task-aware neural residency
+
+The same geometric substrate now has a separate adapter,
+nsa.residency.GeometricResidencyPredictor. It embeds each neural region's
+stable descriptor (ID, semantic tags, parameter prefixes, dependencies and
+layer index) and compares those descriptors with semantic_context, task,
+goal and optional state tags.
+
+When a task description is available, semantic similarities are temperature-
+scaled into a normalized relevance distribution. If an execution predictor
+is supplied, the two distributions are blended; otherwise geometry supplies
+the relevance prior. When no semantic task text exists, the adapter falls
+back to the execution predictor unchanged.
+
+Use it as the predictor of NeuralResidencyManager. The existing
+ResidencyPolicy remains responsible for VRAM/RAM/NVMe budgets, size and
+dependency penalties, and the final prefetch/retain decision. Geometry never
+loads weights or chooses a memory tier itself.
+
+The region cache is refreshed when a descriptor changes and stale region
+entries are removed. The embedder must be stable across task and region text.
+This is a relevance prior, not a measured prediction of next execution; it
+must be evaluated against transition-only and tag-only baselines on held-out
+execution traces before being enabled by default.
