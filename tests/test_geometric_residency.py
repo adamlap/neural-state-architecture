@@ -163,3 +163,13 @@ def test_moe_and_dense_substrate_backend_can_opt_into_prompt_conditioned_geometr
     assert isinstance(backend.residency.predictor, GeometricResidencyPredictor)
     assert backend.geometry_enabled is True
     backend.close()
+
+
+def test_active_prompt_is_passed_as_semantic_context_by_feature_adapter():
+    from nsa.residency.cognitive import cognitive_state_features
+
+    features = cognitive_state_features(None, semantic_context="summarize the image")
+
+    assert features["semantic_context"] == "summarize the image"
+    assert features["tags"] == []
+    assert features["uncertainty"] == 0.5
