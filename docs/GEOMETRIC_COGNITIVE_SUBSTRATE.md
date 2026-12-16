@@ -1,0 +1,72 @@
+# Geometric Cognitive Substrate (GCS)
+
+**Status:** opt-in implementation, experimental. It is a bounded geometric
+index and trajectory tracker, not a learned manifold or a claim of general
+reasoning.
+
+## Why this shape
+
+NSA already has relevant foundations: typed canonical state and legal
+transition cones, prediction/outcome calibration, task-conditioned attention,
+learned semantic conditions, sensory situation projections, and the isolated
+Holographic State Field research track. GCS connects to these rather than
+duplicating them or creating a second runtime.
+
+The first integration deliberately stays small:
+
+- caller-supplied embeddings define a versioned vector space;
+- cosine or Euclidean geometry ranks admitted memories;
+- bounded trajectories expose displacement, path length and directional
+  coherence of successive observations;
+- every indexed point retains the ID of its source record;
+- the governed adapter writes derived vectors through the reference monitor
+  with the source record as parent;
+- revoked shared sources are removed from the runtime's geometric cache.
+
+No geometric score grants trust, permission, or action authority. Geometry is
+an information/allocation signal only. Model-generated beliefs and predictions
+are not silently indexed as verified facts.
+
+## Use
+
+    from nsa.runtime import GeometricCognitiveSubstrate
+
+    space = GeometricCognitiveSubstrate(embed=my_embedder, metric="cosine")
+    space.add("memory-1", "The motor drives the pump.")
+    matches = space.query("What drives the pump?", top_k=3)
+    trajectory = space.trajectory()
+
+The embedder contract is embed(list[str]) -> list[list[float]]. All vectors
+in one substrate must have the same dimension and come from the same
+embedding model/version. The runtime does not download a model or require
+PyTorch.
+
+## Governed integration
+
+Pass geometry_embedder=my_embedder to GovernedCognitiveRuntime. Only
+memories and observations that have first passed through the monitor are
+indexed. Geometric records are written as derived records with their source
+record as parent. Use runtime.geometric_recall(task) to retrieve ranked
+source IDs and runtime.geometric_trajectory to inspect the recent embedded
+observation path.
+
+If a shared memory grant is revoked, the adapter removes its points before
+the next cognitive step; recall also checks current monitor readability. The
+substrate is a cache, not an alternative store of owned data.
+
+## Boundaries and next experiments
+
+This first version does not claim Riemannian curvature, hyperbolic hierarchy,
+learned attractors, causal inference, or counterfactual reasoning. Those need
+explicit representations and falsifiable experiments. In particular:
+
+1. compare geometric recall with keyword and embedding-only retrieval on the
+   same held-out paraphrase and distractor tasks;
+2. test whether trajectory features improve event/change-point selection
+   beyond the current prediction-error and task-prior controls;
+3. measure memory, latency and embedding cost at matched budgets;
+4. test noisy, shifted and mismatched embedding versions;
+5. connect to HSF only if the capacity/interference results justify it.
+
+GCS remains opt-in until it beats a fixed baseline. Its outputs are evidence
+for cognition, never governance decisions.
