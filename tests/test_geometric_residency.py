@@ -48,7 +48,7 @@ def test_geometry_blends_with_execution_transition_evidence():
 
 def test_missing_semantic_context_falls_back_to_baseline():
     baseline = HeuristicResidencyPredictor()
-    baseline.observe_transition("a", "b")
+    baseline.observe_transition("a", "language")
     predictor = GeometricResidencyPredictor(embed, baseline=baseline)
     regions = [NeuralRegion("a"), NeuralRegion("b")]
 
