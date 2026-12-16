@@ -5,7 +5,7 @@ the existing residency policy still applies budgets, dependencies and costs.
 """
 from __future__ import annotations
 
-from math import exp
+from math import exp, isfinite
 from typing import Mapping, Sequence
 
 from nsa.cognition.geometry import GeometricCognitiveSubstrate
@@ -54,10 +54,10 @@ class GeometricResidencyPredictor(ResidencyPredictor):
         temperature: float = 0.15,
         max_regions: int = 4096,
     ) -> None:
-        if not 0.0 <= geometry_weight <= 1.0:
-            raise ValueError("geometry_weight must be in [0, 1]")
-        if temperature <= 0.0:
-            raise ValueError("temperature must be positive")
+        if not isfinite(geometry_weight) or not 0.0 <= geometry_weight <= 1.0:
+            raise ValueError("geometry_weight must be finite and in [0, 1]")
+        if not isfinite(temperature) or temperature <= 0.0:
+            raise ValueError("temperature must be finite and positive")
         self.geometry = GeometricCognitiveSubstrate(
             embed, metric="cosine", max_points=max_regions,
         )
