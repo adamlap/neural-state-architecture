@@ -13,7 +13,6 @@ from typing import Iterable, Sequence
 from nsa.cognition.geometric_dynamics import (
     DynamicsFit,
     LearnedGeometricDynamics,
-    Transition,
     Vector,
     _finite_vector,
 )
