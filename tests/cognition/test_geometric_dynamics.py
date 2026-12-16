@@ -4,14 +4,14 @@ from nsa.cognition.geometric_dynamics import LearnedGeometricDynamics
 
 
 def transitions():
-    # A stable, non-trivial rotation-like mapping with a translation.
+    # A consistent affine rotation with a small translation.
     return [
-        ((1.0, 0.0), (0.0, 1.0)),
-        ((0.0, 1.0), (-1.0, 1.0)),
-        ((-1.0, 0.0), (0.0, -1.0)),
-        ((0.0, -1.0), (1.0, -1.0)),
-        ((1.0, 1.0), (-1.0, 2.0)),
-        ((-1.0, 1.0), (-1.0, 0.0)),
+        ((1.0, 0.0), (0.2, 1.3)),
+        ((0.0, 1.0), (-0.8, 0.3)),
+        ((-1.0, 0.0), (0.2, -0.7)),
+        ((0.0, -1.0), (1.2, 0.3)),
+        ((1.0, 1.0), (-0.8, 1.3)),
+        ((-1.0, 1.0), (-0.8, -0.7)),
     ]
 
 
@@ -21,7 +21,7 @@ def test_learns_a_transition_and_generalises_to_held_out_state():
 
     assert report.final_mse < report.initial_mse * 0.01
     prediction = model.predict((0.5, 0.5))
-    assert prediction == pytest.approx((-0.5, 1.5), abs=0.03)
+    assert prediction == pytest.approx((-0.3, 0.8), abs=0.03)
     assert model.examples_seen == len(transitions())
 
 
