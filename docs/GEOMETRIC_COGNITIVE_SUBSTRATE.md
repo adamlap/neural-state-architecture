@@ -16,6 +16,7 @@ The first integration deliberately stays small:
 
 - caller-supplied embeddings define a versioned vector space;
 - cosine or Euclidean geometry ranks admitted memories;
+- vector-offset analogies can explore a:b :: c:? transformations in the same space;
 - bounded trajectories expose displacement, path length and directional
   coherence of successive observations;
 - every indexed point retains the ID of its source record;
@@ -35,6 +36,7 @@ are not silently indexed as verified facts.
     space.add("memory-1", "The motor drives the pump.")
     matches = space.query("What drives the pump?", top_k=3)
     trajectory = space.trajectory()
+    analogy = space.analogy("engine", "electric motor", "combustion engine")
 
 The embedder contract is embed(list[str]) -> list[list[float]]. All vectors
 in one substrate must have the same dimension and come from the same
@@ -59,7 +61,8 @@ substrate is a cache, not an alternative store of owned data.
 
 ## Boundaries and next experiments
 
-This first version does not claim Riemannian curvature, hyperbolic hierarchy,
+The analogy operation is a linear vector-offset probe; it does not establish
+causal or functional equivalence. This first version does not claim Riemannian curvature, hyperbolic hierarchy,
 learned attractors, causal inference, or counterfactual reasoning. Those need
 explicit representations and falsifiable experiments. In particular:
 
