@@ -67,8 +67,12 @@ class GeometricResidencyPredictor(ResidencyPredictor):
         self._region_signatures: dict[str, str] = {}
 
     def observe(self, previous: str | None, current: str, state=None) -> None:
-        if self.baseline is not None and hasattr(self.baseline, "observe"):
+        if self.baseline is None:
+            return
+        if hasattr(self.baseline, "observe"):
             self.baseline.observe(previous, current, state)
+        elif hasattr(self.baseline, "observe_transition"):
+            self.baseline.observe_transition(previous, current)
 
     def observe_transition(self, previous: str | None, current: str) -> None:
         if self.baseline is not None and hasattr(self.baseline, "observe_transition"):
