@@ -33,7 +33,7 @@
 | 016 | **Self-model is cognitive content, not identity.** Runtime-derived self-model lives in an Operational/Knowledge domain; identity comes only from the registry. | Proposed | Founder | M2 | I2 |
 | 017 | **The sensory assistant is experimental sensory intelligence, to be built correctly and integrated into the architecture runtime.** It becomes a client of the integrated runtime (no legacy `NSARuntime`, no private state); sources are External principals (ADR-015). PLAN.md Track S. | **Accepted** (founder statement, 2026-12-15) | Founder | S1 | I2, I4 |
 | 018 | **PLAN.md is the full-architecture plan.** The earlier cognitive-allocation direction is retained inside it (Layer 3 operating behaviour, Tracks C and E); the earlier plan is archived in `docs/history/`. | **Accepted** (founder statement, 2026-12-15) | Founder | – | none |
-| 019 | **Root of trust.** An operator enrols principals; each proves itself through a pluggable verifier (token, shared key, later public key) answering a one-time challenge. | **Accepted** (founder, 2026-12-15) | Founder | K2 | I2 |
+| 019 | **Root of trust.** An operator enrols principals; each proves itself through a pluggable verifier (token, shared key, later public key) answering a one-time challenge. | **Accepted** (founder, 2026-12-15) | Founder | K2 | I2 |\n| 020 | **Geometric Cognitive Substrate.** An opt-in Layer 3 mechanism may index caller-supplied representations and track bounded cognitive trajectories. Geometry is derived content, must retain source lineage and consent, cannot change governance or authority, and stays experimental until matched baselines show benefit. | **Accepted** (founder, 2026-12-16, "Ok do it") | Founder | GCS integration | I1, I3, I5, I9 |
 
 ## Unresolved questions for the founder
 
@@ -56,4 +56,4 @@ Ordered by how much work they block. Each maps to an ambiguity in the assessment
 | 2026-12-15 | Register opened; ADR-001 to ADR-014 proposed. |
 | 2026-12-15 | ADR-001 accepted on founder statement (consolidation). ADR-014 revised; ADR-015, 016 added. |
 | 2026-12-15 | ADR-017, 018 accepted on founder statement (sensory assistant integrates; PLAN.md transformed). Code audit published; assessment corrected (audit §5). |
-| 2026-12-15 | Founder accepted ADR-002, 003, 004 (option b), 005, 008, 011, 013; public API may break (Q-4); K1 approved. |
+| 2026-12-15 | Founder accepted ADR-002, 003, 004 (option b), 005, 008, 011, 013; public API may break (Q-4); K1 approved. |\n| 2026-12-16 | Founder accepted ADR-020: geometric cognition is opt-in Layer 3 derived content, never authority, and must remain evidence-gated. |
