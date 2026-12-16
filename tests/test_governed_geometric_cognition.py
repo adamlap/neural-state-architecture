@@ -9,7 +9,11 @@ from nsa.runtime.state_contracts import MemoryKind, MemoryRecord, MemoryValidati
 
 
 class QuietModel:
+    def __init__(self):
+        self.contexts = []
+
     async def propose(self, context):
+        self.contexts.append(context)
         return CognitiveProposal()
 
 
@@ -87,3 +91,20 @@ def test_geometry_is_opt_in_and_disabled_recall_is_explicit():
         assert "disabled" in str(error)
     else:
         raise AssertionError("geometric recall should require explicit opt-in")
+
+
+def test_geometric_recall_is_injected_as_evidence_in_the_cognitive_context():
+    monitor = ReferenceMonitor(IdentityRegistry(), PolicyEngine(NSAPolicy()))
+    model = QuietModel()
+    cognitive = GovernedCognitiveRuntime(
+        monitor, local_session(monitor.registry, "alice"), model,
+        geometry_embedder=embed,
+    )
+    asyncio.run(cognitive.add_memory(memory("m-engine", "engine drives the pump")))
+    asyncio.run(cognitive.add_memory(memory("m-garden", "garden plants need water")))
+    asyncio.run(cognitive.step("engine query"))
+
+    geometric = model.contexts[-1].metadata["runtime_context"]["geometric"]
+    assert geometric["memory"][0]["content"] == "engine drives the pump"
+    assert geometric["memory"][0]["similarity"] > 0.9
+    assert geometric["metric"] == "cosine"
