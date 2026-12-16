@@ -82,3 +82,23 @@ def test_region_removal_drops_stale_geometric_points():
     predictor.predict([NeuralRegion("vision", semantic_tags=("vision",))], {"task": "vision"})
 
     assert predictor.geometry.size == 1
+
+
+def test_neural_residency_manager_uses_geometric_task_relevance_in_its_plan():
+    from nsa.residency.manager import NeuralResidencyManager
+    from nsa.residency.policy import ResidencyPolicy
+
+    predictor = GeometricResidencyPredictor(embed, geometry_weight=1.0)
+    manager = NeuralResidencyManager(
+        ResidencyPolicy(vram_budget_bytes=1024, ram_budget_bytes=4096),
+        predictor=predictor,
+    )
+    manager.register([
+        NeuralRegion("vision", size_bytes=100, semantic_tags=("vision",)),
+        NeuralRegion("language", size_bytes=100, semantic_tags=("language",)),
+    ])
+
+    plan = manager.plan({"semantic_context": "vision"})
+    scores = {decision.region_id: decision.score for decision in plan}
+
+    assert scores["vision"] > scores["language"]
