@@ -110,7 +110,8 @@ PERSISTENT_PROGRESS.md for the evaluator contract and examples.
 
 ## Geometric strategy learning
 
-The runner can optionally accept a GeometricStrategySelector and an
+The runner can optionally accept a GeometricStrategySelector. It uses a
+bounded default cognitive context encoder, which can be replaced with an
 application-owned strategy_context_encoder. When the progress evaluator also
 supplies a measured strategy_reward (and optional normalized strategy_cost),
 the selector learns which allowlisted strategies worked in similar cognitive
