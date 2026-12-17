@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import json
 from math import sqrt
-from typing import Sequence
 
 from nsa.runtime.anticipation import AnticipationState, AnticipatoryController
 from nsa.runtime.allocation import (
@@ -73,6 +72,7 @@ def evaluate() -> dict[str, float | int]:
         if assessment.anomalous:
             anomaly_count += 1
             anomaly_indices.append(index)
+        novelty_alerts += int(assessment.novel_trajectory)
 
         inputs = AllocationInputs(
             uncertainty=assessment.divergence_score,
