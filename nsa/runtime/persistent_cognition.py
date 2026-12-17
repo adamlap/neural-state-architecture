@@ -162,21 +162,15 @@ class PersistentCognitionRunner:
 
     async def _save(self, status: str, *, last_error: str | None = None) -> None:
         state = self.runtime.state
-        self._checkpoint = PersistentGoalCheckpoint(
-            1, self.goal, status, self._checkpoint.total_cycles,
-            self._checkpoint.consecutive_errors, self._checkpoint.started_at,
-            float(self._clock()), state.revision, last_error,
-        )
         progress_snapshot = (
             self.progress_monitor.snapshot()
             if self.progress_monitor is not None
             else self._checkpoint.progress_snapshot
         )
         self._checkpoint = PersistentGoalCheckpoint(
-            self._checkpoint.schema_version, self._checkpoint.goal, status,
-            self._checkpoint.total_cycles, self._checkpoint.consecutive_errors,
-            self._checkpoint.started_at, self._checkpoint.updated_at,
-            self._checkpoint.last_revision, last_error,
+            1, self.goal, status, self._checkpoint.total_cycles,
+            self._checkpoint.consecutive_errors, self._checkpoint.started_at,
+            float(self._clock()), state.revision, last_error,
             progress_snapshot, self._last_progress_assessment,
         )
         if self.checkpoint_writer is not None:
