@@ -40,7 +40,7 @@ The default encoder uses bounded runtime signals: uncertainty, model confidence,
 
 ## Behaviour and safety
 
-- An unfamiliar trajectory uses the temporal memory's persistence fallback.
+- An unfamiliar trajectory uses the temporal memory's persistence fallback. Once the current task has enough patterns (`minimum_patterns`), a history outside the match radius is also treated as novelty: it raises an information need and can escalate reasoning effort even when no earlier forecast was available.
 - Completed histories are retained in a bounded set of task episodes; task labels are normalized for case/whitespace and should be stable categories when cross-episode reuse is desired. A task switch closes the previous episode without treating the new task as a surprise.
 - A forecast is only scored once the next actual runtime state exists.
 - A divergence raises a typed `InformationNeedProposal`; it does not assert a cause.
