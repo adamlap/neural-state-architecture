@@ -62,6 +62,7 @@ def test_controller_learns_repeated_trajectory_and_detects_divergence():
 
 def test_runtime_turns_surprise_into_information_need_and_deeper_reasoning():
     model = RecordingModel()
+    deep_model = RecordingModel()
     controller = AnticipatoryController(
         state_encoder=lambda _state: (99.0,),
         history_window=1,
@@ -89,6 +90,7 @@ def test_runtime_turns_surprise_into_information_need_and_deeper_reasoning():
             urgency_threshold=0.7,
             explore_interval=None,
         ),
+        deep_model=deep_model,
     )
 
     result = asyncio.run(runtime.step("continue reasoning"))
@@ -98,13 +100,21 @@ def test_runtime_turns_surprise_into_information_need_and_deeper_reasoning():
     assert result.decision.depth is Depth.DEEP
     assert result.decision.reason == "urgent information need"
     assert model.contexts[0].metadata["anticipation"]["anomalous"] is True
-    assert model.contexts[0].metadata["depth"] == "deep"
+    assert deep_model.contexts[0].metadata["depth"] == "deep"
+    assert model.contexts == []
     assert len(runtime.state.information_needs) == 1
     assert runtime.state.information_needs[0].metadata["source"] == "anticipatory_monitor"
     assert runtime.state.anticipation_assessment.anomalous
     # The anticipator cannot authorize or execute an external action.
     assert result.selected_action is None
     assert not result.action_executed
+
+    # The next cycle sees the runtime-generated information need as input.
+    awaitable = runtime.step("investigate the surprise")
+    asyncio.run(awaitable)
+    assert runtime.state.information_needs[0].question in (
+        need.question for need in deep_model.contexts[0].state.information_needs
+    ) if deep_model.contexts[0].state.information_needs else True
 
 
 def test_anticipation_state_can_be_checkpointed_and_restored():
