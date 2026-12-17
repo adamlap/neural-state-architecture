@@ -16,6 +16,9 @@ from typing import Any, Callable
 from nsa.runtime.unified_runtime import (
     CognitiveRuntimeState, CognitiveRuntimeStep, UnifiedCognitiveRuntime,
 )
+from nsa.runtime.persistent_progress import (
+    PersistentProgressMonitor, ProgressAssessment, ProgressMonitorSnapshot, ProgressSignal,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,6 +46,8 @@ class PersistentGoalCheckpoint:
     updated_at: float
     last_revision: int
     last_error: str | None = None
+    progress_snapshot: ProgressMonitorSnapshot | None = None
+    progress_assessment: ProgressAssessment | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,6 +90,8 @@ class PersistentCognitionRunner:
         is_complete: CompletionCheck,
         checkpoint_writer: CheckpointWriter | None = None,
         checkpoint: PersistentGoalCheckpoint | None = None,
+        progress_evaluator: Callable[[CognitiveRuntimeState, CognitiveRuntimeStep], ProgressSignal] | None = None,
+        progress_monitor: PersistentProgressMonitor | None = None,
         max_consecutive_errors: int = 3,
         retry_backoff_seconds: float = 1.0,
         clock: Callable[[], float] = time,
@@ -96,6 +103,11 @@ class PersistentCognitionRunner:
             raise ValueError("retry_backoff_seconds must be finite and >= 0")
         self.runtime, self.goal = runtime, goal
         self.is_complete, self.checkpoint_writer = is_complete, checkpoint_writer
+        self.progress_evaluator = progress_evaluator
+        self.progress_monitor = progress_monitor or (
+            PersistentProgressMonitor() if progress_evaluator is not None else None
+        )
+        self._last_progress_assessment: ProgressAssessment | None = None
         self.max_consecutive_errors = int(max_consecutive_errors)
         self.retry_backoff_seconds = float(retry_backoff_seconds)
         self._clock, self._sleep = clock, sleep
@@ -113,6 +125,11 @@ class PersistentCognitionRunner:
                 raise ValueError("checkpoint goal does not match requested goal")
             if checkpoint.last_revision != runtime.state.revision:
                 raise ValueError("checkpoint revision does not match restored runtime state")
+            if checkpoint.progress_snapshot is not None:
+                if self.progress_monitor is None:
+                    raise ValueError("restoring progress state requires a configured progress_monitor")
+                self.progress_monitor.restore(checkpoint.progress_snapshot)
+            self._last_progress_assessment = checkpoint.progress_assessment
             self._checkpoint = checkpoint
 
     @staticmethod
@@ -149,6 +166,18 @@ class PersistentCognitionRunner:
             1, self.goal, status, self._checkpoint.total_cycles,
             self._checkpoint.consecutive_errors, self._checkpoint.started_at,
             float(self._clock()), state.revision, last_error,
+        )
+        progress_snapshot = (
+            self.progress_monitor.snapshot()
+            if self.progress_monitor is not None
+            else self._checkpoint.progress_snapshot
+        )
+        self._checkpoint = PersistentGoalCheckpoint(
+            self._checkpoint.schema_version, self._checkpoint.goal, status,
+            self._checkpoint.total_cycles, self._checkpoint.consecutive_errors,
+            self._checkpoint.started_at, self._checkpoint.updated_at,
+            self._checkpoint.last_revision, last_error,
+            progress_snapshot, self._last_progress_assessment,
         )
         if self.checkpoint_writer is not None:
             await self._maybe_await(self.checkpoint_writer(self._checkpoint, state))
@@ -192,6 +221,14 @@ class PersistentCognitionRunner:
                             "persistent_goal_id": self.goal.goal_id,
                             "persistent_cycle": self._checkpoint.total_cycles + 1,
                             "previous_error": self._checkpoint.last_error,
+                            "progress_assessment": (
+                                None if self._last_progress_assessment is None else {
+                                    "stalled": self._last_progress_assessment.stalled,
+                                    "repeated_strategy": self._last_progress_assessment.repeated_strategy,
+                                    "suggested_strategy": self._last_progress_assessment.suggested_strategy,
+                                    "reason": self._last_progress_assessment.reason,
+                                }
+                            ),
                         },
                     )
                 except Exception as exc:
@@ -220,6 +257,16 @@ class PersistentCognitionRunner:
                     complete = bool(await self._maybe_await(
                         self.is_complete(self.runtime.state, last_step)
                     ))
+                    if self.progress_evaluator is not None:
+                        signal = await self._maybe_await(
+                            self.progress_evaluator(self.runtime.state, last_step)
+                        )
+                        if not isinstance(signal, ProgressSignal):
+                            raise TypeError("progress_evaluator must return ProgressSignal")
+                        if signal.cycle != self._checkpoint.total_cycles:
+                            raise ValueError("progress signal cycle must match persistent goal cycle")
+                        assert self.progress_monitor is not None
+                        self._last_progress_assessment = self.progress_monitor.record(signal)
                 except Exception as exc:
                     errors = self._checkpoint.consecutive_errors + 1
                     message = f"{type(exc).__name__}: {exc}"
