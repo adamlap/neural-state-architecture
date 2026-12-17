@@ -362,3 +362,32 @@ def test_anticipatory_information_need_drives_next_cycle_memory_retrieval():
     question = "Investigate an unexpected change in NSA's cognitive trajectory."
     assert question not in retriever.queries[0]
     assert question in retriever.queries[1]
+
+
+
+def test_unfamiliar_trajectory_triggers_information_need_without_prior_forecast():
+    controller = AnticipatoryController(
+        state_encoder=lambda value: (float(value),),
+        history_window=1,
+        max_horizon=1,
+        max_history=16,
+        max_distance=0.01,
+        minimum_patterns=3,
+        divergence_threshold=100.0,
+        minimum_confidence=0.1,
+    )
+    prior = AnticipationState(
+        history=((0.0,), (1.0,), (0.0,), (1.0,), (100.0,)),
+        episode_key="",
+    )
+
+    state, assessment = controller.assess(101, prior)
+
+    assert assessment.prediction_error is None
+    assert assessment.used_fallback
+    assert assessment.novel_trajectory
+    assert assessment.anomalous
+    assert assessment.nearest_distance > controller.max_distance
+    assert assessment.information_need is not None
+    assert assessment.information_need.metadata["trigger"] == "novel_trajectory"
+    assert state.last_divergence_score > 0.0
