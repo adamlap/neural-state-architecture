@@ -1,0 +1,134 @@
+import asyncio
+
+import pytest
+
+from nsa.cognition.model import CognitiveProposal
+from nsa.runtime.allocation import AdaptiveDepthAllocator, Depth
+from nsa.runtime.anticipation import (
+    AnticipationState,
+    AnticipatoryController,
+    encode_runtime_state,
+)
+from nsa.runtime.unified_runtime import (
+    CognitiveRuntimeState,
+    UnifiedCognitiveRuntime,
+)
+
+
+class RecordingModel:
+    def __init__(self, proposal=None):
+        self.proposal = proposal or CognitiveProposal(confidence=0.8)
+        self.contexts = []
+
+    async def propose(self, context):
+        self.contexts.append(context)
+        return self.proposal
+
+
+def test_default_encoder_is_bounded_and_dimension_stable():
+    first = encode_runtime_state(CognitiveRuntimeState())
+    second = encode_runtime_state(CognitiveRuntimeState(cycle_count=20, uncertainty=0.3))
+    assert len(first) == len(second)
+    assert all(0.0 <= value <= 1.0 for value in first + second)
+
+
+def test_controller_learns_repeated_trajectory_and_detects_divergence():
+    controller = AnticipatoryController(
+        state_encoder=lambda value: (float(value),),
+        history_window=2,
+        max_horizon=1,
+        max_history=16,
+        max_distance=0.01,
+        divergence_threshold=0.5,
+        minimum_confidence=0.1,
+    )
+    state = AnticipationState()
+    for value in (0, 1, 2, 0, 1):
+        state, assessment = controller.assess(value, state)
+
+    assert assessment.forecast == pytest.approx((2.0,))
+    assert assessment.confidence > 0.99
+    assert assessment.recommended_depth == "fast"
+
+    state, surprise = controller.assess(9, state)
+    assert surprise.prediction_error == pytest.approx(7.0)
+    assert surprise.divergence_score == 1.0
+    assert surprise.anomalous
+    assert surprise.recommended_depth == "deep"
+    assert surprise.information_need is not None
+    assert surprise.information_need.urgency == 1.0
+    assert state.resolved_predictions == 1
+
+
+def test_runtime_turns_surprise_into_information_need_and_deeper_reasoning():
+    model = RecordingModel()
+    controller = AnticipatoryController(
+        state_encoder=lambda _state: (99.0,),
+        history_window=1,
+        max_horizon=1,
+        max_history=8,
+        max_distance=0.01,
+        divergence_threshold=0.5,
+        minimum_confidence=0.1,
+    )
+    initial = CognitiveRuntimeState(
+        uncertainty=0.1,
+        model_confidence=0.9,
+        anticipation_state=AnticipationState(
+            history=((0.0,), (1.0,), (2.0,)),
+            pending_prediction=(0.0,),
+            pending_confidence=1.0,
+        ),
+    )
+    runtime = UnifiedCognitiveRuntime(
+        model,
+        initial_state=initial,
+        anticipator=controller,
+        allocator=AdaptiveDepthAllocator(
+            uncertainty_threshold=0.9,
+            urgency_threshold=0.7,
+            explore_interval=None,
+        ),
+    )
+
+    result = asyncio.run(runtime.step("continue reasoning"))
+
+    assert result.anticipation is not None
+    assert result.anticipation.anomalous
+    assert result.decision.depth is Depth.DEEP
+    assert result.decision.reason == "urgent information need"
+    assert model.contexts[0].metadata["anticipation"]["anomalous"] is True
+    assert model.contexts[0].metadata["depth"] == "deep"
+    assert len(runtime.state.information_needs) == 1
+    assert runtime.state.information_needs[0].metadata["source"] == "anticipatory_monitor"
+    assert runtime.state.anticipation_assessment.anomalous
+    # The anticipator cannot authorize or execute an external action.
+    assert result.selected_action is None
+    assert not result.action_executed
+
+
+def test_anticipation_state_can_be_checkpointed_and_restored():
+    controller = AnticipatoryController(
+        state_encoder=lambda value: (float(value),),
+        history_window=1,
+        max_horizon=1,
+        max_history=8,
+    )
+    checkpoint, _ = controller.assess(1, AnticipationState())
+    restored, _ = controller.assess(2, checkpoint)
+    assert restored.history == ((1.0,), (2.0,))
+    assert len(restored.history) <= controller.max_history
+
+
+def test_controller_rejects_non_finite_or_dimension_changing_states():
+    controller = AnticipatoryController(
+        state_encoder=lambda value: value,
+        history_window=1,
+        max_horizon=1,
+        max_history=4,
+    )
+    with pytest.raises(ValueError, match="finite"):
+        controller.assess((float("nan"),))
+    controller.assess((1.0, 2.0))
+    with pytest.raises(ValueError, match="dimension"):
+        controller.assess((1.0,))
