@@ -140,3 +140,68 @@ def test_checkpoint_requires_matching_runtime_revision():
             UnifiedCognitiveRuntime(SequenceModel()), goal,
             is_complete=lambda state, step: False, checkpoint=checkpoint,
         )
+
+
+@pytest.mark.asyncio
+async def test_progress_monitor_influences_next_cycle_and_survives_resume():
+    from nsa.runtime.persistent_progress import (
+        PersistentProgressMonitor, ProgressSignal,
+    )
+
+    model = SequenceModel()
+    runtime = UnifiedCognitiveRuntime(model)
+    goal = PersistentGoal("g-progress", "make measurable progress")
+    monitor = PersistentProgressMonitor(
+        patience=2, strategies=("search", "experiment"),
+    )
+    evaluator = lambda state, step: ProgressSignal(
+        cycle=state.cycle_count,
+        evidence_added=0,
+        strategy="search",
+    )
+    first_runner = PersistentCognitionRunner(
+        runtime, goal,
+        is_complete=lambda state, step: state.cycle_count >= 3,
+        progress_evaluator=evaluator,
+        progress_monitor=monitor,
+    )
+    first = await first_runner.run(max_cycles=2)
+    assert first.status == "budget_exhausted"
+    assert first.checkpoint.progress_snapshot is not None
+    assert len(first.checkpoint.progress_snapshot.signals) == 2
+    assert first.checkpoint.progress_assessment is not None
+    assert first.checkpoint.progress_assessment.stalled
+    assert first.checkpoint.progress_assessment.suggested_strategy == "experiment"
+
+    restored_monitor = PersistentProgressMonitor(
+        patience=2, strategies=("search", "experiment"),
+    )
+    resumed_runner = PersistentCognitionRunner(
+        runtime, goal,
+        is_complete=lambda state, step: state.cycle_count >= 3,
+        progress_evaluator=evaluator,
+        progress_monitor=restored_monitor,
+        checkpoint=first.checkpoint,
+    )
+    result = await resumed_runner.run(max_cycles=2)
+    assert result.status == "completed"
+    assert len(result.checkpoint.progress_snapshot.signals) == 3
+    assert result.checkpoint.progress_assessment.suggested_strategy == "experiment"
+
+
+def test_checkpoint_with_progress_snapshot_requires_matching_monitor():
+    from nsa.runtime.persistent_progress import PersistentProgressMonitor, ProgressSignal
+
+    goal = PersistentGoal("g-progress-restore", "restore progress state")
+    monitor = PersistentProgressMonitor(patience=2)
+    monitor.record(ProgressSignal(cycle=1))
+    checkpoint = PersistentGoalCheckpoint(
+        1, goal, "paused", 1, 0, 1.0, 2.0, 0,
+        None, monitor.snapshot(),
+    )
+    with pytest.raises(ValueError, match="progress_monitor"):
+        PersistentCognitionRunner(
+            UnifiedCognitiveRuntime(SequenceModel()), goal,
+            is_complete=lambda state, step: False,
+            checkpoint=checkpoint,
+        )
