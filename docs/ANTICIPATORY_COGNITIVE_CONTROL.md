@@ -44,6 +44,7 @@ The default encoder uses bounded runtime signals: uncertainty, model confidence,
 - Anomaly urgency is fed to the existing adaptive allocator. When configured, this can select the deep model before the next proposal.
 - Information seeking remains subject to existing safe-tool filtering, capability checks, independent authorization, audit and explicit execution.
 - The anticipator has no capability to grant permissions, execute tools, alter verified memory or mutate canonical hard state.
+- When the runtime forgets source observations, beliefs, predictions or memories, it also clears derived trajectory history and pending forecasts so those features are not retained indirectly.
 
 The controller is opt-in. It does not automatically replace the application's encoder, allocator or information-seeking policy.
 
