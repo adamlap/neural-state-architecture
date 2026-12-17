@@ -234,10 +234,7 @@ class AnticipatoryController:
         if anomalous:
             urgency = _unit(0.7 + 0.3 * divergence)
             need = InformationNeedProposal(
-                question=(
-                    "Investigate an unexpected change in NSA's cognitive trajectory; "
-                    f"the observed state diverged from its forecast (RMSE={error:.4f})."
-                ),
+                question="Investigate an unexpected change in NSA's cognitive trajectory.",
                 expected_information_gain=divergence,
                 urgency=urgency,
                 preferred_capabilities=self.information_capabilities,
