@@ -3,7 +3,7 @@ import asyncio
 import pytest
 
 from experiments.anticipatory_cognition_benchmark import evaluate as evaluate_anticipatory_benchmark
-from nsa.cognition.model import CognitiveProposal
+from nsa.cognition.model import CognitiveProposal, InformationNeedProposal
 from nsa.runtime.allocation import AdaptiveDepthAllocator, Depth
 from nsa.runtime.seeking import InformationSeeker
 from nsa.cognition.tools import ToolRegistry, ToolSpec
@@ -79,6 +79,11 @@ def test_runtime_turns_surprise_into_information_need_and_deeper_reasoning():
         active_task="continue reasoning",
         uncertainty=0.1,
         model_confidence=0.9,
+        information_needs=(InformationNeedProposal(
+            question="Investigate an unexpected change in NSA's cognitive trajectory.",
+            expected_information_gain=0.1,
+            urgency=0.2,
+        ),),
         anticipation_state=AnticipationState(
             history=((0.0,), (1.0,), (2.0,)),
             pending_prediction=(0.0,),
