@@ -20,6 +20,9 @@ from nsa.cognition.interfaces import ActionCandidate, Prediction
 from nsa.cognition.model import CognitiveContext, CognitiveModel, CognitiveProposal
 from nsa.cognition.tools import ToolRegistry
 from nsa.core.audit import AuditLog
+from nsa.runtime.anticipation import (
+    AnticipationAssessment, AnticipationState, AnticipatoryController,
+)
 from nsa.runtime.allocation import (
     AllocationInputs, CognitiveAllocator, DecisionRecord, Depth, StrategyPerformance,
 )
@@ -124,6 +127,8 @@ class CognitiveRuntimeState:
         default_factory=lambda: WorkspaceSnapshot(revision=0, updated_at=0.0)
     )
     self_model: RuntimeSelfModel = field(default_factory=RuntimeSelfModel)
+    anticipation_state: AnticipationState = field(default_factory=AnticipationState)
+    anticipation: AnticipationAssessment | None = None
     last_action_id: str | None = None
     last_action_result: Any = None
     model_confidence: float = 0.0
@@ -159,6 +164,7 @@ class CognitiveRuntimeStep:
     retrieved_memory_ids: tuple[str, ...] = ()
     sought_question: str | None = None
     supported: bool | None = None
+    anticipation: AnticipationAssessment | None = None
 
 
 class UnifiedCognitiveRuntime:
@@ -220,6 +226,7 @@ class UnifiedCognitiveRuntime:
         focus: CognitiveFocus | None = None,
         retriever: MemoryRetriever | None = None,
         seeker: InformationSeeker | None = None,
+        anticipator: AnticipatoryController | None = None,
         evidence: Callable[[CognitiveProposal, tuple[Any, ...]], bool | None] | None = None,
         audit: AuditLog | None = None,
     ) -> None:
@@ -238,6 +245,7 @@ class UnifiedCognitiveRuntime:
         self.focus = focus
         self.retriever = retriever
         self.seeker = seeker
+        self.anticipator = anticipator
         self.evidence = evidence
         # Every authorization is recorded; pass a log with a path to keep it.
         self.audit = audit if audit is not None else AuditLog()
@@ -298,6 +306,13 @@ class UnifiedCognitiveRuntime:
             metadata = {"state_revision": before.revision}
             if context_metadata:
                 metadata["runtime_context"] = copy.deepcopy(dict(context_metadata))
+            anticipation_state = before.anticipation_state
+            anticipation = None
+            if self.anticipator is not None:
+                anticipation_state, anticipation = self.anticipator.assess(
+                    before, before.anticipation_state,
+                )
+                metadata["anticipation"] = anticipation.to_context()
             model = self.model
             visible = copy.deepcopy(before)
             if self.focus is not None:
@@ -343,9 +358,21 @@ class UnifiedCognitiveRuntime:
                     ]
                     answer = self.agreement(first)
                     disagreement = float(answer is None or answer != self.agreement(second))
+                previous_urgency = before.decisions[-1].proposed_urgency if before.decisions else 0.0
+                if before.information_needs:
+                    previous_urgency = max(
+                        previous_urgency,
+                        max((float(getattr(need, "urgency", 0.0)) for need in before.information_needs), default=0.0),
+                    )
+                if anticipation is not None and anticipation.anomalous:
+                    previous_urgency = max(previous_urgency, 0.7 + 0.3 * anticipation.divergence_score)
+                allocation_uncertainty = max(
+                    before.uncertainty,
+                    anticipation.divergence_score if anticipation is not None else 0.0,
+                )
                 inputs = AllocationInputs(
-                    uncertainty=before.uncertainty,
-                    need_urgency=before.decisions[-1].proposed_urgency if before.decisions else 0.0,
+                    uncertainty=allocation_uncertainty,
+                    need_urgency=previous_urgency,
                     decision_count=before.decision_count,
                     fast=before.fast_performance,
                     deep=before.deep_performance,
@@ -386,6 +413,8 @@ class UnifiedCognitiveRuntime:
                 prediction_errors = (current.prediction_errors + tuple(copy.deepcopy(proposal.prediction_errors)))[-self._limits[2]:]
                 cycle = current.cycle_count + 1
                 raised = tuple(copy.deepcopy(proposal.information_needs))
+                if anticipation is not None and anticipation.information_need is not None:
+                    raised += (copy.deepcopy(anticipation.information_need),)
                 updates = tuple(copy.deepcopy(proposal.goal_updates))
                 if self.focus is None:
                     needs, goals = current.information_needs + raised, current.goals + updates
@@ -425,6 +454,8 @@ class UnifiedCognitiveRuntime:
                     last_action_result=current.last_action_result,
                     model_confidence=confidence,
                     uncertainty=1.0 - confidence,
+                    anticipation_state=anticipation_state,
+                    anticipation=anticipation,
                     self_model=replace(
                         current.self_model,
                         available_capabilities=tuple(sorted({tool.capability for tool in self.tools.all()})),
@@ -568,6 +599,7 @@ class UnifiedCognitiveRuntime:
                     retrieved_memory_ids=retrieved_ids,
                     sought_question=sought,
                     supported=supported,
+                    anticipation=anticipation,
                 )
 
     async def record_prediction_outcome(self, outcome: PredictionOutcome) -> CognitiveRuntimeState:
