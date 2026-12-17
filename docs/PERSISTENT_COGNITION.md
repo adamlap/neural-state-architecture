@@ -88,3 +88,21 @@ runtime state is not a complete recovery point.
 3. Add strategy-change proposals backed by measured attempt outcomes.
 4. Benchmark completion quality, recovery, cost, latency and resource use
    against ordinary one-shot and bounded-loop baselines.
+
+
+## Objective-grounded progress feedback
+
+The runner can optionally accept an application-owned progress evaluator and a
+PersistentProgressMonitor. After each cognitive cycle, the evaluator returns a
+ProgressSignal based on checked evidence, resolved hypotheses, or measured
+uncertainty reduction. The monitor detects stagnation and repeated strategies.
+
+The resulting assessment is included in the next cycle's context metadata as a
+non-binding hint. It can suggest an alternative strategy, but it cannot select
+or execute tools, grant permissions, or mark the goal complete. Completion
+remains controlled by the separate is_complete predicate.
+
+When enabled, the monitor snapshot and latest assessment are included in the
+goal checkpoint. On resume, provide a monitor configured with the same policy;
+the runner restores its bounded history before continuing. See
+PERSISTENT_PROGRESS.md for the evaluator contract and examples.
