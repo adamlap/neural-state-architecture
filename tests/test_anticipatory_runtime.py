@@ -160,6 +160,7 @@ def test_anticipatory_benchmark_detects_regime_switch_and_escalates_effort():
     assert metrics["observed_states"] == 64
     assert metrics["resolved_forecasts"] > 0
     assert metrics["switch_anomalies_detected"] >= 1
+    assert metrics["novelty_alerts"] >= 1
     assert metrics["deep_reasoning_selections"] >= metrics["anomalies_detected"]
 
 
