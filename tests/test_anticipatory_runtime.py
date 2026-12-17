@@ -110,11 +110,10 @@ def test_runtime_turns_surprise_into_information_need_and_deeper_reasoning():
     assert not result.action_executed
 
     # The next cycle sees the runtime-generated information need as input.
-    awaitable = runtime.step("investigate the surprise")
-    asyncio.run(awaitable)
-    assert runtime.state.information_needs[0].question in (
-        need.question for need in deep_model.contexts[0].state.information_needs
-    ) if deep_model.contexts[0].state.information_needs else True
+    asyncio.run(runtime.step("investigate the surprise"))
+    assert deep_model.contexts[1].state.information_needs[0].question == (
+        runtime.state.information_needs[0].question
+    )
 
 
 def test_anticipation_state_can_be_checkpointed_and_restored():
