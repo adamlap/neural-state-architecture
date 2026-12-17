@@ -247,3 +247,22 @@ def test_surprise_can_trigger_governed_information_gathering():
     assert runtime.state.information_needs == ()
     assert runtime.state.observations[-1]["kind"] == "information"
     assert "evidence retrieved" in runtime.state.observations[-1]["text"]
+
+
+
+def test_controller_exposes_multiple_forecast_horizons():
+    controller = AnticipatoryController(
+        state_encoder=lambda value: (float(value),),
+        history_window=2,
+        max_horizon=2,
+        max_history=16,
+        max_distance=0.01,
+        minimum_confidence=0.1,
+    )
+    state = AnticipationState()
+    for value in (0, 1, 2, 3, 0, 1):
+        state, assessment = controller.assess(value, state)
+
+    assert assessment.forecast == pytest.approx((2.0,), abs=1e-5)
+    assert assessment.longer_forecast == pytest.approx((3.0,), abs=1e-5)
+    assert assessment.alternatives
