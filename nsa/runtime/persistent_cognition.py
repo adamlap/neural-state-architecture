@@ -213,7 +213,7 @@ class PersistentCognitionRunner:
                 cycles_run += 1
                 self._checkpoint = PersistentGoalCheckpoint(
                     1, self.goal, "running", self._checkpoint.total_cycles + 1,
-                    0, self._checkpoint.started_at, float(self._clock()),
+                    self._checkpoint.consecutive_errors, self._checkpoint.started_at, float(self._clock()),
                     self.runtime.state.revision, None,
                 )
                 try:
@@ -236,8 +236,14 @@ class PersistentCognitionRunner:
                         await self._maybe_await(self._sleep(self.retry_backoff_seconds))
                     continue
 
-                # Persistence failures intentionally propagate: repeating a
-                # cognitive step after an unsuccessful checkpoint is unsafe.
+                # A successful completion check resets the consecutive-error
+                # streak. Persistence failures intentionally propagate: repeating
+                # a cognitive step after an unsuccessful checkpoint is unsafe.
+                self._checkpoint = PersistentGoalCheckpoint(
+                    1, self.goal, "running", self._checkpoint.total_cycles,
+                    0, self._checkpoint.started_at, float(self._clock()),
+                    self.runtime.state.revision, None,
+                )
                 if complete:
                     await self._save("completed")
                     break
