@@ -5,6 +5,8 @@ import pytest
 from experiments.anticipatory_cognition_benchmark import evaluate as evaluate_anticipatory_benchmark
 from nsa.cognition.model import CognitiveProposal
 from nsa.runtime.allocation import AdaptiveDepthAllocator, Depth
+from nsa.runtime.seeking import InformationSeeker
+from nsa.cognition.tools import ToolRegistry, ToolSpec
 from nsa.runtime.anticipation import (
     AnticipationState,
     AnticipatoryController,
@@ -181,3 +183,67 @@ def test_task_switch_closes_episode_without_false_divergence():
     assert state.episode_key == "task-b"
     assert len(state.episodes) == 1
     assert state.episodes[0][0] == "task-a"
+
+
+
+class AllowLookup:
+    def authorize(self, state, action):
+        return action.action_id == "lookup"
+
+
+class RecordingExecutor:
+    def __init__(self):
+        self.actions = []
+
+    async def execute(self, action):
+        self.actions.append(action)
+        return "evidence retrieved for the unexpected trajectory"
+
+
+def test_surprise_can_trigger_governed_information_gathering():
+    fast_model = RecordingModel()
+    deep_model = RecordingModel()
+    executor = RecordingExecutor()
+    controller = AnticipatoryController(
+        state_encoder=lambda _state: (99.0,),
+        history_window=1,
+        max_horizon=1,
+        max_history=8,
+        max_distance=0.01,
+        divergence_threshold=0.5,
+        minimum_confidence=0.1,
+        information_capabilities=("read:web",),
+    )
+    initial = CognitiveRuntimeState(
+        active_task="continue reasoning",
+        uncertainty=0.1,
+        model_confidence=0.9,
+        anticipation_state=AnticipationState(
+            history=((0.0,), (1.0,), (2.0,)),
+            pending_prediction=(0.0,),
+            pending_confidence=1.0,
+        ),
+    )
+    runtime = UnifiedCognitiveRuntime(
+        fast_model,
+        initial_state=initial,
+        anticipator=controller,
+        allocator=AdaptiveDepthAllocator(explore_interval=None),
+        deep_model=deep_model,
+        tools=ToolRegistry((ToolSpec(name="lookup", capability="read:web"),)),
+        seeker=InformationSeeker(min_gain=0.5, min_urgency=0.7),
+        authorizer=AllowLookup(),
+        executor=executor,
+    )
+
+    result = asyncio.run(runtime.step("continue reasoning"))
+
+    assert result.anticipation.anomalous
+    assert result.sought_question is not None
+    assert result.selected_action.action_id == "lookup"
+    assert result.action_authorized
+    assert result.action_executed
+    assert len(executor.actions) == 1
+    assert runtime.state.information_needs == ()
+    assert runtime.state.observations[-1]["kind"] == "information"
+    assert "evidence retrieved" in runtime.state.observations[-1]["text"]
