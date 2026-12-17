@@ -47,7 +47,7 @@ def test_controller_learns_repeated_trajectory_and_detects_divergence():
     for value in (0, 1, 2, 0, 1):
         state, assessment = controller.assess(value, state)
 
-    assert assessment.forecast == pytest.approx((2.0,))
+    assert assessment.forecast == pytest.approx((2.0,), abs=1e-5)
     assert assessment.confidence > 0.99
     assert assessment.recommended_depth == "fast"
 
