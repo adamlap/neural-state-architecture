@@ -205,3 +205,71 @@ def test_checkpoint_with_progress_snapshot_requires_matching_monitor():
             is_complete=lambda state, step: False,
             checkpoint=checkpoint,
         )
+
+
+@pytest.mark.asyncio
+async def test_geometric_strategy_learning_is_checkpointed_and_resumed():
+    from nsa.runtime.persistent_progress import ProgressSignal
+    from nsa.runtime.persistent_strategy import GeometricStrategySelector
+
+    model = SequenceModel()
+    runtime = UnifiedCognitiveRuntime(model)
+    goal = PersistentGoal("g-strategy", "learn which strategy works")
+    selector = GeometricStrategySelector(
+        ("search", "experiment"), exploration=0.0, cost_weight=0.0,
+    )
+    evaluator = lambda state, step: ProgressSignal(
+        cycle=state.cycle_count,
+        strategy="search",
+        strategy_reward=0.9,
+        strategy_cost=0.1,
+    )
+    encoder = lambda state, step: (0.25, 0.75)
+    first_runner = PersistentCognitionRunner(
+        runtime, goal,
+        is_complete=lambda state, step: state.cycle_count >= 3,
+        progress_evaluator=evaluator,
+        strategy_selector=selector,
+        strategy_context_encoder=encoder,
+    )
+    first = await first_runner.run(max_cycles=2)
+    assert first.status == "budget_exhausted"
+    assert first.checkpoint.strategy_snapshot is not None
+    assert len(first.checkpoint.strategy_snapshot.experiences) == 2
+    assert first.checkpoint.strategy_recommendation is not None
+    assert first.checkpoint.strategy_recommendation.strategy == "search"
+
+    restored_selector = GeometricStrategySelector(
+        ("search", "experiment"), exploration=0.0, cost_weight=0.0,
+    )
+    resumed = PersistentCognitionRunner(
+        runtime, goal,
+        is_complete=lambda state, step: state.cycle_count >= 3,
+        progress_evaluator=evaluator,
+        strategy_selector=restored_selector,
+        strategy_context_encoder=encoder,
+        checkpoint=first.checkpoint,
+    )
+    result = await resumed.run(max_cycles=2)
+    assert result.status == "completed"
+    assert len(result.checkpoint.strategy_snapshot.experiences) == 3
+    assert result.checkpoint.strategy_recommendation.strategy == "search"
+
+
+def test_strategy_checkpoint_requires_explicit_selector_on_restore():
+    from nsa.runtime.persistent_progress import ProgressSignal
+    from nsa.runtime.persistent_strategy import GeometricStrategySelector
+
+    goal = PersistentGoal("g-strategy-restore", "restore learned strategy")
+    selector = GeometricStrategySelector(("search", "experiment"))
+    selector.record_outcome((0.1,), "search", reward=0.9)
+    checkpoint = PersistentGoalCheckpoint(
+        1, goal, "paused", 1, 0, 1.0, 2.0, 0,
+        strategy_snapshot=selector.snapshot(),
+    )
+    with pytest.raises(ValueError, match="strategy_selector"):
+        PersistentCognitionRunner(
+            UnifiedCognitiveRuntime(SequenceModel()), goal,
+            is_complete=lambda state, step: False,
+            checkpoint=checkpoint,
+        )
