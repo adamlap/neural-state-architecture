@@ -27,6 +27,8 @@ class ProgressSignal:
     uncertainty_after: float | None = None
     novelty: float = 0.0
     strategy: str = "default"
+    strategy_reward: float | None = None
+    strategy_cost: float = 0.0
 
     def __post_init__(self) -> None:
         if self.cycle < 1:
@@ -37,6 +39,12 @@ class ProgressSignal:
             raise ValueError("novelty must be finite and in [0, 1]")
         if not self.strategy.strip():
             raise ValueError("strategy must be non-empty")
+        if self.strategy_reward is not None and (
+            not isfinite(self.strategy_reward) or not 0.0 <= self.strategy_reward <= 1.0
+        ):
+            raise ValueError("strategy_reward must be finite and in [0, 1]")
+        if not isfinite(self.strategy_cost) or not 0.0 <= self.strategy_cost <= 1.0:
+            raise ValueError("strategy_cost must be finite and in [0, 1]")
         for value in (self.uncertainty_before, self.uncertainty_after):
             if value is not None and (not isfinite(value) or not 0.0 <= value <= 1.0):
                 raise ValueError("uncertainty values must be finite and in [0, 1]")
