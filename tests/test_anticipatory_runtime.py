@@ -74,6 +74,7 @@ def test_runtime_turns_surprise_into_information_need_and_deeper_reasoning():
         minimum_confidence=0.1,
     )
     initial = CognitiveRuntimeState(
+        active_task="continue reasoning",
         uncertainty=0.1,
         model_confidence=0.9,
         anticipation_state=AnticipationState(
@@ -151,3 +152,32 @@ def test_anticipatory_benchmark_detects_regime_switch_and_escalates_effort():
     assert metrics["resolved_forecasts"] > 0
     assert metrics["switch_anomalies_detected"] >= 1
     assert metrics["deep_reasoning_selections"] >= metrics["anomalies_detected"]
+
+
+
+def test_task_switch_closes_episode_without_false_divergence():
+    class TaskState:
+        def __init__(self, active_task, value):
+            self.active_task = active_task
+            self.value = value
+
+    controller = AnticipatoryController(
+        state_encoder=lambda state: (float(state.value),),
+        history_window=2,
+        max_horizon=1,
+        max_history=16,
+        max_distance=0.01,
+        divergence_threshold=0.5,
+        minimum_confidence=0.1,
+    )
+    state = AnticipationState()
+    for value in (0, 1, 2, 0, 1):
+        state, assessment = controller.assess(TaskState("task-a", value), state)
+    assert assessment.forecast == pytest.approx((2.0,))
+
+    state, switched = controller.assess(TaskState("task-b", 99), state)
+    assert switched.prediction_error is None
+    assert not switched.anomalous
+    assert state.episode_key == "task-b"
+    assert len(state.episodes) == 1
+    assert state.episodes[0][0] == "task-a"
