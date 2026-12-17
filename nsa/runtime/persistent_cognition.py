@@ -1,0 +1,236 @@
+"""Persistent goal-directed cognition over NSA's existing unified runtime.
+
+The runner owns task continuity, retry policy, bounded execution and checkpoint
+coordination. UnifiedCognitiveRuntime remains the sole cognitive transition
+owner; its authorizer/executor remain the only path to external effects.
+"""
+from __future__ import annotations
+
+import asyncio
+import inspect
+from dataclasses import dataclass
+from math import isfinite
+from time import time
+from typing import Any, Callable
+
+from nsa.runtime.unified_runtime import (
+    CognitiveRuntimeState, CognitiveRuntimeStep, UnifiedCognitiveRuntime,
+)
+
+
+@dataclass(frozen=True, slots=True)
+class PersistentGoal:
+    """Stable objective and identity for a long-running cognitive task."""
+    goal_id: str
+    objective: str
+
+    def __post_init__(self) -> None:
+        if not self.goal_id.strip():
+            raise ValueError("goal_id must be non-empty")
+        if not self.objective.strip():
+            raise ValueError("objective must be non-empty")
+
+
+@dataclass(frozen=True, slots=True)
+class PersistentGoalCheckpoint:
+    """Versioned controller checkpoint; runtime state is persisted separately."""
+    schema_version: int
+    goal: PersistentGoal
+    status: str
+    total_cycles: int
+    consecutive_errors: int
+    started_at: float
+    updated_at: float
+    last_revision: int
+    last_error: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class PersistentRunResult:
+    """Outcome of one bounded run/resume invocation."""
+    status: str
+    cycles_run: int
+    total_cycles: int
+    last_step: CognitiveRuntimeStep | None
+    checkpoint: PersistentGoalCheckpoint
+
+
+CompletionCheck = Callable[[CognitiveRuntimeState, CognitiveRuntimeStep], bool | Any]
+CheckpointWriter = Callable[[PersistentGoalCheckpoint, CognitiveRuntimeState], Any]
+
+
+class PersistentCognitionRunner:
+    """Keep an objective alive across repeated, governed cognitive cycles.
+
+    The runner does not own or mutate cognitive state. It calls
+    UnifiedCognitiveRuntime.step(), checks externally defined completion
+    criteria, and optionally hands a paired controller/runtime snapshot to a
+    caller-provided durable checkpoint writer.
+
+    A checkpoint contains controller metadata only. The caller must persist
+    the supplied CognitiveRuntimeState using its chosen durable store and
+    restore that state into UnifiedCognitiveRuntime before resuming.
+    """
+
+    STATUSES = frozenset({
+        "ready", "running", "paused", "stopped", "completed",
+        "budget_exhausted", "failed",
+    })
+
+    def __init__(
+        self,
+        runtime: UnifiedCognitiveRuntime,
+        goal: PersistentGoal,
+        *,
+        is_complete: CompletionCheck,
+        checkpoint_writer: CheckpointWriter | None = None,
+        checkpoint: PersistentGoalCheckpoint | None = None,
+        max_consecutive_errors: int = 3,
+        retry_backoff_seconds: float = 1.0,
+        clock: Callable[[], float] = time,
+        sleep: Callable[[float], Any] = asyncio.sleep,
+    ) -> None:
+        if max_consecutive_errors < 1:
+            raise ValueError("max_consecutive_errors must be >= 1")
+        if not isfinite(retry_backoff_seconds) or retry_backoff_seconds < 0:
+            raise ValueError("retry_backoff_seconds must be finite and >= 0")
+        self.runtime, self.goal = runtime, goal
+        self.is_complete, self.checkpoint_writer = is_complete, checkpoint_writer
+        self.max_consecutive_errors = int(max_consecutive_errors)
+        self.retry_backoff_seconds = float(retry_backoff_seconds)
+        self._clock, self._sleep = clock, sleep
+        self._run_lock = asyncio.Lock()
+        self._pause_requested = asyncio.Event()
+        self._stop_requested = asyncio.Event()
+        now = float(clock())
+        if checkpoint is None:
+            self._checkpoint = PersistentGoalCheckpoint(
+                1, goal, "ready", 0, 0, now, now, runtime.state.revision,
+            )
+        else:
+            self._validate_checkpoint(checkpoint)
+            if checkpoint.goal != goal:
+                raise ValueError("checkpoint goal does not match requested goal")
+            self._checkpoint = checkpoint
+
+    @staticmethod
+    def _validate_checkpoint(checkpoint: PersistentGoalCheckpoint) -> None:
+        if checkpoint.schema_version != 1:
+            raise ValueError("unsupported persistent-goal checkpoint schema")
+        if checkpoint.status not in PersistentCognitionRunner.STATUSES:
+            raise ValueError("invalid persistent-goal checkpoint status")
+        if checkpoint.total_cycles < 0 or checkpoint.consecutive_errors < 0:
+            raise ValueError("checkpoint counters must be non-negative")
+        if not all(isfinite(value) for value in (checkpoint.started_at, checkpoint.updated_at)):
+            raise ValueError("checkpoint timestamps must be finite")
+        if checkpoint.last_revision < 0:
+            raise ValueError("checkpoint revision must be non-negative")
+
+    @property
+    def checkpoint(self) -> PersistentGoalCheckpoint:
+        return self._checkpoint
+
+    def request_pause(self) -> None:
+        """Pause after the current cognitive cycle and checkpoint the result."""
+        self._pause_requested.set()
+
+    def request_stop(self) -> None:
+        """Stop after the current cycle; this is not a successful completion."""
+        self._stop_requested.set()
+
+    async def _maybe_await(self, value: Any) -> Any:
+        return await value if inspect.isawaitable(value) else value
+
+    async def _save(self, status: str, *, last_error: str | None = None) -> None:
+        state = self.runtime.state
+        self._checkpoint = PersistentGoalCheckpoint(
+            1, self.goal, status, self._checkpoint.total_cycles,
+            self._checkpoint.consecutive_errors, self._checkpoint.started_at,
+            float(self._clock()), state.revision, last_error,
+        )
+        if self.checkpoint_writer is not None:
+            await self._maybe_await(self.checkpoint_writer(self._checkpoint, state))
+
+    async def run(
+        self, *, max_cycles: int = 100, max_duration_seconds: float = 3600.0,
+    ) -> PersistentRunResult:
+        """Run until completion, pause/stop, failure, or an explicit resource budget."""
+        if not isinstance(max_cycles, int) or max_cycles < 1:
+            raise ValueError("max_cycles must be a positive integer")
+        if not isfinite(max_duration_seconds) or max_duration_seconds <= 0:
+            raise ValueError("max_duration_seconds must be finite and positive")
+        if self._checkpoint.status in {"completed", "stopped", "failed"}:
+            raise RuntimeError(f"cannot resume a {self._checkpoint.status} goal")
+        if self._run_lock.locked():
+            raise RuntimeError("persistent goal is already running")
+
+        async with self._run_lock:
+            self._pause_requested.clear()
+            started = float(self._clock())
+            cycles_run = 0
+            last_step: CognitiveRuntimeStep | None = None
+            await self._save("running", last_error=self._checkpoint.last_error)
+
+            while cycles_run < max_cycles:
+                if self._pause_requested.is_set():
+                    await self._save("paused")
+                    break
+                if self._stop_requested.is_set():
+                    await self._save("stopped")
+                    break
+                if max(0.0, float(self._clock()) - started) >= max_duration_seconds:
+                    await self._save("budget_exhausted")
+                    break
+
+                try:
+                    last_step = await self.runtime.step(
+                        self.goal.objective,
+                        context_metadata={
+                            "persistent": True,
+                            "persistent_goal_id": self.goal.goal_id,
+                            "persistent_cycle": self._checkpoint.total_cycles + 1,
+                            "previous_error": self._checkpoint.last_error,
+                        },
+                    )
+                    cycles_run += 1
+                    self._checkpoint = PersistentGoalCheckpoint(
+                        1, self.goal, "running", self._checkpoint.total_cycles + 1,
+                        0, self._checkpoint.started_at, float(self._clock()),
+                        self.runtime.state.revision, None,
+                    )
+                    complete = bool(await self._maybe_await(
+                        self.is_complete(self.runtime.state, last_step)
+                    ))
+                    if complete:
+                        await self._save("completed")
+                        break
+                    await self._save("running")
+                except Exception as exc:
+                    errors = self._checkpoint.consecutive_errors + 1
+                    message = f"{type(exc).__name__}: {exc}"
+                    self._checkpoint = PersistentGoalCheckpoint(
+                        1, self.goal, "running", self._checkpoint.total_cycles,
+                        errors, self._checkpoint.started_at, float(self._clock()),
+                        self.runtime.state.revision, message,
+                    )
+                    if errors >= self.max_consecutive_errors:
+                        await self._save("failed", last_error=message)
+                        break
+                    await self._save("running", last_error=message)
+                    if self.retry_backoff_seconds:
+                        await self._maybe_await(self._sleep(self.retry_backoff_seconds))
+            else:
+                await self._save("budget_exhausted")
+
+            if self._checkpoint.status == "running":
+                await self._save("budget_exhausted")
+            return PersistentRunResult(
+                self._checkpoint.status, cycles_run, self._checkpoint.total_cycles,
+                last_step, self._checkpoint,
+            )
+
+
+__all__ = [
+    "PersistentCognitionRunner", "PersistentGoal",
+    "PersistentGoalCheckpoint", "PersistentRunResult",
+]

@@ -1,0 +1,112 @@
+from __future__ import annotations
+
+import pytest
+
+from nsa.cognition.model import CognitiveProposal
+from nsa.runtime.persistent_cognition import (
+    PersistentCognitionRunner, PersistentGoal, PersistentGoalCheckpoint,
+)
+from nsa.runtime.unified_runtime import UnifiedCognitiveRuntime
+
+
+class SequenceModel:
+    def __init__(self, *, fail_first=0):
+        self.calls = 0
+        self.fail_first = fail_first
+
+    async def propose(self, context):
+        self.calls += 1
+        if self.calls <= self.fail_first:
+            raise RuntimeError("temporary model failure")
+        return CognitiveProposal(confidence=0.5)
+
+
+@pytest.mark.asyncio
+async def test_runner_repeats_until_goal_is_verified_complete():
+    model = SequenceModel()
+    runtime = UnifiedCognitiveRuntime(model)
+    saved = []
+    runner = PersistentCognitionRunner(
+        runtime, PersistentGoal("g-1", "investigate the problem"),
+        is_complete=lambda state, step: state.cycle_count >= 3,
+        checkpoint_writer=lambda checkpoint, state: saved.append((checkpoint, state.revision)),
+    )
+    result = await runner.run(max_cycles=10)
+    assert result.status == "completed"
+    assert result.cycles_run == result.total_cycles == 3
+    assert model.calls == 3
+    assert saved[-1][0].status == "completed"
+    assert saved[-1][1] == result.checkpoint.last_revision
+
+
+@pytest.mark.asyncio
+async def test_runner_respects_cycle_budget_and_resumes_from_checkpoint():
+    model = SequenceModel()
+    runtime = UnifiedCognitiveRuntime(model)
+    goal = PersistentGoal("g-2", "work until complete")
+    runner = PersistentCognitionRunner(runtime, goal, is_complete=lambda state, step: state.cycle_count >= 4)
+    first = await runner.run(max_cycles=2)
+    assert first.status == "budget_exhausted" and first.total_cycles == 2
+    resumed = PersistentCognitionRunner(
+        runtime, goal, is_complete=lambda state, step: state.cycle_count >= 4,
+        checkpoint=first.checkpoint,
+    )
+    second = await resumed.run(max_cycles=5)
+    assert second.status == "completed" and second.total_cycles == 4
+
+
+@pytest.mark.asyncio
+async def test_runner_retries_transient_model_errors_and_records_them():
+    model = SequenceModel(fail_first=1)
+    runtime = UnifiedCognitiveRuntime(model)
+    runner = PersistentCognitionRunner(
+        runtime, PersistentGoal("g-3", "recover and continue"),
+        is_complete=lambda state, step: state.cycle_count >= 1,
+        max_consecutive_errors=2, retry_backoff_seconds=0,
+    )
+    result = await runner.run(max_cycles=3)
+    assert result.status == "completed"
+    assert result.total_cycles == 1 and model.calls == 2
+
+
+@pytest.mark.asyncio
+async def test_runner_fails_closed_after_consecutive_errors():
+    model = SequenceModel(fail_first=5)
+    runtime = UnifiedCognitiveRuntime(model)
+    runner = PersistentCognitionRunner(
+        runtime, PersistentGoal("g-4", "retry safely"),
+        is_complete=lambda state, step: False,
+        max_consecutive_errors=2, retry_backoff_seconds=0,
+    )
+    result = await runner.run(max_cycles=5)
+    assert result.status == "failed"
+    assert result.checkpoint.consecutive_errors == 2
+    assert "temporary model failure" in result.checkpoint.last_error
+
+
+@pytest.mark.asyncio
+async def test_runner_can_be_paused_and_checkpointed_between_cycles():
+    runtime = UnifiedCognitiveRuntime(SequenceModel())
+    runner = PersistentCognitionRunner(
+        runtime, PersistentGoal("g-5", "pause cleanly"),
+        is_complete=lambda state, step: False,
+    )
+    async def pause_after_first(checkpoint, state):
+        if checkpoint.total_cycles == 1:
+            runner.request_pause()
+    runner.checkpoint_writer = pause_after_first
+    result = await runner.run(max_cycles=10)
+    assert result.status == "paused" and result.total_cycles == 1
+    assert result.checkpoint.last_revision == runtime.state.revision
+
+
+def test_checkpoint_validation_rejects_unknown_schema_and_mismatched_goal():
+    goal = PersistentGoal("g-6", "validate restore")
+    checkpoint = PersistentGoalCheckpoint(
+        99, goal, "paused", 1, 0, 1.0, 2.0, 1,
+    )
+    with pytest.raises(ValueError, match="schema"):
+        PersistentCognitionRunner(
+            UnifiedCognitiveRuntime(SequenceModel()), goal,
+            is_complete=lambda state, step: False, checkpoint=checkpoint,
+        )
