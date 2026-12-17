@@ -241,6 +241,12 @@ class AnticipatoryController:
                 metadata={"source": "anticipatory_monitor", "prediction_error": error},
             )
 
+        last_prediction_error = previous.last_prediction_error
+        if task_changed:
+            last_prediction_error = None
+        elif error is not None:
+            last_prediction_error = error
+
         assessment = AnticipationAssessment(
             forecast=forecast,
             longer_forecast=longer_forecast,
@@ -260,10 +266,7 @@ class AnticipatoryController:
             pending_prediction=forecast if confidence >= self.minimum_confidence else None,
             pending_confidence=confidence,
             resolved_predictions=resolved,
-            last_prediction_error=(
-                None if task_changed
-                else error if error is not None else previous.last_prediction_error
-            ),
+            last_prediction_error=last_prediction_error,
             last_divergence_score=divergence,
         )
         return next_state, assessment
