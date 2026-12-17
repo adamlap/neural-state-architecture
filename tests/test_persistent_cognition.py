@@ -211,7 +211,7 @@ def test_checkpoint_with_progress_snapshot_requires_matching_monitor():
 
 @pytest.mark.asyncio
 async def test_geometric_strategy_learning_is_checkpointed_and_resumed():
-    from nsa.runtime.persistent_progress import ProgressSignal
+    from nsa.runtime.persistent_progress import PersistentProgressMonitor, ProgressSignal
     from nsa.runtime.persistent_strategy import GeometricStrategySelector
 
     model = SequenceModel()
@@ -231,6 +231,7 @@ async def test_geometric_strategy_learning_is_checkpointed_and_resumed():
         runtime, goal,
         is_complete=lambda state, step: state.cycle_count >= 3,
         progress_evaluator=evaluator,
+        progress_monitor=PersistentProgressMonitor(),
         strategy_selector=selector,
         strategy_context_encoder=encoder,
     )
@@ -249,6 +250,7 @@ async def test_geometric_strategy_learning_is_checkpointed_and_resumed():
         runtime, goal,
         is_complete=lambda state, step: state.cycle_count >= 3,
         progress_evaluator=evaluator,
+        progress_monitor=PersistentProgressMonitor(),
         strategy_selector=restored_selector,
         strategy_context_encoder=encoder,
         checkpoint=first.checkpoint,
