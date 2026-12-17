@@ -111,6 +111,8 @@ class PersistentCognitionRunner:
             self._validate_checkpoint(checkpoint)
             if checkpoint.goal != goal:
                 raise ValueError("checkpoint goal does not match requested goal")
+            if checkpoint.last_revision != runtime.state.revision:
+                raise ValueError("checkpoint revision does not match restored runtime state")
             self._checkpoint = checkpoint
 
     @staticmethod
@@ -192,19 +194,6 @@ class PersistentCognitionRunner:
                             "previous_error": self._checkpoint.last_error,
                         },
                     )
-                    cycles_run += 1
-                    self._checkpoint = PersistentGoalCheckpoint(
-                        1, self.goal, "running", self._checkpoint.total_cycles + 1,
-                        0, self._checkpoint.started_at, float(self._clock()),
-                        self.runtime.state.revision, None,
-                    )
-                    complete = bool(await self._maybe_await(
-                        self.is_complete(self.runtime.state, last_step)
-                    ))
-                    if complete:
-                        await self._save("completed")
-                        break
-                    await self._save("running")
                 except Exception as exc:
                     errors = self._checkpoint.consecutive_errors + 1
                     message = f"{type(exc).__name__}: {exc}"
@@ -219,8 +208,47 @@ class PersistentCognitionRunner:
                     await self._save("running", last_error=message)
                     if self.retry_backoff_seconds:
                         await self._maybe_await(self._sleep(self.retry_backoff_seconds))
+                    continue
+
+                cycles_run += 1
+                self._checkpoint = PersistentGoalCheckpoint(
+                    1, self.goal, "running", self._checkpoint.total_cycles + 1,
+                    0, self._checkpoint.started_at, float(self._clock()),
+                    self.runtime.state.revision, None,
+                )
+                try:
+                    complete = bool(await self._maybe_await(
+                        self.is_complete(self.runtime.state, last_step)
+                    ))
+                except Exception as exc:
+                    errors = self._checkpoint.consecutive_errors + 1
+                    message = f"{type(exc).__name__}: {exc}"
+                    self._checkpoint = PersistentGoalCheckpoint(
+                        1, self.goal, "running", self._checkpoint.total_cycles,
+                        errors, self._checkpoint.started_at, float(self._clock()),
+                        self.runtime.state.revision, message,
+                    )
+                    if errors >= self.max_consecutive_errors:
+                        await self._save("failed", last_error=message)
+                        break
+                    await self._save("running", last_error=message)
+                    if self.retry_backoff_seconds:
+                        await self._maybe_await(self._sleep(self.retry_backoff_seconds))
+                    continue
+
+                # Persistence failures intentionally propagate: repeating a
+                # cognitive step after an unsuccessful checkpoint is unsafe.
+                if complete:
+                    await self._save("completed")
+                    break
+                await self._save("running")
             else:
-                await self._save("budget_exhausted")
+                if self._pause_requested.is_set():
+                    await self._save("paused")
+                elif self._stop_requested.is_set():
+                    await self._save("stopped")
+                else:
+                    await self._save("budget_exhausted")
 
             if self._checkpoint.status == "running":
                 await self._save("budget_exhausted")
