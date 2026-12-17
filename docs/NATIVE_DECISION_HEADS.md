@@ -65,3 +65,36 @@ calibrated. The reference heads can be tested without loading a model.
 Next: connect a real frozen-model adapter, retain raw logits/scores and model
 identity in experiment records, and compare token-generated decisions against
 typed heads on the same held-out tasks and inference budget.
+
+
+## Implementation plan
+
+1. **Native primitives (this PR).** Establish Choice, Verify/Noul and Score
+   contracts, explicit abstention, geometry as an optional ranking signal,
+   lazy exports and deterministic unit tests. No model or runtime dependency.
+2. **Model adapters.** Add a narrow adapter only after pinning the exact
+   checkpoint, inference wrapper, output schema and license. Keep audio
+   perception adapters separate from text/state decision adapters; an
+   audio-specific Jev checkpoint must not be presented as a general text
+   decision model. Preserve raw outputs, model revision and preprocessing
+   metadata.
+3. **Geometric evidence bridge.** Provide a tested helper that maps GCS
+   candidate/memory matches into per-choice scores. Require compatible
+   embedding versions and explicit normalization; never mix raw cosine scores
+   with model logits without a configured scale.
+4. **Governed runtime integration.** Let the allocator request typed decisions
+   for retrieval, depth, information seeking and action-candidate ranking.
+   Decisions remain proposals. Canonical state writes and tool execution
+   continue through the existing reference monitor, capability authority and
+   audit log. Keep the feature opt-in.
+5. **Matched evaluation before default-on.** Freeze held-out tasks and compare
+   (a) ordinary token-generated decisions, (b) native heads on the same model
+   representations, (c) retrieval-only and geometry-off controls. Report
+   accuracy, abstention coverage/risk, Brier score and calibration error where
+   applicable, latency, tokens/calls, peak memory and energy/cost. Split by
+   scenario/episode to prevent leakage. Include model-swap and geometry ablations.
+
+**Exit rule:** do not make typed decisions the default runtime path unless
+they improve the matched accuracy/cost or latency/quality frontier without
+weakening governance or increasing harmful confident errors. Preserve negative
+results and the existing baseline.
