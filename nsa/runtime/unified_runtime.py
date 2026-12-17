@@ -309,8 +309,12 @@ class UnifiedCognitiveRuntime:
             anticipation_state = before.anticipation_state
             anticipation = None
             if self.anticipator is not None:
+                anticipation_input = (
+                    before if before.active_task == active_task
+                    else replace(before, active_task=active_task)
+                )
                 anticipation_state, anticipation = self.anticipator.assess(
-                    before, before.anticipation_state,
+                    anticipation_input, before.anticipation_state,
                 )
                 metadata["anticipation"] = anticipation.to_context()
             model = self.model
