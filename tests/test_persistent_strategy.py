@@ -90,3 +90,12 @@ def test_default_runtime_encoder_is_bounded_and_dimension_stable():
     ))
     assert len(first) == len(second) == 14
     assert all(0.0 <= value <= 1.0 for value in first + second)
+
+
+def test_contextual_strategy_benchmark_beats_fixed_strategy_baseline():
+    from experiments.persistent_strategy_benchmark import evaluate
+
+    metrics = evaluate()
+    assert metrics["learned_accuracy"] == 1.0
+    assert metrics["fixed_retrieve_baseline_accuracy"] == 0.5
+    assert metrics["recommendations"] == ["retrieve", "experiment"]
