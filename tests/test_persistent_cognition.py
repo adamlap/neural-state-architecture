@@ -110,3 +110,33 @@ def test_checkpoint_validation_rejects_unknown_schema_and_mismatched_goal():
             UnifiedCognitiveRuntime(SequenceModel()), goal,
             is_complete=lambda state, step: False, checkpoint=checkpoint,
         )
+
+
+@pytest.mark.asyncio
+async def test_checkpoint_writer_failure_propagates_without_repeating_cognition():
+    model = SequenceModel()
+    runtime = UnifiedCognitiveRuntime(model)
+    async def broken_writer(checkpoint, state):
+        if checkpoint.total_cycles:
+            raise OSError("checkpoint store unavailable")
+    runner = PersistentCognitionRunner(
+        runtime, PersistentGoal("g-7", "do not duplicate a committed cycle"),
+        is_complete=lambda state, step: False,
+        checkpoint_writer=broken_writer,
+    )
+    with pytest.raises(OSError, match="checkpoint store unavailable"):
+        await runner.run(max_cycles=3)
+    assert model.calls == 1
+    assert runtime.state.cycle_count == 1
+
+
+def test_checkpoint_requires_matching_runtime_revision():
+    goal = PersistentGoal("g-8", "restore matching state")
+    checkpoint = PersistentGoalCheckpoint(
+        1, goal, "paused", 1, 0, 1.0, 2.0, 99,
+    )
+    with pytest.raises(ValueError, match="revision"):
+        PersistentCognitionRunner(
+            UnifiedCognitiveRuntime(SequenceModel()), goal,
+            is_complete=lambda state, step: False, checkpoint=checkpoint,
+        )
