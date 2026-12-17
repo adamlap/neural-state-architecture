@@ -266,3 +266,23 @@ def test_controller_exposes_multiple_forecast_horizons():
     assert assessment.forecast == pytest.approx((2.0,), abs=1e-5)
     assert assessment.longer_forecast == pytest.approx((3.0,), abs=1e-5)
     assert assessment.alternatives
+
+
+
+def test_forgetting_source_evidence_clears_derived_trajectory_history():
+    initial = CognitiveRuntimeState(
+        anticipation_state=AnticipationState(
+            history=((0.1,), (0.2,)),
+            episodes=(("research", ((0.0,), (0.1,), (0.2,))),),
+            episode_key="research",
+            pending_prediction=(0.3,),
+            pending_confidence=0.9,
+            resolved_predictions=4,
+        ),
+    )
+    runtime = UnifiedCognitiveRuntime(RecordingModel(), initial_state=initial)
+
+    state = asyncio.run(runtime.forget(observations=("source observation",)))
+
+    assert state.anticipation_state == AnticipationState()
+    assert state.anticipation is None
