@@ -51,6 +51,16 @@ The default encoder uses bounded runtime signals: uncertainty, model confidence,
 
 The controller is opt-in. It does not automatically replace the application's encoder, allocator or information-seeking policy.
 
+## Benchmark
+
+Run the deterministic regime-switch benchmark with:
+
+```bash
+python -m experiments.anticipatory_cognition_benchmark
+```
+
+It reports forecast coverage and RMSE against persistence on the same resolved steps, anomaly precision/recall for a known regime switch, and how often the allocator escalates to deep reasoning. This is a wiring/sanity check, not a representative task benchmark.
+
 ## Validation still required
 
 Unit tests prove wiring and deterministic behaviour, not cognitive benefit. Run controlled held-out episode tests against persistence, global affine and contextual affine baselines. Measure forecast error, anomaly detection precision/recall, information-request usefulness, downstream task accuracy, deep-call/token cost, latency and memory. Include distribution shifts, noisy states, irrelevant state dimensions and adversarially misleading features. Tune thresholds on validation episodes, not test episodes.
