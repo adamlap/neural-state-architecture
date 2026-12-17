@@ -2,6 +2,7 @@ import asyncio
 
 import pytest
 
+from experiments.anticipatory_cognition_benchmark import evaluate as evaluate_anticipatory_benchmark
 from nsa.cognition.model import CognitiveProposal
 from nsa.runtime.allocation import AdaptiveDepthAllocator, Depth
 from nsa.runtime.anticipation import (
@@ -141,3 +142,12 @@ def test_controller_rejects_non_finite_or_dimension_changing_states():
     controller.assess((1.0, 2.0))
     with pytest.raises(ValueError, match="dimension"):
         controller.assess((1.0,))
+
+
+
+def test_anticipatory_benchmark_detects_regime_switch_and_escalates_effort():
+    metrics = evaluate_anticipatory_benchmark()
+    assert metrics["observed_states"] == 64
+    assert metrics["resolved_forecasts"] > 0
+    assert metrics["switch_anomalies_detected"] >= 1
+    assert metrics["deep_reasoning_selections"] >= metrics["anomalies_detected"]
