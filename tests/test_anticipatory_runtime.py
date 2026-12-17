@@ -160,9 +160,7 @@ def test_anticipatory_benchmark_detects_regime_switch_and_escalates_effort():
     assert metrics["observed_states"] == 64
     assert metrics["resolved_forecasts"] > 0
     assert metrics["switch_anomalies_detected"] >= 1
-    # A regime switch can be detected from forecast error without being a
-    # nearest-neighbour novelty event; novelty has its own focused unit test.
-    assert metrics["anomalies_detected"] >= metrics["switch_anomalies_detected"]
+    assert metrics["novelty_alerts"] >= 1
     assert metrics["deep_reasoning_selections"] >= metrics["anomalies_detected"]
 
 
