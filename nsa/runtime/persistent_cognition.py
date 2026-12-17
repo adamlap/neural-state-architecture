@@ -103,6 +103,7 @@ class PersistentCognitionRunner:
             raise ValueError("retry_backoff_seconds must be finite and >= 0")
         self.runtime, self.goal = runtime, goal
         self.is_complete, self.checkpoint_writer = is_complete, checkpoint_writer
+        monitor_was_supplied = progress_monitor is not None
         if progress_monitor is not None and progress_evaluator is None:
             raise ValueError("progress_monitor requires a progress_evaluator")
         self.progress_evaluator = progress_evaluator
@@ -128,8 +129,9 @@ class PersistentCognitionRunner:
             if checkpoint.last_revision != runtime.state.revision:
                 raise ValueError("checkpoint revision does not match restored runtime state")
             if checkpoint.progress_snapshot is not None:
-                if self.progress_monitor is None:
-                    raise ValueError("restoring progress state requires a configured progress_monitor")
+                if not monitor_was_supplied:
+                    raise ValueError("restoring progress state requires an explicitly configured progress_monitor")
+                assert self.progress_monitor is not None
                 self.progress_monitor.restore(checkpoint.progress_snapshot)
             self._last_progress_assessment = checkpoint.progress_assessment
             self._checkpoint = checkpoint
