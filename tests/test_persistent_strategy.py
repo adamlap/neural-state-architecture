@@ -4,6 +4,7 @@ import pytest
 
 from nsa.runtime.persistent_strategy import (
     GeometricStrategySelector,
+    StrategyExperience,
     StrategySelectorSnapshot,
 )
 
@@ -39,7 +40,7 @@ def test_unseen_strategy_remains_available_for_exploration() -> None:
     for _ in range(8):
         selector.record_outcome((0.0,), "known", reward=0.2)
     result = selector.recommend((0.0,))
-    assert result.strategy in {"known", "new"}
+    assert result.strategy == "new"
     assert {result.strategy, *(item.strategy for item in result.alternatives)} == {
         "known", "new",
     }
@@ -64,8 +65,7 @@ def test_snapshot_rejects_unknown_strategies_and_bad_dimensions() -> None:
     with pytest.raises(ValueError, match="unknown strategy"):
         selector.restore(StrategySelectorSnapshot(1, (
             # A corrupted persisted record must not silently enter policy state.
-            __import__("nsa.runtime.persistent_strategy", fromlist=["StrategyExperience"])
-            .StrategyExperience((0.0,), "unknown", 1.0, 0.0),
+            StrategyExperience((0.0,), "unknown", 1.0, 0.0),
         )))
 
 
