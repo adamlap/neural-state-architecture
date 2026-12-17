@@ -20,6 +20,8 @@ class AnticipationState:
     """Serializable state required to continue anticipation across runtime cycles."""
 
     history: tuple[tuple[float, ...], ...] = ()
+    episodes: tuple[tuple[str, tuple[tuple[float, ...], ...]], ...] = ()
+    episode_key: str | None = None
     pending_prediction: tuple[float, ...] | None = None
     pending_confidence: float = 0.0
     resolved_predictions: int = 0
@@ -121,6 +123,7 @@ class AnticipatoryController:
         history_window: int = 3,
         max_horizon: int = 2,
         max_history: int = 64,
+        max_episodes: int = 8,
         max_patterns: int = 2_000,
         neighbours: int = 3,
         max_distance: float = 0.35,
@@ -132,8 +135,8 @@ class AnticipatoryController:
             raise ValueError("history_window and max_horizon must be positive")
         if max_history < history_window + max_horizon:
             raise ValueError("max_history must fit one complete history and future window")
-        if max_patterns < 1 or neighbours < 1:
-            raise ValueError("max_patterns and neighbours must be positive")
+        if max_episodes < 1 or max_patterns < 1 or neighbours < 1:
+            raise ValueError("max_episodes, max_patterns and neighbours must be positive")
         if not isfinite(max_distance) or max_distance <= 0:
             raise ValueError("max_distance must be finite and positive")
         if not isfinite(divergence_threshold) or divergence_threshold <= 0:
@@ -144,6 +147,7 @@ class AnticipatoryController:
         self.history_window = int(history_window)
         self.max_horizon = int(max_horizon)
         self.max_history = int(max_history)
+        self.max_episodes = int(max_episodes)
         self.max_patterns = int(max_patterns)
         self.neighbours = int(neighbours)
         self.max_distance = float(max_distance)
@@ -163,23 +167,39 @@ class AnticipatoryController:
         if self._dimension is None:
             self._dimension = len(vector)
 
+        episode_key = str(getattr(runtime_state, "active_task", ""))
+        completed_episodes = previous.episodes
+        history_before = previous.history
+        pending_prediction = previous.pending_prediction
+        pending_confidence = previous.pending_confidence
+        task_changed = previous.episode_key is not None and previous.episode_key != episode_key
+
         error = None
         divergence = 0.0
         anomalous = False
         resolved = previous.resolved_predictions
-        if previous.pending_prediction is not None and previous.pending_confidence >= self.minimum_confidence:
-            if len(previous.pending_prediction) != len(vector):
+        if task_changed:
+            # A deliberate task switch is a context boundary, not a surprise.
+            if len(history_before) >= self.history_window + self.max_horizon:
+                completed_episodes = (
+                    completed_episodes + ((previous.episode_key or "", history_before),)
+                )[-self.max_episodes:]
+            history_before = ()
+            pending_prediction = None
+            pending_confidence = 0.0
+        elif pending_prediction is not None and pending_confidence >= self.minimum_confidence:
+            if len(pending_prediction) != len(vector):
                 raise ValueError("pending forecast dimension does not match encoded runtime state")
             squared = sum(
                 (expected - observed) ** 2
-                for expected, observed in zip(previous.pending_prediction, vector, strict=True)
+                for expected, observed in zip(pending_prediction, vector, strict=True)
             )
             error = (squared / len(vector)) ** 0.5
             divergence = _unit(error / self.divergence_threshold)
             anomalous = error >= self.divergence_threshold
             resolved += 1
 
-        history = (previous.history + (vector,))[-self.max_history:]
+        history = (history_before + (vector,))[-self.max_history:]
         forecast = None
         longer_forecast = None
         alternatives: tuple[tuple[float, ...], ...] = ()
@@ -195,7 +215,10 @@ class AnticipatoryController:
                 max_distance=self.max_distance,
                 neighbours=self.neighbours,
             )
-            memory.fit((history,))
+            same_task_episodes = tuple(
+                states for key, states in completed_episodes if key == episode_key
+            )
+            memory.fit(same_task_episodes + (history,))
             result = memory.predict(history, horizon=1)
             if not result.used_fallback:
                 forecast = result.prediction
@@ -235,6 +258,8 @@ class AnticipatoryController:
         )
         next_state = AnticipationState(
             history=history,
+            episodes=completed_episodes,
+            episode_key=episode_key,
             pending_prediction=forecast if confidence >= self.minimum_confidence else None,
             pending_confidence=confidence,
             resolved_predictions=resolved,
