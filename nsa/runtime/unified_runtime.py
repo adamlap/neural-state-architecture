@@ -426,15 +426,14 @@ class UnifiedCognitiveRuntime:
                     raised += (copy.deepcopy(anticipation.information_need),)
                 updates = tuple(copy.deepcopy(proposal.goal_updates))
                 if self.focus is None:
-                    merged_needs = list(current.information_needs)
-                    for need in raised:
-                        key = need_key(need.question)
-                        merged_needs = [
-                            existing for existing in merged_needs
+                    needs = current.information_needs + raised
+                    if anticipation is not None and anticipation.information_need is not None:
+                        key = need_key(anticipation.information_need.question)
+                        needs = tuple(
+                            existing for existing in needs
                             if need_key(existing.question) != key
-                        ]
-                        merged_needs.append(need)
-                    needs, goals = tuple(merged_needs), current.goals + updates
+                        ) + (anticipation.information_need,)
+                    goals = current.goals + updates
                 else:
                     needs = self.focus.merge_needs(current.information_needs, raised, cycle)
                     goals = self.focus.merge_goals(current.goals, updates)
