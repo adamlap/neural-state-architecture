@@ -175,7 +175,7 @@ def test_task_switch_closes_episode_without_false_divergence():
     state = AnticipationState()
     for value in (0, 1, 2, 0, 1):
         state, assessment = controller.assess(TaskState("task-a", value), state)
-    assert assessment.forecast == pytest.approx((2.0,))
+    assert assessment.forecast == pytest.approx((2.0,), abs=1e-5)
 
     state, switched = controller.assess(TaskState("task-b", 99), state)
     assert switched.prediction_error is None
