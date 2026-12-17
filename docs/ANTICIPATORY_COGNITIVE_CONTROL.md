@@ -36,7 +36,7 @@ runtime = UnifiedCognitiveRuntime(
 
 The default encoder uses bounded runtime signals: uncertainty, model confidence, prediction reliability/error, workspace load, memory/belief/prediction/goal/need counts, and cycle count. Supply `state_encoder` to use a task-specific cognitive representation. Its dimension and scale must remain stable.
 
-`CognitiveRuntimeState.anticipation_state` is checkpointable and carries bounded trajectory history and the pending forecast. `CognitiveRuntimeState.anticipation` and `CognitiveRuntimeStep.anticipation` expose the latest diagnostics.
+`CognitiveRuntimeState.anticipation_state` is checkpointable and carries bounded trajectory history and the pending forecast, but the raw archive stays runtime-private. The model receives only the compact assessment through `CognitiveRuntimeState.anticipation`, `CognitiveRuntimeStep.anticipation` and context metadata.
 
 ## Behaviour and safety
 
