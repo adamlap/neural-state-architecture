@@ -54,7 +54,7 @@ def evaluate() -> dict[str, float | int]:
     forecast_count = 0
     anomaly_count = 0
     deep_count = 0
-    switch_anomalies = 0
+    anomaly_indices = []
     switch_at = 32
     episode = make_episode(64, switch_at=switch_at)
 
@@ -71,8 +71,7 @@ def evaluate() -> dict[str, float | int]:
             ) / len(observed)
         if assessment.anomalous:
             anomaly_count += 1
-            if index in (switch_at, switch_at + 1):
-                switch_anomalies += 1
+            anomaly_indices.append(index)
 
         inputs = AllocationInputs(
             uncertainty=assessment.divergence_score,
@@ -84,11 +83,18 @@ def evaluate() -> dict[str, float | int]:
         depth, _ = allocator.decide(inputs)
         deep_count += int(depth is Depth.DEEP)
 
+    true_positive = int(switch_at in anomaly_indices)
+    false_positive = sum(index != switch_at for index in anomaly_indices)
+    false_negative = 1 - true_positive
+
     return {
         "observed_states": len(episode),
         "resolved_forecasts": forecast_count,
         "anomalies_detected": anomaly_count,
-        "switch_anomalies_detected": switch_anomalies,
+        "switch_anomalies_detected": true_positive,
+        "anomaly_precision": true_positive / max(1, true_positive + false_positive),
+        "anomaly_recall": true_positive / max(1, true_positive + false_negative),
+        "false_positive_anomalies": false_positive,
         "deep_reasoning_selections": deep_count,
         "anticipation_rmse": sqrt(forecast_squared / max(1, forecast_count)),
         "persistence_rmse_on_same_steps": sqrt(persistence_squared / max(1, forecast_count)),
