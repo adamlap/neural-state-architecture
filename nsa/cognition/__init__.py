@@ -11,6 +11,7 @@ __all__ = [
     "ActionCandidate", "ActionSelector", "BeliefUpdater", "InformationGainModel", "Prediction", "PredictionError", "Predictor",
     "DeliberationDecision", "InformationNeed", "InformationSeekingPlanner", "UncertaintyDrivenDeliberator",
     "LatentCognitiveField", "LatentFieldConfig", "LatentThoughtVector", "CounterfactualSimulator", "CounterfactualBranch", "CounterfactualEvaluation", "SystemOneDecisionEngine", "TypedDecisionSchema", "CalibratedDecision", "CognitiveContext", "CognitiveModel", "CognitiveProposal", "InformationNeedProposal", "ToolRegistry", "ToolSpec",
+    "ChoiceDecisionHead", "DecisionHeadResult", "ScoreDecisionHead", "VerifyDecisionHead",
     "DecisionQuestion", "SystemOneDecision", "SystemOneTick", "SystemOneController", "DeterministicSystemOneBackend", "CallableSystemOneBackend", "SystemOneBackend", "DynamicsFit", "LearnedGeometricDynamics", "ContextualTransition", "ContextualDynamicsFit", "DynamicsRoute", "ContextualGeometricDynamics",
     "FrozenCausalLMLogitBackend", "TrustPolicy", "TrustLedger", "TrustedAnswer", "decide_with_trust",
     "CognitiveMetrics", "CognitiveState", "CognitiveSubstrate", "CognitiveSwitches", "IntegrationGraph",
@@ -40,6 +41,7 @@ _LAZY = {
         for name in ("DecisionQuestion", "SystemOneDecision", "SystemOneTick", "SystemOneController", "DeterministicSystemOneBackend", "CallableSystemOneBackend", "SystemOneBackend")
     },
     "FrozenCausalLMLogitBackend": ("nsa.cognition.system_one_hf", "FrozenCausalLMLogitBackend"),
+    **{name: ("nsa.cognition.decision_heads", name) for name in ("ChoiceDecisionHead", "DecisionHeadResult", "ScoreDecisionHead", "VerifyDecisionHead")},
     **{name: ("nsa.cognition.geometric_dynamics", name) for name in ("DynamicsFit", "LearnedGeometricDynamics")},
     **{name: ("nsa.cognition.contextual_dynamics", name) for name in ("ContextualTransition", "ContextualDynamicsFit", "DynamicsRoute", "ContextualGeometricDynamics")},
     **{name: ("nsa.cognition.trust", name) for name in ("TrustPolicy", "TrustLedger", "TrustedAnswer", "decide_with_trust")},
