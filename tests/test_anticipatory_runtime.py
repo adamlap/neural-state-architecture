@@ -109,6 +109,8 @@ def test_runtime_turns_surprise_into_information_need_and_deeper_reasoning():
     assert result.decision.depth is Depth.DEEP
     assert result.decision.reason == "urgent information need"
     assert deep_model.contexts[0].metadata["anticipation"]["anomalous"] is True
+    assert deep_model.contexts[0].state.anticipation.anomalous
+    assert deep_model.contexts[0].state.anticipation_state == AnticipationState()
     assert deep_model.contexts[0].metadata["depth"] == "deep"
     assert model.contexts == []
     assert len(runtime.state.information_needs) == 1
