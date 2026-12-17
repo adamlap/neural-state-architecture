@@ -293,3 +293,28 @@ def test_forgetting_source_evidence_clears_derived_trajectory_history():
 
     assert state.anticipation_state == AnticipationState()
     assert state.anticipation is None
+
+
+
+def test_completed_task_episode_archive_is_bounded():
+    class TaskState:
+        def __init__(self, active_task, value):
+            self.active_task = active_task
+            self.value = value
+
+    controller = AnticipatoryController(
+        state_encoder=lambda state: (float(state.value),),
+        history_window=1,
+        max_horizon=1,
+        max_history=4,
+        max_episodes=1,
+        max_distance=0.01,
+    )
+    state = AnticipationState()
+    for task in ("task-a", "task-b", "task-c"):
+        for value in (0, 1, 0, 1):
+            state, _ = controller.assess(TaskState(task, value), state)
+
+    assert len(state.episodes) == 1
+    assert state.episodes[0][0] == "task-b"
+    assert len(state.history) == controller.max_history
