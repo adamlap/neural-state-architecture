@@ -106,3 +106,18 @@ When enabled, the monitor snapshot and latest assessment are included in the
 goal checkpoint. On resume, provide a monitor configured with the same policy;
 the runner restores its bounded history before continuing. See
 PERSISTENT_PROGRESS.md for the evaluator contract and examples.
+
+
+## Geometric strategy learning
+
+The runner can optionally accept a GeometricStrategySelector and an
+application-owned strategy_context_encoder. When the progress evaluator also
+supplies a measured strategy_reward (and optional normalized strategy_cost),
+the selector learns which allowlisted strategies worked in similar cognitive
+contexts. It uses a bounded geometric similarity history and an exploration
+bonus, then places the recommendation into the next cycle's context metadata.
+
+The selector is advisory only. It cannot invoke tools or change authorization.
+Its snapshot is included in the persistent-goal checkpoint and must be restored
+with the same configured strategy set and policy. See
+PERSISTENT_STRATEGY_LEARNING.md for the reward contract, example and limits.
