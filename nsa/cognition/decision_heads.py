@@ -133,7 +133,7 @@ class VerifyDecisionHead:
         difference = support - contradiction
         probability = _sigmoid(difference / self.temperature)
         insufficient, ambiguous = (evidence_count < self.min_evidence,
-                                   abs(difference) < self.min_margin)
+                                   difference == 0.0 or abs(difference) < self.min_margin)
         abstained = insufficient or ambiguous
         reason = ("insufficient evidence count" if insufficient else
                   "support/contradiction margin is too small" if ambiguous else "")
