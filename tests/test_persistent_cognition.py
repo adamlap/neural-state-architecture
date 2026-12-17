@@ -226,14 +226,12 @@ async def test_geometric_strategy_learning_is_checkpointed_and_resumed():
         strategy_reward=0.9,
         strategy_cost=0.1,
     )
-    encoder = lambda state, step: (0.25, 0.75)
     first_runner = PersistentCognitionRunner(
         runtime, goal,
         is_complete=lambda state, step: state.cycle_count >= 3,
         progress_evaluator=evaluator,
         progress_monitor=PersistentProgressMonitor(),
         strategy_selector=selector,
-        strategy_context_encoder=encoder,
     )
     first = await first_runner.run(max_cycles=2)
     assert first.status == "budget_exhausted"
@@ -252,7 +250,6 @@ async def test_geometric_strategy_learning_is_checkpointed_and_resumed():
         progress_evaluator=evaluator,
         progress_monitor=PersistentProgressMonitor(),
         strategy_selector=restored_selector,
-        strategy_context_encoder=encoder,
         checkpoint=first.checkpoint,
     )
     result = await resumed.run(max_cycles=2)
