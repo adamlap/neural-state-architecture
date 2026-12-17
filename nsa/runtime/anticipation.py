@@ -167,7 +167,7 @@ class AnticipatoryController:
         if self._dimension is None:
             self._dimension = len(vector)
 
-        episode_key = str(getattr(runtime_state, "active_task", ""))
+        episode_key = " ".join(str(getattr(runtime_state, "active_task", "")).split()).casefold()
         completed_episodes = previous.episodes
         history_before = previous.history
         pending_prediction = previous.pending_prediction
