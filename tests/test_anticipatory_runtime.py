@@ -99,12 +99,12 @@ def test_runtime_turns_surprise_into_information_need_and_deeper_reasoning():
     assert result.anticipation.anomalous
     assert result.decision.depth is Depth.DEEP
     assert result.decision.reason == "urgent information need"
-    assert model.contexts[0].metadata["anticipation"]["anomalous"] is True
+    assert deep_model.contexts[0].metadata["anticipation"]["anomalous"] is True
     assert deep_model.contexts[0].metadata["depth"] == "deep"
     assert model.contexts == []
     assert len(runtime.state.information_needs) == 1
     assert runtime.state.information_needs[0].metadata["source"] == "anticipatory_monitor"
-    assert runtime.state.anticipation_assessment.anomalous
+    assert runtime.state.anticipation.anomalous
     # The anticipator cannot authorize or execute an external action.
     assert result.selected_action is None
     assert not result.action_executed
