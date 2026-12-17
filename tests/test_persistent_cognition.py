@@ -240,7 +240,7 @@ async def test_geometric_strategy_learning_is_checkpointed_and_resumed():
     assert len(first.checkpoint.strategy_snapshot.experiences) == 2
     assert first.checkpoint.strategy_recommendation is not None
     assert first.checkpoint.strategy_recommendation.strategy == "search"
-    assert model.metadata_history[1]["strategy_recommendation"]["strategy"] == "search"
+    assert model.metadata_history[1]["runtime_context"]["strategy_recommendation"]["strategy"] == "search"
 
     restored_selector = GeometricStrategySelector(
         ("search", "experiment"), exploration=0.0, cost_weight=0.0,
