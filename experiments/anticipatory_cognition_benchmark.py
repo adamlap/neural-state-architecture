@@ -55,6 +55,7 @@ def evaluate() -> dict[str, float | int]:
     anomaly_count = 0
     deep_count = 0
     anomaly_indices = []
+    novelty_alerts = 0
     switch_at = 32
     episode = make_episode(64, switch_at=switch_at)
 
@@ -91,6 +92,7 @@ def evaluate() -> dict[str, float | int]:
         "observed_states": len(episode),
         "resolved_forecasts": forecast_count,
         "anomalies_detected": anomaly_count,
+        "novelty_alerts": novelty_alerts,
         "switch_anomalies_detected": true_positive,
         "anomaly_precision": true_positive / max(1, true_positive + false_positive),
         "anomaly_recall": true_positive / max(1, true_positive + false_negative),
