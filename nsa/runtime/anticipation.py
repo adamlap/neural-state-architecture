@@ -40,6 +40,8 @@ class AnticipationAssessment:
     prediction_error: float | None = None
     divergence_score: float = 0.0
     anomalous: bool = False
+    novel_trajectory: bool = False
+    nearest_distance: float | None = None
     used_fallback: bool = True
     recommended_depth: str = "fast"
     information_need: InformationNeedProposal | None = None
@@ -53,6 +55,8 @@ class AnticipationAssessment:
             "prediction_error": self.prediction_error,
             "divergence_score": self.divergence_score,
             "anomalous": self.anomalous,
+            "novel_trajectory": self.novel_trajectory,
+            "nearest_distance": self.nearest_distance,
             "used_fallback": self.used_fallback,
             "recommended_depth": self.recommended_depth,
             "information_need": (
@@ -125,6 +129,7 @@ class AnticipatoryController:
         max_history: int = 64,
         max_episodes: int = 8,
         max_patterns: int = 2_000,
+        minimum_patterns: int = 3,
         neighbours: int = 3,
         max_distance: float = 0.35,
         divergence_threshold: float = 0.2,
@@ -135,8 +140,8 @@ class AnticipatoryController:
             raise ValueError("history_window and max_horizon must be positive")
         if max_history < history_window + max_horizon:
             raise ValueError("max_history must fit one complete history and future window")
-        if max_episodes < 1 or max_patterns < 1 or neighbours < 1:
-            raise ValueError("max_episodes, max_patterns and neighbours must be positive")
+        if max_episodes < 1 or max_patterns < 1 or minimum_patterns < 1 or neighbours < 1:
+            raise ValueError("max_episodes, max_patterns, minimum_patterns and neighbours must be positive")
         if not isfinite(max_distance) or max_distance <= 0:
             raise ValueError("max_distance must be finite and positive")
         if not isfinite(divergence_threshold) or divergence_threshold <= 0:
@@ -149,6 +154,7 @@ class AnticipatoryController:
         self.max_history = int(max_history)
         self.max_episodes = int(max_episodes)
         self.max_patterns = int(max_patterns)
+        self.minimum_patterns = int(minimum_patterns)
         self.neighbours = int(neighbours)
         self.max_distance = float(max_distance)
         self.divergence_threshold = float(divergence_threshold)
@@ -204,6 +210,8 @@ class AnticipatoryController:
         longer_forecast = None
         alternatives: tuple[tuple[float, ...], ...] = ()
         confidence = 0.0
+        nearest_distance = None
+        novel_trajectory = False
         used_fallback = True
 
         if len(history) >= self.history_window + self.max_horizon:
@@ -220,7 +228,16 @@ class AnticipatoryController:
             )
             memory.fit(same_task_episodes + (history,))
             result = memory.predict(history, horizon=1)
-            if not result.used_fallback:
+            nearest_distance = result.nearest_distance
+            if result.used_fallback:
+                # A distant history is a novelty signal only after the local
+                # episode has enough examples to establish a baseline.
+                if memory.pattern_count >= self.minimum_patterns and isfinite(nearest_distance):
+                    novel_trajectory = True
+                    novelty_score = _unit(nearest_distance / (2.0 * self.max_distance))
+                    divergence = max(divergence, novelty_score)
+                    anomalous = True
+            else:
                 forecast = result.prediction
                 confidence = result.confidence
                 used_fallback = False
@@ -238,7 +255,12 @@ class AnticipatoryController:
                 expected_information_gain=divergence,
                 urgency=urgency,
                 preferred_capabilities=self.information_capabilities,
-                metadata={"source": "anticipatory_monitor", "prediction_error": error},
+                metadata={
+                    "source": "anticipatory_monitor",
+                    "trigger": "novel_trajectory" if novel_trajectory else "prediction_divergence",
+                    "prediction_error": error,
+                    "nearest_distance": nearest_distance,
+                },
             )
 
         last_prediction_error = previous.last_prediction_error
@@ -255,6 +277,8 @@ class AnticipatoryController:
             prediction_error=error,
             divergence_score=divergence,
             anomalous=anomalous,
+            novel_trajectory=novel_trajectory,
+            nearest_distance=nearest_distance,
             used_fallback=used_fallback,
             recommended_depth="deep" if anomalous else "fast",
             information_need=need,
