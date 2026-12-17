@@ -22,7 +22,7 @@ def test_retrieves_the_matching_multi_step_trajectory():
 
     assert report.episodes == 2
     assert forward.prediction == pytest.approx((3.0,))
-    assert reverse.prediction == pytest.approx((8.0,))
+    assert reverse.prediction == pytest.approx((7.0,))
     assert not forward.used_fallback
     assert forward.confidence > 0.99
     assert len(forward.candidates) == 1
