@@ -78,3 +78,15 @@ def test_invalid_context_and_outcome_are_rejected() -> None:
     selector.record_outcome((0.0,), "a", reward=0.5)
     with pytest.raises(ValueError, match="dimension"):
         selector.recommend((0.0, 1.0))
+
+
+def test_default_runtime_encoder_is_bounded_and_dimension_stable():
+    from nsa.runtime.persistent_strategy import encode_runtime_context
+    from nsa.runtime.unified_runtime import CognitiveRuntimeState
+
+    first = encode_runtime_context(CognitiveRuntimeState())
+    second = encode_runtime_context(CognitiveRuntimeState(
+        cycle_count=12, uncertainty=0.25, model_confidence=0.75,
+    ))
+    assert len(first) == len(second) == 14
+    assert all(0.0 <= value <= 1.0 for value in first + second)
