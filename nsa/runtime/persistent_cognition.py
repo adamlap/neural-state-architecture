@@ -21,6 +21,7 @@ from nsa.runtime.persistent_progress import (
 )
 from nsa.runtime.persistent_strategy import (
     GeometricStrategySelector, StrategyRecommendation, StrategySelectorSnapshot,
+    encode_runtime_context,
 )
 
 
@@ -117,14 +118,13 @@ class PersistentCognitionRunner:
         self.progress_monitor = progress_monitor or (
             PersistentProgressMonitor() if progress_evaluator is not None else None
         )
-        if strategy_selector is not None and (
-            progress_evaluator is None or strategy_context_encoder is None
-        ):
-            raise ValueError(
-                "strategy_selector requires progress_evaluator and strategy_context_encoder"
-            )
+        if strategy_selector is not None and progress_evaluator is None:
+            raise ValueError("strategy_selector requires a progress_evaluator")
         self.strategy_selector = strategy_selector
-        self.strategy_context_encoder = strategy_context_encoder
+        self.strategy_context_encoder = (
+            strategy_context_encoder or encode_runtime_context
+            if strategy_selector is not None else strategy_context_encoder
+        )
         self._last_progress_assessment: ProgressAssessment | None = None
         self._last_strategy_recommendation: StrategyRecommendation | None = None
         self.max_consecutive_errors = int(max_consecutive_errors)
