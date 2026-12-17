@@ -42,7 +42,8 @@ def test_verify_head_supports_refutes_and_abstains():
     unclear = head.decide(support=0.4, contradiction=0.35, evidence_count=2)
     absent = head.decide(support=1.0, contradiction=0.0, evidence_count=0)
     assert supported.decision == "supported" and refuted.decision == "refuted"
-    assert unclear.abstained and absent.abstained
+    tied = head.decide(support=0.5, contradiction=0.5, evidence_count=2)
+    assert unclear.abstained and absent.abstained and tied.abstained
     assert supported.metadata["support_probability_is_calibrated"] is False
 
 
