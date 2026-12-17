@@ -90,3 +90,15 @@ or latent-space representation.
 The next integration should compare this learned local policy against fixed
 baselines and connect its context encoder to NSA's richer geometric substrate
 without making strategy learning dependent on a particular model provider.
+
+
+## Synthetic sanity benchmark
+
+Run:
+
+    python -m experiments.persistent_strategy_benchmark
+
+The benchmark creates two distinct cognitive-context regions with different
+best strategies, trains on nearby contexts, and compares held-out contextual
+recommendations against a fixed-strategy baseline. It checks that the selector
+can learn local preferences; it does not establish real-world task improvement.
