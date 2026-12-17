@@ -318,3 +318,47 @@ def test_completed_task_episode_archive_is_bounded():
     assert len(state.episodes) == 1
     assert state.episodes[0][0] == "task-b"
     assert len(state.history) == controller.max_history
+
+
+
+class RecordingRetriever:
+    def __init__(self):
+        self.queries = []
+
+    def retrieve(self, memory, query, now):
+        self.queries.append(tuple(query))
+        return ()
+
+
+def test_anticipatory_information_need_drives_next_cycle_memory_retrieval():
+    retriever = RecordingRetriever()
+    controller = AnticipatoryController(
+        state_encoder=lambda _state: (99.0,),
+        history_window=1,
+        max_horizon=1,
+        max_history=8,
+        max_distance=0.01,
+        divergence_threshold=0.5,
+        minimum_confidence=0.1,
+    )
+    initial = CognitiveRuntimeState(
+        active_task="research",
+        anticipation_state=AnticipationState(
+            history=((0.0,), (1.0,), (2.0,)),
+            pending_prediction=(0.0,),
+            pending_confidence=1.0,
+        ),
+    )
+    runtime = UnifiedCognitiveRuntime(
+        RecordingModel(),
+        initial_state=initial,
+        anticipator=controller,
+        retriever=retriever,
+    )
+
+    asyncio.run(runtime.step("research"))
+    asyncio.run(runtime.step("research"))
+
+    question = "Investigate an unexpected change in NSA's cognitive trajectory."
+    assert question not in retriever.queries[0]
+    assert question in retriever.queries[1]
