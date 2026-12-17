@@ -732,12 +732,17 @@ class UnifiedCognitiveRuntime:
         async with self._lock:
             current = self._state
             drop_result = current.last_action_result is not None and current.last_action_result in observations
+            clear_derived_anticipation = bool(gone or beliefs or predictions or observations)
             self._state = self._replace(
                 current,
                 memory=tuple(r for r in current.memory if r.record_id not in gone),
                 beliefs=tuple(b for b in current.beliefs if b not in beliefs),
                 predictions=tuple(p for p in current.predictions if p not in predictions),
                 observations=tuple(o for o in current.observations if o not in observations),
+                anticipation_state=(
+                    AnticipationState() if clear_derived_anticipation else current.anticipation_state
+                ),
+                anticipation=None if clear_derived_anticipation else current.anticipation,
                 last_action_result=None if drop_result else current.last_action_result,
             )
             return self.state
