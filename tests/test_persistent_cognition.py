@@ -260,7 +260,6 @@ async def test_geometric_strategy_learning_is_checkpointed_and_resumed():
 
 
 def test_strategy_checkpoint_requires_explicit_selector_on_restore():
-    from nsa.runtime.persistent_progress import ProgressSignal
     from nsa.runtime.persistent_strategy import GeometricStrategySelector
 
     goal = PersistentGoal("g-strategy-restore", "restore learned strategy")
