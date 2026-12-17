@@ -51,6 +51,62 @@ def _vector(values: Sequence[float]) -> tuple[float, ...]:
     return result
 
 
+def _unit(value: object, default: float = 0.0) -> float:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return default
+    if not isfinite(number):
+        return default
+    return max(0.0, min(1.0, number))
+
+
+def _ratio(value: object, scale: float) -> float:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return 0.0
+    return _unit(number / scale)
+
+
+def encode_runtime_context(state: object, step: object = None) -> tuple[float, ...]:
+    """Default bounded, dimension-stable geometric encoding of runtime condition.
+
+    Applications can override this with task-specific latent coordinates.
+    The vector intentionally describes the cognitive situation, not the
+    generated text or a model's self-reported reward.
+    """
+    calibration = getattr(state, "prediction_calibration", None)
+    self_model = getattr(state, "self_model", None)
+    workspace = getattr(state, "workspace", None)
+    recent_error = getattr(calibration, "recent_error", None)
+    reliability = getattr(calibration, "reliability", None)
+    if recent_error is None:
+        error_feature = 0.0
+    else:
+        try:
+            error_number = abs(float(recent_error))
+            error_feature = _unit(error_number / (1.0 + error_number))
+        except (TypeError, ValueError):
+            error_feature = 0.0
+    return (
+        _unit(getattr(state, "uncertainty", 1.0), 1.0),
+        _unit(getattr(state, "model_confidence", 0.0)),
+        _unit(reliability),
+        error_feature,
+        _ratio(len(getattr(state, "observations", ())), 128),
+        _ratio(len(getattr(state, "beliefs", ())), 512),
+        _ratio(len(getattr(state, "predictions", ())), 256),
+        _ratio(len(getattr(state, "information_needs", ())), 128),
+        _ratio(len(getattr(state, "goals", ())), 128),
+        _ratio(len(getattr(state, "memory", ())), 512),
+        _ratio(len(getattr(workspace, "selected_signal_ids", ())), 16),
+        _unit(getattr(self_model, "confidence", 0.0)),
+        _unit(getattr(self_model, "uncertainty", 1.0), 1.0),
+        _ratio(getattr(state, "cycle_count", 0), 256),
+    )
+
+
 class GeometricStrategySelector:
     """Choose strategies using locally similar contexts and observed outcomes.
 
@@ -194,5 +250,5 @@ class GeometricStrategySelector:
 
 __all__ = [
     "StrategyExperience", "StrategyScore", "StrategyRecommendation",
-    "StrategySelectorSnapshot", "GeometricStrategySelector",
+    "StrategySelectorSnapshot", "GeometricStrategySelector", "encode_runtime_context",
 ]
