@@ -13,9 +13,11 @@ class SequenceModel:
     def __init__(self, *, fail_first=0):
         self.calls = 0
         self.fail_first = fail_first
+        self.metadata_history = []
 
     async def propose(self, context):
         self.calls += 1
+        self.metadata_history.append(dict(context.metadata))
         if self.calls <= self.fail_first:
             raise RuntimeError("temporary model failure")
         return CognitiveProposal(confidence=0.5)
@@ -238,6 +240,7 @@ async def test_geometric_strategy_learning_is_checkpointed_and_resumed():
     assert len(first.checkpoint.strategy_snapshot.experiences) == 2
     assert first.checkpoint.strategy_recommendation is not None
     assert first.checkpoint.strategy_recommendation.strategy == "search"
+    assert model.metadata_history[1]["strategy_recommendation"]["strategy"] == "search"
 
     restored_selector = GeometricStrategySelector(
         ("search", "experiment"), exploration=0.0, cost_weight=0.0,
