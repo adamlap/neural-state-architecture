@@ -25,7 +25,9 @@ runtime = UnifiedCognitiveRuntime(
     model,
     allocator=AdaptiveDepthAllocator(),
     deep_model=deliberative_model,
-    anticipator=AnticipatoryController(),
+    anticipator=AnticipatoryController(
+        information_capabilities=("read:web",),
+    ),
     focus=focus_policy,
     retriever=memory_retriever,
     seeker=information_seeker,
@@ -39,6 +41,7 @@ The default encoder uses bounded runtime signals: uncertainty, model confidence,
 ## Behaviour and safety
 
 - An unfamiliar trajectory uses the temporal memory's persistence fallback.
+- Completed histories are retained in a bounded set of task episodes; task labels are normalized for case/whitespace and should be stable categories when cross-episode reuse is desired. A task switch closes the previous episode without treating the new task as a surprise.
 - A forecast is only scored once the next actual runtime state exists.
 - A divergence raises a typed `InformationNeedProposal`; it does not assert a cause.
 - Anomaly urgency is fed to the existing adaptive allocator. When configured, this can select the deep model before the next proposal.
