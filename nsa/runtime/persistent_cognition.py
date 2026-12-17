@@ -103,6 +103,8 @@ class PersistentCognitionRunner:
             raise ValueError("retry_backoff_seconds must be finite and >= 0")
         self.runtime, self.goal = runtime, goal
         self.is_complete, self.checkpoint_writer = is_complete, checkpoint_writer
+        if progress_monitor is not None and progress_evaluator is None:
+            raise ValueError("progress_monitor requires a progress_evaluator")
         self.progress_evaluator = progress_evaluator
         self.progress_monitor = progress_monitor or (
             PersistentProgressMonitor() if progress_evaluator is not None else None
@@ -144,6 +146,18 @@ class PersistentCognitionRunner:
             raise ValueError("checkpoint timestamps must be finite")
         if checkpoint.last_revision < 0:
             raise ValueError("checkpoint revision must be non-negative")
+        if checkpoint.progress_snapshot is not None:
+            if not isinstance(checkpoint.progress_snapshot, ProgressMonitorSnapshot):
+                raise ValueError("checkpoint progress_snapshot has an invalid type")
+            if checkpoint.progress_snapshot.signals:
+                last_cycle = checkpoint.progress_snapshot.signals[-1].cycle
+                if last_cycle > checkpoint.total_cycles:
+                    raise ValueError("progress snapshot is ahead of the persistent goal")
+        if checkpoint.progress_assessment is not None:
+            if not isinstance(checkpoint.progress_assessment, ProgressAssessment):
+                raise ValueError("checkpoint progress_assessment has an invalid type")
+            if checkpoint.progress_assessment.cycle > checkpoint.total_cycles:
+                raise ValueError("progress assessment is ahead of the persistent goal")
 
     @property
     def checkpoint(self) -> PersistentGoalCheckpoint:
