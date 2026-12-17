@@ -67,3 +67,11 @@ application-supplied progress evaluator, and persist the monitor snapshot in
 the same checkpoint transaction. Keep task-specific measurement outside the
 generic runtime: evidence that counts as progress for code generation is not
 necessarily progress for research, planning, or physical-world tasks.
+
+
+For learned strategy selection, an evaluator may additionally provide
+`strategy_reward` and `strategy_cost` on the same signal. These are
+objective-specific normalized outcome and resource measurements; they are not
+used as a substitute for evidence, hypothesis resolution, or uncertainty
+reduction in the stagnation detector. See
+`PERSISTENT_STRATEGY_LEARNING.md`.
