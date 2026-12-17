@@ -9,8 +9,8 @@ This increment connects the temporal trajectory memory to NSA's existing cogniti
 1. Encode the current runtime condition into a compact, stable feature vector.
 2. Retrieve a matching history from recent cognitive-state trajectories and forecast the next state (plus an optional second step).
 3. When the next runtime state arrives, compare it with the previous forecast.
-4. A sufficiently large forecast error becomes an explicit divergence signal.
-5. Divergence raises an internal information need and increases uncertainty/urgency presented to the existing allocator.
+4. A sufficiently large forecast error becomes an explicit divergence signal; a sufficiently distant history becomes a novelty signal after the pattern warm-up.
+5. Either signal raises an internal information need and increases uncertainty/urgency presented to the existing allocator.
 6. The existing focus and information seeker decide whether the need deserves attention; any resulting tool action still passes the normal registry, authorizer, audit and executor checks.
 7. The observed state becomes part of the bounded history used for later forecasts.
 
@@ -43,7 +43,7 @@ The default encoder uses bounded runtime signals: uncertainty, model confidence,
 - An unfamiliar trajectory uses the temporal memory's persistence fallback. Once the current task has enough patterns (`minimum_patterns`), a history outside the match radius is also treated as novelty: it raises an information need and can escalate reasoning effort even when no earlier forecast was available.
 - Completed histories are retained in a bounded set of task episodes; task labels are normalized for case/whitespace and should be stable categories when cross-episode reuse is desired. A task switch closes the previous episode without treating the new task as a surprise.
 - A forecast is only scored once the next actual runtime state exists.
-- A divergence raises a typed `InformationNeedProposal`; it does not assert a cause.
+- Divergence or novelty raises a typed `InformationNeedProposal`; it does not assert a cause.
 - Anomaly urgency is fed to the existing adaptive allocator. When configured, this can select the deep model before the next proposal.
 - Information seeking remains subject to existing safe-tool filtering, capability checks, independent authorization, audit and explicit execution.
 - The anticipator has no capability to grant permissions, execute tools, alter verified memory or mutate canonical hard state.
