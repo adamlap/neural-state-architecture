@@ -319,14 +319,11 @@ class UnifiedCognitiveRuntime:
                 metadata["anticipation"] = anticipation.to_context()
             model = self.model
             visible = copy.deepcopy(before)
+            # Keep the bounded episode archive runtime-private; expose only
+            # the compact forecast/divergence assessment to the model.
+            visible = replace(visible, anticipation_state=AnticipationState())
             if self.anticipator is not None:
-                # Keep the bounded episode archive runtime-private; expose only
-                # the compact forecast/divergence assessment to the model.
-                visible = replace(
-                    visible,
-                    anticipation_state=AnticipationState(),
-                    anticipation=anticipation,
-                )
+                visible = replace(visible, anticipation=anticipation)
             if self.focus is not None:
                 visible = replace(
                     visible,
