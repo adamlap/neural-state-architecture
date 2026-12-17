@@ -8,7 +8,7 @@ have produced useful outcomes in similar cognitive situations.
 
 ## The loop
 
-1. The application supplies a compact context encoder for the cognitive state.
+1. NSA encodes the cognitive state with a bounded default feature vector; an application can override it with a task-specific or latent-space context encoder.
 2. An application-owned progress evaluator reports the strategy used and,
    when it can measure one, a normalized reward and cost for that attempt.
 3. The selector stores the context, strategy, reward and cost as an experience.
@@ -79,9 +79,11 @@ def encode_context(state, step):
     )
 ```
 
-Pass `selector`, `evaluate`, and `encode_context` to
-`PersistentCognitionRunner` as `strategy_selector`,
-`progress_evaluator`, and `strategy_context_encoder`.
+Pass `selector` and `evaluate` to `PersistentCognitionRunner` as
+`strategy_selector` and `progress_evaluator`. The built-in
+`encode_runtime_context` is used by default. Supply
+`strategy_context_encoder=encode_context` when you have a better task-specific
+or latent-space representation.
 
 ## Next step
 
