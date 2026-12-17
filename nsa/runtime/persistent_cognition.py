@@ -19,6 +19,9 @@ from nsa.runtime.unified_runtime import (
 from nsa.runtime.persistent_progress import (
     PersistentProgressMonitor, ProgressAssessment, ProgressMonitorSnapshot, ProgressSignal,
 )
+from nsa.runtime.persistent_strategy import (
+    GeometricStrategySelector, StrategyRecommendation, StrategySelectorSnapshot,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,6 +51,8 @@ class PersistentGoalCheckpoint:
     last_error: str | None = None
     progress_snapshot: ProgressMonitorSnapshot | None = None
     progress_assessment: ProgressAssessment | None = None
+    strategy_snapshot: StrategySelectorSnapshot | None = None
+    strategy_recommendation: StrategyRecommendation | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,6 +97,8 @@ class PersistentCognitionRunner:
         checkpoint: PersistentGoalCheckpoint | None = None,
         progress_evaluator: Callable[[CognitiveRuntimeState, CognitiveRuntimeStep], ProgressSignal] | None = None,
         progress_monitor: PersistentProgressMonitor | None = None,
+        strategy_selector: GeometricStrategySelector | None = None,
+        strategy_context_encoder: Callable[[CognitiveRuntimeState, CognitiveRuntimeStep], Any] | None = None,
         max_consecutive_errors: int = 3,
         retry_backoff_seconds: float = 1.0,
         clock: Callable[[], float] = time,
@@ -110,7 +117,16 @@ class PersistentCognitionRunner:
         self.progress_monitor = progress_monitor or (
             PersistentProgressMonitor() if progress_evaluator is not None else None
         )
+        if strategy_selector is not None and (
+            progress_evaluator is None or strategy_context_encoder is None
+        ):
+            raise ValueError(
+                "strategy_selector requires progress_evaluator and strategy_context_encoder"
+            )
+        self.strategy_selector = strategy_selector
+        self.strategy_context_encoder = strategy_context_encoder
         self._last_progress_assessment: ProgressAssessment | None = None
+        self._last_strategy_recommendation: StrategyRecommendation | None = None
         self.max_consecutive_errors = int(max_consecutive_errors)
         self.retry_backoff_seconds = float(retry_backoff_seconds)
         self._clock, self._sleep = clock, sleep
@@ -133,7 +149,12 @@ class PersistentCognitionRunner:
                     raise ValueError("restoring progress state requires an explicitly configured progress_monitor")
                 assert self.progress_monitor is not None
                 self.progress_monitor.restore(checkpoint.progress_snapshot)
+            if checkpoint.strategy_snapshot is not None:
+                if strategy_selector is None:
+                    raise ValueError("restoring strategy state requires an explicitly configured strategy_selector")
+                strategy_selector.restore(checkpoint.strategy_snapshot)
             self._last_progress_assessment = checkpoint.progress_assessment
+            self._last_strategy_recommendation = checkpoint.strategy_recommendation
             self._checkpoint = checkpoint
 
     @staticmethod
@@ -160,6 +181,14 @@ class PersistentCognitionRunner:
                 raise ValueError("checkpoint progress_assessment has an invalid type")
             if checkpoint.progress_assessment.cycle > checkpoint.total_cycles:
                 raise ValueError("progress assessment is ahead of the persistent goal")
+        if checkpoint.strategy_snapshot is not None and not isinstance(
+            checkpoint.strategy_snapshot, StrategySelectorSnapshot
+        ):
+            raise ValueError("checkpoint strategy_snapshot has an invalid type")
+        if checkpoint.strategy_recommendation is not None and not isinstance(
+            checkpoint.strategy_recommendation, StrategyRecommendation
+        ):
+            raise ValueError("checkpoint strategy_recommendation has an invalid type")
 
     @property
     def checkpoint(self) -> PersistentGoalCheckpoint:
@@ -188,6 +217,8 @@ class PersistentCognitionRunner:
             self._checkpoint.consecutive_errors, self._checkpoint.started_at,
             float(self._clock()), state.revision, last_error,
             progress_snapshot, self._last_progress_assessment,
+            self.strategy_selector.snapshot() if self.strategy_selector is not None else self._checkpoint.strategy_snapshot,
+            self._last_strategy_recommendation,
         )
         if self.checkpoint_writer is not None:
             await self._maybe_await(self.checkpoint_writer(self._checkpoint, state))
@@ -239,6 +270,14 @@ class PersistentCognitionRunner:
                                     "reason": self._last_progress_assessment.reason,
                                 }
                             ),
+                            "strategy_recommendation": (
+                                None if self._last_strategy_recommendation is None else {
+                                    "strategy": self._last_strategy_recommendation.strategy,
+                                    "confidence": self._last_strategy_recommendation.confidence,
+                                    "score": self._last_strategy_recommendation.score,
+                                    "evidence_weight": self._last_strategy_recommendation.evidence_weight,
+                                }
+                            ),
                         },
                     )
                 except Exception as exc:
@@ -277,6 +316,20 @@ class PersistentCognitionRunner:
                             raise ValueError("progress signal cycle must match persistent goal cycle")
                         assert self.progress_monitor is not None
                         self._last_progress_assessment = self.progress_monitor.record(signal)
+                    if self.strategy_selector is not None:
+                        assert self.strategy_context_encoder is not None
+                        context = await self._maybe_await(
+                            self.strategy_context_encoder(self.runtime.state, last_step)
+                        )
+                        if signal.strategy_reward is not None:
+                            self.strategy_selector.record_outcome(
+                                context, signal.strategy,
+                                reward=signal.strategy_reward,
+                                cost=signal.strategy_cost,
+                            )
+                        self._last_strategy_recommendation = (
+                            self.strategy_selector.recommend(context)
+                        )
                 except Exception as exc:
                     errors = self._checkpoint.consecutive_errors + 1
                     message = f"{type(exc).__name__}: {exc}"
