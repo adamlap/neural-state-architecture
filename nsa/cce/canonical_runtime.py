@@ -127,7 +127,19 @@ class CanonicalCCERuntime:
                 return explicit
             return self._pending.popleft() if self._pending else None
 
-    def _sync_engine_views(self, state: CanonicalState, *, update_scheduler: bool = True) -> None:
+    def _sync_engine_views(
+        self,
+        state: CanonicalState,
+        *,
+        update_scheduler: bool = True,
+        source: str = "sync",
+    ) -> None:
+        if source == "sync":
+            self._async_transaction_engine._event_counter = self.transaction_engine._event_counter
+        elif source == "async":
+            self.transaction_engine._event_counter = self._async_transaction_engine._event_counter
+        else:
+            raise ValueError("source must be 'sync' or 'async'")
         self._async_transaction_engine.state = state
         if update_scheduler:
             self.engine.set_state(state)
@@ -279,7 +291,7 @@ class CanonicalCCERuntime:
             )
             state = self._async_transaction_engine.state
             self.transaction_engine.state = state
-            self._sync_engine_views(state)
+            self._sync_engine_views(state, source="async")
             if self.journal is not None:
                 self.journal.append(self.transaction_engine.trajectory.latest, state=state)
             return result
