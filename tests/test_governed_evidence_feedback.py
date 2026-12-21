@@ -111,7 +111,7 @@ def test_invalid_evaluator_value_is_unknown_and_does_not_resolve_need():
 
 def test_evaluator_exception_preserves_observation_and_need():
     async def evaluate(question, result):
-        raise RuntimeError("evaluation unavailable")
+        raise RuntimeError(f"evaluation unavailable for {result}")
 
     async def run():
         runtime = _runtime(evaluate)
