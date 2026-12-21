@@ -167,11 +167,11 @@ class NSARuntime:
             provenance_source="nsa.agent.compatibility",
             metadata={"legacy_step": self.state.step},
         )
+        self._canonical_cce.submit(tick)
         try:
-            self._canonical_cce.tick(tick)
+            self._canonical_cce.tick()
         except ConcurrentTransitionError:
             # Keep ingress available while another effect owns the commit gate.
-            self._canonical_cce.submit(tick)
         # The canonical state remains the public state, including while intake is queued.
         self.state = self._canonical_cce.state
         self._cce.set_state(self.state)
