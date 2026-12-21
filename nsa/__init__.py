@@ -21,7 +21,7 @@ from nsa.cce import (
     AsyncExecutionHook, CanonicalCCERuntime, TickInput, CognitiveCycle, CognitiveLoop,
     default_prediction_error, AsyncCognitiveCycle, AsyncCognitiveLoop, CognitiveCycleResult,
     CognitiveOrchestrator, AsyncCognitiveCycleResult, AsyncCognitiveOrchestrator, AsyncEffect,
-    TrajectoryJournal, record_to_dict, CallableEffect, EffectReceipt, TwoPhaseExecutor,
+    TrajectoryJournal, record_to_dict, CallableEffect, EffectReceipt, TwoPhaseExecutor, ConcurrentTransitionError,
 )
 from nsa.core.state import CanonicalState, GoalState, HardState, ProvenanceState, SemanticState, SoftState, StateKind, StateTransition
 from nsa.core.transition import TransitionProposal, TransitionReceipt, TransitionValidator, state_digest, proposal_digest
