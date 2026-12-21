@@ -1,4 +1,5 @@
 import asyncio
+import time
 from dataclasses import replace
 
 import pytest
@@ -191,3 +192,23 @@ def test_cce_intake_queue_is_bounded():
     assert runtime.pending_count == 1
     with pytest.raises(OverflowError, match="queue is full"):
         runtime.submit(TickInput(observation="second"))
+
+
+def test_background_scheduler_commits_through_the_canonical_cce():
+    agent = NSA(
+        EchoBackend(),
+        config=RuntimeConfig(
+            continuous_enabled=True,
+            continuous_interval_seconds=0.01,
+        ),
+    )
+    assert agent.continuous_start()
+    deadline = time.monotonic() + 2.0
+    try:
+        while agent.continuous_status().tick_count == 0 and time.monotonic() < deadline:
+            time.sleep(0.005)
+    finally:
+        agent.continuous_stop(timeout=1.0)
+
+    assert agent.continuous_status().tick_count > 0
+    assert agent.state == agent.canonical_cce.state == agent.cce.state
