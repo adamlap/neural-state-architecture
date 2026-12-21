@@ -1,111 +1,83 @@
-# Task-Level Evaluation for Anticipatory Control
+# Running Task-Level Anticipation Evaluation with Ollama
 
-This harness is the next validation layer after the anticipatory controller was
-connected to the unified runtime. It is designed to evaluate real held-out task
-episodes using the application's actual model adapter and an independent
-evaluator. It does not ship fabricated model results or treat the synthetic
-trajectory sanity benchmark as task-level evidence.
+The task-level harness includes an optional Ollama adapter and a strict
+independent evaluator. This makes the experiment runnable against local models
+without adding an Ollama SDK dependency.
 
-## Conditions
+## Configure two models
 
-Each task episode is run under three conditions:
+Set two different model IDs and ensure both are available to Ollama:
 
-- **fast:** anticipatory controller disabled; every step uses the fast adapter.
-- **anticipatory:** forecast/divergence/novelty feedback selects fast or deep
-  reasoning and may raise a typed information need.
-- **deep:** always use the deep adapter as a quality/cost reference.
+```bash
+export NSA_OLLAMA_HOST=http://localhost:11434
+export NSA_OLLAMA_FAST_MODEL=qwen2.5:3b
+export NSA_OLLAMA_DEEP_MODEL=<your-larger-model-id>
+```
 
-Every condition receives the same per-episode token and deep-call limits. The
-token ceiling is a stop-after-call limit: because actual prompt/input token
-usage is only known after the adapter returns, a final call can overshoot it;
-that overrun is counted and no subsequent calls are made. A deep-call budget
-denial stops the episode; it does not silently substitute another model.
-Adapters are recreated per condition to reduce cross-condition state leakage.
+The two model IDs must differ; otherwise the fast-vs-deep comparison would be
+misleading. The adapter uses Ollama's `prompt_eval_count` and `eval_count`
+for actual token accounting. Local inference cost is reported as $0.00 because
+there is no cloud API charge; electricity, hardware depreciation and energy
+use are not measured.
 
-## Task data
+Ollama's generation endpoint does not return calibrated answer confidence.
+The adapter therefore reports a neutral 0.5 confidence rather than inventing
+one. Brier scores from this adapter are consequently a neutral baseline, not
+a learned confidence-calibration result.
 
-Supply a frozen JSONL file, one task episode per line:
+## Freeze task labels
+
+Each step's metadata must include one independent acceptance label:
+
+- `expected_text`: normalized exact-match output;
+- `accepted_outputs`: list of accepted normalized exact outputs; or
+- `expected_contains`: one string or a list of required phrases.
+
+Example JSONL episode:
 
 ```json
 {
-  "task_id": "incident-017",
+  "task_id": "heldout-incident-01",
   "task_key": "incident-diagnosis",
   "steps": [
     {
-      "prompt": "Inspect the initial evidence...",
+      "prompt": "Identify the confirmed service status.",
       "state": [0.2, 0.7, 0.1],
-      "expected_anomaly": false,
-      "metadata": {"case_group": "held-out-a"}
-    },
-    {
-      "prompt": "New contradictory evidence arrived...",
-      "state": [0.9, 0.1, 0.8],
-      "expected_anomaly": true,
-      "metadata": {"case_group": "held-out-a"}
+      "metadata": {"expected_contains": ["service is healthy"]}
     }
   ]
 }
 ```
 
-The state vector must have a stable dimension and finite values across the
-entire suite. Keep task keys stable across related episodes when cross-episode
-trajectory reuse is intended. Freeze the suite before tuning thresholds.
+These are illustrative labels, not a supplied benchmark dataset. Use
+application-owned expected outputs, tests or acceptance criteria. Do not score
+the model using its own self-reported correctness. The evaluator reports error
+recovery only when a previously failed step in the same task episode is
+followed by a successful one.
 
-## Adapter and evaluator contract
-
-Provide two Python plugins:
-
-- An adapter factory returning an object with async
-  `generate(step, depth="fast"|"deep", information_need=None)` that returns
-  `ModelResponse(text, confidence, input_tokens, output_tokens, cost_usd)`.
-- An evaluator factory returning a callable `(step, response)` that returns
-  `StepEvaluation(success, error_recovered=False, evidence_useful=None)`.
-
-The evaluator must be independent of model self-report. For example, use exact
-tests, hidden expected outputs, validated evidence criteria, or application
-owned acceptance checks. Mark `error_recovered` only when a previously wrong
-or degraded state was demonstrably corrected. Set `evidence_useful` only when
-the request's resulting evidence was judged useful by the evaluator.
+The Ollama adapter passes an anticipatory information need into the prompt, but
+does not retrieve external evidence or execute tools. Accordingly,
+`evidence_useful` remains unavailable for this adapter; connect a governed
+retriever and an independent evidence scorer before claiming evidence-request
+utility.
 
 ## Run
 
 ```bash
 python -m experiments.anticipatory_task_evaluation \
   --tasks held_out_tasks.jsonl \
-  --adapter my_eval.adapter:create_adapter \
-  --evaluator my_eval.scoring:create_evaluator \
+  --adapter experiments.anticipatory_ollama_plugins:create_adapter \
+  --evaluator experiments.anticipatory_ollama_plugins:create_evaluator \
   --max-tokens 32000 \
   --max-deep-calls 32 \
-  --output results/anticipatory-task-evaluation.json
+  --output results/anticipatory-ollama.json
 ```
 
-The report includes task success, error recovery, evidence-request usefulness,
-fast/deep call counts, tokens, estimated cost, latency percentiles, Brier score,
-anomaly precision/recall, false-positive anomalies, skipped steps, encoder
-dimension/range checks and peak Python memory. Latency and memory are measured
-by the harness; GPU/accelerator peak memory and energy require adapter-side
-instrumentation and should be added to adapter metadata before making claims.
+Run on a frozen held-out suite and retain the JSON report with model IDs,
+Ollama version, hardware, task-suite hash and adapter settings. The current
+adapter reports model names through environment configuration; record those
+environment values alongside the report for reproducibility.
 
-## Experimental controls and interpretation
-
-- Use identical prompts, task order, model revisions, decoding settings and
-  retrieval corpora across conditions.
-- Use fresh adapter instances for each condition and record exact model
-  identifiers/revisions in the adapter's run metadata.
-- Keep threshold selection on a validation split; report the frozen test split
-  once. Split by task family/episode to prevent leakage.
-- Include task families where anticipation should help and where it should not.
-- Report paired per-task deltas and uncertainty intervals outside the aggregate
-  summary; do not infer significance from one aggregate score.
-- A low Brier score measures confidence calibration only against the supplied
-  binary evaluator outcome; it is not a guarantee of calibrated probabilities.
-- The harness can only score evidence usefulness when the evaluator supplies
-  that label. A missing label is reported as unavailable, not as failure.
-- The deep condition is a quality/cost reference, not a fair quality-only
-  baseline when it exhausts its budget earlier.
-
-CI uses deterministic fake adapters to validate the harness contract, budget
-enforcement and metric calculations. Those tests are not evidence of real
-task-level gains. Do not enable anticipation by default until the frozen
-held-out task suite demonstrates a repeatable quality/cost improvement without
-unacceptable false-positive escalation.
+The controller is instantiated separately for each task episode. This avoids
+cross-episode leakage; `task_key` is a cohort label for later grouped analysis,
+not a shared-memory key. Anticipation learns trajectories within each episode.
