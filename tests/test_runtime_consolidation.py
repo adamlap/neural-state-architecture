@@ -8,6 +8,7 @@ from nsa import EchoBackend, NSA, RuntimeConfig
 from nsa.cce.canonical_runtime import (
     CanonicalCCERuntime,
     ConcurrentTransitionError,
+    PendingIntakeError,
     TickInput,
 )
 from nsa.cce.lifecycle import StateCheckpointStore
@@ -212,3 +213,41 @@ def test_background_scheduler_commits_through_the_canonical_cce():
 
     assert agent.continuous_status().tick_count > 0
     assert agent.state == agent.canonical_cce.state == agent.cce.state
+
+
+def test_restore_state_refuses_to_discard_pending_intake():
+    runtime = CanonicalCCERuntime(CanonicalState())
+    runtime.submit(TickInput(observation="queued"))
+
+    with pytest.raises(PendingIntakeError, match="intake is pending"):
+        runtime.restore_state(CanonicalState())
+
+    assert runtime.pending_count == 1
+
+
+def test_explicit_tick_cannot_jump_ahead_of_queued_intake():
+    runtime = CanonicalCCERuntime(CanonicalState())
+    runtime.submit(TickInput(observation="first"))
+
+    with pytest.raises(PendingIntakeError, match="queued CCE intake"):
+        runtime.tick(TickInput(observation="second"))
+
+    assert runtime.pending_count == 1
+    runtime.tick()
+    assert runtime.state.step == 1
+
+
+def test_failed_restore_does_not_change_public_agent_state(tmp_path):
+    agent = NSA(
+        EchoBackend(),
+        checkpoint=StateCheckpointStore(tmp_path / "canonical-state.json"),
+    )
+    agent.canonical_tick(TickInput(semantic_update={"version": 1}))
+    agent.save()
+    current = agent.state
+    agent.canonical_cce.submit(TickInput(observation="pending"))
+
+    with pytest.raises(PendingIntakeError):
+        agent.load_state()
+
+    assert agent.state == current
