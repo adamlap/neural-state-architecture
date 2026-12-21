@@ -21,7 +21,9 @@ asynchronous and returns `True`, `False`, or `None`:
   stays open.
 
 The outcome is exposed as `CognitiveRuntimeStep.evidence_useful`, attached to
-the gathered observation, and recorded in the hash-chained audit log. If the
+the gathered observation, and recorded in the hash-chained audit log. Evaluation
+runs after the observation is committed and outside the state lock; synchronous
+callbacks are offloaded to a worker thread, while asynchronous callbacks are awaited. If the
 evaluator raises, the result is retained as an observation with unknown
 usefulness and an evaluation-error audit entry.
 
