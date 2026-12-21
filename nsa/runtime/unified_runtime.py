@@ -165,6 +165,7 @@ class CognitiveRuntimeStep:
     sought_question: str | None = None
     supported: bool | None = None
     anticipation: AnticipationAssessment | None = None
+    evidence_useful: bool | None = None
 
 
 class UnifiedCognitiveRuntime:
@@ -228,6 +229,7 @@ class UnifiedCognitiveRuntime:
         seeker: InformationSeeker | None = None,
         anticipator: AnticipatoryController | None = None,
         evidence: Callable[[CognitiveProposal, tuple[Any, ...]], bool | None] | None = None,
+        evidence_evaluator: Callable[[str, Any], bool | None | Any] | None = None,
         audit: AuditLog | None = None,
     ) -> None:
         limits = (max_observations, max_beliefs, max_predictions, max_memory, max_information_needs, max_goals, max_decisions)
@@ -247,6 +249,9 @@ class UnifiedCognitiveRuntime:
         self.seeker = seeker
         self.anticipator = anticipator
         self.evidence = evidence
+        # Optional independent evaluator for information returned by a governed tool.
+        # Its result never grants tool authority or marks memory verified.
+        self.evidence_evaluator = evidence_evaluator
         # Every authorization is recorded; pass a log with a path to keep it.
         self.audit = audit if audit is not None else AuditLog()
         self.tools = tools or ToolRegistry()
@@ -548,22 +553,53 @@ class UnifiedCognitiveRuntime:
                                 "action_id": record["action_id"], "cycle": cycle, "error": action_error,
                             })
 
+                evidence_useful = None
                 if sought is not None and executed:
-                    # The answer is unverified evidence: an observation, not memory.
+                    # Tool output is untrusted until an independent application evaluator
+                    # assesses it. Evaluation never upgrades memory validation or authority.
+                    if self.evidence_evaluator is not None:
+                        try:
+                            evaluation = self.evidence_evaluator(sought, copy.deepcopy(action_result))
+                            if inspect.isawaitable(evaluation):
+                                evaluation = await evaluation
+                            if evaluation not in (True, False, None):
+                                raise TypeError("evidence_evaluator must return bool or None")
+                            evidence_useful = evaluation
+                            self.audit.append("information_evidence", {
+                                "action_id": selected.action_id,
+                                "question_sha256": hashlib.sha256(sought.encode()).hexdigest(),
+                                "useful": evidence_useful,
+                                "cycle": cycle,
+                            })
+                        except Exception as exc:
+                            # Retrieval succeeded; a scoring failure must not discard the
+                            # observation or silently call it useful.
+                            evidence_useful = None
+                            self.audit.append("information_evidence_error", {
+                                "action_id": selected.action_id,
+                                "cycle": cycle,
+                                "error": f"{type(exc).__name__}: {exc}",
+                            })
                     gathered = {
                         "kind": "information",
                         "question": sought,
                         "tool": selected.action_id,
                         "result": copy.deepcopy(action_result),
+                        "evidence_useful": evidence_useful,
+                        "evidence_evaluated": self.evidence_evaluator is not None,
                     }
                     if isinstance(action_result, str):
                         gathered["text"] = action_result
+                    # With an evaluator configured, only a positive assessment retires
+                    # the need. False/unknown results remain retryable after retry_after.
+                    resolved = self.evidence_evaluator is None or evidence_useful is True
                     next_state = replace(
                         next_state,
                         observations=(next_state.observations + (gathered,))[-self._limits[0]:],
-                        information_needs=tuple(
-                            need for need in next_state.information_needs
-                            if need_key(need.question) != need_key(sought)
+                        information_needs=(
+                            tuple(need for need in next_state.information_needs
+                                  if need_key(need.question) != need_key(sought))
+                            if resolved else next_state.information_needs
                         ),
                     )
 
@@ -616,6 +652,7 @@ class UnifiedCognitiveRuntime:
                     sought_question=sought,
                     supported=supported,
                     anticipation=anticipation,
+                    evidence_useful=evidence_useful,
                 )
 
     async def record_prediction_outcome(self, outcome: PredictionOutcome) -> CognitiveRuntimeState:
