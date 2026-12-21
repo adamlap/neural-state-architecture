@@ -1,0 +1,96 @@
+"""Tests for independently scored, governed information gathering."""
+import asyncio
+
+from nsa.cognition.model import CognitiveProposal, InformationNeedProposal
+from nsa.cognition.tools import ToolRegistry, ToolSpec
+from nsa.runtime.seeking import InformationSeeker
+from nsa.runtime.unified_runtime import UnifiedCognitiveRuntime
+
+
+class _Model:
+    async def propose(self, context):
+        return CognitiveProposal(
+            information_needs=(
+                InformationNeedProposal(
+                    question="What does the source say?",
+                    expected_information_gain=0.9,
+                    urgency=0.9,
+                    preferred_capabilities=("read",),
+                ),
+            ),
+            confidence=0.6,
+        )
+
+
+class _Allow:
+    def authorize(self, state, action):
+        return True
+
+
+class _Reader:
+    async def execute(self, action):
+        assert action.action_id == "read_source"
+        return "The source says the answer is 42."
+
+
+def _runtime(evaluator):
+    return UnifiedCognitiveRuntime(
+        _Model(),
+        tools=ToolRegistry((ToolSpec(
+            name="read_source",
+            capability="read",
+            risk=0.1,
+            reversible=True,
+            side_effect=False,
+        ),)),
+        authorizer=_Allow(),
+        executor=_Reader(),
+        seeker=InformationSeeker(min_gain=0.1, min_urgency=0.1),
+        evidence_evaluator=evaluator,
+    )
+
+
+def test_unhelpful_evidence_does_not_resolve_need_and_is_audited():
+    async def run():
+        runtime = _runtime(lambda question, result: False)
+        step = await runtime.step("research task")
+        assert step.action_executed is True
+        assert step.sought_question == "What does the source say?"
+        assert step.evidence_useful is False
+        assert runtime.state.information_needs
+        observation = runtime.state.observations[-1]
+        assert observation["evidence_useful"] is False
+        assert observation["evidence_evaluated"] is True
+        entries = runtime.audit.entries
+        assert any(
+            entry.kind == "information_evidence" and entry.data["useful"] is False
+            for entry in entries
+        )
+    asyncio.run(run())
+
+
+def test_useful_evidence_resolves_need_but_remains_an_observation():
+    async def run():
+        runtime = _runtime(lambda question, result: True)
+        step = await runtime.step("research task")
+        assert step.evidence_useful is True
+        assert runtime.state.information_needs == ()
+        observation = runtime.state.observations[-1]
+        assert observation["kind"] == "information"
+        assert observation["evidence_useful"] is True
+        # A useful result is still not silently promoted into verified memory.
+        assert runtime.state.memory == ()
+    asyncio.run(run())
+
+
+def test_async_evaluator_is_supported_and_unknown_keeps_need_open():
+    async def evaluate(question, result):
+        return None
+
+    async def run():
+        runtime = _runtime(evaluate)
+        step = await runtime.step("research task")
+        assert step.evidence_useful is None
+        assert runtime.state.information_needs
+        assert runtime.state.observations[-1]["evidence_evaluated"] is True
+    asyncio.run(run())
