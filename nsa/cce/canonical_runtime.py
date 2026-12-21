@@ -35,6 +35,10 @@ class ConcurrentTransitionError(RuntimeError):
     """Raised when a second CCE state transition overlaps an active one."""
 
 
+class PendingIntakeError(RuntimeError):
+    """Raised when a state-changing operation would bypass queued intake."""
+
+
 class CanonicalCCERuntime:
     """One serialized commit boundary over the sync and async transaction adapters.
 
@@ -171,6 +175,9 @@ class CanonicalCCERuntime:
         if not self._operation_lock.acquire(blocking=False):
             raise ConcurrentTransitionError("cannot restore while a CCE transition is active")
         try:
+            with self._pending_lock:
+                if self._pending:
+                    raise PendingIntakeError("cannot restore while CCE intake is pending")
             trajectory = CognitiveTrajectory(state)
             self.transaction_engine.state = state
             self.transaction_engine.trajectory = trajectory
@@ -179,8 +186,6 @@ class CanonicalCCERuntime:
             self._async_transaction_engine.trajectory = trajectory
             self._async_transaction_engine._event_counter = 0
             self._sync_engine_views(state)
-            with self._pending_lock:
-                self._pending.clear()
             return state
         finally:
             self._operation_lock.release()
@@ -192,13 +197,14 @@ class CanonicalCCERuntime:
         if not self._operation_lock.acquire(blocking=False):
             raise ConcurrentTransitionError("cannot restore while a CCE transition is active")
         try:
+            with self._pending_lock:
+                if self._pending:
+                    raise PendingIntakeError("cannot restore while CCE intake is pending")
             restored = self.journal.latest_state()
             if restored is None:
                 return None
             self.transaction_engine.state = restored
             self._sync_engine_views(restored)
-            with self._pending_lock:
-                self._pending.clear()
             return restored
         finally:
             self._operation_lock.release()
@@ -221,6 +227,8 @@ class CanonicalCCERuntime:
         if not self._operation_lock.acquire(blocking=False):
             raise ConcurrentTransitionError("a CCE transition is already active")
         try:
+            if tick is not None and self.pending_count:
+                raise PendingIntakeError("process queued CCE intake before an explicit tick")
             item = self._take_pending(tick)
             if item is None:
                 result = self.transaction_engine.tick()
@@ -256,6 +264,8 @@ class CanonicalCCERuntime:
         if not self._operation_lock.acquire(blocking=False):
             raise ConcurrentTransitionError("a CCE transition is already active")
         try:
+            if tick is not None and self.pending_count:
+                raise PendingIntakeError("process queued CCE intake before an explicit async tick")
             item = self._take_pending(tick) or TickInput()
             result = await self._async_transaction_engine.tick_async(
                 observation=item.observation,
@@ -313,4 +323,4 @@ class CanonicalCCERuntime:
         return self.engine.status()
 
 
-__all__ = ["CanonicalCCERuntime", "ConcurrentTransitionError", "TickInput"]
+__all__ = ["CanonicalCCERuntime", "ConcurrentTransitionError", "PendingIntakeError", "TickInput"]
