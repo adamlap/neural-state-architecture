@@ -4,7 +4,7 @@ import inspect
 from dataclasses import dataclass, replace
 from typing import Any, Callable, Mapping, Optional, Protocol, Sequence
 from nsa.cce.engine import CCEStatus, ContinuousCognitiveEngine
-from nsa.cce.canonical_runtime import CanonicalCCERuntime, TickInput
+from nsa.cce.canonical_runtime import CanonicalCCERuntime, ConcurrentTransitionError, TickInput
 from nsa.cce.lifecycle import CognitiveInputEvent, StateCheckpointStore
 from nsa.cognition.embodied import ActiveCognition, ActiveCognitionState
 from nsa.cognition.substrate import CognitiveState, CognitiveSubstrate, CognitiveSwitches
@@ -155,7 +155,7 @@ class NSARuntime:
         canonical = self._canonical_cce.state
         if canonical == self.state:
             return
-        self._canonical_cce.tick(TickInput(
+        tick = TickInput(
             observation={"compatibility_sync": self.state.summary()},
             semantic_update=self.state.semantic.value,
             soft_updates={
@@ -166,8 +166,13 @@ class NSARuntime:
             reason="legacy compatibility state synchronization",
             provenance_source="nsa.agent.compatibility",
             metadata={"legacy_step": self.state.step},
-        ))
-        # Canonical CCE is the authoritative state after the governed transition.
+        )
+        try:
+            self._canonical_cce.tick(tick)
+        except ConcurrentTransitionError:
+            # Keep ingress available while another effect owns the commit gate.
+            self._canonical_cce.submit(tick)
+        # The canonical state remains the public state, including while intake is queued.
         self.state = self._canonical_cce.state
         self._cce.set_state(self.state)
 
