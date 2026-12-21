@@ -280,7 +280,11 @@ class CanonicalCCERuntime:
 
     def _step(self, _state):
         try:
-            tick = self._tick_input_provider(self.state) if self._tick_input_provider else None
+            tick = (
+                self._tick_input_provider(self.state)
+                if self._tick_input_provider is not None and self.pending_count == 0
+                else None
+            )
             if tick is not None:
                 self.submit(tick)
             # Drain one queued input in FIFO order. The enclosing scheduler commits
