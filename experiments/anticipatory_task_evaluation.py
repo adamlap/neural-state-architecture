@@ -197,7 +197,7 @@ async def evaluate_condition(
         episode_tokens = episode_deep_calls = 0
         stopped = False
 
-        for step in task.steps:
+        for step_index, step in enumerate(task.steps):
             if stopped:
                 skipped_steps += 1
                 continue
@@ -219,7 +219,7 @@ async def evaluate_condition(
                 # A budget denial is not an implicit fast-model fallback.
                 stopped = True
                 budget_exhaustions += 1
-                skipped_steps += len(task.steps) - task.steps.index(step)
+                skipped_steps += len(task.steps) - step_index
                 break
 
             started = time.perf_counter()
