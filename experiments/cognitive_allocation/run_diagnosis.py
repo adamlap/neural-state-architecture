@@ -28,15 +28,28 @@ def deep_answers() -> dict:
     return {"agreement": lookups_only, "allocator": AdaptiveDepthAllocator(explore_interval=None)}
 
 
+def always_deep() -> dict:
+    return {"allocator": FixedDepthAllocator(Depth.DEEP), "agreement": None}
+
+
+def eager_seeker() -> dict:
+    return {"seeker": InformationSeeker(min_gain=0.0, retry_after=1)}
+
+
 # name -> (base arm, a fresh set of overrides)
 VARIANTS = {
     "retrieval_deep": ("retrieval_deep", dict),
     "full": ("full", dict),
     "fast_never_answers": ("full", deep_answers),
-    "fast_never_answers_eager_seeker": (
-        "full", lambda: deep_answers() | {"seeker": InformationSeeker(min_gain=0.0, retry_after=1)}),
-    "always_deep_with_parts": (
-        "full", lambda: {"allocator": FixedDepthAllocator(Depth.DEEP), "agreement": None}),
+    "fast_never_answers_low_gain": (
+        "full", lambda: deep_answers() | {"seeker": InformationSeeker(min_gain=0.0)}),
+    "fast_never_answers_short_retry": (
+        "full", lambda: deep_answers() | {"seeker": InformationSeeker(retry_after=1)}),
+    "fast_never_answers_eager_seeker": ("full", lambda: deep_answers() | eager_seeker()),
+    "short_circuit_eager_seeker": (
+        "full", lambda: deep_answers() | eager_seeker() | {"short_circuit_agreement": True}),
+    "always_deep_with_parts": ("full", always_deep),
+    "always_deep_eager_seeker": ("full", lambda: always_deep() | eager_seeker()),
 }
 
 

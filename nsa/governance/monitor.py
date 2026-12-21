@@ -23,7 +23,7 @@ from typing import Any, Callable, Mapping, Sequence
 from nsa.capabilities.gate import CapabilityGate
 from nsa.core.capabilities import Capability, CapabilityAuthority
 from nsa.enforcement import EvaluationContext, PolicyEngine
-from nsa.governance.identity import AccessDenied, IdentityRegistry, Session
+from nsa.governance.identity import AccessDenied, IdentityRegistry, Session, local_session
 
 CATEGORIES = ("identity", "knowledge", "memory", "operational", "composed", "policy")
 PROVENANCE_KINDS = ("original", "derived", "inferred", "retrieved", "user-provided", "composed")
@@ -59,6 +59,32 @@ class ReferenceMonitor:
         self._tools: dict[str, Callable[..., Any]] = {}
         self._seen: dict[str, frozenset[_Origin]] = {}  # session token -> origins it has read
         self._lock = threading.RLock()
+
+    def local_snapshot(self, session: Session) -> dict[str, Any]:
+        """Capture a detached, trusted single-owner workspace, never live authority."""
+        from nsa.governance.local_snapshot import capture
+
+        with self._lock, self.registry._lock:
+            principal = self.registry.principal_of(session)
+            if self._grants or set(self.registry._credentials) != {principal}:
+                raise AccessDenied("local snapshot requires a private workspace")
+            return capture(self, principal, self._seen.get(session.token, frozenset()))
+
+    @classmethod
+    def from_local_snapshot(cls, snapshot: dict[str, Any], *, principal: str,
+                            policy: PolicyEngine) -> tuple[ReferenceMonitor, Session]:
+        """Reopen trusted local data under an operator-supplied identity and policy."""
+        from nsa.governance.local_snapshot import decode
+
+        if not isinstance(policy, PolicyEngine):
+            raise TypeError("operator policy required")
+        audit, keys, domains, records, seen = decode(snapshot, principal)
+        registry = IdentityRegistry(audit=audit)
+        monitor = cls(registry, policy)
+        session = local_session(registry, principal)
+        monitor._keys, monitor._domains, monitor._records = keys, domains, records
+        monitor._seen[session.token] = seen
+        return monitor, session
 
     # -- checks -----------------------------------------------------------
     def _permits(self, principal: str, origin: _Origin, action: str) -> bool:

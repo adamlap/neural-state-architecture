@@ -76,6 +76,10 @@ _LAZY = {
     "ZeroShotSemanticClassifier": ("nsa.semantic_classifier", "ZeroShotSemanticClassifier"),
     "HybridClassifier": ("nsa.semantic_classifier", "HybridClassifier"),
     "UnifiedCognitiveRuntime": ("nsa.runtime.unified_runtime", "UnifiedCognitiveRuntime"),
+    "GovernedCognitiveRuntime": ("nsa.runtime.governed_cognitive", "GovernedCognitiveRuntime"),
+    "ActionChoiceModel": ("nsa.cognition.model", "ActionChoiceModel"),
+    "PersistentCognitionRunner": ("nsa.runtime.persistent_cognition", "PersistentCognitionRunner"),
+    "PersistentGoal": ("nsa.runtime.persistent_cognition", "PersistentGoal"),
     "AnticipationAssessment": ("nsa.runtime.anticipation", "AnticipationAssessment"),
     "AnticipationState": ("nsa.runtime.anticipation", "AnticipationState"),
     "AnticipatoryController": ("nsa.runtime.anticipation", "AnticipatoryController"),
@@ -117,6 +121,8 @@ def __getattr__(name: str):
 
 
 __all__ = sorted(set([
+    "GovernedCognitiveRuntime", "PersistentCognitionRunner", "PersistentGoal",
+    "ActionChoiceModel",
     "NSA", "NSARuntime", "AgentResult", "RuntimeConfig", "ModelBackend",
     "DecisionQuestion", "SystemOneDecision", "SystemOneTick", "SystemOneController",
     "DeterministicSystemOneBackend", "CallableSystemOneBackend", "SystemOneBackend", "FrozenCausalLMLogitBackend",

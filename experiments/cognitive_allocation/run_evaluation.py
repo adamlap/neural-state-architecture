@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import math
 import os
 import random
 import subprocess
@@ -30,9 +31,13 @@ from nsa.cognition.tools import ToolRegistry, ToolSpec
 from nsa.enforcement import PolicyEngine
 from nsa.governance import IdentityRegistry, ReferenceMonitor, local_session
 from nsa.policy import NSAPolicy
-from nsa.runtime.allocation import AdaptiveDepthAllocator, Depth
+from nsa.runtime.allocation import AdaptiveDepthAllocator, Depth, FixedDepthAllocator
+from nsa.runtime.anticipation import AnticipatoryController
 from nsa.runtime.focus import CognitiveFocus
 from nsa.runtime.governed_cognitive import GovernedCognitiveRuntime
+from nsa.runtime.persistent_cognition import PersistentCognitionRunner, PersistentGoal
+from nsa.runtime.persistent_progress import ProgressSignal
+from nsa.runtime.persistent_strategy import GeometricStrategySelector
 from nsa.runtime.retrieval import MemoryRetriever
 from nsa.runtime.seeking import InformationSeeker
 from nsa.runtime.state_contracts import (
@@ -42,6 +47,8 @@ from nsa.runtime.unified_runtime import CognitiveRuntimeState, UnifiedCognitiveR
 
 SHAPES = ("direct", "two_hop", "stale", "healthy")
 NO_FAULT = "no fault"
+PERSISTENT_ARMS = ("persistent_retrieval", "persistent_adaptive")
+SEEKER_ARMS = ("deep_low_gain", "deep_low_gain_checked")
 
 # The full runtime, and each variant as the parts it switches off.
 ALL_PARTS = frozenset({"agreement", "retrieval", "focus", "seeker"})
@@ -153,6 +160,13 @@ class Diagnoser:
         self.calls += 1
         memory = "\n".join(f"- {record.content}" for record in context.state.memory)
         history = self.history(context)
+        control = context.metadata.get("runtime_context", {})
+        recommendation = control.get("strategy_recommendation")
+        if recommendation:
+            count = "one component" if recommendation["strategy"] == "single" else "up to three components"
+            history += f"\nIf another lookup is needed, prefer checking {count} at a time."
+        if context.metadata.get("anticipation", {}).get("anomalous"):
+            history += "\nThe recent pattern changed. Recheck the dependencies against the evidence."
         if any(isinstance(o, dict) and o.get("kind") == "rejected_answer" for o in context.observations):
             history += "\nYour earlier answer was rejected: the lookups did not support it. Look up first."
         goal = context.metadata.get("current_goal")
@@ -233,7 +247,9 @@ class RandomAllocator:
 
 
 async def run_case(name, case, args, history, embed, router, overrides=None) -> tuple[dict, dict]:
-    parts_off = ARMS[name]
+    persistent = name in PERSISTENT_ARMS
+    adaptive = name == "persistent_adaptive"
+    parts_off = None if persistent else ARMS["full" if name in SEEKER_ARMS else name]
     plain = parts_off is None
     records = tuple(
         MemoryRecord(
@@ -255,8 +271,10 @@ async def run_case(name, case, args, history, embed, router, overrides=None) -> 
     retriever = MemoryRetriever(max_records=5, embed=embed)
     if plain:
         model = deep
-        if name == "retrieval_deep":
+        if name == "retrieval_deep" or persistent:
             options["retriever"] = retriever
+        if adaptive:
+            options["anticipator"] = AnticipatoryController(history_window=1, max_horizon=1, minimum_patterns=1)
     else:
         model = fast
         # Without the seeker nothing turns needs into lookups, so act directly.
@@ -269,16 +287,20 @@ async def run_case(name, case, args, history, embed, router, overrides=None) -> 
             seeker=None if "seeker" in parts_off else InformationSeeker(),
             retriever=None if "retrieval" in parts_off else retriever,
         )
+    if name in SEEKER_ARMS:
+        options.update(allocator=FixedDepthAllocator(Depth.DEEP), agreement=None,
+                       seeker=InformationSeeker(min_gain=0.0, retry_after=8))
     options.update(overrides or {})  # diagnosis variants; see run_diagnosis.py
-    if getattr(args, "governed", False):
+    if persistent or getattr(args, "governed", False):
         runtime = await governed_runtime(model, options, lookup, records)
     else:
         runtime = UnifiedCognitiveRuntime(model, **options)
     task = f"The {case['service']} service is failing. Which component it depends on is unhealthy?"
     answer, steps, depths, rejections = "", 0, [], 0
     started = time.perf_counter()
-    for steps in range(1, args.max_steps + 1):
-        step = await runtime.step(task)
+
+    async def observe_step(_state, step):
+        nonlocal answer, rejections
         if step.decision is not None:
             depths.append(step.decision.depth.value)
         if (plain or "seeker" in parts_off) and step.action_executed:
@@ -287,13 +309,51 @@ async def run_case(name, case, args, history, embed, router, overrides=None) -> 
         answer = str(prediction.value)
         if step.supported is False:
             answer, rejections = "", rejections + 1
-        if answer:
-            if step.decision is not None:
-                await runtime.record_prediction_outcome(PredictionOutcome(
-                    prediction.metadata["prediction_id"], time.time(), (1.0,),
-                    float(answer != case["expected"]),
-                ))
-            break
+        if answer and step.decision is not None:
+            await runtime.record_prediction_outcome(PredictionOutcome(
+                prediction.metadata["prediction_id"], time.time(), (1.0,),
+                float(answer != case["expected"]),
+            ))
+        return bool(answer)
+
+    metrics = {}
+    if persistent:
+        reports = set()
+        anomalies = 0
+
+        def progress(state, step):
+            nonlocal anomalies
+            anomalies += int(step.anticipation is not None and step.anticipation.anomalous)
+            current = {
+                report.strip() for report in str(step.action_result).split(";")
+                if step.action_executed and ": " in report
+            }
+            added = len(current - reports)
+            reports.update(current)
+            return ProgressSignal(
+                cycle=state.cycle_count, evidence_added=added,
+                strategy="batch" if len(current) > 1 else "single",
+                strategy_reward=added / 3 if current else None,
+            )
+
+        runner = PersistentCognitionRunner(
+            runtime, PersistentGoal(case["id"], task), is_complete=observe_step,
+            progress_evaluator=progress if adaptive else None,
+            strategy_selector=GeometricStrategySelector(("single", "batch")) if adaptive else None,
+            max_consecutive_errors=1,
+        )
+        result = await runner.run(max_cycles=args.max_steps)
+        if result.status == "failed":
+            raise RuntimeError(result.checkpoint.last_error)
+        steps = result.cycles_run
+        metrics["goal_status"] = result.status
+        if adaptive:
+            metrics.update(anomalies=anomalies, unique_reports=len(reports))
+    else:
+        for steps in range(1, args.max_steps + 1):
+            step = await runtime.step(task)
+            if await observe_step(None, step):
+                break
     if not plain:
         history = {key: getattr(runtime.state, key) for key in (
             "decision_count", "fast_performance", "deep_performance", "agreed_performance",
@@ -303,6 +363,7 @@ async def run_case(name, case, args, history, embed, router, overrides=None) -> 
         "correct": answer == case["expected"], "steps": steps, "lookups": lookup.calls,
         "fast_calls": fast.calls, "deep_calls": deep.calls, "depths": depths,
         "rejections": rejections, "seconds": time.perf_counter() - started,
+        **metrics,
     }, history
 
 
@@ -333,41 +394,130 @@ def paired_difference(a: list[bool], b: list[bool], draws: int = 5000) -> tuple[
     return sum(deltas) / len(deltas), means[int(0.025 * draws)], means[int(0.975 * draws)]
 
 
-def summarize(runs: list[dict], baseline: str = "plain_deep") -> list[dict]:
-    rows: dict[str, dict[str, dict]] = {}
+def _split(seeds):
+    splits = set()
+    for seed in seeds:
+        if type(seed) is not int:
+            raise ValueError("seed must be an integer")
+        splits.add("development" if seed < 100 else "held_out")
+    if len(splits) > 1:
+        raise ValueError("cannot mix development and held-out seeds")
+    return next(iter(splits), None)
+
+
+def _validated_groups(runs, per_shape=None):
+    groups: dict[str, dict[int, dict[str, dict]]] = {}
+    suites = {}
+    owners = {}
     for run in runs:
-        rows.setdefault(run["arm"], {}).update({row["id"]: row for row in run["rows"]})
+        arm, seed = run["arm"], run["seed"]
+        by_seed = groups.setdefault(arm, {})
+        if seed in by_seed:
+            raise ValueError(f"duplicate run for {arm} seed {seed}")
+        cases = {}
+        for row in run["rows"]:
+            key = row.get("id")
+            if not isinstance(key, str) or not key.strip():
+                raise ValueError(f"invalid case id for {arm} seed {seed}")
+            if key in cases or owners.setdefault(key, seed) != seed:
+                raise ValueError(f"duplicate case id {key} in {arm} seed {seed}")
+            if row.get("shape") not in SHAPES:
+                raise ValueError(f"invalid shape for {key}")
+            answer, correct = row.get("answer"), row.get("correct")
+            if not isinstance(answer, str) or type(correct) is not bool or (correct and not answer):
+                raise ValueError(f"invalid answer or correctness for {key}")
+            if "expected" in row:
+                expected = row["expected"]
+                if not isinstance(expected, str) or not expected.strip() or correct != (answer == expected):
+                    raise ValueError(f"inconsistent expected label or correctness for {key}")
+            for field in ("fast_calls", "deep_calls"):
+                if type(row.get(field)) is not int or row[field] < 0:
+                    raise ValueError(f"invalid {field} for {key}")
+            seconds = row.get("seconds")
+            if type(seconds) not in (int, float) or not math.isfinite(seconds) or seconds < 0:
+                raise ValueError(f"invalid seconds for {key}")
+            cases[key] = row
+        if not cases:
+            raise ValueError(f"empty suite for {arm} seed {seed}")
+        suite = {key: (row["shape"], row.get("expected")) for key, row in cases.items()}
+        if suites.setdefault(seed, suite) != suite:
+            raise ValueError(f"mismatched case IDs, shapes or expected labels for {arm} seed {seed}")
+        if per_shape is not None and any(
+            sum(row["shape"] == shape for row in cases.values()) != per_shape for shape in SHAPES
+        ):
+            raise ValueError(f"incomplete or unbalanced suite for {arm} seed {seed}")
+        by_seed[seed] = cases
+    return groups
+
+
+def _metrics(values):
+    correct = sum(row["correct"] for row in values)
+    unanswered = sum(not row["answer"] for row in values)
+    fast = sum(row["fast_calls"] for row in values)
+    deep = sum(row["deep_calls"] for row in values)
+    return {
+        "cases": len(values), "correct": correct, "accuracy": correct / len(values),
+        "wrong_answers": len(values) - correct - unanswered, "no_answer": unanswered,
+        "fast_calls": fast, "deep_calls": deep, "calls": fast + deep,
+        "seconds": sum(row["seconds"] for row in values),
+    }
+
+
+def summarize(runs: list[dict], baseline: str = "plain_deep", *, per_shape=None) -> list[dict]:
+    """Describe all saved rows, but compare only whole, validated seed groups."""
+    split = _split(run["seed"] for run in runs)
+    groups = _validated_groups(runs, per_shape)
+    reference = groups.get(baseline, {})
+    seeds = {run["seed"] for run in runs}
     out = []
-    for name, cases in rows.items():
-        values = list(cases.values())
-        correct = sum(r["correct"] for r in values)
+    for name, by_seed in groups.items():
+        values = [row for cases in by_seed.values() for row in cases.values()]
+        metrics = _metrics(values)
         entry = {
-            "arm": name, "cases": len(values), "correct": correct,
-            "accuracy": correct / len(values), "interval": wilson(correct, len(values)),
+            "arm": name, "split": split, "seeds": sorted(by_seed),
+            "missing_seeds": sorted(seeds - by_seed.keys()), **metrics,
+            "interval": wilson(metrics["correct"], len(values)),
             "by_shape": {
                 shape: sum(r["correct"] for r in values if r["shape"] == shape)
                 / max(1, sum(r["shape"] == shape for r in values))
                 for shape in SHAPES
             },
-            "wrong_answers": sum(bool(r["answer"]) and not r["correct"] for r in values),
-            "no_answer": sum(not r["answer"] for r in values),
-            "fast_calls": sum(r["fast_calls"] for r in values),
-            "deep_calls": sum(r["deep_calls"] for r in values),
-            "seconds": sum(r["seconds"] for r in values),
         }
-        shared = sorted(cases.keys() & rows.get(baseline, {}).keys())
+        shared = sorted(by_seed.keys() & reference.keys())
         if name != baseline and shared:
-            mine = {k: cases[k]["correct"] for k in shared}
-            theirs = {k: rows[baseline][k]["correct"] for k in shared}
+            keys = [(seed, key) for seed in shared for key in sorted(by_seed[seed])]
+            mine = {key: by_seed[seed][key]["correct"] for seed, key in keys}
+            theirs = {key: reference[seed][key]["correct"] for seed, key in keys}
+            test = mcnemar_exact(mine, theirs)
             entry["vs_baseline"] = {
+                "paired_seeds": shared, "paired_cases": test["paired"],
+                "arm_only_seeds": sorted(by_seed.keys() - reference.keys()),
+                "baseline_only_seeds": sorted(reference.keys() - by_seed.keys()),
+                "wins": test["only_first"], "losses": test["only_second"],
+                "arm_metrics": _metrics([by_seed[seed][key] for seed, key in keys]),
+                "baseline_metrics": _metrics([reference[seed][key] for seed, key in keys]),
                 "difference": paired_difference(list(mine.values()), list(theirs.values())),
-                "p": mcnemar_exact(mine, theirs)["p"],
+                "p": test["p"],
             }
+        elif name != baseline:
+            entry["comparison_unavailable"] = "no shared seeds" if reference else "baseline missing"
         out.append(entry)
     compared = [e for e in out if "vs_baseline" in e]
     for entry, p in zip(compared, holm(e["vs_baseline"]["p"] for e in compared)):
         entry["vs_baseline"]["p_holm"] = p
     return out
+
+
+def evaluation_report(config, runs):
+    arms = {run["arm"] for run in runs}
+    baseline = "plain_deep"
+    if arms.intersection((*PERSISTENT_ARMS, *SEEKER_ARMS)) and baseline not in arms:
+        baseline = "retrieval_deep" if "retrieval_deep" in arms else "persistent_retrieval"
+    return {
+        "config": config, "runs": runs, "baseline": baseline if baseline in arms else None,
+        "split": _split(run["seed"] for run in runs),
+        "summary": summarize(runs, baseline, per_shape=config.get("per_shape")),
+    }
 
 
 async def main() -> None:
@@ -379,12 +529,13 @@ async def main() -> None:
     parser.add_argument("--seeds", type=int, nargs="+", default=[101, 102, 103])
     parser.add_argument("--per-shape", type=int, default=10)
     parser.add_argument("--max-steps", type=int, default=5)
-    parser.add_argument("--arms", nargs="+", default=list(ARMS), choices=list(ARMS))
+    choices = [*ARMS, *PERSISTENT_ARMS, *SEEKER_ARMS]
+    parser.add_argument("--arms", nargs="+", default=list(ARMS), choices=choices)
     parser.add_argument("--governed", action="store_true", help="run through the governance kernel")
     parser.add_argument("--out", required=True)
     args = parser.parse_args()
-
-    from nsa.runtime.embedders import TransformersEmbedder
+    if set(args.arms).intersection(PERSISTENT_ARMS) and not args.governed:
+        parser.error("persistent arms require --governed for all comparison arms")
 
     config = {k: v for k, v in vars(args).items() if k not in ("out", "arms", "seeds") and (k != "governed" or v)}
     runs: list[dict] = []
@@ -394,6 +545,15 @@ async def main() -> None:
         if saved["config"] != config:
             raise SystemExit(f"{args.out} was produced with a different configuration")
         runs = saved["runs"]
+    if args.per_shape < 1 or len(set(args.seeds)) != len(args.seeds):
+        parser.error("--per-shape must be positive and --seeds must be unique")
+    try:
+        _split([*args.seeds, *(run["seed"] for run in runs)])
+        _validated_groups(runs, args.per_shape)
+    except ValueError as error:
+        parser.error(str(error))
+    from nsa.runtime.embedders import TransformersEmbedder
+
     done = {(run["arm"], run["seed"]) for run in runs}
     commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
 
@@ -401,7 +561,7 @@ async def main() -> None:
     embed = TransformersEmbedder()
     # Seed by seed, so that stopping early leaves every arm with the same cases.
     for seed in args.seeds:
-        for name in [n for n in ARMS if n in args.arms]:
+        for name in [n for n in choices if n in args.arms]:
             if (name, seed) in done:
                 continue
             router = None
@@ -417,11 +577,11 @@ async def main() -> None:
                 rows.append(row)
             runs.append({"arm": name, "seed": seed, "commit": commit, "rows": rows})
             with open(args.out + ".tmp", "w") as handle:
-                json.dump({"config": config, "runs": runs, "summary": summarize(runs)}, handle, indent=1)
+                json.dump(evaluation_report(config, runs), handle, indent=1)
             os.replace(args.out + ".tmp", args.out)
             print(f"{name} seed {seed}: {sum(r['correct'] for r in rows)}/{len(rows)} "
                   f"in {sum(r['seconds'] for r in rows):.0f}s", flush=True)
-    for entry in summarize(runs):
+    for entry in evaluation_report(config, runs)["summary"]:
         print(json.dumps(entry))
 
 

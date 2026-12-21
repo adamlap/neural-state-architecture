@@ -12,6 +12,9 @@ license = { text = "MIT" }
 authors = [{ name = "Adam" }]
 dependencies = []
 
+[project.scripts]
+nsa-local = "nsa.cli.local:main"
+
 [project.optional-dependencies]
 ml = [
     "torch>=2.5.0",

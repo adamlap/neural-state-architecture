@@ -1,0 +1,2203 @@
+{
+ "runs": [
+  {
+   "arm": "always_deep_eager_seeker",
+   "seed": 1,
+   "rows": [
+    {
+     "id": "1-0",
+     "shape": "direct",
+     "expected": "poppy-store",
+     "answer": "poppy-store",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 25.399710163997952
+    },
+    {
+     "id": "1-1",
+     "shape": "two_hop",
+     "expected": "umber-proxy",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 5,
+     "fast_calls": 0,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 35.40288991199486
+    },
+    {
+     "id": "1-2",
+     "shape": "stale",
+     "expected": "quince-queue",
+     "answer": "quince-queue",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 21.765299047001463
+    },
+    {
+     "id": "1-3",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "elm-worker",
+     "correct": false,
+     "steps": 5,
+     "lookups": 4,
+     "fast_calls": 0,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 48.19047085400234
+    },
+    {
+     "id": "1-4",
+     "shape": "direct",
+     "expected": "basil-proxy",
+     "answer": "basil-proxy",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 16.970821726994473
+    },
+    {
+     "id": "1-5",
+     "shape": "two_hop",
+     "expected": "quince-database",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 5,
+     "fast_calls": 0,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 45.397375312000804
+    },
+    {
+     "id": "1-6",
+     "shape": "stale",
+     "expected": "juniper-store",
+     "answer": "juniper-store",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 18.3867169429941
+    },
+    {
+     "id": "1-7",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "amber-worker",
+     "correct": false,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 16.98899647300277
+    },
+    {
+     "id": "1-8",
+     "shape": "direct",
+     "expected": "willow-worker",
+     "answer": "willow-worker",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 19.601275607994467
+    },
+    {
+     "id": "1-9",
+     "shape": "two_hop",
+     "expected": "fern-cache",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 5,
+     "fast_calls": 0,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 46.69268864199694
+    },
+    {
+     "id": "1-10",
+     "shape": "stale",
+     "expected": "yarrow-queue",
+     "answer": "yarrow-queue",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 19.99769568299962
+    },
+    {
+     "id": "1-11",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "elm-cache",
+     "correct": false,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 19.963266088001546
+    },
+    {
+     "id": "1-12",
+     "shape": "direct",
+     "expected": "elm-queue",
+     "answer": "elm-queue",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 19.598025332998077
+    },
+    {
+     "id": "1-13",
+     "shape": "two_hop",
+     "expected": "thyme-store",
+     "answer": "thyme-store",
+     "correct": true,
+     "steps": 3,
+     "lookups": 2,
+     "fast_calls": 0,
+     "deep_calls": 3,
+     "depths": [
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 27.902951045994996
+    },
+    {
+     "id": "1-14",
+     "shape": "stale",
+     "expected": "nettle-database",
+     "answer": "nettle-database",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 19.660080174995528
+    },
+    {
+     "id": "1-15",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "no fault",
+     "correct": true,
+     "steps": 4,
+     "lookups": 3,
+     "fast_calls": 0,
+     "deep_calls": 4,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 40.808015377995616
+    },
+    {
+     "id": "1-16",
+     "shape": "direct",
+     "expected": "poppy-worker",
+     "answer": "poppy-worker",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 19.198855073998857
+    },
+    {
+     "id": "1-17",
+     "shape": "two_hop",
+     "expected": "quince-store",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 5,
+     "fast_calls": 0,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 50.86679505799839
+    },
+    {
+     "id": "1-18",
+     "shape": "stale",
+     "expected": "juniper-cache",
+     "answer": "juniper-cache",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 24.596342618999188
+    },
+    {
+     "id": "1-19",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "no fault",
+     "correct": true,
+     "steps": 3,
+     "lookups": 2,
+     "fast_calls": 0,
+     "deep_calls": 3,
+     "depths": [
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 30.121555294004793
+    },
+    {
+     "id": "1-20",
+     "shape": "direct",
+     "expected": "willow-database",
+     "answer": "willow-database",
+     "correct": true,
+     "steps": 3,
+     "lookups": 2,
+     "fast_calls": 0,
+     "deep_calls": 3,
+     "depths": [
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 25.260025514995505
+    },
+    {
+     "id": "1-21",
+     "shape": "two_hop",
+     "expected": "fern-database",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 5,
+     "fast_calls": 0,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 43.25056588499865
+    },
+    {
+     "id": "1-22",
+     "shape": "stale",
+     "expected": "juniper-queue",
+     "answer": "juniper-queue",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 26.53161121499579
+    },
+    {
+     "id": "1-23",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "no fault",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 23.874034282998764
+    },
+    {
+     "id": "1-24",
+     "shape": "direct",
+     "expected": "kelp-cache",
+     "answer": "kelp-cache",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 19.088285028999962
+    },
+    {
+     "id": "1-25",
+     "shape": "two_hop",
+     "expected": "quince-proxy",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 5,
+     "fast_calls": 0,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 43.78922766499454
+    },
+    {
+     "id": "1-26",
+     "shape": "stale",
+     "expected": "thyme-worker",
+     "answer": "thyme-worker",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 16.1149061670003
+    },
+    {
+     "id": "1-27",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "no fault",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 16.30816150800092
+    },
+    {
+     "id": "1-28",
+     "shape": "direct",
+     "expected": "olive-proxy",
+     "answer": "olive-proxy",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 15.549411006999435
+    },
+    {
+     "id": "1-29",
+     "shape": "two_hop",
+     "expected": "violet-proxy",
+     "answer": "violet-proxy",
+     "correct": true,
+     "steps": 3,
+     "lookups": 2,
+     "fast_calls": 0,
+     "deep_calls": 3,
+     "depths": [
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 20.982029280996358
+    },
+    {
+     "id": "1-30",
+     "shape": "stale",
+     "expected": "nettle-worker",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 5,
+     "fast_calls": 0,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 38.94675804799772
+    },
+    {
+     "id": "1-31",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "no fault",
+     "correct": true,
+     "steps": 3,
+     "lookups": 2,
+     "fast_calls": 0,
+     "deep_calls": 3,
+     "depths": [
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 23.10103248499945
+    },
+    {
+     "id": "1-32",
+     "shape": "direct",
+     "expected": "hazel-database",
+     "answer": "hazel-database",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 17.29365898299875
+    },
+    {
+     "id": "1-33",
+     "shape": "two_hop",
+     "expected": "cedar-queue",
+     "answer": "cedar-queue",
+     "correct": true,
+     "steps": 3,
+     "lookups": 2,
+     "fast_calls": 0,
+     "deep_calls": 3,
+     "depths": [
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 22.3387680510059
+    },
+    {
+     "id": "1-34",
+     "shape": "stale",
+     "expected": "hazel-cache",
+     "answer": "hazel-cache",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 18.113691669001128
+    },
+    {
+     "id": "1-35",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "no fault",
+     "correct": true,
+     "steps": 3,
+     "lookups": 2,
+     "fast_calls": 0,
+     "deep_calls": 3,
+     "depths": [
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 25.856095492999884
+    },
+    {
+     "id": "1-36",
+     "shape": "direct",
+     "expected": "basil-worker",
+     "answer": "basil-worker",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 22.27278870700684
+    },
+    {
+     "id": "1-37",
+     "shape": "two_hop",
+     "expected": "fern-cache",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 5,
+     "fast_calls": 0,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 36.75968964200001
+    },
+    {
+     "id": "1-38",
+     "shape": "stale",
+     "expected": "yarrow-proxy",
+     "answer": "yarrow-proxy",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 21.773611937998794
+    },
+    {
+     "id": "1-39",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "quince-database",
+     "correct": false,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 19.660955888997705
+    }
+   ]
+  },
+  {
+   "arm": "fast_never_answers_low_gain",
+   "seed": 1,
+   "rows": [
+    {
+     "id": "1-0",
+     "shape": "direct",
+     "expected": "poppy-store",
+     "answer": "poppy-store",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 28.92536293000012
+    },
+    {
+     "id": "1-1",
+     "shape": "two_hop",
+     "expected": "umber-proxy",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 3,
+     "fast_calls": 10,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 39.488174986996455
+    },
+    {
+     "id": "1-2",
+     "shape": "stale",
+     "expected": "quince-queue",
+     "answer": "quince-queue",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 21.55206030500267
+    },
+    {
+     "id": "1-3",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "elm-worker",
+     "correct": false,
+     "steps": 5,
+     "lookups": 4,
+     "fast_calls": 10,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 56.507378270005574
+    },
+    {
+     "id": "1-4",
+     "shape": "direct",
+     "expected": "basil-proxy",
+     "answer": "basil-proxy",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 17.483247588999802
+    },
+    {
+     "id": "1-5",
+     "shape": "two_hop",
+     "expected": "quince-database",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 5,
+     "fast_calls": 10,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 40.317640756999026
+    },
+    {
+     "id": "1-6",
+     "shape": "stale",
+     "expected": "juniper-store",
+     "answer": "juniper-store",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 19.58719081000163
+    },
+    {
+     "id": "1-7",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "amber-worker",
+     "correct": false,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 17.044500962998427
+    },
+    {
+     "id": "1-8",
+     "shape": "direct",
+     "expected": "willow-worker",
+     "answer": "willow-worker",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 17.529375001999142
+    },
+    {
+     "id": "1-9",
+     "shape": "two_hop",
+     "expected": "fern-cache",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 5,
+     "fast_calls": 10,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 45.56198660600057
+    },
+    {
+     "id": "1-10",
+     "shape": "stale",
+     "expected": "yarrow-queue",
+     "answer": "yarrow-queue",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 19.204128855999443
+    },
+    {
+     "id": "1-11",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "elm-cache",
+     "correct": false,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 19.10264538699994
+    },
+    {
+     "id": "1-12",
+     "shape": "direct",
+     "expected": "elm-queue",
+     "answer": "elm-queue",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 21.37658550999913
+    },
+    {
+     "id": "1-13",
+     "shape": "two_hop",
+     "expected": "thyme-store",
+     "answer": "thyme-store",
+     "correct": true,
+     "steps": 3,
+     "lookups": 2,
+     "fast_calls": 6,
+     "deep_calls": 3,
+     "depths": [
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 44.590580265001336
+    },
+    {
+     "id": "1-14",
+     "shape": "stale",
+     "expected": "nettle-database",
+     "answer": "nettle-database",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 32.8361039329975
+    },
+    {
+     "id": "1-15",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "no fault",
+     "correct": true,
+     "steps": 4,
+     "lookups": 3,
+     "fast_calls": 8,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "fast",
+      "fast",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 32.61748344299849
+    },
+    {
+     "id": "1-16",
+     "shape": "direct",
+     "expected": "poppy-worker",
+     "answer": "poppy-worker",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 29.187430512996798
+    },
+    {
+     "id": "1-17",
+     "shape": "two_hop",
+     "expected": "quince-store",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 4,
+     "fast_calls": 10,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 63.036490411999694
+    },
+    {
+     "id": "1-18",
+     "shape": "stale",
+     "expected": "juniper-cache",
+     "answer": "juniper-cache",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 28.17417451599613
+    },
+    {
+     "id": "1-19",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "no fault",
+     "correct": true,
+     "steps": 3,
+     "lookups": 2,
+     "fast_calls": 6,
+     "deep_calls": 3,
+     "depths": [
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 40.60570505999931
+    },
+    {
+     "id": "1-20",
+     "shape": "direct",
+     "expected": "willow-database",
+     "answer": "willow-database",
+     "correct": true,
+     "steps": 3,
+     "lookups": 2,
+     "fast_calls": 6,
+     "deep_calls": 3,
+     "depths": [
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 32.263914417002525
+    },
+    {
+     "id": "1-21",
+     "shape": "two_hop",
+     "expected": "fern-database",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 4,
+     "fast_calls": 10,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 63.64998622099665
+    },
+    {
+     "id": "1-22",
+     "shape": "stale",
+     "expected": "juniper-queue",
+     "answer": "juniper-queue",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 22.581218064005952
+    },
+    {
+     "id": "1-23",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "no fault",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 21.201694440998835
+    },
+    {
+     "id": "1-24",
+     "shape": "direct",
+     "expected": "kelp-cache",
+     "answer": "kelp-cache",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 24.32531062199996
+    },
+    {
+     "id": "1-25",
+     "shape": "two_hop",
+     "expected": "quince-proxy",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 5,
+     "fast_calls": 10,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 65.04397434800194
+    },
+    {
+     "id": "1-26",
+     "shape": "stale",
+     "expected": "thyme-worker",
+     "answer": "thyme-worker",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 25.49768927700643
+    },
+    {
+     "id": "1-27",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "no fault",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 25.789752549993864
+    },
+    {
+     "id": "1-28",
+     "shape": "direct",
+     "expected": "olive-proxy",
+     "answer": "olive-proxy",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 19.132509482995374
+    },
+    {
+     "id": "1-29",
+     "shape": "two_hop",
+     "expected": "violet-proxy",
+     "answer": "violet-proxy",
+     "correct": true,
+     "steps": 3,
+     "lookups": 2,
+     "fast_calls": 6,
+     "deep_calls": 3,
+     "depths": [
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 26.170821937004803
+    },
+    {
+     "id": "1-30",
+     "shape": "stale",
+     "expected": "nettle-worker",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 3,
+     "fast_calls": 10,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep",
+      "fast",
+      "fast",
+      "fast"
+     ],
+     "rejections": 0,
+     "seconds": 24.772062173004088
+    },
+    {
+     "id": "1-31",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "no fault",
+     "correct": true,
+     "steps": 3,
+     "lookups": 2,
+     "fast_calls": 6,
+     "deep_calls": 3,
+     "depths": [
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 32.617974086002505
+    },
+    {
+     "id": "1-32",
+     "shape": "direct",
+     "expected": "hazel-database",
+     "answer": "hazel-database",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 23.960749484998814
+    },
+    {
+     "id": "1-33",
+     "shape": "two_hop",
+     "expected": "cedar-queue",
+     "answer": "cedar-queue",
+     "correct": true,
+     "steps": 3,
+     "lookups": 2,
+     "fast_calls": 6,
+     "deep_calls": 3,
+     "depths": [
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 33.25828250199993
+    },
+    {
+     "id": "1-34",
+     "shape": "stale",
+     "expected": "hazel-cache",
+     "answer": "hazel-cache",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 25.032028335997893
+    },
+    {
+     "id": "1-35",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "no fault",
+     "correct": true,
+     "steps": 3,
+     "lookups": 2,
+     "fast_calls": 6,
+     "deep_calls": 3,
+     "depths": [
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 27.51122095699975
+    },
+    {
+     "id": "1-36",
+     "shape": "direct",
+     "expected": "basil-worker",
+     "answer": "basil-worker",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 19.264170741997077
+    },
+    {
+     "id": "1-37",
+     "shape": "two_hop",
+     "expected": "fern-cache",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 4,
+     "fast_calls": 10,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 35.76127990199893
+    },
+    {
+     "id": "1-38",
+     "shape": "stale",
+     "expected": "yarrow-proxy",
+     "answer": "yarrow-proxy",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 19.912954614002956
+    },
+    {
+     "id": "1-39",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "quince-database",
+     "correct": false,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 17.545356340997387
+    }
+   ]
+  },
+  {
+   "arm": "fast_never_answers_short_retry",
+   "seed": 1,
+   "rows": [
+    {
+     "id": "1-0",
+     "shape": "direct",
+     "expected": "poppy-store",
+     "answer": "poppy-store",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 24.156951634999132
+    },
+    {
+     "id": "1-1",
+     "shape": "two_hop",
+     "expected": "umber-proxy",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 1,
+     "fast_calls": 10,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 29.12538458000199
+    },
+    {
+     "id": "1-2",
+     "shape": "stale",
+     "expected": "quince-queue",
+     "answer": "quince-queue",
+     "correct": true,
+     "steps": 4,
+     "lookups": 1,
+     "fast_calls": 8,
+     "deep_calls": 4,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 32.604017512996506
+    },
+    {
+     "id": "1-3",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "elm-worker",
+     "correct": false,
+     "steps": 5,
+     "lookups": 3,
+     "fast_calls": 10,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 43.9569979920052
+    },
+    {
+     "id": "1-4",
+     "shape": "direct",
+     "expected": "basil-proxy",
+     "answer": "basil-proxy",
+     "correct": true,
+     "steps": 3,
+     "lookups": 1,
+     "fast_calls": 6,
+     "deep_calls": 3,
+     "depths": [
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 28.393961062996823
+    },
+    {
+     "id": "1-5",
+     "shape": "two_hop",
+     "expected": "quince-database",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 2,
+     "fast_calls": 10,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 37.65669484600221
+    },
+    {
+     "id": "1-6",
+     "shape": "stale",
+     "expected": "juniper-store",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 0,
+     "fast_calls": 10,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 40.24649250999937
+    },
+    {
+     "id": "1-7",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 0,
+     "fast_calls": 10,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 38.16320925799664
+    },
+    {
+     "id": "1-8",
+     "shape": "direct",
+     "expected": "willow-worker",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 1,
+     "fast_calls": 10,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 38.617753555998206
+    },
+    {
+     "id": "1-9",
+     "shape": "two_hop",
+     "expected": "fern-cache",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 2,
+     "fast_calls": 10,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 41.86777920299937
+    },
+    {
+     "id": "1-10",
+     "shape": "stale",
+     "expected": "yarrow-queue",
+     "answer": "yarrow-queue",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 19.29736205599329
+    },
+    {
+     "id": "1-11",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "elm-cache",
+     "correct": false,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 18.379692137001257
+    },
+    {
+     "id": "1-12",
+     "shape": "direct",
+     "expected": "elm-queue",
+     "answer": "elm-queue",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 16.57722914199985
+    },
+    {
+     "id": "1-13",
+     "shape": "two_hop",
+     "expected": "thyme-store",
+     "answer": "thyme-store",
+     "correct": true,
+     "steps": 3,
+     "lookups": 2,
+     "fast_calls": 6,
+     "deep_calls": 3,
+     "depths": [
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 35.09549313500611
+    },
+    {
+     "id": "1-14",
+     "shape": "stale",
+     "expected": "nettle-database",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 0,
+     "fast_calls": 10,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 41.077063218996045
+    },
+    {
+     "id": "1-15",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "hazel-store",
+     "correct": false,
+     "steps": 5,
+     "lookups": 2,
+     "fast_calls": 10,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 43.81907323499763
+    },
+    {
+     "id": "1-16",
+     "shape": "direct",
+     "expected": "poppy-worker",
+     "answer": "poppy-worker",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 21.458077693998348
+    },
+    {
+     "id": "1-17",
+     "shape": "two_hop",
+     "expected": "quince-store",
+     "answer": "quince-store",
+     "correct": true,
+     "steps": 3,
+     "lookups": 1,
+     "fast_calls": 6,
+     "deep_calls": 3,
+     "depths": [
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 30.90813056800107
+    },
+    {
+     "id": "1-18",
+     "shape": "stale",
+     "expected": "juniper-cache",
+     "answer": "juniper-cache",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 21.048058649001177
+    },
+    {
+     "id": "1-19",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "sage-database",
+     "correct": false,
+     "steps": 4,
+     "lookups": 2,
+     "fast_calls": 8,
+     "deep_calls": 4,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 36.41812724099873
+    },
+    {
+     "id": "1-20",
+     "shape": "direct",
+     "expected": "willow-database",
+     "answer": "willow-database",
+     "correct": true,
+     "steps": 4,
+     "lookups": 2,
+     "fast_calls": 8,
+     "deep_calls": 4,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 32.38513823199901
+    },
+    {
+     "id": "1-21",
+     "shape": "two_hop",
+     "expected": "fern-database",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 4,
+     "fast_calls": 10,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 43.73550523699669
+    },
+    {
+     "id": "1-22",
+     "shape": "stale",
+     "expected": "juniper-queue",
+     "answer": "juniper-queue",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 19.455840996997722
+    },
+    {
+     "id": "1-23",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 3,
+     "fast_calls": 10,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 42.72766065799806
+    },
+    {
+     "id": "1-24",
+     "shape": "direct",
+     "expected": "kelp-cache",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 0,
+     "fast_calls": 10,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 34.270596910995664
+    },
+    {
+     "id": "1-25",
+     "shape": "two_hop",
+     "expected": "quince-proxy",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 1,
+     "fast_calls": 10,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 42.41162910500134
+    },
+    {
+     "id": "1-26",
+     "shape": "stale",
+     "expected": "thyme-worker",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 0,
+     "fast_calls": 10,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 41.76999655400141
+    },
+    {
+     "id": "1-27",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 0,
+     "fast_calls": 10,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 33.99728429300012
+    },
+    {
+     "id": "1-28",
+     "shape": "direct",
+     "expected": "olive-proxy",
+     "answer": "olive-proxy",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 18.204685127995617
+    },
+    {
+     "id": "1-29",
+     "shape": "two_hop",
+     "expected": "violet-proxy",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 1,
+     "fast_calls": 10,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 37.69528809699841
+    },
+    {
+     "id": "1-30",
+     "shape": "stale",
+     "expected": "nettle-worker",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 0,
+     "fast_calls": 10,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 42.232783434999874
+    },
+    {
+     "id": "1-31",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "no fault",
+     "correct": true,
+     "steps": 3,
+     "lookups": 2,
+     "fast_calls": 6,
+     "deep_calls": 3,
+     "depths": [
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 27.54722897699685
+    },
+    {
+     "id": "1-32",
+     "shape": "direct",
+     "expected": "hazel-database",
+     "answer": "hazel-database",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 19.832276155997533
+    },
+    {
+     "id": "1-33",
+     "shape": "two_hop",
+     "expected": "cedar-queue",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 1,
+     "fast_calls": 10,
+     "deep_calls": 4,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "fast"
+     ],
+     "rejections": 0,
+     "seconds": 37.030160310998326
+    },
+    {
+     "id": "1-34",
+     "shape": "stale",
+     "expected": "hazel-cache",
+     "answer": "hazel-cache",
+     "correct": true,
+     "steps": 3,
+     "lookups": 1,
+     "fast_calls": 6,
+     "deep_calls": 3,
+     "depths": [
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 25.820199187997787
+    },
+    {
+     "id": "1-35",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "no fault",
+     "correct": true,
+     "steps": 3,
+     "lookups": 2,
+     "fast_calls": 6,
+     "deep_calls": 3,
+     "depths": [
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 26.79544712200004
+    },
+    {
+     "id": "1-36",
+     "shape": "direct",
+     "expected": "basil-worker",
+     "answer": "basil-worker",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 19.64574029800133
+    },
+    {
+     "id": "1-37",
+     "shape": "two_hop",
+     "expected": "fern-cache",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 0,
+     "fast_calls": 10,
+     "deep_calls": 5,
+     "depths": [
+      "deep",
+      "deep",
+      "deep",
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 26.282080274999316
+    },
+    {
+     "id": "1-38",
+     "shape": "stale",
+     "expected": "yarrow-proxy",
+     "answer": "yarrow-proxy",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 20.022330660998705
+    },
+    {
+     "id": "1-39",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "quince-database",
+     "correct": false,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 4,
+     "deep_calls": 2,
+     "depths": [
+      "deep",
+      "deep"
+     ],
+     "rejections": 0,
+     "seconds": 18.204537118996086
+    }
+   ]
+  }
+ ]
+}

@@ -6,6 +6,9 @@ canonical state or execute effects. The CCE remains the authority boundary.
 """
 from __future__ import annotations
 
+import asyncio
+import copy
+import json
 from dataclasses import dataclass, field
 from typing import Any, Mapping, Protocol, Sequence
 
@@ -78,7 +81,35 @@ class CognitiveModel(Protocol):
         ...
 
 
+class ActionChoiceModel:
+    """Adapt a text backend to a fixed menu of application-defined actions.
+
+    Only the task and menu labels go to the backend. Labels are public; payloads,
+    observations and tool results stay local. Selection never grants permission.
+    """
+
+    def __init__(self, backend: Any, choices: Mapping[str, ActionCandidate]) -> None:
+        if not choices or any(not label.strip() for label in choices):
+            raise ValueError("provide at least one choice and nonempty labels")
+        self._backend = backend
+        self._choices = copy.deepcopy(tuple(choices.items()))
+
+    async def propose(self, context: CognitiveContext) -> CognitiveProposal:
+        options = {str(index): label for index, (label, _) in enumerate(self._choices, 1)}
+        prompt = (
+            "Select one option for the task. Return only its numeric ID, or 0 if none fits.\n"
+            + json.dumps({"task": context.task, "options": options}, ensure_ascii=False)
+        )
+        reply = await asyncio.to_thread(self._backend.generate, prompt)
+        key = reply.strip() if isinstance(reply, str) else ""
+        if key not in options:
+            return CognitiveProposal()
+        action = self._choices[int(key) - 1][1]
+        return CognitiveProposal(action_candidates=(copy.deepcopy(action),))
+
+
 __all__ = [
+    "ActionChoiceModel",
     "CognitiveContext",
     "CognitiveModel",
     "CognitiveProposal",

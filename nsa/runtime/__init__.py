@@ -65,6 +65,7 @@ _EXPORTS = {
     "DenyActions": ("nsa.runtime.unified_runtime", "DenyActions"),
     "RuntimeSelfModel": ("nsa.runtime.unified_runtime", "RuntimeSelfModel"),
     "UnifiedCognitiveRuntime": ("nsa.runtime.unified_runtime", "UnifiedCognitiveRuntime"),
+    "GovernedCognitiveRuntime": ("nsa.runtime.governed_cognitive", "GovernedCognitiveRuntime"),
     "PersistentCognitionRunner": ("nsa.runtime.persistent_cognition", "PersistentCognitionRunner"),
     "PersistentGoal": ("nsa.runtime.persistent_cognition", "PersistentGoal"),
     "PersistentGoalCheckpoint": ("nsa.runtime.persistent_cognition", "PersistentGoalCheckpoint"),

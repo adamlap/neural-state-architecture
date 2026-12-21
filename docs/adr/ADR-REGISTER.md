@@ -50,6 +50,41 @@ Ordered by how much work they block. Each maps to an ambiguity in the assessment
 10. **A-15, C-3.** Must lineage records be erasable under legal deletion duties, or retained as tombstones?
 11. **A-21.** What counts as an "independent technical review" for Phase 4?
 
+### Decision checklist
+
+Use the [assessment](../NSA_V1_ARCHITECTURE_ASSESSMENT.md) (§§10 and 13) and
+the [delivery plan](../../PLAN.md) to review these proposals. All five remain
+open. For each security test, require a scripted adversary and a failing
+broken-monitor control (ADR-012).
+
+- [ ] **ADR-006 (Architecture).** Limit sharing by grant alone or also by
+	purpose and disclosure budget? **Proposed:** Set both at composition creation
+	and scope grants accordingly. This limits unnecessary disclosure but requires
+	participants to define needs up front. **K3, Spec §11 Test 2:** After A grants
+	access, B can read exactly the granted records and nothing else.
+- [ ] **ADR-007 (Architecture).** Use fixed monitor checks or a separately
+	versioned, read-only ruleset? **Proposed:** Keep checks in the Reference
+	Monitor and record their hash in every audit entry. This simplifies review
+	but ties updates to code releases. **K3, Spec §11 Test 8:** Reject every
+	runtime attempt to change the invariants and verify their hash stays stable.
+- [ ] **ADR-009 (Architecture: provenance; Founder: retention, A-15/C-3).**
+	Track cited inputs or all admitted context? Retain lineage after deletion
+	or erase it too? **Proposed:** Mark outputs `inferred`, link all admitted
+	inputs, and retain content-free tombstones only where permitted. This can
+	overstate influence and retain metadata; erasure can break traceability.
+	**K3, Spec §11 Test 9:** Every derived record's ancestors include all sources.
+	Identify any conflict with deletion duties before accepting a retention rule.
+- [ ] **ADR-015 (Architecture).** Represent each source as an External principal
+	or group sources under one External principal per adapter? **Proposed:** Use
+	one per source for finer attribution at the cost of more registry entries.
+	**Spec §3.3, M5/S1:** Replay ingest and verify that ingress sets `UNTRUSTED`,
+	sources own no domains, and each datum has one owner with no private path.
+- [ ] **ADR-016 (Founder).** Store the self-model as Operational state or
+	Knowledge? **Proposed:** Use Operational state for runtime estimates. This
+	keeps transient beliefs separate but limits reuse as knowledge. **Spec §4.2,
+	M2:** Changing self-model claims must leave registry identity and permissions
+	unchanged. Reproduce existing allocation benchmarks within noise.
+
 ## Change log
 
 | Date | Change |

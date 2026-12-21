@@ -251,3 +251,33 @@ server's replies, not in the kernel. It also shows that rerunning the full arm
 on the same cases can move by about 6 of 120, so smaller gaps between its
 variants mean little.
 
+## Seeker diagnosis (development seed 1)
+
+On December 21, 2026, we compared 40 generated incidents per condition
+with a five-step limit. In the first four rows, fast samples can agree on
+lookups but cannot supply final answers. Gain is the minimum expected
+information gain, and retry is the number of cycles before a repeat lookup.
+
+| Routing | Gain | Retry | Correct | Wrong | Lookups | Fast calls | Deep calls |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Fast lookups | 0.5 | 8 | 18 | 5 | 47 | 298 | 148 |
+| Fast lookups | 0.5 | 1 | 18 | 5 | 47 | 298 | 148 |
+| Fast lookups | 0 | 8 | 28 | 4 | 77 | 232 | 111 |
+| Fast lookups | 0 | 1 | 28 | 4 | 84 | 232 | 111 |
+| Always deep with seeker | 0.5 | 8 | 18 | 5 | 47 | 0 | 149 |
+| Always deep with seeker | 0 | 1 | 28 | 4 | 84 | 0 | 116 |
+| Retrieval only | n/a | n/a | 30 | 4 | 73 | 0 | 107 |
+
+All three 28-correct conditions returned the same answers, including abstentions.
+Lowering the gain threshold alone reproduced the improvement. Shortening the
+retry delay alone did not. With both changes, removing fast sampling saved 232
+fast calls but added five deep calls. Call counts are not token or time costs.
+
+The next candidate is always-deep routing with gain 0 and retry 8. That exact
+combination is untested. Freeze the comparison before using fresh held-out
+seeds. Keep retrieval only as the reference and leave runtime defaults unchanged.
+
+Raw development runs: [baselines](../../results/cognitive_allocation_diagnosis.json),
+[routing variants](../../results/cognitive_allocation_diagnosis_variants.json),
+and [seeker variants](../../results/cognitive_allocation_seeker_ablation.json).
+

@@ -11,10 +11,12 @@ governance. The integration does not turn model output into authority.
 from __future__ import annotations
 
 import asyncio
+from copy import deepcopy
 from math import isfinite
 from dataclasses import dataclass
 from typing import Sequence
 
+from nsa.runtime.governed_cognitive import GovernedCognitiveRuntime
 from nsa.runtime.operating_runtime import (
     NSAOperatingRuntime,
     OperatingRuntimeStep,
@@ -40,7 +42,7 @@ class IntegratedCognitiveStep:
     """Result of one complete sensation -> state -> cognition cycle."""
 
     sensory: OperatingRuntimeStep
-    cognition: CognitiveRuntimeStep
+    cognition: CognitiveRuntimeStep | None
 
 
 class IntegratedCognitiveRuntime:
@@ -51,13 +53,14 @@ class IntegratedCognitiveRuntime:
     CCE soft-state snapshot and region-local temporal state. All sensory events
     remain visible to the model as evidence; attention/CCE selection is exposed
     separately so the model can distinguish local processing from global
-    broadcast. External actions remain governed by UnifiedCognitiveRuntime.
+    broadcast. With governed cognition, only a fresh operator task requests
+    a cognitive cycle. Sensor-only batches never resume an active task.
     """
 
     def __init__(
         self,
         sensory: NSAOperatingRuntime,
-        cognition: UnifiedCognitiveRuntime,
+        cognition: UnifiedCognitiveRuntime | GovernedCognitiveRuntime,
         *,
         predictive_attention_weight: float = 0.15,
     ) -> None:
@@ -77,23 +80,38 @@ class IntegratedCognitiveRuntime:
         dt: float | None = None,
         system: str | None = None,
     ) -> IntegratedCognitiveStep:
-        """Process incoming sensory signals, then run one cognitive cycle."""
+        """Process one batch. Pass only operator-supplied instructions as task."""
+        if isinstance(self.cognition, GovernedCognitiveRuntime):
+            if system is not None:
+                raise ValueError("governed cognition does not accept system overrides")
+            if len(signals) > self.sensory.batch_size:
+                raise ValueError("governed batch exceeds sensory batch_size")
+            if task is not None and not task.strip():
+                task = None
+        else:
+            async with self._lock:
+                observation = self._observe(signals, dt)
+                cognitive_step = await self.cognition.step(
+                    task, observations=(observation,), system=system,
+                )
+                return IntegratedCognitiveStep(observation.sensory, cognitive_step)
+
         async with self._lock:
-            self.sensory.sensory.attention.set_source_reliability(
-                dict(self.cognition.state.self_model.regional_predictive_reliability)
-            )
-            sensory_step = self.sensory.step(signals, dt=dt)
-            observation = IntegratedObservation(
-                sensory=sensory_step,
-                cce_state=self.sensory.snapshot(),
-                regions=self.sensory.region_snapshots(),
-            )
-            cognitive_step = await self.cognition.step(
-                task,
-                observations=(observation,),
-                system=system,
-            )
-            return IntegratedCognitiveStep(sensory_step, cognitive_step)
+            observation = self._observe(signals, dt)
+            if signals:
+                await self.cognition.add_observation(deepcopy(observation), kind="original")
+        cycle = await self.cognition.step(task) if task is not None else None
+        return IntegratedCognitiveStep(observation.sensory, cycle)
+
+    def _observe(self, signals: Sequence[NeuralSignal], dt: float | None) -> IntegratedObservation:
+        self.sensory.sensory.attention.set_source_reliability(
+            dict(self.cognition.state.self_model.regional_predictive_reliability)
+        )
+        return IntegratedObservation(
+            sensory=self.sensory.step(signals, dt=dt),
+            cce_state=self.sensory.snapshot(),
+            regions=self.sensory.region_snapshots(),
+        )
 
     def snapshot(self):
         """Return detached snapshots from both state owners."""

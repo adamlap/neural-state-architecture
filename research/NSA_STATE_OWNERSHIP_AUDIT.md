@@ -314,3 +314,39 @@ The coherent-state foundation branch now includes `nsa/runtime/checkpoint_io.py`
 - The envelope serializes only CCE-owned state. It does not include region predictors, trailing fields, event queues, sensor adapter histories, assistant episodes/prototypes, model weights, code revision, or raw recordings. It must not be described as a complete operating-runtime or exact-replay checkpoint.
 
 Tests cover deterministic round-trip, restored normative metadata and memory, tamper detection, and strict version/field rejection. The CI run for the commit preceding this envelope passed; this new increment requires its own CI result before it can be considered validated.
+
+## 11. R2 migration and replay parity (proposed)
+
+For [R2](../PLAN.md), map each write to one governed domain. Keep the current
+path as the reference and run the candidate on an isolated copy. Never let both
+write to live state. The tests below are starting points to extend, not evidence
+that parity has passed.
+
+Replay the same ordered inputs from identical fixtures. Fix the principal,
+policy, configuration, clock, IDs, seeds, batch boundaries, and tick schedule.
+Stub model and tool results and capture requested effects without executing
+them. After each step, compare the public result and the corresponding state
+delta, including denied writes. Require exact discrete values and ordering;
+declare numeric tolerances before replay. Repeat from a mid-run checkpoint,
+rebuilding omitted state from the input prefix in isolation.
+
+| Current path | Proposed owner and implementation | Replay assertions and tests to extend | Rollback point |
+|---|---|---|---|
+| Legacy `nsa.NSA` / `NSARuntime` in [agent.py](../nsa/agent.py) | Keep the public facade. Route observations and turns to domain-owned history and memory. Derive retrieval indexes from those records. | Compare turn results, ordered history, retrieved evidence, and the next turn after restore in [test_checkpoint.py](../tests/test_checkpoint.py). | Restore the legacy session and index before the first redirected turn. |
+| [CCE state](../nsa/runtime/cce_persistent_state.py) and [feedback](../nsa/runtime/cce_governed_feedback.py) | Give one numeric domain the complete checkpoint. Apply each accepted proposal once through governed feedback. | Compare acceptance, clipped deltas, all vectors, dynamics, counters, normative data, and memory. Invalid restores must leave state unchanged. Extend [test_cce_checkpoint.py](../tests/test_cce_checkpoint.py) and [test_cce_governed_feedback.py](../tests/test_cce_governed_feedback.py). | Restore the pre-proposal CCE checkpoint, not telemetry. |
+| [Integrated runtime](../nsa/runtime/integrated_runtime.py) | Keep cycle orchestration here. Submit transitions through the [governed runtime](../nsa/runtime/governed_cognitive.py) and read domain views. | Compare observation order, workspace selection, memory evidence, decisions, and requested actions per cycle in [test_integrated_cognitive_runtime.py](../tests/test_integrated_cognitive_runtime.py). | Resume the original cycle driver at the last matched boundary. |
+| [Proxy server](../nsa/server/proxy.py) | Keep HTTP translation and queues local. Delegate memory and CCE writes to their owners. | Compare response status and body, active memory, sensory order, and CCE changes with CCE on and off in [test_nsa_server.py](../tests/test_nsa_server.py) and [test_cce_sensory_and_server.py](../tests/test_cce_sensory_and_server.py). | Switch back to the original proxy handler between requests. |
+| [Operating API](../nsa/server/operating_api.py) and [operating runtime](../nsa/runtime/operating_runtime.py) | Keep calibration and trackers in the app and predictors in regions. Forward only selected proposals to the numeric owner. | Compare emitted signals, region updates, ranks, selected IDs, CCE deltas, and retained versus reset state on restart in [test_operating_api.py](../tests/test_operating_api.py) and [test_operating_runtime.py](../tests/test_operating_runtime.py). | Drain the batch and restore the original bridge with matching region and adapter history. |
+| [Sensory assistant](../nsa/server/assistant.py) | Keep watches and narration local. Consume read-only events and submit evidence-linked memory proposals instead of writing a second history. | Compare labeled callbacks, episode boundaries, watch triggers, expectation outcomes, and recall. Check that model labels stay provisional in [test_sensory_assistant.py](../tests/test_sensory_assistant.py). | Reconnect the original `record` callback at the last delivered event, without duplicate ingestion. |
+
+**Cutover gate:** On any unexplained mismatch, stop at the row's rollback
+point and restore the reference state before resuming. Keep the original
+writers available but inactive after switching. Record intentional behavior
+changes separately from parity results.
+
+**R2 exit:** Require passing replay evidence, one owner per datum, and a trace
+of one end-to-end task through a single transition path. For example, follow a
+labeled signal through selection and feedback to an assistant read with no
+second cognitive write. Under Q-4, bump the version and publish a migration
+note for any public API break. Verify the trace again after removal. This
+matrix doesn't establish completion or authorize removal.

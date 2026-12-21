@@ -1,0 +1,156 @@
+import json
+import os
+import stat
+import subprocess
+import sys
+from dataclasses import replace
+
+import pytest
+
+from nsa.cognition.interfaces import Prediction
+from nsa.cognition.model import InformationNeedProposal
+from nsa.runtime.allocation import DecisionRecord, Depth
+from nsa.runtime.anticipation import AnticipationAssessment, AnticipationState
+from nsa.runtime.goal_store import GoalStore
+from nsa.runtime.persistent_cognition import PersistentGoal, PersistentGoalCheckpoint
+from nsa.runtime.persistent_progress import (
+    ProgressAssessment,
+    ProgressMonitorSnapshot,
+    ProgressSignal,
+)
+from nsa.runtime.persistent_strategy import (
+    StrategyExperience,
+    StrategyRecommendation,
+    StrategyScore,
+    StrategySelectorSnapshot,
+)
+from nsa.runtime.state_contracts import (
+    MemoryKind,
+    MemoryRecord,
+    MemoryValidation,
+    WorkspaceSnapshot,
+)
+from nsa.runtime.unified_runtime import CognitiveRuntimeState
+
+
+@pytest.fixture
+def checkpoint():
+    return PersistentGoalCheckpoint(1, PersistentGoal("g1", "check"), "ready", 0, 0, 1.0, 1.0, 0)
+
+
+def test_initial_pair(tmp_path, checkpoint):
+    store = GoalStore(tmp_path / "goal.json")
+    state = CognitiveRuntimeState()
+    store.save(checkpoint, state)
+    assert store.load() == (checkpoint, state, None)
+    governance = {"data": [{"$type": "ordinary data", "values": (1, True, None)}]}
+    store.save(checkpoint, state, governance=governance)
+    assert store.load() == (checkpoint, state, governance)
+
+
+def test_fresh_process(tmp_path, checkpoint):
+    checkpoint = replace(
+        checkpoint, status="paused", total_cycles=1, last_revision=1, principal_id="local",
+        progress_snapshot=ProgressMonitorSnapshot(1, (ProgressSignal(1, evidence_added=1),)),
+        progress_assessment=ProgressAssessment(1, True, False, 0, False, None, "evidence"),
+        strategy_snapshot=StrategySelectorSnapshot(1, (StrategyExperience((0.1,), "read", 1., 0.),)),
+        strategy_recommendation=StrategyRecommendation(
+            "read", 1., 0.8, 1., (StrategyScore("read", 1., 1., 0., 0.8, 1.),)
+        ),
+    )
+    memory = MemoryRecord(
+        "m1", MemoryKind.EPISODIC, "observed", "sensor", 0.8, MemoryValidation.PROVISIONAL, 1.0
+    )
+    need = InformationNeedProposal("What changed?")
+    state = CognitiveRuntimeState(
+        revision=1, active_task="check", cycle_count=1, memory=(memory,),
+        workspace=WorkspaceSnapshot(1, 1.0, "check"), information_needs=(need,),
+        predictions=(Prediction({"reading": [1, 2]}, metadata={"source": "sensor"}),),
+        anticipation_state=AnticipationState(history=((0.1,),), pending_prediction=(0.2,)),
+        anticipation=AnticipationAssessment(forecast=(0.2,), information_need=need),
+        decisions=(DecisionRecord("d1", Depth.FAST, "baseline", 0.1, 0.2, 0.3),),
+        decision_count=1,
+    )
+    governance = {"memory": [memory]}
+    source, target = tmp_path / "first.json", tmp_path / "second.json"
+    GoalStore(source).save(checkpoint, state, governance=governance)
+    script = """
+import sys
+from nsa.runtime.goal_store import GoalStore
+from nsa.runtime.state_contracts import MemoryKind
+from nsa.runtime.allocation import Depth
+
+checkpoint, state, governance = GoalStore(sys.argv[1]).load()
+assert governance['memory'][0].kind is MemoryKind.EPISODIC
+assert state.decisions[0].depth is Depth.FAST
+assert state.anticipation.forecast == state.anticipation_state.pending_prediction
+assert checkpoint.strategy_snapshot.experiences[0].context == (0.1,)
+GoalStore(sys.argv[2]).save(checkpoint, state, governance=governance)
+"""
+    subprocess.run([sys.executable, "-B", "-c", script, source, target], check=True, timeout=30)
+    assert GoalStore(target).load() == (checkpoint, state, governance)
+
+
+@pytest.mark.parametrize("bad", [object(), lambda: None, b"bytes", {1: 2}, float("inf"), float("nan")])
+def test_unsupported_data_preserves_previous_generation(tmp_path, checkpoint, bad):
+    store = GoalStore(tmp_path / "goal.json")
+    state = CognitiveRuntimeState()
+    store.save(checkpoint, state)
+    with pytest.raises(ValueError):
+        store.save(checkpoint, state, governance={"nested": [bad]})
+    assert store.load() == (checkpoint, state, None)
+
+
+@pytest.mark.parametrize("change", [
+    {"schema_version": 2}, {"last_revision": 1}, {"total_cycles": True},
+    {"total_cycles": 1, "status": "paused"}, {"progress_snapshot": ProgressMonitorSnapshot(2, ())},
+    {"strategy_snapshot": StrategySelectorSnapshot(2, ())},
+])
+def test_reject_invalid_pair(tmp_path, checkpoint, change):
+    with pytest.raises(ValueError):
+        GoalStore(tmp_path / "goal.json").save(replace(checkpoint, **change), CognitiveRuntimeState())
+
+
+@pytest.mark.parametrize("path, bad", [
+    ("version", True), ("version", 2), ("goal_id", "other"), ("extra", None),
+    ("checkpoint.type", "os.system"), ("checkpoint.data.schema_version", 3),
+    ("state.data.revision", 1), ("state.data.uncertainty", float("-inf")),
+    ("state.data.memory.data", ["untyped"]), ("state.data.workspace.data.extra", 0),
+    ("state.data.fast_performance.data.depth", "fast"), ("governance", []),
+])
+def test_reject_corrupt_file(tmp_path, checkpoint, path, bad):
+    file = tmp_path / "goal.json"
+    store = GoalStore(file)
+    store.save(checkpoint, CognitiveRuntimeState())
+    document = json.loads(file.read_text())
+    *parents, key = path.split(".")
+    node = document
+    for parent in parents:
+        node = node[parent]
+    node[key] = bad
+    file.write_text(json.dumps(document))
+    with pytest.raises(ValueError):
+        store.load()
+
+
+@pytest.mark.parametrize("operation", ["fsync", "replace"])
+def test_atomic_private_replace(tmp_path, checkpoint, monkeypatch, operation):
+    file = tmp_path / "goal.json"
+    file.write_text("old")
+    store = GoalStore(file)
+    state = CognitiveRuntimeState()
+    store.save(checkpoint, state)
+    if os.name == "posix":
+        assert stat.S_IMODE(file.stat().st_mode) == 0o600
+
+    def interrupt(source, target=None):
+        if operation == "replace":
+            assert os.path.dirname(source) == str(tmp_path)
+            assert target == file
+        raise OSError("interrupted")
+
+    monkeypatch.setattr(os, operation, interrupt)
+    with pytest.raises(OSError, match="interrupted"):
+        store.save(checkpoint, state, governance={"new": True})
+    assert list(tmp_path.iterdir()) == [file]
+    assert store.load() == (checkpoint, state, None)

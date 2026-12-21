@@ -1,10 +1,67 @@
 # Neural State Architecture (NSA)
 
-> A governed runtime that manages a language model's thinking: what it looks at, how hard it thinks, and whether that worked.
+Adam Lapworth's Neural State Architecture is a governed runtime for AI
+applications. It is not Native Sparse Attention or null-space adaptation.
 
 NSA wraps a replaceable language model with **persistent explicit state, allocation of cognitive effort, policy evaluation, capability boundaries, provenance and auditable execution**. The model proposes; NSA owns the state, the control loop and authority. Direction and priorities: [`PLAN.md`](PLAN.md).
 
 > **Research status:** NSA is experimental research software. The repository contains validated security/state primitives and live-model experiments, but benchmark results do not establish AGI, consciousness, or universal safety.
+
+## Run a governed action
+
+From the checkout root, activate a Python 3.10 or later virtual environment.
+Install this checkout to get `nsa-local`, then run the same read-only request
+with and without an operator grant. You don't need a model download.
+
+```bash
+python -m pip install -e .
+nsa-local
+nsa-local --deny
+```
+
+The offline selector always requests disk space. The first run prints a real
+reading and `allowed=True`. The second prints `allowed=False` and exits with
+status `3` without a reading. To try a restart, choose an unused path in a
+private, trusted directory. Run these commands separately because the first
+exits with `3` by design:
+
+```bash
+nsa-local --deny --save "$HOME/.nsa/system-check.json"
+nsa-local --resume "$HOME/.nsa/system-check.json"
+```
+
+Each command gets one cycle. The first saves a `budget_exhausted` goal. The
+second grants both read tools afresh, prints the disk reading, updates the
+file to `completed`, and exits with `0`. You can't resume it again. Keep
+secrets out of the plaintext file. See [governed resume](docs/PERSISTENT_COGNITION.md#governed-resume)
+for exit statuses, recovery, and the Python API.
+
+To replace the selector with a local model, start Ollama and run:
+
+```bash
+ollama pull qwen2.5:3b
+nsa-local --model qwen2.5:3b --task "Which Python version is installed?"
+```
+
+In the [local command](nsa/cli/local.py), `ActionChoiceModel` sends
+the task and public menu labels to the backend. It accepts one listed ID or
+abstains. The application supplies the functions and fixed arguments.
+`GovernedCognitiveRuntime.local()` creates a private in-memory monitor with
+no grants. `PersistentCognitionRunner` limits the example to one cycle. The
+application prints only a tool result, never a model claim of success.
+
+**Limits:** Treat the task and labels as visible to your provider. A model
+can still choose the wrong permitted action. Do not grant sensitive operations
+on the strength of model selection alone. The local helper is for a trusted
+single-user process, not a sandbox or a durable multi-user identity service.
+Use a shared [governance kernel](docs/GOVERNANCE_KERNEL.md) and authenticated
+sessions for multiple principals. Local restart supports one trusted owner
+and one writer, without sharing, geometric recall, or exactly-once execution.
+
+This path needs no custom attention masks, LoRA or weight changes. It checks
+actions outside the model. It does not prove that untrusted inputs cannot
+influence model output or establish a latency or memory advantage over CaMeL
+or other information-flow systems.
 
 ## Evidence snapshot (small local models, CPU-only)
 
@@ -71,7 +128,10 @@ Development/research:
 pip install "neural-state-architecture[dev,research]"
 ```
 
-## Five-minute local LLM example
+## Legacy text-generation API
+
+The following `NSA` examples use the older runtime. Its policy checks are
+not the reference monitor used by the governed quickstart above.
 
 Install [Ollama](https://ollama.com/) and pull a model:
 
@@ -97,7 +157,7 @@ print(result.state.summary())
 
 The important difference from a normal wrapper is that the runtime retains an explicit canonical state and observation history across calls. The backend never owns that state.
 
-## Add governance
+## Add a policy to the legacy API
 
 ```python
 from nsa import NSA, OllamaBackend, NSAPolicy, PolicyEngine

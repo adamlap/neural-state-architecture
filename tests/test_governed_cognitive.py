@@ -43,6 +43,51 @@ def kernel():
     return ReferenceMonitor(IdentityRegistry(), PolicyEngine(POLICY))
 
 
+def test_local_public_runtime_requires_a_grant_and_respects_policy():
+    import nsa
+    import nsa.runtime
+
+    assert nsa.GovernedCognitiveRuntime is nsa.runtime.GovernedCognitiveRuntime
+    assert nsa.PersistentCognitionRunner is nsa.runtime.PersistentCognitionRunner
+    assert nsa.PersistentGoal is nsa.runtime.PersistentGoal
+    calls = []
+    model = Model()
+    runtime = nsa.GovernedCognitiveRuntime.local(
+        model, principal="operator", policy=POLICY, tools=ToolRegistry((TOOL,)),
+    )
+    runtime.monitor.register_tool("lookup", lambda question: calls.append(question))
+    assert not asyncio.run(runtime.step("check")).action_executed
+    runtime.monitor.allow_tool("operator", "lookup")
+    assert asyncio.run(runtime.step("check")).action_executed
+    model.question = "wipe the disk"
+    assert not asyncio.run(runtime.step("check")).action_executed
+    assert calls == ["status"]
+
+
+@pytest.mark.parametrize("reply", ["0", "2", "1 extra", "", "1\n2", "1"])
+def test_action_menu_keeps_arguments_local_and_requires_exact_choice(reply):
+    from nsa import ActionChoiceModel, CallableBackend
+
+    prompts, calls = [], []
+
+    def choose(prompt, *, state):
+        prompts.append(prompt)
+        return reply
+
+    payload = {"question": "private-keyword"}
+    model = ActionChoiceModel(CallableBackend(choose), {
+        "Check status": ActionCandidate(payload=payload, **TOOL.to_action_defaults()),
+    })
+    payload["question"] = "changed"
+    runtime = GovernedCognitiveRuntime.local(model, tools=ToolRegistry((TOOL,)))
+    runtime.monitor.register_tool("lookup", lambda question: calls.append(question))
+    runtime.monitor.allow_tool("local", "lookup")
+    result = asyncio.run(runtime.step("status", observations=("private observation",)))
+    assert "private" not in prompts[0]
+    assert calls == (["private-keyword"] if reply == "1" else [])
+    assert result.action_executed == (reply == "1")
+
+
 def governed(monitor, name, model, calls=None, allow=True):
     calls = [] if calls is None else calls
 

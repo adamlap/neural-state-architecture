@@ -4,9 +4,11 @@ import torch
 import pytest
 
 from nsa.cognition.model import CognitiveProposal
-from nsa.cognition.interfaces import Prediction
+from nsa.cognition.interfaces import ActionCandidate, Prediction
+from nsa.cognition.tools import ToolRegistry, ToolSpec
 from nsa.runtime.state_contracts import PredictionOutcome
 from nsa.runtime.cce_persistent_state import PersistentCognitiveState
+from nsa.runtime.governed_cognitive import GovernedCognitiveRuntime
 from nsa.runtime.integrated_runtime import IntegratedCognitiveRuntime, IntegratedObservation
 from nsa.runtime.operating_runtime import NSAOperatingRuntime
 from nsa.runtime.unified_runtime import UnifiedCognitiveRuntime
@@ -33,6 +35,84 @@ def signal(source, values, timestamp):
         timestamp=timestamp,
         salience=0.9,
     )
+
+
+def test_governed_ingest_is_bounded_owned_and_idle_without_a_task():
+    model = InspectingModel()
+    cognition = GovernedCognitiveRuntime.local(model, max_observations=1)
+    sensory = NSAOperatingRuntime(PersistentCognitiveState(4), batch_size=1)
+    runtime = IntegratedCognitiveRuntime(sensory, cognition)
+    batch = [signal("camera", [0.2], 1.0)]
+    with pytest.raises(ValueError, match="batch_size"):
+        asyncio.run(runtime.step(batch * 2))
+    with pytest.raises(ValueError, match="system"):
+        asyncio.run(runtime.step(batch, system="override"))
+    assert sensory.snapshot().update_count == 0
+    assert asyncio.run(runtime.step([])).cognition is None
+    assert cognition.record_ids == []
+    assert asyncio.run(runtime.step(batch)).cognition is None
+    (record_id,) = cognition.record_ids
+    provenance = cognition.monitor.provenance(cognition.session, record_id)
+    assert set(provenance["owners"]) == {"local"}
+    assert provenance["kind"] == "original"
+    admitted = cognition.monitor.read(cognition.session, record_id)
+    assert isinstance(admitted, IntegratedObservation)
+    assert admitted.cce_state.update_count == 1
+    asyncio.run(runtime.step([signal("camera", [0.4], 2.0)], task=" "))
+    snapshot = runtime.snapshot()
+    (latest,) = snapshot["cognitive"].observations
+    assert latest.cce_state.update_count == snapshot["continuous"].update_count == 2
+    assert snapshot["cognitive"].revision == 2
+    assert model.contexts == []
+
+
+@pytest.mark.asyncio
+async def test_governed_read_requires_task_and_grant_while_intake_remains_responsive():
+    entered = asyncio.Event()
+    release = asyncio.Event()
+    tool = ToolSpec("status", "read")
+    calls = []
+    seen = []
+
+    class ScriptedRead:
+        async def propose(self, context):
+            seen.append(tuple(
+                item.signal.timestamp
+                for batch in context.observations
+                for item in batch.sensory.sensory.observations
+            ))
+            entered.set()
+            await release.wait()
+            return CognitiveProposal(action_candidates=(
+                ActionCandidate(payload={}, **tool.to_action_defaults()),
+            ))
+
+    cognition = GovernedCognitiveRuntime.local(ScriptedRead(), tools=ToolRegistry((tool,)))
+    cognition.monitor.register_tool("status", lambda: calls.append("read") or "ready")
+    runtime = IntegratedCognitiveRuntime(NSAOperatingRuntime(PersistentCognitiveState(4)), cognition)
+    pending = asyncio.create_task(runtime.step([
+        signal("camera", [0.2], 1.0), signal("camera", [0.3], 2.0),
+    ], task="read status"))
+    try:
+        await asyncio.wait_for(entered.wait(), timeout=2)
+        intake = await asyncio.wait_for(runtime.step([signal("camera", [0.4], 3.0)]), timeout=2)
+        assert intake.cognition is None
+    finally:
+        release.set()
+        denied = await pending
+    assert not denied.cognition.action_executed
+    assert denied.cognition.revision_after == cognition.state.revision
+    assert any(entry.kind == "access" and entry.data["operation"] == "authorize"
+               and not entry.data["allowed"] for entry in cognition.monitor.audit.entries)
+    cognition.monitor.allow_tool("local", "status")
+    assert (await runtime.step([signal("camera", [0.5], 4.0)])).cognition is None
+    assert (await runtime.step([])).cognition is None
+    assert calls == []
+    granted = await runtime.step([], task="read status")
+    assert granted.cognition.action_executed and granted.cognition.action_result == "ready"
+    assert calls == ["read"]
+    assert seen == [(1.0, 2.0), (1.0, 2.0, 3.0, 4.0)]
+    assert runtime.snapshot()["cognitive"].revision == granted.cognition.revision_after
 
 
 def test_integrated_runtime_connects_local_sensation_to_global_cognition():

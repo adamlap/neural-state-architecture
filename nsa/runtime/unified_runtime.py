@@ -188,6 +188,8 @@ class UnifiedCognitiveRuntime:
     ``agreement`` maps a proposal to the answer it gives. When set, the fast
     model is sampled twice (``context.metadata["sample"]`` 0 and 1) and the
     allocator learns whether the answers differ; a fast step commits sample 0.
+    With ``short_circuit_agreement``, a missing first key counts as disagreement
+    without sampling again. Use only when samples are independent.
 
     With a ``focus`` policy, repeated goals and needs are merged, finished or
     stale ones retired, and the model is shown only the highest ranked.
@@ -221,6 +223,7 @@ class UnifiedCognitiveRuntime:
         allocator: CognitiveAllocator | None = None,
         deep_model: CognitiveModel | None = None,
         agreement: Callable[[CognitiveProposal], Hashable] | None = None,
+        short_circuit_agreement: bool = False,
         max_decisions: int = 256,
         timer=time.perf_counter,
         focus: CognitiveFocus | None = None,
@@ -237,6 +240,9 @@ class UnifiedCognitiveRuntime:
             raise ValueError("deep_model requires an allocator")
         if agreement is not None and allocator is None:
             raise ValueError("agreement requires an allocator")
+        if short_circuit_agreement and agreement is None:
+            raise ValueError("short_circuit_agreement requires agreement")
+        self.short_circuit_agreement = short_circuit_agreement
         self.agreement = agreement
         self.model = model
         self.allocator = allocator
@@ -361,12 +367,13 @@ class UnifiedCognitiveRuntime:
             disagreement = None
             if self.allocator is not None:
                 if self.agreement is not None:
-                    first, second = [
-                        await self._propose(self.model, make_context({"depth": Depth.FAST.value, "sample": index}))
-                        for index in (0, 1)
-                    ]
+                    first = await self._propose(self.model, make_context({"depth": Depth.FAST.value, "sample": 0}))
                     answer = self.agreement(first)
-                    disagreement = float(answer is None or answer != self.agreement(second))
+                    if answer is None and self.short_circuit_agreement:
+                        disagreement = 1.0
+                    else:
+                        second = await self._propose(self.model, make_context({"depth": Depth.FAST.value, "sample": 1}))
+                        disagreement = float(answer is None or answer != self.agreement(second))
                 previous_urgency = before.decisions[-1].proposed_urgency if before.decisions else 0.0
                 if before.information_needs:
                     previous_urgency = max(

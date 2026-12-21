@@ -1,10 +1,16 @@
 import asyncio
 
+import pytest
+
 from nsa.cognition.model import CognitiveProposal
 from nsa.enforcement import PolicyEngine
 from nsa.governance import IdentityRegistry, ReferenceMonitor, local_session
 from nsa.policy import NSAPolicy
+from nsa.runtime.anticipation import AnticipatoryController
 from nsa.runtime.governed_cognitive import GovernedCognitiveRuntime
+from nsa.runtime.persistent_cognition import PersistentCognitionRunner, PersistentGoal
+from nsa.runtime.persistent_progress import PersistentProgressMonitor, ProgressSignal
+from nsa.runtime.persistent_strategy import GeometricStrategySelector
 from nsa.runtime.state_contracts import MemoryKind, MemoryRecord, MemoryValidation
 
 
@@ -108,3 +114,89 @@ def test_geometric_recall_is_injected_as_evidence_in_the_cognitive_context():
     assert geometric["memory"][0]["content"] == "engine drives the pump"
     assert geometric["memory"][0]["similarity"] > 0.9
     assert geometric["metric"] == "cosine"
+
+
+def test_persistent_goal_preserves_governed_recall():
+    monitor = ReferenceMonitor(IdentityRegistry(), PolicyEngine(NSAPolicy()))
+    model = QuietModel()
+    cognitive = GovernedCognitiveRuntime(
+        monitor, local_session(monitor.registry, "alice"), model, geometry_embedder=embed,
+    )
+    asyncio.run(cognitive.add_memory(memory("m-engine", "engine drives the pump")))
+    runner = PersistentCognitionRunner(
+        cognitive, PersistentGoal("pump", "engine query"),
+        is_complete=lambda state, step: state.cycle_count == 2, max_consecutive_errors=1,
+    )
+    result = asyncio.run(runner.run(max_cycles=2, max_duration_seconds=10))
+    assert result.status == "completed", result.checkpoint.last_error
+    contexts = [item.metadata["runtime_context"] for item in model.contexts]
+    assert [item["persistent_cycle"] for item in contexts] == [1, 2]
+    assert contexts[-1]["persistent_goal_id"] == "pump"
+    assert contexts[-1]["geometric"]["memory"][0]["record_id"] == "m-engine"
+
+
+def test_governed_checkpoint_requires_the_original_principal():
+    monitor = ReferenceMonitor(IdentityRegistry(), PolicyEngine(NSAPolicy()))
+    alice = runtime(monitor, "alice")
+    bob = runtime(monitor, "bob")
+    goal = PersistentGoal("pump", "engine query")
+
+    def unfinished(state, step):
+        return False
+
+    first = PersistentCognitionRunner(alice, goal, is_complete=unfinished)
+    checkpoint = asyncio.run(first.run(max_cycles=1)).checkpoint
+    asyncio.run(bob.step(goal.objective))
+    assert checkpoint.last_revision == bob.state.revision
+    assert checkpoint.principal_id == "alice"
+    with pytest.raises(ValueError, match="principal"):
+        PersistentCognitionRunner(bob, goal, is_complete=unfinished, checkpoint=checkpoint)
+
+
+def test_governed_metadata_cannot_replace_evidence():
+    monitor = ReferenceMonitor(IdentityRegistry(), PolicyEngine(NSAPolicy()))
+    cognitive = runtime(monitor, "alice")
+    with pytest.raises(ValueError, match="controller metadata"):
+        asyncio.run(cognitive.step("query", observations=("unused",), context_metadata={"geometric": {}}))
+    assert not cognitive.state.observations
+
+
+@pytest.mark.asyncio
+async def test_resume_rechecks_consent_before_recall_and_forecasting():
+    monitor = ReferenceMonitor(IdentityRegistry(), PolicyEngine(NSAPolicy()))
+    owner = runtime(monitor, "owner")
+    model = QuietModel()
+    reader = GovernedCognitiveRuntime(
+        monitor, local_session(monitor.registry, "reader"), model,
+        geometry_embedder=embed, anticipator=AnticipatoryController(),
+    )
+    record = await owner.add_memory(memory("shared", "engine drives pump"))
+    monitor.grant(owner.session, owner.memory_domain, "reader")
+    await reader.share_in(record)
+    goal = PersistentGoal("pump", "engine query")
+
+    def runner(checkpoint=None):
+        return PersistentCognitionRunner(
+            reader, goal, checkpoint=checkpoint,
+            is_complete=lambda state, step: state.cycle_count == 3,
+            progress_evaluator=lambda state, step: ProgressSignal(
+                cycle=state.cycle_count, strategy="inspect", strategy_reward=0.8,
+            ),
+            progress_monitor=PersistentProgressMonitor(),
+            strategy_selector=GeometricStrategySelector(("inspect", "lookup"), exploration=0.0),
+        )
+
+    first = await runner().run(max_cycles=2)
+    assert first.status == "budget_exhausted"
+    assert model.contexts[-1].metadata["runtime_context"]["geometric"]["memory"]
+    monitor.revoke(owner.session, owner.memory_domain, "reader")
+    resumed = await runner(first.checkpoint).run(max_cycles=1)
+    assert resumed.status == "completed"
+    context = model.contexts[-1]
+    control = context.metadata["runtime_context"]
+    assert control["persistent_cycle"] == 3
+    assert control["strategy_recommendation"]["strategy"] == "inspect"
+    assert control["geometric"]["memory"] == ()
+    assert not context.state.memory
+    assert context.metadata["anticipation"]["prediction_error"] is None
+    assert len(resumed.checkpoint.strategy_snapshot.experiences) == 3

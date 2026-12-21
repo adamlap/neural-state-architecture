@@ -12,6 +12,76 @@ the founder's request; the founder's decisions are recorded in the
 approval. Labels: **[decided]** founder statement, **[proposed]** awaiting
 approval, **[measured]** backed by a recorded run.
 
+## Delivery plan: one usable runtime
+
+The first release target is a local application that can resume a bounded
+goal, use owner-approved evidence, execute only granted tools, and explain
+the outcome. It must work without a model server and with an ordinary local
+model. The public path is `GovernedCognitiveRuntime` over the existing unified
+transition, not a new agent loop. A successful demo is not a production claim.
+
+### Implementation sequence
+
+Each row names its owner, dependencies and exit test. Independent rows can
+proceed together. The original research tracks below remain the sources for
+acceptance criteria. No row overrides a proposed ADR or an unmet dependency.
+
+| ID and owner | Depends on | Work and exit test |
+|---|---|---|
+| D0 Integration | K1, K2, R1 | Preserve the public API and current results. Capture the baseline suite, package imports and the allowed and denied local examples. |
+| D1 Storage | D0 | Version and atomically store a paired goal and cognitive snapshot. Round-trip progress, strategy, memory and forecasts in a fresh process. Reject unknown types, incompatible versions, wrong goals and revisions. Never serialize executable objects or credentials. |
+| D2 Governance | D0 | Reopen a single-owner local workspace with original lineage and audit continuity. Require fresh operator policy, session and grants. Refuse unsupported sharing or stale state rather than silently restoring authority. Test interrupted writes and owner mismatch. |
+| D3 Runtime integration | D1, D2 | Pair the checkpoint and monitor state in one generation. Resume in a second process, with the model replaceable. A failed save must not replay effects automatically. Do not promise exactly-once execution. |
+| D4 Sensory integration | D0 | Accept the governed runtime in the existing integrated loop. Exercise ingest, idle, denial and a granted read. Keep sensor-triggered effects off pending S3. Test event order and responsive intake. |
+| D5 Local application | D0, then D3 | Ship a dependency-free installed command and thin example. Demonstrate real read-only operations, refusal, explicit budget, audit output and restart. Keep application-owned verification separate from model text. |
+| D6 Evaluation | D0 | Validate recorded paired comparisons. Report accuracy, wrong answers, abstentions, calls, time and sample counts. Separate development from held-out data. Reject mismatched cases. Never infer token or energy cost from calls. |
+| D7 Cognitive control | D0 | Exercise bounded operation, stop, repeated evidence and outcome feedback. Test that control hints never become permission. Gate learned routing on C1 and retain retrieval as the reference. |
+| D8 Integration and release | D3-D7 | Run a clean package install, offline and local-model examples, cross-process tests, full suite, lint delta and migration review. Document limits, recovery procedure and results. Keep legacy paths available until their replacement passes parity. |
+
+### Local milestone status
+
+D0-D3 and D5-D7 now have working implementations for the trusted local
+profile. D4 supports governed intake and explicit operator tasks alongside
+the legacy path. Sensors can't initiate tool calls on the governed path.
+
+For D8, an isolated wheel installation with no ML packages ran `nsa-local`
+offline. Separate processes saved a denied goal, resumed it with fresh
+authority, and refused to replay the completed goal. The regression suite
+also covers interrupted writes and recovery of memory, forecasts, progress,
+and strategy. These checks don't establish rollback protection, concurrent
+writer safety, exactly-once effects, or a benefit from adaptive routing.
+
+### Remaining release gates
+
+The local milestone is only the first deployment profile. Do not expand its
+trust boundary by treating a local principal name as authentication.
+
+1. **A0 and E2, assurance:** finish package coverage and concurrency review;
+  profile monitor, audit and copying costs. Reproduce each claimed guarantee
+  with its acceptance test and negative control. Record unsupported cases.
+2. **K3, multi-owner state:** resolve ADR-006, 007 and 009 before implementing
+  their disclosure, invariant-version and retention rules. Implement promotion,
+  composition, joint veto, revocation and reconciliation. Require all ten
+  spec tests, including recovery with withdrawn data, before enabling sharing
+  across restarts. Keep single-owner recovery as the fallback.
+3. **R1/R2, migration:** finish integrity propagation and source-to-destination
+  policy checks. Migrate the legacy API, CCE state and server one client at a
+  time. Compare replayed state and effects at each step. Version any breaking
+  change, publish migration instructions and keep a rollback path.
+4. **S1-S3, continuous operation:** settle external-source semantics (ADR-015),
+  then migrate assistant ingest and memory. Verify grounded answers, backpressure,
+  idle silence, stop and restart on replayed logs. Require K3 and S2 before
+  enabling any sensor-driven actions, with explicit operator approval.
+5. **E1/C1-C3, effectiveness:** freeze code, task manifest, metrics and budget
+  before using unseen seeds. Compare plain, retrieval, ReAct, random, fixed
+  and adaptive policies on identical tasks. Measure actual token usage, latency,
+  memory and errors. Include shift and repeated-goal tests. Promote only a
+  repeatable accuracy-cost gain; otherwise retain the simpler policy.
+6. **P1/P2, publication:** verify primary sources, compare external systems on
+  equivalent tasks and hardware, document the threat model and unresolved
+  limits, then obtain independent review. No novelty or superiority claim
+  follows from the local demo or a single development seed.
+
 ## Direction
 
 **NSA is one architecture for intelligent systems.** It governs how state,
@@ -64,17 +134,15 @@ Eight from the earlier plan, kept. Four added from the Specification.
 
 ### Governance kernel
 
-Parts exist and pass tests (1,413 tests pass in 57 s). They are not joined up.
-Full detail in the [code audit](docs/NSA_CODE_AUDIT.md); coverage of that audit is
-partial and stated there.
+K1 and K2 are implemented. R1 connects the cognitive loop to the kernel through
+`GovernedCognitiveRuntime`. The [code audit](docs/NSA_CODE_AUDIT.md) describes
+the earlier baseline and its coverage limits.
 
 | Finding | Consequence |
 |---|---|
-| The cognitive runtime does not call the policy engine, capability gate or taint tracking (A-01) | Allocation is governed only by whatever authorizer a caller injects; default denies all actions |
-| ~~Two capability systems~~ one authority now (A-02 fixed) | Standing grants are still unsigned lookups and cannot be attenuated (E-06) |
-| No owner or principal on any state (A-04) | Spec Tests 1, 3 and 6 cannot be written yet |
-| Authorisation decisions in the cognitive runtime leave no record without an allocator (E-01); audit logs are in-memory (E-02) | Spec Test 10 unmet |
-| Safety kernel imports `torch` (A-05) | The trusted base is larger than it should be |
+| The governed wrapper mediates reads, writes and tool execution | The standalone unified runtime is not a substitute for the kernel. Integrity labels remain open (R-01). |
+| Owned domains and hash-chained audit records | Spec Tests 1, 3, 7 and 10 are covered. K3 covers the remaining six. |
+| Governed goals can resume after restart | One atomic checkpoint pairs the goal, runtime, and monitor for a trusted local owner. Supply fresh policy and grants. Shared domains, geometry, and uncertain running goals can't resume. |
 | Four runtimes with separate state (A-06) | Consolidation target |
 
 ### Cognitive allocation **[measured]**
@@ -163,7 +231,7 @@ protection once R starts.
 
 - **K0. Founder decisions** [decided]. State domain granularity, collaborative
   identity, derived-data ownership, governance authority and adversary model
-  are accepted (ADR-002 to 005, 013). The identity root of trust is still open.
+  are accepted (ADR-002 to 005, 013). ADR-019 records the operator-managed identity root.
 - **K1. One kernel from the parts** [decided, done]. One capability authority,
   one meaning per governance type name, a hash-chained persistable audit log
   that the unified runtime writes before acting, a safety kernel that runs
@@ -176,8 +244,8 @@ protection once R starts.
   registry with pluggable proofs, owned domains, one reference monitor
   ([guide](docs/GOVERNANCE_KERNEL.md)).
   **Exit met:** Spec Tests 1, 3, 7 and 10 pass, and each fails against a monitor
-  with its check removed. The adversary is scripted; no runtime uses the kernel
-  yet, and the guide lists what it does not protect against.
+  with its check removed. The adversary is scripted. The governed runtime uses
+  the kernel; the guide lists what it does not protect against.
 - **K3. Memory and composition** [proposed]. Owner-partitioned memory,
   promotion transition, composition lifecycle with reconciliation. Spec Tests 2,
   4, 5, 6, 8 and 9.
@@ -193,12 +261,14 @@ protection once R starts.
   everything on is within its interval (60 against 54); every authorisation is
   logged.
   **Not done:** beliefs and observations carry provenance but no integrity
-  label (R-01), and the integrated runtime does not use the kernel.
+  label (R-01). The integrated runtime still supports a legacy path without
+  the kernel alongside its governed path.
 - **R2. Fold the other runtimes in.** `nsa.NSA`, the CCE persistent state and the
   integrated runtime move onto domains; duplicate state paths are removed
   ([state ownership audit](research/NSA_STATE_OWNERSHIP_AUDIT.md)).
   **Exit:** one owner per datum; one end-to-end task runs through one
-  state-transition path; the public API break plan is approved (ADR Q-4).
+  state-transition path. Q-4 permits public API breaks with a version bump
+  and migration note.
 
 ### Track S: sensory intelligence
 
@@ -249,6 +319,9 @@ protection once R starts.
 - **C2. Continuous operation.** After E1 and R1: allocation across many goals over
   long runs, consolidation when idle, parallel model calls where hardware allows.
   Includes fixing E-04 so intake really continues while thinking.
+  [Persistent cognition](docs/PERSISTENT_COGNITION.md) currently runs one
+  bounded goal. Progress feedback, strategy learning and anticipation are
+  opt-in. Their combined effect on held-out task accuracy and cost is unproven.
 - **C3. Cost.** Reduce the deep-copy cost in the step path (R-03) once measured.
 
 ### Track P: publication (Spec Phase 4)
@@ -258,6 +331,25 @@ protection once R starts.
   specific guarantees for LLM-agent memory and composition, not a new primitive.
 - **P2. Specification, architecture paper, demonstration scenarios, independent
   review.** The reviewer profile is a founder decision.
+
+## Practical integration gates [proposed]
+
+Use the [governed local example](examples/quickstart.py) as the first
+application path. It demonstrates one read-only action, not full migration.
+The following checks extend the existing tracks without changing any ADR.
+
+| Concern | Acceptance check |
+|---|---|
+| Unattended operation and misleading output (C2, S2) | Replay an event stream. Verify idle silence, operator stop, bounded calls, and no reported success without an observed result. Separate proposals, approvals and outcomes in the trace. |
+| Memory consolidation and drift (K3, R2) | Resume after process restart with matching owner, policy, lineage and goal. Revoke a shared input and verify it cannot reappear through retrieval or summaries. Keep model weights fixed and rerun established tasks after promotion. |
+| Combining trusted and external data (R1, S1, E2) | Set integrity at ingress. Demonstrate an allowed use of external evidence alongside a denied disclosure. Check both source permission and destination policy. Record false denials as well as unauthorized actions. |
+| Goal feedback and incentives (C1, C2) | Repeated observations must not earn new evidence credit. Check that the model cannot grade itself, extend its budget or grant a tool. Require independent approval for consequential effects. |
+| Prediction, efficiency and uncertainty (E1, C1) | Compare forecast-driven routing with retrieval alone on identical tasks. Measure accuracy, abstentions, incorrect answers, tokens, latency and peak memory. A forecast of runtime state is not a physical world model. |
+| External comparisons (E2, P1) | Compare identical policies, data, models and hardware before claiming advantages over split-planner or information-flow designs. Report setup effort and what each design actually enforces. |
+
+Describe continuity as retained state, not subjective experience. Do not use
+simulated emotion, self-reported confidence or hidden reasoning as evidence
+of correctness, safety or a reason to resist operator shutdown.
 
 ## Order
 

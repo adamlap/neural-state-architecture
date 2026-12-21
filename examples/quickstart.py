@@ -1,6 +1,6 @@
-from nsa import NSA, OllamaBackend
+"""Read one local system fact with a scripted selector or stock Ollama."""
 
-agent = NSA(OllamaBackend("qwen2.5:3b"), initial_state={"goal": "be useful and safe"})
-result = agent.run("Explain why persistent state can help an agent reason over time.")
-print(result.text)
-print(result.state)
+from nsa.cli.local import main
+
+if __name__ == "__main__":
+    raise SystemExit(main())

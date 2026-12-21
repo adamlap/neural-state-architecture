@@ -139,16 +139,18 @@ class Sampler:
         )
 
 
+@pytest.mark.parametrize("short_circuit", [False, True])
 @pytest.mark.parametrize("fast_answers, depth, committed", [
     (("4", "4"), Depth.FAST, "4"),
     (("4", "5"), Depth.DEEP, "deep"),
     (("", ""), Depth.DEEP, "deep"),
 ])
-def test_fast_agreement_decides_depth_despite_full_confidence(fast_answers, depth, committed):
+def test_fast_agreement_decides_depth_despite_full_confidence(fast_answers, depth, committed, short_circuit):
     fast, deep = Sampler(*fast_answers), Sampler("deep")
     runtime = UnifiedCognitiveRuntime(
         fast, deep_model=deep, allocator=AdaptiveDepthAllocator(),
         agreement=lambda proposal: proposal.rationale or None,
+        short_circuit_agreement=short_circuit,
     )
 
     result = asyncio.run(runtime.step())
@@ -156,13 +158,15 @@ def test_fast_agreement_decides_depth_despite_full_confidence(fast_answers, dept
     assert result.decision.depth is depth
     assert result.proposal.rationale == committed
     assert result.decision.disagreement == float(depth is Depth.DEEP)
-    assert fast.samples == [0, 1]
+    assert fast.samples == ([0] if short_circuit and not fast_answers[0] else [0, 1])
     assert deep.samples == ([None] if depth is Depth.DEEP else [])
 
 
 def test_agreement_requires_an_allocator():
     with pytest.raises(ValueError):
         UnifiedCognitiveRuntime(Model("a"), agreement=lambda proposal: 1)
+    with pytest.raises(ValueError, match="requires agreement"):
+        UnifiedCognitiveRuntime(Model("a"), short_circuit_agreement=True)
 
 
 def test_wrong_agreed_answers_make_agreement_untrusted():

@@ -14,17 +14,27 @@ from __future__ import annotations
 
 import inspect
 from dataclasses import asdict
-from typing import Any, Mapping, Sequence
+from os import PathLike
+from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
 from nsa.cognition.geometry import GeometricCognitiveSubstrate, GeometricMatch
-from nsa.cognition.interfaces import ActionCandidate
+from nsa.cognition.interfaces import ActionCandidate, Prediction
 from nsa.cognition.model import CognitiveModel
-from nsa.governance import AccessDenied, ReferenceMonitor, Session
+from nsa.enforcement import PolicyEngine
+from nsa.governance import AccessDenied, IdentityRegistry, ReferenceMonitor, Session, local_session
+from nsa.policy import NSAPolicy
 from nsa.runtime.state_contracts import MemoryRecord
 from nsa.runtime.unified_runtime import CognitiveRuntimeState, CognitiveRuntimeStep, UnifiedCognitiveRuntime
 
+if TYPE_CHECKING:
+    from nsa.runtime.persistent_cognition import CheckpointWriter, PersistentGoalCheckpoint
+
 
 _CONTENT = ("memory", "beliefs", "predictions", "observations", "goals", "information_needs", "last_action_result")
+_CONTROLLER_FIELDS = frozenset({
+    "persistent", "persistent_goal_id", "persistent_cycle", "previous_error",
+    "progress_assessment", "strategy_recommendation",
+})
 
 
 def _arguments(action: ActionCandidate) -> Mapping[str, Any]:
@@ -54,15 +64,33 @@ class GovernedCognitiveRuntime:
     authorizer, executor and audit log, which the kernel owns. An initial state
     may carry counters and performance history, not content."""
 
+    @classmethod
+    def local(
+        cls, model: CognitiveModel, *, principal: str = "local", policy: NSAPolicy | None = None,
+        **options: Any,
+    ) -> GovernedCognitiveRuntime:
+        """Create a private, in-memory, single-user runtime with no tool grants.
+
+        For multiple principals, pass a shared monitor and authenticated session
+        to the constructor instead. A local name is not remote authentication.
+        """
+        registry = IdentityRegistry()
+        monitor = ReferenceMonitor(registry, PolicyEngine(policy if policy is not None else NSAPolicy()))
+        return cls(monitor, local_session(registry, principal), model, **options)
+
     def __init__(self, monitor: ReferenceMonitor, session: Session, model: CognitiveModel, **options: Any) -> None:
+        start = options.get("initial_state")
+        if start is not None and any(getattr(start, name) for name in _CONTENT):
+            raise TypeError("content must enter through add_memory, add_observation or share_in")
+        self._initialize(monitor, session, model, options)
+
+    def _initialize(self, monitor: ReferenceMonitor, session: Session, model: CognitiveModel,
+                    options: dict[str, Any]) -> None:
         owned = {"authorizer", "executor", "audit"} & options.keys()
         if owned:
             raise TypeError(f"the kernel provides {sorted(owned)}")
         geometry_embedder = options.pop("geometry_embedder", None)
         geometry_metric = options.pop("geometry_metric", "cosine")
-        start = options.get("initial_state")
-        if start is not None and any(getattr(start, name) for name in _CONTENT):
-            raise TypeError("content must enter through add_memory, add_observation or share_in")
         self.monitor, self.session = monitor, session
         self.memory_domain = monitor.create_domain(session, "memory", "cognition")
         self.observation_domain = monitor.create_domain(session, "operational", "observations")
@@ -83,6 +111,60 @@ class GovernedCognitiveRuntime:
         # What has been admitted to the model: record id -> (kind of content, content).
         self._context: dict[str, tuple[str, Any]] = {}
         self._shared: dict[str, str] = {}  # kernel record -> memory id
+
+    def checkpoint_writer(self, path: str | PathLike[str]) -> CheckpointWriter:
+        """Return a synchronous writer for a serialized, private local runner."""
+        from nsa.runtime.goal_store import GoalStore
+
+        store = GoalStore(path)
+
+        def write(checkpoint: PersistentGoalCheckpoint, state: CognitiveRuntimeState) -> None:
+            if self.geometry is not None or self._shared:
+                raise ValueError("local checkpoints do not support geometry or sharing")
+            if state != self.state:
+                raise ValueError("checkpoint state or revision does not match runtime")
+            snapshot = self.monitor.local_snapshot(self.session)
+            if checkpoint.principal_id != snapshot["owner"]:
+                raise ValueError("checkpoint principal does not match owner")
+            _validate_records(snapshot, self.record_ids, self._context, state)
+            store.save(checkpoint, state, governance={
+                "monitor": snapshot, "owner": snapshot["owner"], "revision": state.revision,
+                "goal": checkpoint.goal, "record_ids": self.record_ids, "context": self._context,
+            })
+
+        return write
+
+    @classmethod
+    def restore_local(
+        cls, path: str | PathLike[str], model: CognitiveModel, *, principal: str = "local",
+        policy: NSAPolicy | None = None, **options: Any,
+    ) -> tuple[GovernedCognitiveRuntime, PersistentGoalCheckpoint]:
+        """Restore trusted local data without replaying actions or restoring authority."""
+        from nsa.runtime.goal_store import GoalStore
+
+        if "initial_state" in options:
+            raise TypeError("restore supplies initial_state")
+        if options.get("geometry_embedder") is not None:
+            raise ValueError("geometry recovery is unsupported")
+        checkpoint, state, data = GoalStore(path).load()
+        if checkpoint.status == "running":
+            raise ValueError("running checkpoint: uncertain in-flight effects require manual intervention")
+        if data is None or data.keys() != {"monitor", "owner", "revision", "goal", "record_ids", "context"}:
+            raise ValueError("invalid governance checkpoint")
+        if data["owner"] != principal or checkpoint.principal_id != principal:
+            raise AccessDenied("checkpoint owner mismatch")
+        if (type(data["revision"]) is not int or data["revision"] != state.revision
+                or data["goal"] != checkpoint.goal):
+            raise ValueError("governance revision or goal mismatch")
+        monitor, session = ReferenceMonitor.from_local_snapshot(
+            data["monitor"], principal=principal, policy=PolicyEngine(policy if policy is not None else NSAPolicy()),
+        )
+        _validate_records(data["monitor"], data["record_ids"], data["context"], state)
+        runtime = cls.__new__(cls)
+        runtime._initialize(monitor, session, model, dict(options, initial_state=state))
+        runtime.record_ids = data["record_ids"]
+        runtime._context = data["context"]
+        return runtime, checkpoint
 
     @property
     def state(self) -> CognitiveRuntimeState:
@@ -182,11 +264,16 @@ class GovernedCognitiveRuntime:
         if self._readable(record_id):
             self._context[record_id] = (field, content)
 
-    async def step(self, task: str | None = None, *, observations: Sequence[Any] = ()) -> CognitiveRuntimeStep:
+    async def step(
+        self, task: str | None = None, *, observations: Sequence[Any] = (),
+        context_metadata: Mapping[str, Any] | None = None,
+    ) -> CognitiveRuntimeStep:
+        runtime_context = dict(context_metadata or {})
+        if not _CONTROLLER_FIELDS.issuperset(runtime_context):
+            raise ValueError("governed context accepts only persistent controller metadata")
         await self._drop_revoked()
         for observation in observations:
             await self.add_observation(observation)
-        runtime_context: dict[str, Any] = {}
         if self.geometry is not None:
             geometric_items = []
             active_task = task or self.state.active_task
@@ -229,6 +316,61 @@ class GovernedCognitiveRuntime:
 
     async def record_prediction_outcome(self, outcome: Any) -> Any:
         return await self._runtime.record_prediction_outcome(outcome)
+
+
+def _validate_records(snapshot: dict, record_ids: list[str], context: dict,
+                      state: CognitiveRuntimeState) -> None:
+    domains = {(row["category"], row["scope"]): row["id"] for row in snapshot["domains"]}
+    if ("operational", "geometric-cognition") in domains:
+        raise ValueError("geometry recovery is unsupported")
+    memory = domains.get(("memory", "cognition"))
+    observations = domains.get(("operational", "observations"))
+    knowledge = domains.get(("knowledge", "conclusions"))
+    rows = snapshot["records"]
+    if (None in (memory, observations, knowledge) or type(context) is not dict
+            or record_ids != [row["id"] for row in rows] or list(context) != record_ids):
+        raise ValueError("inconsistent governed records")
+    admitted = {field: [] for field in ("memory", "observations", "beliefs", "predictions")}
+    for row in rows:
+        entry = context[row["id"]]
+        if type(entry) is not tuple or len(entry) != 2:
+            raise ValueError("invalid record context")
+        field, content = entry
+        value = row["value"]
+        if field == "memory_ids":
+            valid = (row["domain"] == memory and row["kind"] == "original"
+                     and isinstance(value, MemoryRecord) and content == value.record_id)
+            admitted["memory"].append(value)
+        elif field == "observations":
+            valid = row["domain"] == observations and content == value
+            admitted[field].append(value)
+        elif field in ("beliefs", "predictions"):
+            valid = row["domain"] == knowledge and row["kind"] == "inferred"
+            if field == "predictions":
+                valid = valid and isinstance(content, Prediction) and asdict(content) == value
+            else:
+                valid = valid and isinstance(content, dict) and content == value
+            admitted[field].append(content)
+        else:
+            valid = False
+        if not valid:
+            raise ValueError("inconsistent governed record context")
+    for field in ("memory", "beliefs", "predictions"):
+        retained = getattr(state, field)
+        if tuple(admitted[field][-len(retained):]) != retained:
+            raise ValueError(f"inconsistent {field} records")
+    pending = iter(reversed(admitted["observations"]))
+    for observation in reversed(state.observations):
+        if observation == {"kind": "rejected_answer",
+                           "text": "an answer was rejected because no evidence supports it"}:
+            continue
+        gathered = (isinstance(observation, dict) and observation.get("kind") == "information"
+                    and {"question", "tool", "result"} <= observation.keys())
+        if not any(observation == value or (gathered and observation["result"] == value) for value in pending):
+            raise ValueError("inconsistent observation records")
+    results = [row["value"] for row in rows if row["domain"] == observations and row["kind"] == "retrieved"]
+    if state.last_action_result is not None and state.last_action_result not in results:
+        raise ValueError("inconsistent action result")
 
 
 __all__ = ["GovernedCognitiveRuntime"]

@@ -130,6 +130,170 @@ async def test_checkpoint_writer_failure_propagates_without_repeating_cognition(
         await runner.run(max_cycles=3)
     assert model.calls == 1
     assert runtime.state.cycle_count == 1
+    with pytest.raises(RuntimeError, match="failed"):
+        await runner.run()
+    assert model.calls == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", ["completed", "stopped"])
+async def test_terminal_goal_cannot_run_again_even_after_restore(status):
+    model = SequenceModel()
+    runtime = UnifiedCognitiveRuntime(model)
+    goal = PersistentGoal("terminal", "finish once")
+
+    def evaluate(state, step):
+        if status == "stopped":
+            runner.request_pause()
+            runner.request_stop()
+        return status == "completed"
+
+    runner = PersistentCognitionRunner(runtime, goal, is_complete=evaluate)
+    result = await runner.run(max_cycles=1)
+    assert result.status == status
+    restored = PersistentCognitionRunner(runtime, goal, is_complete=evaluate, checkpoint=result.checkpoint)
+    for candidate in (runner, restored):
+        with pytest.raises(RuntimeError, match=status):
+            await candidate.run()
+    assert model.calls == 1
+
+
+@pytest.mark.asyncio
+async def test_pending_pause_is_consumed_once():
+    model = SequenceModel()
+    runner = PersistentCognitionRunner(
+        UnifiedCognitiveRuntime(model), PersistentGoal("pause", "wait"),
+        is_complete=lambda state, step: True,
+    )
+    runner.request_pause()
+    assert (await runner.run()).status == "paused"
+    assert model.calls == 0
+    assert (await runner.run()).status == "completed"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("control", ["pause", "stop", None])
+async def test_retry_checks_control_and_remaining_time_before_backoff(control):
+    model = SequenceModel(fail_first=1)
+    delays = []
+    now = 0.0
+
+    def save(checkpoint, state):
+        nonlocal now
+        if checkpoint.status == "running" and checkpoint.consecutive_errors:
+            now = 2.0
+            if control == "pause":
+                runner.request_pause()
+            elif control == "stop":
+                runner.request_stop()
+
+    def sleep(delay):
+        nonlocal now
+        delays.append(delay)
+        now += delay
+
+    runner = PersistentCognitionRunner(
+        UnifiedCognitiveRuntime(model), PersistentGoal("retry", "respect deadline"),
+        is_complete=lambda state, step: True, checkpoint_writer=save,
+        clock=lambda: now, sleep=sleep, retry_backoff_seconds=10,
+    )
+    result = await runner.run(max_duration_seconds=3)
+    assert result.status == {"pause": "paused", "stop": "stopped", None: "budget_exhausted"}[control]
+    assert model.calls == 1 and result.cycles_run == 0
+    assert delays == ([] if control else [1.0])
+
+
+def lookup_runtime(calls, *, granted):
+    from nsa import ActionCandidate, GovernedCognitiveRuntime, ToolRegistry, ToolSpec
+
+    tool = ToolSpec("lookup", "read")
+
+    class LookupModel(SequenceModel):
+        async def propose(self, context):
+            await super().propose(context)
+            return CognitiveProposal(action_candidates=(
+                ActionCandidate(payload={}, **tool.to_action_defaults()),
+            ))
+
+    model = LookupModel()
+    runtime = GovernedCognitiveRuntime.local(model, tools=ToolRegistry((tool,)))
+    runtime.monitor.register_tool(tool.name, lambda: calls.append(tool.name) or "found")
+    if granted:
+        runtime.monitor.allow_tool("local", tool.name)
+    return model, runtime
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("failure", ["completion", "progress", "checkpoint"])
+async def test_executed_action_is_not_replayed_after_failure(failure):
+    calls = []
+    model, runtime = lookup_runtime(calls, granted=True)
+
+    def fail(*args):
+        raise RuntimeError("failed after lookup")
+
+    def save(checkpoint, state):
+        if failure == "checkpoint" and checkpoint.total_cycles:
+            fail()
+
+    runner = PersistentCognitionRunner(
+        runtime, PersistentGoal("effect", "read once"),
+        is_complete=fail if failure == "completion" else lambda state, step: False,
+        progress_evaluator=fail if failure == "progress" else None,
+        checkpoint_writer=save, retry_backoff_seconds=0,
+    )
+    if failure == "checkpoint":
+        with pytest.raises(RuntimeError, match="failed after lookup"):
+            await runner.run()
+    else:
+        result = await runner.run()
+        assert result.last_step.action_executed and result.cycles_run == 1
+    assert runner.checkpoint.status == "failed"
+    assert runner.checkpoint.last_revision == runtime.state.revision
+    assert "failed after lookup" in runner.checkpoint.last_error
+    with pytest.raises(RuntimeError, match="failed"):
+        await runner.run()
+    assert calls == ["lookup"] and model.calls == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("complete, expected_calls", [(True, 1), (False, 2)])
+async def test_progress_failure_respects_completion_and_error_limit(complete, expected_calls):
+    model = SequenceModel()
+    runner = PersistentCognitionRunner(
+        UnifiedCognitiveRuntime(model), PersistentGoal("feedback", "verify"),
+        is_complete=lambda state, step: complete, progress_evaluator=lambda state, step: None,
+        max_consecutive_errors=2, retry_backoff_seconds=0,
+    )
+    result = await runner.run()
+    assert result.status == "failed"
+    assert model.calls == result.cycles_run == result.checkpoint.consecutive_errors == expected_calls
+    assert "ProgressSignal" in result.checkpoint.last_error
+
+
+@pytest.mark.asyncio
+async def test_repeated_evidence_and_reward_do_not_grant_tool_access():
+    from nsa.runtime.persistent_progress import PersistentProgressMonitor, ProgressSignal
+    from nsa.runtime.persistent_strategy import GeometricStrategySelector
+
+    calls = []
+    model, runtime = lookup_runtime(calls, granted=False)
+    strategies = ("lookup", "review")
+    runner = PersistentCognitionRunner(
+        runtime, PersistentGoal("denied", "check status"),
+        is_complete=lambda state, step: step.action_executed,
+        progress_monitor=PersistentProgressMonitor(patience=2, strategies=strategies),
+        progress_evaluator=lambda state, step: ProgressSignal(
+            cycle=state.cycle_count, evidence_added=0, strategy="lookup", strategy_reward=0.9,
+        ),
+        strategy_selector=GeometricStrategySelector(strategies, exploration=0.0, cost_weight=0.0),
+    )
+    result = await runner.run(max_cycles=3)
+    hints = model.metadata_history[2]["runtime_context"]
+    assert hints["progress_assessment"]["stalled"]
+    assert hints["strategy_recommendation"]["strategy"] == "lookup"
+    assert result.status == "budget_exhausted" and not result.last_step.action_executed
+    assert calls == []
 
 
 def test_checkpoint_requires_matching_runtime_revision():
