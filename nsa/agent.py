@@ -636,8 +636,8 @@ class NSARuntime:
     def load_state(self) -> CanonicalState:
         """Restore CanonicalState only; the in-memory CCE trajectory restarts at that state."""
         if self.checkpoint is None: raise RuntimeError("no checkpoint store configured")
-        self.state = decode_state(self.checkpoint.load().state)
-        self._canonical_cce.restore_state(self.state)
+        restored = decode_state(self.checkpoint.load().state)
+        self._canonical_cce.restore_state(restored)
         return self.state
 
     def trace_records(self) -> tuple[dict[str, Any], ...]:
