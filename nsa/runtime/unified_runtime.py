@@ -14,7 +14,7 @@ import inspect
 import time
 from math import isfinite
 from dataclasses import dataclass, field, replace
-from typing import Any, Callable, Hashable, Mapping, Protocol, Sequence
+from typing import Any, Awaitable, Callable, Hashable, Mapping, Protocol, Sequence
 
 from nsa.cognition.interfaces import ActionCandidate, Prediction
 from nsa.cognition.model import CognitiveContext, CognitiveModel, CognitiveProposal
@@ -229,7 +229,7 @@ class UnifiedCognitiveRuntime:
         seeker: InformationSeeker | None = None,
         anticipator: AnticipatoryController | None = None,
         evidence: Callable[[CognitiveProposal, tuple[Any, ...]], bool | None] | None = None,
-        evidence_evaluator: Callable[[str, Any], bool | None | Any] | None = None,
+        evidence_evaluator: Callable[[str, Any], bool | None | Awaitable[bool | None]] | None = None,
         audit: AuditLog | None = None,
     ) -> None:
         limits = (max_observations, max_beliefs, max_predictions, max_memory, max_information_needs, max_goals, max_decisions)
@@ -562,7 +562,7 @@ class UnifiedCognitiveRuntime:
                             evaluation = self.evidence_evaluator(sought, copy.deepcopy(action_result))
                             if inspect.isawaitable(evaluation):
                                 evaluation = await evaluation
-                            if evaluation not in (True, False, None):
+                            if evaluation is not None and type(evaluation) is not bool:
                                 raise TypeError("evidence_evaluator must return bool or None")
                             evidence_useful = evaluation
                             self.audit.append("information_evidence", {
