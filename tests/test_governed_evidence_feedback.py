@@ -1,5 +1,7 @@
 """Tests for independently scored, governed information gathering."""
 import asyncio
+import threading
+import time
 
 from nsa.cognition.model import CognitiveProposal, InformationNeedProposal
 from nsa.cognition.tools import ToolRegistry, ToolSpec
@@ -159,4 +161,38 @@ def test_async_evaluator_does_not_hold_state_lock_during_intake():
         assert information["evidence_useful"] is True
         assert any(item.get("kind") == "concurrent" for item in state.observations)
         assert state.information_needs == ()
+    asyncio.run(run())
+
+
+
+def test_sync_evaluator_runs_off_event_loop_and_keeps_intake_live():
+    async def run():
+        started = threading.Event()
+        release = threading.Event()
+        started_at = {}
+
+        def evaluate(question, result):
+            started_at["time"] = time.perf_counter()
+            started.set()
+            release.wait(timeout=1.0)
+            return True
+
+        timer = threading.Timer(0.3, release.set)
+        timer.start()
+        runtime = _runtime(evaluate)
+        cycle = asyncio.create_task(runtime.step("research task"))
+        try:
+            await asyncio.wait_for(asyncio.to_thread(started.wait, 1.0), timeout=1.2)
+            await asyncio.wait_for(
+                runtime.add_observation({"kind": "concurrent", "text": "sync evaluation in flight"}),
+                timeout=0.2,
+            )
+            assert time.perf_counter() - started_at["time"] < 0.2
+            release.set()
+            step = await asyncio.wait_for(cycle, timeout=1.0)
+            assert step.evidence_useful is True
+            assert runtime.state.information_needs == ()
+        finally:
+            release.set()
+            timer.cancel()
     asyncio.run(run())
