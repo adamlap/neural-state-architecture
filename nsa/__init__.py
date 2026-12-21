@@ -129,7 +129,7 @@ __all__ = sorted(set([
     "OllamaBackend", "EchoBackend", "CallableBackend", "BackendError",
     "CCEStatus", "ContinuousCognitiveEngine", "CheckpointEnvelope", "StateCheckpointStore", "CognitiveInputEvent", "CognitiveInputQueue",
     "CognitiveEvent", "EventKind", "CognitiveTrajectory", "TrajectoryRecord", "TrajectoryExample", "TrajectoryLearner",
-    "CognitiveTransaction", "CognitiveTransactionEngine", "AsyncCognitiveTransactionEngine", "AsyncExecutionHook", "CanonicalCCERuntime", "TickInput",
+    "CognitiveTransaction", "CognitiveTransactionEngine", "AsyncCognitiveTransactionEngine", "AsyncExecutionHook", "CanonicalCCERuntime", "ConcurrentTransitionError", "PendingIntakeError", "TickInput",
     "CognitiveCycle", "CognitiveLoop", "default_prediction_error", "AsyncCognitiveCycle", "AsyncCognitiveLoop", "CognitiveCycleResult", "CognitiveOrchestrator",
     "AsyncCognitiveCycleResult", "AsyncCognitiveOrchestrator", "AsyncEffect", "TrajectoryJournal", "record_to_dict", "CallableEffect", "EffectReceipt", "TwoPhaseExecutor",
     "CanonicalState", "SemanticState", "HardState", "SoftState", "ProvenanceState", "GoalState", "StateTransition", "StateKind",
