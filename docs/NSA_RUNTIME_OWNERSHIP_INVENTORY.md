@@ -67,11 +67,13 @@ SensoryAssistant
 
 ## 4. Concrete consolidation findings
 
-### R-INV-01 — Public runtime currently constructs two CCE paths
+### R-INV-01 — The public agent exposes two independent CCE paths and ambiguous checkpoint semantics
 
-`NSARuntime.__init__` creates both `ContinuousCognitiveEngine(self.state, ...)` and `CanonicalCCERuntime(self.state, ...)`. The public API exposes methods for both. They are separate transition/scheduling paths initialized from the same state value.
+`NSARuntime.__init__` creates both `self._cce = ContinuousCognitiveEngine(...)` and `self._canonical_cce = CanonicalCCERuntime(...)`. The public `cce` property returns the first; `canonical_cce` and `cognitive_trajectory` expose the second. `canonical_tick()` mutates only `_canonical_cce`; the public `self.state` and `cce` path are not updated from that result.
 
-More specifically, `NSARuntime.load_state()` decodes the checkpoint and calls `self._cce.set_state(self.state)`; the inspected implementation does not also restore/synchronize `self._canonical_cce`. This is a concrete candidate for a stale-state regression. Add a test before changing ownership: save, mutate, load, then assert both exposed CCE paths and the public state agree. The long-term fix should be one authoritative transition owner, not more synchronization glue.
+The compatibility bridge is lossy: `_sync_canonical()` forwards a summary, semantic value and selected soft values (confidence, uncertainty, risk), but not the complete canonical state, goals, all provenance or auxiliary cognitive/memory state. `save()` encodes only `self.state`; `load_state()` restores `self.state` and calls `self._cce.set_state()`, but does not restore `_canonical_cce`. Thus the methods named `canonical_tick`, `save` and `load_state` do not describe one unambiguous canonical state lifecycle.
+
+Add regression tests before refactoring: (1) advance the canonical CCE and inspect the public state/API; (2) save after canonical CCE activity, construct a fresh agent and restore; (3) verify all public state/trajectory views have one defined result. The target should be one authoritative transition owner, not additional lossy synchronization glue.
 
 ### R-INV-02 — Integrated runtime is a second public composition boundary
 
@@ -92,6 +94,12 @@ The agent checkpoint, CCE trajectory journal, CCE soft-state JSON envelope, and 
 ### R-INV-06 — Multiple memory/state systems coexist
 
 Memory appears in the legacy `MemoryStore` / `TemporalMemoryStore`, `CognitiveRuntimeState.memory`, governance-owned records, CCE's working soft-state channels, and sensory episode buffers. Their ownership, integrity, promotion and deletion semantics are not yet unified. This is a Phase 1/2 design task, not a reason to merge stores without a migration plan.
+
+### R-INV-07 — Canonical CCE sync/async engines and scheduler lack one runtime-level writer boundary
+
+`CanonicalCCERuntime` constructs separate `CognitiveTransactionEngine` and `AsyncCognitiveTransactionEngine` instances, each with a mutable `state` field. They share a trajectory object, and each public tick copies its result into the other engine and the scheduler afterward. The class has no encompassing lock or serialized command queue around `tick()`, `tick_async()`, `restore_latest()` and scheduler-driven `_step()`. A scheduler tick, manual synchronous tick and asynchronous tick can therefore interleave between state reads, external effects and commits. `restore_latest()` also replaces engine state without rebuilding/reconciling the in-memory trajectory.
+
+The current `test_canonical_cce_runtime.py` covers a serial synchronous tick and opt-in scheduler status; it does not exercise concurrent sync/async ticks, scheduler/manual overlap, or restore during a tick. Add deterministic barrier-based race tests and define a single-writer/commit-order contract before claiming concurrent runtime safety.
 
 ## 5. Recommended order of work
 
