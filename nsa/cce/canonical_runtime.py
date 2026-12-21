@@ -186,7 +186,7 @@ class CanonicalCCERuntime:
             self._operation_lock.release()
 
     def restore_latest(self) -> CanonicalState | None:
-        """Restore the canonical state from the durable journal, if available."""
+        """Restore the latest state from the journal; full trajectory replay is not yet implemented."""
         if self.journal is None:
             return None
         if not self._operation_lock.acquire(blocking=False):
