@@ -1,0 +1,107 @@
+# NSA runtime and state-ownership inventory
+
+**Reviewed against:** `main` at `00418ff4d8807248c46e72ddac3e15058154cf2b` (2026-12-22).  
+**Purpose:** source-based Phase 0 inventory to make the Phase 1 consolidation work concrete. This is an entry-point and state-owner inventory, not yet a complete static import graph of every optional subsystem.
+
+## 1. Runtime entry points found
+
+| Entry point | Source | Role and composition | State owner / persistence |
+|---|---|---|---|
+| Public `nsa.NSA` / `nsa.NSARuntime` | `nsa/agent.py` | Public application agent. Uses a backend, policy/ingress, optional cognitive and active-cognition substrates, memory retrieval, and continuous CCE APIs. | Owns a `CanonicalState`, optional `TemporalMemoryStore`, cognitive/active-cognition state, histories and indexes. Constructs **two** continuous/transition paths: `_cce` and `_canonical_cce`. Optional `StateCheckpointStore` persists the encoded `CanonicalState`. |
+| Canonical CCE composition | `nsa/cce/canonical_runtime.py` | Composes synchronous and asynchronous transaction engines, optional system-one selector, policy/safety gates, effects and a continuous scheduler. Used by `NSARuntime`. | Both transaction engines begin from a `CanonicalState`; optional `TrajectoryJournal` persists JSONL events and state snapshots. |
+| Unified cognitive runtime | `nsa/runtime/unified_runtime.py` | Provider-neutral model-proposal loop: model proposal, cognitive state update, retrieval, allocation, authorization and action execution. | Owns an in-memory `CognitiveRuntimeState` in `_state`; guarded by `asyncio.Lock` instances. No durable store is intrinsic to this class. |
+| Governed cognitive runtime | `nsa/runtime/governed_cognitive.py` | Governance wrapper around `UnifiedCognitiveRuntime`. Creates memory/observation/knowledge domains, mediates reads/writes/actions, tracks lineage and optionally indexes geometry. | Owns a `ReferenceMonitor`, session, domain records, admitted context maps and the wrapped unified runtime state. Local checkpoint/restore is available through `GoalStore`; restore creates a fresh monitor/session and does not restore authority. |
+| Persistent cognition runner | `nsa/runtime/persistent_cognition.py` | Runs a bounded goal over an existing unified or governed runtime; handles pause/stop, retries, progress assessment, strategy recommendations and completion checks. | Does **not** own cognitive state. Its checkpoint is controller metadata; runtime state is supplied to an optional caller-provided writer. Governed runtime offers a `GoalStore` writer for the supported local profile. |
+| Integrated sensory + cognitive runtime | `nsa/runtime/integrated_runtime.py` | Composes `NSAOperatingRuntime` with either `UnifiedCognitiveRuntime` or `GovernedCognitiveRuntime`. It is exported from the package and its docstring calls it the application-facing integrated runtime. | Owns an orchestration lock; sensory state belongs to `NSAOperatingRuntime`, cognitive state belongs to the supplied cognition runtime. |
+| Sensory operating runtime | `nsa/runtime/operating_runtime.py` | Event-driven sensory lifecycle: bounded `NeuralEventBus`, `SensoryRuntime`, attention selection, sensory-to-CCE bridge and governed feedback. Does not invoke an LLM. | Owns the supplied `PersistentCognitiveState`, event bus/subscription and sensory runtime. In-memory by default; CCE checkpoint JSON support exists separately and is not automatically a durable store for the entire operating runtime. |
+| Sensory assistant | `nsa/server/assistant.py` | Language layer for sensor events and user questions. Constructs its own `NSARuntime`; batches episodes and triggers model thinking. | In addition to its nested `NSARuntime`, owns private episode/pending/thought/history/watch/expectation/percept state and multiple locks. This is still a parallel sensory application state path. |
+| Legacy torch cognitive runtime | `nsa/runtime/engine.py` | Older end-to-end runtime around `NSACognitiveLM`, tool governor, transition engine, flow graph and provenance. | Owns separate `CanonicalState`, `SelfState`, `MemoryStore`, `ProvenanceStore`, token history and in-memory rollback snapshots. |
+| Legacy local runtime | `nsa/runtime/agent_runtime.py` | Separate local-agent path around inference backend, epistemic grounding/governor, safety kernel and sandboxed tools. | Owns its own model, authority, kernel, world and cognitive components; no common runtime-state contract is visible at this entry point. |
+
+## 2. Observed composition paths
+
+These are the paths present in source, not a proposed target architecture.
+
+```text
+nsa.NSA / nsa.NSARuntime
+  ├─ backend + policy + ingress + retrieval
+  ├─ TemporalMemoryStore / CognitiveSubstrate / ActiveCognition
+  ├─ ContinuousCognitiveEngine (_cce)
+  └─ CanonicalCCERuntime (_canonical_cce)
+       ├─ CognitiveTransactionEngine
+       ├─ AsyncCognitiveTransactionEngine
+       ├─ ContinuousCognitiveEngine
+       └─ optional TrajectoryJournal
+
+IntegratedCognitiveRuntime
+  ├─ NSAOperatingRuntime
+  │    ├─ NeuralEventBus → SensoryRuntime → attention
+  │    ├─ SensoryCCEProposalBridge
+  │    └─ GovernedCognitiveFeedback → PersistentCognitiveState
+  └─ UnifiedCognitiveRuntime OR GovernedCognitiveRuntime
+       └─ GovernedCognitiveRuntime
+            ├─ ReferenceMonitor / owned domains / audit
+            └─ UnifiedCognitiveRuntime
+                 └─ model proposal → state transition → authorizer → executor
+
+PersistentCognitionRunner
+  └─ existing UnifiedCognitiveRuntime OR GovernedCognitiveRuntime
+       └─ optional checkpoint writer (GoalStore in governed local profile)
+
+SensoryAssistant
+  ├─ private queues, episodes, watches, expectations, thoughts and locks
+  └─ its own NSARuntime
+```
+
+## 3. State and persistence boundaries
+
+| State family | Current representations | Durability / limitation |
+|---|---|---|
+| Canonical application state | `CanonicalState` in `NSARuntime` and CCE transaction engines | Optional `StateCheckpointStore` on the agent path; optional CCE JSONL trajectory journal. These are separate persistence mechanisms. |
+| Unified cognitive state | `CognitiveRuntimeState` in `UnifiedCognitiveRuntime` | In-memory unless the caller supplies the governed local checkpoint writer. |
+| Governed records and audit | `ReferenceMonitor` domains/records, admitted-context maps, `AuditLog` | In-memory during normal operation; local snapshot is encoded into a `GoalStore` checkpoint for the supported single-owner profile. Geometry and sharing are explicitly excluded from that local checkpoint path. |
+| Persistent-goal controller | `PersistentGoalCheckpoint`, progress and strategy snapshots | Controller metadata only; it must be paired with the cognitive runtime state at the same revision. The writer is optional. |
+| Sensory/continuous soft state | `PersistentCognitiveState`, region state, event queues and attention state | In-memory by default. CCE checkpoint JSON captures selected soft-state channels, not the whole sensor runtime, queue, adapters or assistant state. |
+| Legacy typed memory | `MemoryStore`, `TemporalMemoryStore`, `ProvenanceStore` | In-memory stores unless a caller separately persists them. The agent's canonical-state checkpoint is not a full snapshot of every auxiliary store. |
+| Sensory assistant state | Episodes, pending events, thoughts, watches, expectations, context and histories | Private in-memory deques/maps in the assistant; no single paired checkpoint with the canonical runtime is visible in the inspected constructor. |
+
+## 4. Concrete consolidation findings
+
+### R-INV-01 — Public runtime currently constructs two CCE paths
+
+`NSARuntime.__init__` creates both `ContinuousCognitiveEngine(self.state, ...)` and `CanonicalCCERuntime(self.state, ...)`. The public API exposes methods for both. They are separate transition/scheduling paths initialized from the same state value.
+
+More specifically, `NSARuntime.load_state()` decodes the checkpoint and calls `self._cce.set_state(self.state)`; the inspected implementation does not also restore/synchronize `self._canonical_cce`. This is a concrete candidate for a stale-state regression. Add a test before changing ownership: save, mutate, load, then assert both exposed CCE paths and the public state agree. The long-term fix should be one authoritative transition owner, not more synchronization glue.
+
+### R-INV-02 — Integrated runtime is a second public composition boundary
+
+`IntegratedCognitiveRuntime` is exported from `nsa` and composes sensory plus unified/governed cognition, while the root roadmap identifies `nsa.NSA` / CCE as the canonical public boundary. The package therefore has two application-facing stories. Decide whether the integrated runtime becomes the canonical composition under `NSA`, or remains an internal adapter; document the lifecycle and deprecation/migration path.
+
+### R-INV-03 — Sensory assistant has not completed ADR-017 integration
+
+`SensoryAssistant` creates its own `NSARuntime` and maintains a large parallel set of private state collections and locks. ADR-017 says the sensory assistant is an experimental client of the architecture runtime, with no legacy `NSARuntime` or private cognitive state. The migration is not complete.
+
+### R-INV-04 — External work is performed inside the unified runtime state lock
+
+`UnifiedCognitiveRuntime.step()` awaits the injected executor and (on the evidence-feedback branch) an async evidence evaluator while inside `async with self._lock`. `IntegratedCognitiveRuntime` also awaits a non-governed cognitive step while holding its orchestration lock. The root roadmap already identifies executor-under-lock as E-04. This can block state intake and should be fixed by separating proposal/effect execution from short, revision-checked state commits.
+
+### R-INV-05 — Persistence contracts are not interchangeable
+
+The agent checkpoint, CCE trajectory journal, CCE soft-state JSON envelope, and governed goal/monitor `GoalStore` each cover different subsets of state. The `PersistentCognitionRunner` correctly delegates persistence, but callers can omit a writer. Do not describe the overall architecture as restart-safe; specify a persistence profile and coverage matrix for each supported entry point.
+
+### R-INV-06 — Multiple memory/state systems coexist
+
+Memory appears in the legacy `MemoryStore` / `TemporalMemoryStore`, `CognitiveRuntimeState.memory`, governance-owned records, CCE's working soft-state channels, and sensory episode buffers. Their ownership, integrity, promotion and deletion semantics are not yet unified. This is a Phase 1/2 design task, not a reason to merge stores without a migration plan.
+
+## 5. Recommended order of work
+
+1. Add regression tests for R-INV-01 (dual CCE state consistency) and R-INV-04 (intake while a deliberately blocked executor/evaluator is pending).
+2. Decide the canonical application boundary in terms of the accepted `nsa.NSA` / CCE direction. Define which role `IntegratedCognitiveRuntime` has.
+3. Build the state-ownership matrix and transition diagram around that decision; mark every other runtime as canonical, adapter, legacy or experimental.
+4. Refactor the canonical runtime so external effects run outside the state lock and state commits use explicit revision checks / event ordering.
+5. Migrate the sensory assistant as a client of the canonical integrated path, with parity tests before removing its private cognitive state.
+6. Only then deprecate duplicate runtime entry points and persistence paths.
+
+## 6. Scope and confidence
+
+The entry-point files, package exports, core runtime classes, checkpoint code, memory stores and sensory assistant constructor were inspected. The full `nsa/` tree, all CLI/server entry points, every test fixture and every experiment have not yet been exhaustively traced. Treat this as a high-confidence top-level map and a set of concrete code findings, not a complete formal data-flow audit.
