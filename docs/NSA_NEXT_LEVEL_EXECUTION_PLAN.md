@@ -28,9 +28,9 @@
 
 - [x] Refresh `main`, open PRs, branch inventory and CI status; record the exact HEAD SHA and date. See [the Phase 0 baseline report](NSA_BASELINE_2026-12-22.md).
 - [ ] Run the complete supported test matrix from a clean checkout and clean environment; save commands, versions, logs and results.
-- [ ] Build and install wheel and sdist in isolated environments; verify core imports without optional ML/research dependencies.
+- [x] Build and install wheel and sdist in isolated environments; verify core imports without optional ML/research dependencies. Passed on main run [50924198125](https://github.com/adamlap/neural-state-architecture/actions/runs/50924198125) and updated PR head [50924889581](https://github.com/adamlap/neural-state-architecture/actions/runs/50924889581).
 - [ ] Inventory all runtime entry points, state owners, persistence stores, tool execution paths and sensory paths. Draw the actual call graph, not an aspirational one.
-- [ ] Map every active capability to implementation, tests, benchmark, artifact, status and known limitations.
+- [x] Map every active capability to implementation, tests, benchmark, artifact, status and known limitations. See [NSA evidence map](NSA_EVIDENCE_MAP.md), including the legacy evidence-registry audit.
 - [ ] Re-run the current retrieval/cognitive-allocation reference experiment from its committed manifest; verify task hashes, model IDs, decoding settings and raw result completeness.
 - [ ] Mark historical/invalid benchmarks clearly and ensure dashboards and summaries do not accidentally cite them.
 - [x] Publish a baseline report linked from this plan. The report explicitly records the remaining Phase 0 gaps.
@@ -210,14 +210,17 @@ Append a dated entry whenever work is started, completed, blocked or materially 
 
 | Date | Phase/task | Change or evidence | Status | Links |
 |---|---|---|---|---|
-| 2026-12-22 | Plan created | Initial execution tracker based on `main` at `9fa985d` and current roadmap/ADR review. | Created | [main](https://github.com/adamlap/neural-state-architecture/tree/main) |\n| 2026-12-22 | Phase 0 baseline refresh | Refreshed main at `7b5017a`; inventoried 46 non-main branches and the sole open PR #130; recorded active CI runs and outstanding reproducibility gaps. Published the baseline report. | Partial — first and last Phase 0 tasks complete; CI still running | [baseline report](NSA_BASELINE_2026-12-22.md) · [PR #130](https://github.com/adamlap/neural-state-architecture/pull/130) · [main tests](https://github.com/adamlap/neural-state-architecture/actions/runs/50923051282) · [residency](https://github.com/adamlap/neural-state-architecture/actions/runs/50923051316) |\n| 2026-12-22 | Runtime/state ownership inventory | Traced the public `nsa.NSA` facade, both CCE paths, unified/governed/persistent cognition, integrated sensory runtime, sensory assistant, legacy torch runtimes and checkpoint/memory stores. Recorded six concrete consolidation findings; full package call graph and capability/evidence map remain open. | In progress | [runtime ownership inventory](NSA_RUNTIME_OWNERSHIP_INVENTORY.md) · [existing sensory state audit](../research/NSA_STATE_OWNERSHIP_AUDIT.md) |
+| 2026-12-22 | Plan created | Initial execution tracker based on `main` at `9fa985d` and current roadmap/ADR review. | Created | [main](https://github.com/adamlap/neural-state-architecture/tree/main) |
+| 2026-12-22 | Phase 0 baseline refresh | Refreshed main at `7b5017a`; inventoried 46 non-main branches and the sole open PR #130; recorded active CI runs and outstanding reproducibility gaps. Published the baseline report. | Partial — first and last Phase 0 tasks complete; CI still running | [baseline report](NSA_BASELINE_2026-12-22.md) · [PR #130](https://github.com/adamlap/neural-state-architecture/pull/130) · [main tests](https://github.com/adamlap/neural-state-architecture/actions/runs/50923051282) · [residency](https://github.com/adamlap/neural-state-architecture/actions/runs/50923051316) |
+| 2026-12-22 | Runtime/state ownership inventory | Traced the public `nsa.NSA` facade, both CCE paths, unified/governed/persistent cognition, integrated sensory runtime, sensory assistant, legacy torch runtimes and checkpoint/memory stores. Recorded six concrete consolidation findings; full package call graph remains open. | Partial | [runtime ownership inventory](NSA_RUNTIME_OWNERSHIP_INVENTORY.md) · [existing sensory state audit](../research/NSA_STATE_OWNERSHIP_AUDIT.md) |
+| 2026-12-22 | Capability/evidence and branch audit | Published the capability-to-test/evidence map; audited the 32-claim legacy registry and documented why its status verifier is not proof; compared recursive Git trees for all 46 non-main branches; salvaged the unique strategic-modulation test into main. | Partial — evidence map and branch tree triage complete; clean full-test rerun and reference experiment reproduction remain open | [evidence map](NSA_EVIDENCE_MAP.md) · [branch audit](NSA_BASELINE_2026-12-22.md) · [test commit](https://github.com/adamlap/neural-state-architecture/commit/d494d276b30cbe29d7b6e631bbb123e19f79058e) · [PR #130](https://github.com/adamlap/neural-state-architecture/pull/130) |
 
 ## Current known blockers and starting points
 
-- [~] Review [PR #130 — governed evidence feedback](https://github.com/adamlap/neural-state-architecture/pull/130): strict evaluator result validation and failure-path tests have been added; updated-head CI is running and the PR remains unmerged.
-- [~] Refresh the main-branch CI state: full pytest has passed on the reviewed main commit, while the temporal-attention research sweep and residency workflow are still running.
+- [~] Review [PR #130 — governed evidence feedback](https://github.com/adamlap/neural-state-architecture/pull/130): strict evaluator validation, failure-path tests, and lock-free async/sync evaluation with concurrent-intake tests have been added. Package build passed; updated-head NSA tests are running. PR remains unmerged.
+- [~] Refresh the main-branch CI state: full tests, residency smoke and package checks passed on `4f4b324`; the follow-up main runs after the salvaged strategic-modulation test are still in progress.
 - [ ] Resolve the applicable proposed ADRs before multi-owner sharing, provenance retention or external sensory-principal changes.
-- [ ] Reconcile this tracker with any newer changes already merged after the recorded baseline.
+- [x] Reconcile this tracker with the documentation, package-workflow and branch-test changes after the original `7b5017a` baseline; the current main HEAD and CI snapshot are recorded in the baseline report.
 - [ ] Assign owners and target dates only after the refreshed baseline and dependency graph are confirmed.
 
 ---
