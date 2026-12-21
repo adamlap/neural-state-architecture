@@ -1,0 +1,225 @@
+# NSA Next-Level Execution Plan
+
+**Purpose:** turn the current NSA architecture into one coherent, reliable cognitive runtime and establish whether its mechanisms produce reproducible scientific gains.
+
+**Relationship to the roadmap:** this is an execution tracker for the accepted full-architecture direction in [`PLAN.md`](../PLAN.md). It does not replace the roadmap, architecture specification, or ADR register. Foundational decisions remain subject to [`docs/adr/ADR-REGISTER.md`](adr/ADR-REGISTER.md); do not implement against a Proposed ADR.
+
+**Baseline reviewed:** `main` at `9fa985d22faf40a1889f800429f5aa7a3c6efbb0` (2026-12-21). Refresh this baseline before starting implementation because main may have advanced.
+
+**Status convention**
+- `[ ]` not started
+- `[x]` completed and verified against the stated acceptance criteria
+- `[~]` in progress (use only in the progress notes; keep acceptance checkboxes unchecked until complete)
+- A task is complete only when its code/docs/artifacts are merged to `main`, the required checks pass, and its evidence is linked below.
+- A green CI run proves only the checks it executes. It is not evidence of cognitive benefit.
+- Keep negative results. Never promote a capability to default-on solely because it is implemented or passes unit tests.
+
+## North-star outcomes
+
+1. **One runtime:** application-facing cognition, persistent goals, sensory intake, geometric cognition and governed actions compose through a documented runtime boundary rather than parallel agent loops.
+2. **Trustworthy continuity:** restart, recovery, provenance, authority refresh, interruption and failure semantics are explicit and tested.
+3. **Causal cognitive state:** state and geometry influence measurable computation or decisions; decorative state and model self-report do not count as evidence.
+4. **Scientific credibility:** every major claim has a frozen protocol, matched controls, held-out evaluation, uncertainty estimates, raw artifacts and reproducible commands.
+5. **Useful deployment:** a clean install can run a bounded, model-agnostic local application with observable behavior, predictable resource budgets and clear limitations.
+
+## Phase 0 — Re-establish the baseline and evidence map
+
+**Goal:** make the current state reproducible before changing it.
+
+- [ ] Refresh `main`, open PRs, branch inventory and CI status; record the exact HEAD SHA and date.
+- [ ] Run the complete supported test matrix from a clean checkout and clean environment; save commands, versions, logs and results.
+- [ ] Build and install wheel and sdist in isolated environments; verify core imports without optional ML/research dependencies.
+- [ ] Inventory all runtime entry points, state owners, persistence stores, tool execution paths and sensory paths. Draw the actual call graph, not an aspirational one.
+- [ ] Map every active capability to implementation, tests, benchmark, artifact, status and known limitations.
+- [ ] Re-run the current retrieval/cognitive-allocation reference experiment from its committed manifest; verify task hashes, model IDs, decoding settings and raw result completeness.
+- [ ] Mark historical/invalid benchmarks clearly and ensure dashboards and summaries do not accidentally cite them.
+- [ ] Publish a baseline report linked from this plan.
+
+**Exit gate:** a new contributor can reproduce the baseline from documented commands; the runtime inventory and claim/evidence map agree with the code.
+
+## Phase 1 — Consolidate the architecture around one runtime
+
+**Goal:** remove architectural ambiguity without breaking supported behavior.
+
+- [ ] Define and document the canonical application-facing runtime boundary and its lifecycle. Reconcile `nsa.NSA`, `GovernedCognitiveRuntime`, `UnifiedCognitiveRuntime`, persistent cognition and CCE.
+- [ ] Produce a state-ownership matrix: canonical state, derived state, ephemeral state, owner, integrity/provenance, persistence policy and mutation authority for every state domain.
+- [ ] Produce a dependency and transition diagram showing ingress → state transition → model proposal → policy/authorization → execution → observation → outcome recording.
+- [ ] Migrate one legacy runtime/client at a time behind compatibility adapters; do not maintain a second cognitive loop for migrated clients.
+- [ ] Integrate the sensory assistant as a client of the canonical runtime; remove private/parallel cognitive state only after parity tests pass.
+- [ ] Specify concurrency and locking semantics. Do not execute slow external tools while holding a global state lock; prove responsive intake and deterministic event ordering.
+- [ ] Version public APIs and serialized state. Add migration notes and compatibility tests for every breaking change.
+- [ ] Add end-to-end parity tests for allowed, denied, read-only, stop, idle, error and restart flows.
+- [ ] Remove duplicate/obsolete paths only after usage search, parity evidence and a documented deprecation window.
+
+**Exit gate:** one documented public runtime path owns cognitive transitions; migrated clients use it; parity tests and package tests pass; no hidden second state owner remains.
+
+## Phase 2 — Harden governance, persistence and recovery
+
+**Goal:** make the trusted local profile reliable and state its security guarantees precisely.
+
+- [ ] Review the reference monitor's complete mediation for every read, write, memory promotion, tool call, restore and derived-state operation.
+- [ ] Add scripted adversaries and a deliberately broken-monitor negative control for each security invariant, as required by ADR-012.
+- [ ] Close integrity/provenance propagation gaps (including R-01) and test untrusted, inferred, verified and revoked content end to end.
+- [ ] Resolve founder-owned/proposed ADR blockers before implementing multi-owner sharing; do not silently choose semantics for disclosure, invariants or retention.
+- [ ] Complete checkpoint schema/version validation, atomic pair consistency and corruption handling for goal, cognitive state, progress, strategy, anticipation and governance lineage.
+- [ ] Test crash injection at every write boundary, partial writes, stale generation, wrong owner, wrong goal, incompatible version, tampering and interrupted restore.
+- [ ] Define and test concurrent-writer behavior. If unsupported, fail closed with an explicit single-writer lock and documented operational limit.
+- [ ] Define rollback/replay protections and audit anchoring. If not implemented, explicitly exclude rollback resistance from claims.
+- [ ] Test action interruption and uncertain outcomes. Never claim exactly-once effects; require idempotency keys or reconciliation where external effects can be ambiguous.
+- [ ] Verify fresh operator policy/session/grants on restore; prove prior authority is not revived by a checkpoint.
+- [ ] Add retention, deletion and lineage tests consistent with accepted decisions and applicable requirements.
+- [ ] Profile reference-monitor, audit, checkpoint, copying and recovery overhead under representative workloads.
+
+**Exit gate:** all declared local-profile guarantees have positive tests, adversarial tests and stated assumptions; unsupported concurrency, rollback and external-effect cases fail safely and are documented.
+
+## Phase 3 — Unify geometric and temporal cognition
+
+**Goal:** make geometry a coherent, inspectable cognitive subsystem rather than a collection of adjacent experiments.
+
+- [ ] Define a versioned representation contract: encoder identity/revision, dimension, normalization, metric, coordinate semantics, owner, provenance and compatibility rules.
+- [ ] Define typed interfaces for GCS retrieval, geometric state dynamics, contextual dynamics, temporal trajectory memory, anticipatory control and strategy selection.
+- [ ] Ensure all derived geometric/trajectory records retain source lineage, consent/ownership and deletion propagation; geometry never grants authority or upgrades integrity.
+- [ ] Establish a single lifecycle for task episodes, task switches, forgetting, checkpointing, restore and bounded retention.
+- [ ] Separate observed state, predicted state, retrieved analogue, inferred relation and counterfactual candidate in types and traces.
+- [ ] Add baseline implementations (persistence, global affine, contextual affine, nearest-neighbour and non-geometric retrieval) behind the same interfaces.
+- [ ] Add numerical tests for scaling, normalization, dimensional mismatch, missing features, outliers, noisy dimensions, singular/ill-conditioned fits and out-of-distribution fallback.
+- [ ] Add leakage-safe episode-level data splits; overlapping windows from one episode must never cross train/validation/test boundaries.
+- [ ] Calibrate forecast confidence against held-out outcomes; until calibrated, label it a retrieval/distance diagnostic, not a probability.
+- [ ] Connect strategy learning only to externally evaluated reward/cost. Keep strategy recommendations advisory and tool authority separate.
+- [ ] Add ablations for geometry off, encoder alternatives, history length, context dimensions, memory size and novelty thresholds.
+- [ ] Keep all experimental mechanisms opt-in until their own acceptance gates pass.
+
+**Exit gate:** a single versioned geometric/temporal subsystem is consumed by the canonical runtime; lineage, lifecycle and compatibility tests pass; each mechanism has a matched baseline and a reproducible evaluation.
+
+## Phase 4 — Close the evidence and memory feedback loop
+
+**Goal:** distinguish retrieved content, useful evidence, verified knowledge and durable memory.
+
+- [ ] Review and complete [PR #130](https://github.com/adamlap/neural-state-architecture/pull/130) after inspecting its current CI, base drift and review state.
+- [ ] Ensure evidence evaluators are application-owned, independently testable and cannot grant permissions or promote content directly to verified memory.
+- [ ] Define evidence outcomes: useful, not useful, unknown, evaluator error, stale, contradictory and revoked.
+- [ ] Test retry/cooldown behavior, duplicate retrieval, conflicting sources, evaluator exceptions and partial tool failures.
+- [ ] Define explicit memory-promotion policy with provenance, source integrity, freshness, contradiction handling, owner approval where required and revocation propagation.
+- [ ] Ensure memory retrieval exposes source lineage and uncertainty to downstream decisions; never equate similarity with truth.
+- [ ] Add independent evidence-grounding evaluators for benchmark tasks and ensure answer graders do not rely on model self-assessment.
+- [ ] Measure retrieval precision/recall, stale-memory rate, contradiction rate, evidence utility, false promotion and useful abstention.
+
+**Exit gate:** every information-seeking cycle has an auditable outcome; untrusted retrieval cannot silently become verified memory; evidence and promotion behavior are covered by negative tests.
+
+## Phase 5 — Build the flagship scientific benchmark
+
+**Goal:** isolate the causal contribution of each NSA mechanism under fair conditions.
+
+- [ ] Create a versioned benchmark specification, task generator, task manifest and immutable task-suite hashes.
+- [ ] Separate development, validation and held-out test seeds/environments before tuning. Lock the test set and evaluator.
+- [ ] Include task families: direct lookup, multi-hop reasoning, stale/superseded facts, contradiction, uncertainty/abstention, planning, tool use, long-horizon goals, task switching, recovery and distribution shift.
+- [ ] Include realistic application tasks in addition to synthetic keyed-lookup/oracle tasks.
+- [ ] Freeze model checkpoints/revisions, prompts, sampling, context limits, tool set, hardware/backend, timeout and all inference budgets.
+- [ ] Compare at minimum: plain model, transcript/context baseline, retrieval-only, ReAct/standard agent, persistent agent without geometry, geometry-only, anticipation-only, fixed strategy, adaptive strategy and full NSA.
+- [ ] Add random-routing and shuffled-state controls where relevant; include a no-op/broken-mechanism control to detect accidental effects.
+- [ ] Use factorial/ablation design to measure interactions, not only a full-system versus plain-model comparison.
+- [ ] Use identical task instances and paired seeds across arms; report any unavoidable mismatch.
+- [ ] Record raw prompts/observations/actions/decisions/predictions/audit events and evaluator outputs, with privacy-safe redaction and artifact hashes.
+- [ ] Measure task accuracy, wrong-answer rate, abstention coverage/risk, evidence grounding, recovery, goal completion, tool errors, tokens, model calls, wall time, peak memory and energy where instrumented.
+- [ ] Report per-task-family results, sample counts, effect sizes, confidence intervals and corrected significance tests; do not rely on a single aggregate score.
+- [ ] Publish a one-command runner and environment capture; validate it on a second clean machine or CI runner.
+- [ ] Preserve every negative, inconclusive and failed run with its manifest.
+
+**Exit gate:** an independent researcher can run the frozen benchmark and reproduce the tables from raw artifacts; every comparison is matched and every metric has a documented definition.
+
+## Phase 6 — Demonstrate system-level cognitive benefit
+
+**Goal:** test whether interactions between NSA components produce gains beyond the strongest individual component.
+
+- [ ] Replicate the retrieval-only advantage across at least three independent held-out seeds before treating it as a stable baseline.
+- [ ] Test multiple model families and at least two model sizes where practical; include a model-swap experiment without changing runtime policy.
+- [ ] Compare full NSA with the strongest baseline under equal token, call, latency and tool budgets; report both quality-matched and budget-matched views.
+- [ ] Test whether geometric state improves over ordinary vector retrieval and typed symbolic state on the same task instances.
+- [ ] Test whether anticipatory forecasts improve downstream decisions beyond persistence and simple anomaly heuristics.
+- [ ] Test whether strategy learning beats fixed, random and simple contextual-bandit baselines on unseen contexts.
+- [ ] Test long-horizon persistence with interruptions, repeated goals, changing evidence, stale memory, task switches and restarts.
+- [ ] Test distribution shift, noisy/missing sensors, misleading state features and adversarially selected novelty.
+- [ ] Measure calibration, false alarms, missed anomalies, unnecessary deep calls and cost of anticipation.
+- [ ] Run component ablations and interaction analysis to identify which combinations help, hurt or are redundant.
+- [ ] Pre-register promotion criteria. A mechanism becomes default only if it yields a repeatable improvement on held-out data without unacceptable regressions in safety, cost or latency.
+- [ ] If full NSA does not beat the strongest simpler baseline, simplify the default path and preserve the negative result.
+
+**Exit gate:** at least one clearly scoped system-level benefit replicates across held-out seeds and model families under matched budgets, or the evidence-based conclusion is that no such benefit has yet been shown.
+
+## Phase 7 — Native decision and model integration
+
+**Goal:** connect specialist neural capabilities without making NSA dependent on one provider or model family.
+
+- [ ] Specify provider-neutral adapter contracts for choice, verification, scoring and representation outputs.
+- [ ] Keep raw model scores/logits, model revision, preprocessing and calibration metadata; never assume scores are probabilities.
+- [ ] Implement a frozen-model adapter only after checkpoint, output schema, license and inference path are pinned.
+- [ ] Treat Qwen-Jev as a candidate adapter, not an assumed capability; verify the exact model's task scope and outputs before integration.
+- [ ] Build a tested bridge from GCS candidates to decision-head features with explicit normalization and representation-version checks.
+- [ ] Compare native typed decisions against token-generated decisions from the same model and information under matched budgets.
+- [ ] Test abstention, calibration, out-of-distribution behavior and confident harmful errors.
+- [ ] Ensure decisions remain proposals; state mutation and external effects still cross governance.
+- [ ] Keep native heads optional unless held-out results improve the quality/cost/latency frontier.
+
+**Exit gate:** at least one reproducible, licensed adapter works through the public runtime; its contribution is measured against matched controls; governance invariants remain unchanged.
+
+## Phase 8 — Productize and publish the result
+
+**Goal:** make the architecture usable and the research independently inspectable.
+
+- [ ] Ship a clean local example that installs from the built package and runs with a replaceable ordinary local model.
+- [ ] Document quick start, runtime lifecycle, state schema, memory/provenance, tool registration, policy, checkpointing, recovery and troubleshooting.
+- [ ] Publish API reference and migration guides; deprecate legacy paths with explicit version policy.
+- [ ] Add operational telemetry for state transitions, budgets, evidence lineage, authorization and recovery without leaking sensitive content.
+- [ ] Document threat model, trusted computing base, assumptions, non-goals and unsupported deployment profiles.
+- [ ] Produce a research report with methods, baselines, raw artifact links, negative findings, statistical analysis and claim-status table.
+- [ ] Obtain independent technical review of the security model and independent reproduction of the flagship benchmark.
+- [ ] Update README, PyPI description and release notes to match demonstrated capabilities; remove unsupported or overstated claims.
+- [ ] Tag a release only after clean install, full tests, benchmark reproduction and migration checks pass.
+
+**Exit gate:** a new user can install and operate NSA; an independent reviewer can inspect security assumptions and reproduce the principal scientific result.
+
+## Phase 9 — Advanced research (blocked on evidence from earlier phases)
+
+These are research questions, not promised capabilities. Do not let them delay runtime consolidation or substitute for validation.
+
+- [ ] Investigate learned latent-state encoders and compare them with frozen embeddings, symbolic features and random projections.
+- [ ] Test whether geometric representations capture reusable relations or merely encode task-specific similarity.
+- [ ] Investigate counterfactual transition models only with explicit uncertainty and held-out intervention tests.
+- [ ] Explore direct model-computation integration (attention/KV/state interfaces) only after runtime-level benefits are established.
+- [ ] Explore memory consolidation/sleep-like maintenance with retention, forgetting and poisoning controls.
+- [ ] Explore self-model-driven resource allocation with external calibration and adversarial self-report tests.
+- [ ] Explore multi-agent and multi-owner cognition only after K3 governance decisions and tests are complete.
+- [ ] Explore bounded self-improvement only with protected invariants, reviewable diffs, rollback and independent evaluation.
+- [ ] Keep consciousness claims separate: persistent state, self-models and continuous computation are not evidence of subjective experience.
+
+**Exit gate:** each advanced direction has a falsifiable hypothesis, baseline, safety boundary and independent acceptance criteria before implementation begins.
+
+## Release-blocking rules
+
+- [ ] No proposed ADR is treated as accepted.
+- [ ] No model output can grant itself identity, integrity, permission or verified-memory status.
+- [ ] No experimental mechanism is default-on without held-out benefit and regression evidence.
+- [ ] No benchmark claim is published without task hashes, model/config metadata, raw artifacts and uncertainty.
+- [ ] No claim of rollback resistance, exactly-once effects, formal verification, general intelligence or consciousness without evidence that specifically supports it.
+- [ ] No legacy runtime is removed before parity, migration and rollback criteria pass.
+- [ ] No release is cut while required CI, clean-install or security regression checks are failing.
+
+## Progress log
+
+Append a dated entry whenever work is started, completed, blocked or materially re-scoped. Link commits, PRs, runs and experiment artifacts.
+
+| Date | Phase/task | Change or evidence | Status | Links |
+|---|---|---|---|---|
+| 2026-12-22 | Plan created | Initial execution tracker based on `main` at `9fa985d` and current roadmap/ADR review. No implementation tasks are marked complete by this plan. | Created | [main](https://github.com/adamlap/neural-state-architecture/tree/main) |
+
+## Current known blockers and starting points
+
+- [ ] Recheck current status of [PR #130 — governed evidence feedback](https://github.com/adamlap/neural-state-architecture/pull/130).
+- [ ] Refresh the main-branch CI state; the reviewed test and residency runs were still in progress at the time of the prior review.
+- [ ] Resolve the applicable proposed ADRs before multi-owner sharing, provenance retention or external sensory-principal changes.
+- [ ] Reconcile this tracker with any newer changes already merged after the recorded baseline.
+- [ ] Assign owners and target dates only after the refreshed baseline and dependency graph are confirmed.
+
+---
+
+**Working rule:** prefer one small, reviewable, tested integration at a time. Update this file in the same PR that completes a task, and link the exact evidence. This plan is intentionally checkable; checkboxes are not status claims until their exit criteria are met.
