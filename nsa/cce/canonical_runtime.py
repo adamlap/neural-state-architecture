@@ -1,76 +1,268 @@
 """Canonical CCE runtime composition."""
 from __future__ import annotations
+
+from collections import deque
 from dataclasses import dataclass
+import threading
 from typing import Any, Callable, Mapping
+
 from nsa.cce.effects import TwoPhaseExecutor
 from nsa.cce.engine import CCEStatus, ContinuousCognitiveEngine
 from nsa.cce.persistence import TrajectoryJournal
 from nsa.cce.transaction import CognitiveTransaction, CognitiveTransactionEngine
 from nsa.cce.async_transaction import AsyncCognitiveTransactionEngine
+from nsa.cce.trajectory import CognitiveTrajectory
 from nsa.cognition.interfaces import ActionCandidate
 from nsa.core.capabilities import CapabilityAuthority, CapabilityToken
 from nsa.core.state import CanonicalState
 from nsa.cognition.system_one_runtime import SystemOneController
 
+
 @dataclass(frozen=True)
 class TickInput:
-    observation:Any=None;semantic_update:Any=None;soft_updates:Mapping[str,float]|None=None;action_candidates:tuple[ActionCandidate,...]=()
-    action_id:str="cognitive_tick";reason:str="CCE state transition";provenance_source:str|None=None;evidence_id:str|None=None;metadata:Mapping[str,Any]|None=None
+    observation: Any = None
+    semantic_update: Any = None
+    soft_updates: Mapping[str, float] | None = None
+    action_candidates: tuple[ActionCandidate, ...] = ()
+    action_id: str = "cognitive_tick"
+    reason: str = "CCE state transition"
+    provenance_source: str | None = None
+    evidence_id: str | None = None
+    metadata: Mapping[str, Any] | None = None
+
+
+class ConcurrentTransitionError(RuntimeError):
+    """Raised when a second CCE state transition overlaps an active one."""
+
 
 class CanonicalCCERuntime:
-    def __init__(self,initial_state:CanonicalState,*,selector:Callable|None=None,system_one:SystemOneController|None=None,policy:Callable|None=None,safety_gate:Callable|None=None,executor:Callable|None=None,effect_executor:TwoPhaseExecutor|None=None,capability_authority:CapabilityAuthority|None=None,capability_tokens:Mapping[str,CapabilityToken]|None=None,journal:TrajectoryJournal|None=None,interval_seconds:float=.1,enabled:bool=False,fail_closed:bool=True)->None:
+    """One serialized commit boundary over the sync and async transaction adapters.
+
+    Intake via :meth:`submit` remains available while an external effect is running.
+    The active transition owns the commit gate; a concurrent transition or restore
+    fails fast rather than racing a stale state copy into the runtime.
+    """
+
+    def __init__(
+        self,
+        initial_state: CanonicalState,
+        *,
+        selector: Callable | None = None,
+        system_one: SystemOneController | None = None,
+        policy: Callable | None = None,
+        safety_gate: Callable | None = None,
+        executor: Callable | None = None,
+        effect_executor: TwoPhaseExecutor | None = None,
+        capability_authority: CapabilityAuthority | None = None,
+        capability_tokens: Mapping[str, CapabilityToken] | None = None,
+        journal: TrajectoryJournal | None = None,
+        interval_seconds: float = 0.1,
+        enabled: bool = False,
+        fail_closed: bool = True,
+        tick_input_provider: Callable[[CanonicalState], TickInput] | None = None,
+    ) -> None:
         self.system_one = system_one
         if selector is None and system_one is not None:
             selector = self._system_one_selector
-        self.transaction_engine=CognitiveTransactionEngine(initial_state,selector=selector,policy=policy,safety_gate=safety_gate,executor=executor,effect_executor=effect_executor,capability_authority=capability_authority,capability_tokens=capability_tokens)
-        self._async_transaction_engine=AsyncCognitiveTransactionEngine(initial_state,selector=selector,policy=policy,safety_gate=safety_gate,capability_authority=capability_authority,capability_tokens=capability_tokens,trajectory=self.transaction_engine.trajectory)
-        self.journal=journal
-        self._pending=None
-        self.engine=ContinuousCognitiveEngine(initial_state,self._step,interval_seconds=interval_seconds,enabled=enabled,fail_closed=fail_closed)
-        if self.journal is not None and not self.journal.records():self.journal.append(self.transaction_engine.trajectory.records[0],state=initial_state)
+        self.transaction_engine = CognitiveTransactionEngine(
+            initial_state,
+            selector=selector,
+            policy=policy,
+            safety_gate=safety_gate,
+            executor=executor,
+            effect_executor=effect_executor,
+            capability_authority=capability_authority,
+            capability_tokens=capability_tokens,
+        )
+        self._async_transaction_engine = AsyncCognitiveTransactionEngine(
+            initial_state,
+            selector=selector,
+            policy=policy,
+            safety_gate=safety_gate,
+            capability_authority=capability_authority,
+            capability_tokens=capability_tokens,
+            trajectory=self.transaction_engine.trajectory,
+        )
+        self.journal = journal
+        self._pending: deque[TickInput] = deque()
+        self._pending_lock = threading.Lock()
+        self._operation_lock = threading.Lock()
+        self._tick_input_provider = tick_input_provider
+        self.engine = ContinuousCognitiveEngine(
+            initial_state,
+            self._step,
+            interval_seconds=interval_seconds,
+            enabled=enabled,
+            fail_closed=fail_closed,
+        )
+        if self.journal is not None and not self.journal.records():
+            self.journal.append(self.transaction_engine.trajectory.records[0], state=initial_state)
+
     def _system_one_selector(self, state, candidates):
         if not candidates or self.system_one is None:
             return None
         decision = self.system_one.choose_action(state, candidates)
         if not decision.passed_gate:
             return None
-        return next((candidate for candidate in candidates if candidate.action_id == decision.selected_choice), None)
+        return next(
+            (candidate for candidate in candidates if candidate.action_id == decision.selected_choice),
+            None,
+        )
+
+    def _take_pending(self, explicit: TickInput | None) -> TickInput | None:
+        if explicit is not None:
+            return explicit
+        with self._pending_lock:
+            return self._pending.popleft() if self._pending else None
+
+    def _sync_engine_views(self, state: CanonicalState) -> None:
+        self._async_transaction_engine.state = state
+        self.engine.set_state(state)
 
     @property
-    def state(self):return self.transaction_engine.state
+    def state(self) -> CanonicalState:
+        return self.transaction_engine.state
+
     @property
-    def trajectory(self):return self.transaction_engine.trajectory
+    def trajectory(self) -> CognitiveTrajectory:
+        return self.transaction_engine.trajectory
+
     @property
-    def async_transaction_engine(self):return self._async_transaction_engine
-    def restore_latest(self)->CanonicalState|None:
+    def async_transaction_engine(self) -> AsyncCognitiveTransactionEngine:
+        """Read/diagnostic access; execute transitions through this runtime."""
+        return self._async_transaction_engine
+
+    def restore_state(self, state: CanonicalState) -> CanonicalState:
+        """Restore a state-only checkpoint and start a fresh in-memory trajectory.
+
+        This operation is for external state checkpoints without a trajectory journal.
+        Journal-backed runtimes must use :meth:`restore_latest` instead.
+        """
+        if not isinstance(state, CanonicalState):
+            raise TypeError("state must be a CanonicalState")
+        if self.journal is not None:
+            raise RuntimeError("use restore_latest() for journal-backed runtimes")
+        if not self._operation_lock.acquire(blocking=False):
+            raise ConcurrentTransitionError("cannot restore while a CCE transition is active")
+        try:
+            trajectory = CognitiveTrajectory(state)
+            self.transaction_engine.state = state
+            self.transaction_engine.trajectory = trajectory
+            self.transaction_engine._event_counter = 0
+            self._async_transaction_engine.state = state
+            self._async_transaction_engine.trajectory = trajectory
+            self._async_transaction_engine._event_counter = 0
+            self.engine.set_state(state)
+            with self._pending_lock:
+                self._pending.clear()
+            return state
+        finally:
+            self._operation_lock.release()
+
+    def restore_latest(self) -> CanonicalState | None:
         """Restore the canonical state from the durable journal, if available."""
-        if self.journal is None:return None
-        restored=self.journal.latest_state()
-        if restored is None:return None
-        self.transaction_engine.state=restored
-        self._async_transaction_engine.state=restored
-        self.engine.set_state(restored)
-        return restored
-    def submit(self,tick:TickInput)->None:self._pending=tick
-    def tick(self,tick:TickInput|None=None):
-        if tick is not None:self._pending=tick
-        if self._pending is None:result=self.transaction_engine.tick()
-        else:
-            item=self._pending;self._pending=None
-            result=self.transaction_engine.tick(observation=item.observation,semantic_update=item.semantic_update,soft_updates=item.soft_updates,action_candidates=item.action_candidates,action_id=item.action_id,reason=item.reason,provenance_source=item.provenance_source,evidence_id=item.evidence_id,metadata=item.metadata)
-        self._async_transaction_engine.state=self.transaction_engine.state;self.engine.set_state(self.transaction_engine.state)
-        if result is not None and self.journal is not None:self.journal.append(self.transaction_engine.trajectory.latest,state=self.transaction_engine.state)
-        return result
-    async def tick_async(self,tick:TickInput|None=None,*,executor=None):
-        if tick is None:tick=self._pending or TickInput()
-        self._pending=None
-        result=await self._async_transaction_engine.tick_async(observation=tick.observation,semantic_update=tick.semantic_update,soft_updates=tick.soft_updates,action_candidates=tick.action_candidates,action_id=tick.action_id,reason=tick.reason,provenance_source=tick.provenance_source,evidence_id=tick.evidence_id,metadata=tick.metadata,executor=executor)
-        self.transaction_engine.state=self._async_transaction_engine.state;self.engine.set_state(self.transaction_engine.state)
-        if self.journal is not None:self.journal.append(self.transaction_engine.trajectory.latest,state=self.transaction_engine.state)
-        return result
-    def _step(self,_state):self.tick();return self.transaction_engine.state
-    def start(self):return self.engine.start()
-    def stop(self,timeout=None):return self.engine.stop(timeout=timeout)
-    def set_enabled(self,enabled):self.engine.set_enabled(enabled)
-    def status(self):return self.engine.status()
-__all__=["CanonicalCCERuntime","TickInput"]
+        if self.journal is None:
+            return None
+        if not self._operation_lock.acquire(blocking=False):
+            raise ConcurrentTransitionError("cannot restore while a CCE transition is active")
+        try:
+            restored = self.journal.latest_state()
+            if restored is None:
+                return None
+            self.transaction_engine.state = restored
+            self._sync_engine_views(restored)
+            with self._pending_lock:
+                self._pending.clear()
+            return restored
+        finally:
+            self._operation_lock.release()
+
+    def submit(self, tick: TickInput) -> None:
+        """Queue an observation/transition input without waiting for an active effect."""
+        if not isinstance(tick, TickInput):
+            raise TypeError("tick must be a TickInput")
+        with self._pending_lock:
+            self._pending.append(tick)
+
+    def tick(self, tick: TickInput | None = None) -> CognitiveTransaction:
+        if not self._operation_lock.acquire(blocking=False):
+            raise ConcurrentTransitionError("a CCE transition is already active")
+        try:
+            item = self._take_pending(tick)
+            if item is None:
+                result = self.transaction_engine.tick()
+            else:
+                result = self.transaction_engine.tick(
+                    observation=item.observation,
+                    semantic_update=item.semantic_update,
+                    soft_updates=item.soft_updates,
+                    action_candidates=item.action_candidates,
+                    action_id=item.action_id,
+                    reason=item.reason,
+                    provenance_source=item.provenance_source,
+                    evidence_id=item.evidence_id,
+                    metadata=item.metadata,
+                )
+            state = self.transaction_engine.state
+            self._sync_engine_views(state)
+            if result is not None and self.journal is not None:
+                self.journal.append(self.transaction_engine.trajectory.latest, state=state)
+            return result
+        finally:
+            self._operation_lock.release()
+
+    async def tick_async(
+        self,
+        tick: TickInput | None = None,
+        *,
+        executor: Callable | None = None,
+    ):
+        if not self._operation_lock.acquire(blocking=False):
+            raise ConcurrentTransitionError("a CCE transition is already active")
+        try:
+            item = self._take_pending(tick) or TickInput()
+            result = await self._async_transaction_engine.tick_async(
+                observation=item.observation,
+                semantic_update=item.semantic_update,
+                soft_updates=item.soft_updates,
+                action_candidates=item.action_candidates,
+                action_id=item.action_id,
+                reason=item.reason,
+                provenance_source=item.provenance_source,
+                evidence_id=item.evidence_id,
+                metadata=item.metadata,
+                executor=executor,
+            )
+            state = self._async_transaction_engine.state
+            self.transaction_engine.state = state
+            self.engine.set_state(state)
+            if self.journal is not None:
+                self.journal.append(self.transaction_engine.trajectory.latest, state=state)
+            return result
+        finally:
+            self._operation_lock.release()
+
+    def _step(self, _state):
+        try:
+            tick = self._tick_input_provider(self.state) if self._tick_input_provider else None
+            self.tick(tick)
+        except ConcurrentTransitionError:
+            # A manual/async transition already owns the writer. Skip this heartbeat;
+            # queued intake remains available for the next scheduler pass.
+            pass
+        return self.state
+
+    def start(self):
+        return self.engine.start()
+
+    def stop(self, timeout=None):
+        return self.engine.stop(timeout=timeout)
+
+    def set_enabled(self, enabled):
+        self.engine.set_enabled(enabled)
+
+    def status(self) -> CCEStatus:
+        return self.engine.status()
+
+
+__all__ = ["CanonicalCCERuntime", "ConcurrentTransitionError", "TickInput"]
