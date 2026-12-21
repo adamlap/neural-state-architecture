@@ -120,9 +120,11 @@ class CanonicalCCERuntime:
         )
 
     def _take_pending(self, explicit: TickInput | None) -> TickInput | None:
-        if explicit is not None:
-            return explicit
         with self._pending_lock:
+            if explicit is not None:
+                if self._pending:
+                    raise PendingIntakeError("process queued CCE intake before an explicit tick")
+                return explicit
             return self._pending.popleft() if self._pending else None
 
     def _sync_engine_views(self, state: CanonicalState, *, update_scheduler: bool = True) -> None:
@@ -227,8 +229,6 @@ class CanonicalCCERuntime:
         if not self._operation_lock.acquire(blocking=False):
             raise ConcurrentTransitionError("a CCE transition is already active")
         try:
-            if tick is not None and self.pending_count:
-                raise PendingIntakeError("process queued CCE intake before an explicit tick")
             item = self._take_pending(tick)
             if item is None:
                 result = self.transaction_engine.tick()
@@ -264,8 +264,6 @@ class CanonicalCCERuntime:
         if not self._operation_lock.acquire(blocking=False):
             raise ConcurrentTransitionError("a CCE transition is already active")
         try:
-            if tick is not None and self.pending_count:
-                raise PendingIntakeError("process queued CCE intake before an explicit async tick")
             item = self._take_pending(tick) or TickInput()
             result = await self._async_transaction_engine.tick_async(
                 observation=item.observation,
