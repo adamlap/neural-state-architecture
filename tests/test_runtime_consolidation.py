@@ -1,0 +1,173 @@
+import asyncio
+from dataclasses import replace
+
+import pytest
+
+from nsa import EchoBackend, NSA, RuntimeConfig
+from nsa.cce.canonical_runtime import (
+    CanonicalCCERuntime,
+    ConcurrentTransitionError,
+    TickInput,
+)
+from nsa.cce.lifecycle import StateCheckpointStore
+from nsa.cognition.interfaces import ActionCandidate
+from nsa.core.state import CanonicalState
+from nsa.core.transition import state_digest
+
+
+def test_canonical_tick_updates_public_and_compatibility_state_views():
+    agent = NSA(EchoBackend())
+    agent.canonical_tick(TickInput(semantic_update={"canonical": "value"}))
+
+    assert agent.state == agent.canonical_cce.state
+    assert agent.cce.state == agent.state
+
+
+def test_observation_and_continuous_tick_keep_state_views_coherent():
+    observed = NSA(EchoBackend())
+    observed.observe("sensor observation", source="sensor", confidence=0.75)
+    assert observed.state == observed.canonical_cce.state == observed.cce.state
+
+    continuous = NSA(EchoBackend(), config=RuntimeConfig(continuous_enabled=True))
+    assert continuous.continuous_tick()
+    assert continuous.state == continuous.canonical_cce.state == continuous.cce.state
+
+
+def test_state_checkpoint_restores_canonical_cce_and_starts_a_new_trajectory(tmp_path):
+    agent = NSA(
+        EchoBackend(),
+        checkpoint=StateCheckpointStore(tmp_path / "canonical-state.json"),
+    )
+    agent.canonical_tick(TickInput(semantic_update={"version": 1}))
+    saved = agent.state
+    agent.save()
+
+    agent.canonical_tick(TickInput(semantic_update={"version": 2}))
+    restored = agent.load_state()
+
+    assert restored == saved
+    assert agent.state == agent.canonical_cce.state == agent.cce.state == saved
+    assert len(agent.cognitive_trajectory.records) == 1
+    assert agent.cognitive_trajectory.latest.state_digest == state_digest(saved)
+
+
+def test_canonical_runtime_restore_state_resets_both_engines_and_trajectory():
+    runtime = CanonicalCCERuntime(CanonicalState())
+    runtime.tick(TickInput(semantic_update={"before": True}))
+    target = replace(CanonicalState(), step=7)
+
+    restored = runtime.restore_state(target)
+
+    assert restored == target
+    assert runtime.state == target
+    assert runtime.transaction_engine.state == target
+    assert runtime.async_transaction_engine.state == target
+    assert runtime.engine.state == target
+    assert len(runtime.trajectory.records) == 1
+    assert runtime.trajectory.latest.state_digest == state_digest(target)
+
+
+def test_async_tick_rejects_overlapping_sync_tick_and_preserves_state():
+    async def run():
+        started = asyncio.Event()
+        release = asyncio.Event()
+
+        async def execute(action, state):
+            started.set()
+            await release.wait()
+            return "completed"
+
+        runtime = CanonicalCCERuntime(CanonicalState())
+        tick = TickInput(
+            action_candidates=(ActionCandidate("slow-effect", expected_utility=1.0),)
+        )
+        pending = asyncio.create_task(runtime.tick_async(tick, executor=execute))
+        await asyncio.wait_for(started.wait(), timeout=1.0)
+
+        with pytest.raises(ConcurrentTransitionError):
+            runtime.tick()
+
+        release.set()
+        result = await asyncio.wait_for(pending, timeout=1.0)
+
+        assert result.executed
+        assert runtime.state.step == 1
+        assert runtime.transaction_engine.state == runtime.async_transaction_engine.state
+        assert runtime.engine.state == runtime.state
+    asyncio.run(run())
+
+
+def test_restore_is_rejected_while_async_effect_is_in_flight():
+    async def run():
+        started = asyncio.Event()
+        release = asyncio.Event()
+
+        async def execute(action, state):
+            started.set()
+            await release.wait()
+            return "completed"
+
+        runtime = CanonicalCCERuntime(CanonicalState())
+        runtime.journal = type("Journal", (), {"latest_state": lambda self: CanonicalState()})()
+        tick = TickInput(
+            action_candidates=(ActionCandidate("slow-effect", expected_utility=1.0),)
+        )
+        pending = asyncio.create_task(runtime.tick_async(tick, executor=execute))
+        await asyncio.wait_for(started.wait(), timeout=1.0)
+
+        with pytest.raises(ConcurrentTransitionError):
+            runtime.restore_latest()
+
+        release.set()
+        await asyncio.wait_for(pending, timeout=1.0)
+    asyncio.run(run())
+
+
+def test_submitted_tick_during_effect_is_retained_for_next_commit():
+    async def run():
+        started = asyncio.Event()
+        release = asyncio.Event()
+
+        async def execute(action, state):
+            started.set()
+            await release.wait()
+            return "completed"
+
+        runtime = CanonicalCCERuntime(CanonicalState())
+        action_tick = TickInput(
+            action_candidates=(ActionCandidate("slow-effect", expected_utility=1.0),)
+        )
+        pending = asyncio.create_task(runtime.tick_async(action_tick, executor=execute))
+        await asyncio.wait_for(started.wait(), timeout=1.0)
+
+        runtime.submit(TickInput(observation={"queued": "while effect runs"}))
+        release.set()
+        await asyncio.wait_for(pending, timeout=1.0)
+
+        runtime.tick()
+        assert runtime.state.step == 2
+        assert any(
+            event.payload.get("observation") == {"queued": "while effect runs"}
+            for event in runtime.trajectory.events()
+        )
+    asyncio.run(run())
+
+
+def test_checkpoint_refuses_to_ignore_pending_cce_intake(tmp_path):
+    agent = NSA(
+        EchoBackend(),
+        checkpoint=StateCheckpointStore(tmp_path / "canonical-state.json"),
+    )
+    agent.canonical_cce.submit(TickInput(observation={"uncommitted": True}))
+
+    with pytest.raises(RuntimeError, match="pending"):
+        agent.save()
+
+
+def test_cce_intake_queue_is_bounded():
+    runtime = CanonicalCCERuntime(CanonicalState(), max_pending=1)
+    runtime.submit(TickInput(observation="first"))
+
+    assert runtime.pending_count == 1
+    with pytest.raises(OverflowError, match="queue is full"):
+        runtime.submit(TickInput(observation="second"))
