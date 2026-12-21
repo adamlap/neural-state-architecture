@@ -661,7 +661,8 @@ class UnifiedCognitiveRuntime:
                     self.audit.append("information_evidence_error", {
                         "action_id": selected.action_id,
                         "cycle": cycle,
-                        "error": f"{type(exc).__name__}: {exc}",
+                        # Exception messages may echo untrusted tool output; record type only.
+                        "error": type(exc).__name__,
                     })
 
                 # Reconcile against the latest state so observations recorded while
