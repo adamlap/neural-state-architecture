@@ -251,3 +251,14 @@ def test_failed_restore_does_not_change_public_agent_state(tmp_path):
         agent.load_state()
 
     assert agent.state == current
+
+
+def test_sync_and_async_adapters_share_one_event_sequence():
+    runtime = CanonicalCCERuntime(CanonicalState())
+    runtime.tick()
+    asyncio.run(runtime.tick_async())
+    runtime.tick()
+
+    event_ids = [event.event_id for event in runtime.trajectory.events()]
+    assert len(event_ids) == len(set(event_ids))
+    assert runtime.transaction_engine._event_counter == runtime.async_transaction_engine._event_counter
