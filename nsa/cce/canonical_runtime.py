@@ -61,6 +61,7 @@ class CanonicalCCERuntime:
         fail_closed: bool = True,
         tick_input_provider: Callable[[CanonicalState], TickInput] | None = None,
         on_state_commit: Callable[[CanonicalState], None] | None = None,
+        max_pending: int = 1024,
     ) -> None:
         self.system_one = system_one
         if selector is None and system_one is not None:
@@ -85,6 +86,9 @@ class CanonicalCCERuntime:
             trajectory=self.transaction_engine.trajectory,
         )
         self.journal = journal
+        if max_pending < 1:
+            raise ValueError("max_pending must be at least 1")
+        self.max_pending = int(max_pending)
         self._pending: deque[TickInput] = deque()
         self._pending_lock = threading.Lock()
         self._operation_lock = threading.Lock()
@@ -137,6 +141,23 @@ class CanonicalCCERuntime:
         """Read/diagnostic access; execute transitions through this runtime."""
         return self._async_transaction_engine
 
+    @property
+    def pending_count(self) -> int:
+        with self._pending_lock:
+            return len(self._pending)
+
+    def checkpoint_state(self) -> CanonicalState:
+        """Return a consistent state-only checkpoint snapshot when the runtime is idle."""
+        if not self._operation_lock.acquire(blocking=False):
+            raise ConcurrentTransitionError("cannot checkpoint while a CCE transition is active")
+        try:
+            with self._pending_lock:
+                if self._pending:
+                    raise RuntimeError("cannot checkpoint while CCE intake is pending")
+                return self.transaction_engine.state
+        finally:
+            self._operation_lock.release()
+
     def restore_state(self, state: CanonicalState) -> CanonicalState:
         """Restore a state-only checkpoint and start a fresh in-memory trajectory.
 
@@ -187,6 +208,8 @@ class CanonicalCCERuntime:
         if not isinstance(tick, TickInput):
             raise TypeError("tick must be a TickInput")
         with self._pending_lock:
+            if len(self._pending) >= self.max_pending:
+                raise OverflowError("CCE intake queue is full")
             self._pending.append(tick)
 
     def _execute_sync_tick(
