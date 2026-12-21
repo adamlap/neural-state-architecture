@@ -6,7 +6,7 @@ from .trajectory import CognitiveTrajectory, TrajectoryRecord
 from .trajectory_learning import TrajectoryExample, TrajectoryLearner
 from .transaction import CognitiveTransaction, CognitiveTransactionEngine
 from .async_transaction import AsyncCognitiveTransactionEngine, AsyncExecutionHook
-from .canonical_runtime import CanonicalCCERuntime, ConcurrentTransitionError, TickInput
+from .canonical_runtime import CanonicalCCERuntime, ConcurrentTransitionError, PendingIntakeError, TickInput
 from .loop import CognitiveCycle, CognitiveLoop, default_prediction_error
 from .async_loop import AsyncCognitiveCycle, AsyncCognitiveLoop
 from .orchestrator import CognitiveCycleResult, CognitiveOrchestrator
@@ -19,7 +19,7 @@ __all__ = [
     "CheckpointEnvelope", "CognitiveInputEvent", "CognitiveInputQueue", "StateCheckpointStore",
     "CognitiveTrajectory", "TrajectoryRecord", "TrajectoryExample", "TrajectoryLearner",
     "CognitiveTransaction", "CognitiveTransactionEngine", "AsyncCognitiveTransactionEngine", "AsyncExecutionHook",
-    "CanonicalCCERuntime", "ConcurrentTransitionError", "TickInput", "CognitiveCycle", "CognitiveLoop", "default_prediction_error",
+    "CanonicalCCERuntime", "ConcurrentTransitionError", "PendingIntakeError", "TickInput", "CognitiveCycle", "CognitiveLoop", "default_prediction_error",
     "AsyncCognitiveCycle", "AsyncCognitiveLoop", "CognitiveCycleResult", "CognitiveOrchestrator",
     "AsyncCognitiveCycleResult", "AsyncCognitiveOrchestrator", "AsyncEffect", "TrajectoryJournal", "record_to_dict",
     "CallableEffect", "EffectReceipt", "TwoPhaseExecutor", "ImmutableKernelGate", "SafetyDecision",
