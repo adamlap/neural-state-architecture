@@ -14,6 +14,8 @@ There are several runtimes with separate state. Unifying them is milestone R2 in
 | `nsa.runtime.IntegratedCognitiveRuntime` | joins sensory state to the unified runtime | Continuous input |
 | `nsa.server` sensory assistant | episodes, watches, prototypes | Application, not core |
 
+The opt-in Geometric Cognitive Substrate (`nsa.cognition.geometry`) is an experimental Layer 3 capability, not another runtime. The governed adapter can use it to rank consent-admitted memories and expose observation trajectories; derived vectors retain source lineage. It cannot grant permissions or alter the reference monitor. See [GCS design](GEOMETRIC_COGNITIVE_SUBSTRATE.md).
+
 The rest of this page describes `nsa.NSA`.
 
 ```text

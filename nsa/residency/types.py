@@ -24,6 +24,7 @@ class NeuralRegion:
     layer_index: Optional[int] = None
     semantic_tags: tuple[str, ...] = ()
     dependencies: tuple[str, ...] = ()
+    semantic_description: str = ""
     @property
     def size_mb(self) -> float:
         return self.size_bytes / (1024 * 1024)

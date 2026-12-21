@@ -76,6 +76,10 @@ _LAZY = {
     "ZeroShotSemanticClassifier": ("nsa.semantic_classifier", "ZeroShotSemanticClassifier"),
     "HybridClassifier": ("nsa.semantic_classifier", "HybridClassifier"),
     "UnifiedCognitiveRuntime": ("nsa.runtime.unified_runtime", "UnifiedCognitiveRuntime"),
+    "AnticipationAssessment": ("nsa.runtime.anticipation", "AnticipationAssessment"),
+    "AnticipationState": ("nsa.runtime.anticipation", "AnticipationState"),
+    "AnticipatoryController": ("nsa.runtime.anticipation", "AnticipatoryController"),
+    "encode_runtime_state": ("nsa.runtime.anticipation", "encode_runtime_state"),
     "AdaptiveDepthAllocator": ("nsa.runtime.allocation", "AdaptiveDepthAllocator"),
     "AllocationInputs": ("nsa.runtime.allocation", "AllocationInputs"),
     "CognitiveAllocator": ("nsa.runtime.allocation", "CognitiveAllocator"),
@@ -96,6 +100,10 @@ _LAZY = {
     "RuntimeSelfModel": ("nsa.runtime.unified_runtime", "RuntimeSelfModel"),
     "IntegratedCognitiveRuntime": ("nsa.runtime.integrated_runtime", "IntegratedCognitiveRuntime"),
     "IntegratedCognitiveStep": ("nsa.runtime.integrated_runtime", "IntegratedCognitiveStep"),
+    "GeometricCognitiveSubstrate": ("nsa.cognition.geometry", "GeometricCognitiveSubstrate"),
+    "GeometricMatch": ("nsa.cognition.geometry", "GeometricMatch"),
+    "GeometricPoint": ("nsa.cognition.geometry", "GeometricPoint"),
+    "GeometricTrajectory": ("nsa.cognition.geometry", "GeometricTrajectory"),
     "IntegratedObservation": ("nsa.runtime.integrated_runtime", "IntegratedObservation"),
 }
 
