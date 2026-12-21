@@ -94,3 +94,29 @@ def test_async_evaluator_is_supported_and_unknown_keeps_need_open():
         assert runtime.state.information_needs
         assert runtime.state.observations[-1]["evidence_evaluated"] is True
     asyncio.run(run())
+
+
+def test_invalid_evaluator_value_is_unknown_and_does_not_resolve_need():
+    async def run():
+        runtime = _runtime(lambda question, result: 1)
+        step = await runtime.step("research task")
+        assert step.evidence_useful is None
+        assert runtime.state.information_needs
+        assert runtime.state.observations[-1]["evidence_evaluated"] is True
+        assert any(entry.kind == "information_evidence_error" for entry in runtime.audit.entries)
+    asyncio.run(run())
+
+
+def test_evaluator_exception_preserves_observation_and_need():
+    async def evaluate(question, result):
+        raise RuntimeError("evaluation unavailable")
+
+    async def run():
+        runtime = _runtime(evaluate)
+        step = await runtime.step("research task")
+        assert step.action_executed is True
+        assert step.evidence_useful is None
+        assert runtime.state.information_needs
+        assert runtime.state.observations[-1]["result"] == "The source says the answer is 42."
+        assert any(entry.kind == "information_evidence_error" for entry in runtime.audit.entries)
+    asyncio.run(run())
