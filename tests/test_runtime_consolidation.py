@@ -171,3 +171,23 @@ def test_cce_intake_queue_is_bounded():
     assert runtime.pending_count == 1
     with pytest.raises(OverflowError, match="queue is full"):
         runtime.submit(TickInput(observation="second"))
+
+
+def test_checkpoint_refuses_to_ignore_pending_cce_intake(tmp_path):
+    agent = NSA(
+        EchoBackend(),
+        checkpoint=StateCheckpointStore(tmp_path / "canonical-state.json"),
+    )
+    agent.canonical_cce.submit(TickInput(observation={"uncommitted": True}))
+
+    with pytest.raises(RuntimeError, match="pending"):
+        agent.save()
+
+
+def test_cce_intake_queue_is_bounded():
+    runtime = CanonicalCCERuntime(CanonicalState(), max_pending=1)
+    runtime.submit(TickInput(observation="first"))
+
+    assert runtime.pending_count == 1
+    with pytest.raises(OverflowError, match="queue is full"):
+        runtime.submit(TickInput(observation="second"))
