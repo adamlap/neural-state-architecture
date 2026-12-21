@@ -110,7 +110,14 @@ def test_restore_is_rejected_while_async_effect_is_in_flight():
             return "completed"
 
         runtime = CanonicalCCERuntime(CanonicalState())
-        runtime.journal = type("Journal", (), {"latest_state": lambda self: CanonicalState()})()
+        runtime.journal = type(
+            "Journal",
+            (),
+            {
+                "latest_state": lambda self: CanonicalState(),
+                "append": lambda self, *args, **kwargs: None,
+            },
+        )()
         tick = TickInput(
             action_candidates=(ActionCandidate("slow-effect", expected_utility=1.0),)
         )
