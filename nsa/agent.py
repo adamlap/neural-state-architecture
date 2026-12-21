@@ -629,9 +629,9 @@ class NSARuntime:
         self.active_state=self.active.transition(self.active_state, uncertainty=self.state.soft.uncertainty, candidate_actions=actions, information_gain=information_gain, expected_utility=expected_utility, risk=risk); return self.active_state.selected_action
     def snapshot(self) -> dict[str,Any]: return {"state":dict(self.state.summary()),"history":[e.payload for e in self.history],"trace":list(self.trace),"cognitive_state":self.cognitive_state.to_dict() if self.cognitive else None,"active_cognition":self.active_state.to_dict() if self.active else None}
     def save(self) -> None:
-        """Persist the complete canonical state rather than a lossy summary."""
+        """Persist a consistent canonical-state snapshot; pending work is not checkpointed."""
         if self.checkpoint is None: raise RuntimeError("no checkpoint store configured")
-        self.checkpoint.save(encode_state(self.state))
+        self.checkpoint.save(encode_state(self._canonical_cce.checkpoint_state()))
 
     def load_state(self) -> CanonicalState:
         """Restore the complete canonical state with integrity verification."""
