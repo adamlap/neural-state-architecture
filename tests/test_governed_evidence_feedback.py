@@ -121,6 +121,10 @@ def test_evaluator_exception_preserves_observation_and_need():
         assert runtime.state.information_needs
         assert runtime.state.observations[-1]["result"] == "The source says the answer is 42."
         assert any(entry.kind == "information_evidence_error" for entry in runtime.audit.entries)
+        assert all(
+            "The source says the answer is 42." not in str(entry.data)
+            for entry in runtime.audit.entries
+        )
     asyncio.run(run())
 
 
