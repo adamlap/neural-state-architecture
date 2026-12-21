@@ -281,9 +281,11 @@ class CanonicalCCERuntime:
     def _step(self, _state):
         try:
             tick = self._tick_input_provider(self.state) if self._tick_input_provider else None
-            # The enclosing ContinuousCognitiveEngine commits its own scheduler
-            # snapshot after this callback. Do not call engine.set_state here.
-            self._execute_sync_tick(tick, update_scheduler=False)
+            if tick is not None:
+                self.submit(tick)
+            # Drain one queued input in FIFO order. The enclosing scheduler commits
+            # its own snapshot after this callback, so avoid a self-version update.
+            self._execute_sync_tick(None, update_scheduler=False)
         except ConcurrentTransitionError:
             # A manual/async transition already owns the writer. Skip this heartbeat;
             # queued intake remains available for the next scheduler pass.
