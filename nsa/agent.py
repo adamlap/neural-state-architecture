@@ -183,7 +183,6 @@ class NSARuntime:
             # Keep ingress available while another effect owns the commit gate.
         # The canonical state remains the public state, including while intake is queued.
         self.state = self._canonical_cce.state
-        self._cce.set_state(self.state)
 
     def _run_cognitive_transition(self, observation: Any, *, confidence: float = 1.0, action: Any = None) -> None:
         if self.cognitive is not None: self.cognitive_state = self.cognitive.transition(self.cognitive_state, observation, confidence=confidence, action=action)
@@ -243,7 +242,7 @@ class NSARuntime:
             integrity = IntegrityLabel.UNTRUSTED if source in self.config.untrusted_sources else IntegrityLabel.TRUSTED
         if envelope is None and self.config.require_signed_ingress:
             integrity = IntegrityLabel.UNTRUSTED       # a TRUSTED label needs a verified envelope
-        self.history.append(CognitiveInputEvent(payload, source=source, confidence=confidence, provenance=provenance, integrity=integrity)); self.state = replace(self.state, soft=replace(self.state.soft, confidence=confidence, uncertainty=1.0-confidence), provenance=self.state.provenance.extend(source=source).fold(self.config.provenance_window), step=self.state.step+1); self._run_cognitive_transition(payload, confidence=confidence); self._cce.set_state(self.state); self._sync_canonical()
+        self.history.append(CognitiveInputEvent(payload, source=source, confidence=confidence, provenance=provenance, integrity=integrity)); self.state = replace(self.state, soft=replace(self.state.soft, confidence=confidence, uncertainty=1.0-confidence), provenance=self.state.provenance.extend(source=source).fold(self.config.provenance_window), step=self.state.step+1); self._run_cognitive_transition(payload, confidence=confidence); self._sync_canonical()
         if index_lines and self.config.retrieve_lines and isinstance(payload, str):
             self._index_lines(payload)
         if isinstance(payload, str) and self.novelty_gate is not None:
@@ -577,7 +576,7 @@ class NSARuntime:
         self._remember_answer(query, memory_keys, text)   # only grounded answers are cached
         if self.config.auto_update_semantic_state:
             self.state = replace(self.state, semantic=SemanticState(text), provenance=self.state.provenance.extend(transformation="llm.generate").fold(self.config.provenance_window), step=self.state.step+1); self._run_cognitive_transition(text, confidence=self.state.soft.confidence)
-        self._cce.set_state(self.state); self._sync_canonical(); self.trace.append({"step": self.state.step, "prompt": prompt, "response": text, "blocked": False})
+        self._sync_canonical(); self.trace.append({"step": self.state.step, "prompt": prompt, "response": text, "blocked": False})
         if self.checkpoint and self.config.auto_checkpoint: self.save()
         return AgentResult(text, self.state, decision=decision, trace_id=len(self.trace))
 
@@ -600,7 +599,6 @@ class NSARuntime:
         self.state = replace(self.state, soft=replace(self.state.soft, **self.last_system_one_tick.state_soft_updates),
                              step=self.state.step + 1,
                              provenance=self.state.provenance.extend(transformation="system-one.tick"))
-        self._cce.set_state(self.state)
         self._sync_canonical()
         return self.last_system_one_tick
     def system_one_select_tool(self):
@@ -620,7 +618,6 @@ class NSARuntime:
     def canonical_tick(self, tick: TickInput | None = None):
         result = self._canonical_cce.tick(tick)
         self.state = self._canonical_cce.state
-        self._cce.set_state(self.state)
         return result
 
     def cognitive_metrics(self) -> Mapping[str, float | int]:
@@ -641,7 +638,6 @@ class NSARuntime:
         if self.checkpoint is None: raise RuntimeError("no checkpoint store configured")
         self.state = decode_state(self.checkpoint.load().state)
         self._canonical_cce.restore_state(self.state)
-        self._cce.set_state(self.state)
         return self.state
 
     def trace_records(self) -> tuple[dict[str, Any], ...]:
