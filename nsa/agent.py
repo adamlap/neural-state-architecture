@@ -138,8 +138,17 @@ class NSARuntime:
         self.cognitive = CognitiveSubstrate(switches=self.config.cognitive_switches, workspace_capacity=self.config.cognitive_workspace_capacity) if self.config.cognitive_enabled else None
         self.cognitive_state = CognitiveState(switches=self.config.cognitive_switches); self.active = ActiveCognition() if self.config.embodied_enabled else None; self.active_state = ActiveCognitionState()
         self._continuous_transition = continuous_transition or self._continuous_state_maintenance
-        self._cce = ContinuousCognitiveEngine(self.state, self._continuous_transition, interval_seconds=self.config.continuous_interval_seconds, enabled=self.config.continuous_enabled, fail_closed=self.config.continuous_fail_closed)
-        self._canonical_cce = CanonicalCCERuntime(self.state, interval_seconds=self.config.continuous_interval_seconds, enabled=False, fail_closed=self.config.continuous_fail_closed)
+        self._canonical_cce = CanonicalCCERuntime(
+            self.state,
+            system_one=self.system_one,
+            interval_seconds=self.config.continuous_interval_seconds,
+            enabled=self.config.continuous_enabled,
+            fail_closed=self.config.continuous_fail_closed,
+            tick_input_provider=self._continuous_tick_input,
+            on_state_commit=self._on_canonical_state_commit,
+        )
+        # Compatibility surface: this is the canonical CCE scheduler, not a second engine.
+        self._cce = self._canonical_cce.engine
         if self.config.provenance_window:
             for engine in (self._canonical_cce.transaction_engine, self._canonical_cce._async_transaction_engine):
                 engine.validator.provenance_window = self.config.provenance_window
@@ -195,6 +204,30 @@ class NSARuntime:
         if self.cognitive is not None or self.active is not None:
             self._run_cognitive_transition(state.semantic.value, confidence=state.soft.confidence)
         return replace(state, provenance=state.provenance.extend(transformation="cce.heartbeat"), step=state.step + 1)
+
+    def _continuous_tick_input(self, state: CanonicalState) -> TickInput:
+        """Translate the legacy heartbeat proposal into a governed CCE transition."""
+        proposed = self._continuous_transition(state)
+        if not isinstance(proposed, CanonicalState):
+            raise TypeError("continuous_transition must return CanonicalState")
+        if proposed.goals != state.goals or proposed.hard != state.hard:
+            raise ValueError("continuous_transition cannot mutate governed goals or hard state")
+        return TickInput(
+            observation={"continuous_heartbeat": state.summary()},
+            semantic_update=proposed.semantic.value,
+            soft_updates={
+                "confidence": float(proposed.soft.confidence),
+                "uncertainty": float(proposed.soft.uncertainty),
+                "risk": float(proposed.soft.risk),
+            },
+            reason="continuous cognitive heartbeat",
+            provenance_source="nsa.agent.continuous",
+            metadata={"proposed_step": proposed.step},
+        )
+
+    def _on_canonical_state_commit(self, state: CanonicalState) -> None:
+        """Keep the public facade's state view on the canonical committed revision."""
+        self.state = state
 
     def observe(self, payload: Any, *, source: str = "text", confidence: float = 1.0, provenance: str = "local",
                 integrity: Optional[IntegrityLabel] = None, envelope: Optional[IngressEnvelope] = None, extract: bool = True,
@@ -549,7 +582,7 @@ class NSARuntime:
         return AgentResult(text, self.state, decision=decision, trace_id=len(self.trace))
 
     run = step
-    def continuous_tick(self) -> bool: ok = self._cce.tick(); self.state = self._cce.state; self._sync_canonical(); return ok
+    def continuous_tick(self) -> bool: return self._cce.tick()
     def continuous_start(self) -> bool: return self._cce.start()
     def continuous_stop(self, timeout: float | None = None) -> bool: return self._cce.stop(timeout=timeout)
     def continuous_set_enabled(self, enabled: bool) -> None: self._cce.set_enabled(enabled)
