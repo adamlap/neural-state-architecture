@@ -60,6 +60,7 @@ class CanonicalCCERuntime:
         enabled: bool = False,
         fail_closed: bool = True,
         tick_input_provider: Callable[[CanonicalState], TickInput] | None = None,
+        on_state_commit: Callable[[CanonicalState], None] | None = None,
     ) -> None:
         self.system_one = system_one
         if selector is None and system_one is not None:
@@ -88,6 +89,7 @@ class CanonicalCCERuntime:
         self._pending_lock = threading.Lock()
         self._operation_lock = threading.Lock()
         self._tick_input_provider = tick_input_provider
+        self._on_state_commit = on_state_commit
         self.engine = ContinuousCognitiveEngine(
             initial_state,
             self._step,
@@ -118,6 +120,8 @@ class CanonicalCCERuntime:
     def _sync_engine_views(self, state: CanonicalState) -> None:
         self._async_transaction_engine.state = state
         self.engine.set_state(state)
+        if self._on_state_commit is not None:
+            self._on_state_commit(state)
 
     @property
     def state(self) -> CanonicalState:
@@ -152,7 +156,7 @@ class CanonicalCCERuntime:
             self._async_transaction_engine.state = state
             self._async_transaction_engine.trajectory = trajectory
             self._async_transaction_engine._event_counter = 0
-            self.engine.set_state(state)
+            self._sync_engine_views(state)
             with self._pending_lock:
                 self._pending.clear()
             return state
@@ -235,7 +239,7 @@ class CanonicalCCERuntime:
             )
             state = self._async_transaction_engine.state
             self.transaction_engine.state = state
-            self.engine.set_state(state)
+            self._sync_engine_views(state)
             if self.journal is not None:
                 self.journal.append(self.transaction_engine.trajectory.latest, state=state)
             return result
