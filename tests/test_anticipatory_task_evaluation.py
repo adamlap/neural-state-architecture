@@ -140,7 +140,7 @@ def test_deep_call_budget_is_enforced_without_silent_fast_fallback():
 
 
 def test_full_suite_runs_three_matched_conditions():
-    report = asyncio.run(evaluate_suite(suite(), RecordingAdapter, evaluator))
+    report = asyncio.run(evaluate_suite(suite(), RecordingAdapter, lambda: evaluator))
     assert set(report["conditions"]) == {"fast", "anticipatory", "deep"}
     assert report["synthetic_results"] is False
     assert report["peak_python_memory_bytes"] > 0
