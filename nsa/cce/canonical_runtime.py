@@ -117,9 +117,10 @@ class CanonicalCCERuntime:
         with self._pending_lock:
             return self._pending.popleft() if self._pending else None
 
-    def _sync_engine_views(self, state: CanonicalState) -> None:
+    def _sync_engine_views(self, state: CanonicalState, *, update_scheduler: bool = True) -> None:
         self._async_transaction_engine.state = state
-        self.engine.set_state(state)
+        if update_scheduler:
+            self.engine.set_state(state)
         if self._on_state_commit is not None:
             self._on_state_commit(state)
 
@@ -188,7 +189,12 @@ class CanonicalCCERuntime:
         with self._pending_lock:
             self._pending.append(tick)
 
-    def tick(self, tick: TickInput | None = None) -> CognitiveTransaction:
+    def _execute_sync_tick(
+        self,
+        tick: TickInput | None,
+        *,
+        update_scheduler: bool,
+    ) -> CognitiveTransaction:
         if not self._operation_lock.acquire(blocking=False):
             raise ConcurrentTransitionError("a CCE transition is already active")
         try:
@@ -208,12 +214,15 @@ class CanonicalCCERuntime:
                     metadata=item.metadata,
                 )
             state = self.transaction_engine.state
-            self._sync_engine_views(state)
+            self._sync_engine_views(state, update_scheduler=update_scheduler)
             if result is not None and self.journal is not None:
                 self.journal.append(self.transaction_engine.trajectory.latest, state=state)
             return result
         finally:
             self._operation_lock.release()
+
+    def tick(self, tick: TickInput | None = None) -> CognitiveTransaction:
+        return self._execute_sync_tick(tick, update_scheduler=True)
 
     async def tick_async(
         self,
@@ -249,7 +258,9 @@ class CanonicalCCERuntime:
     def _step(self, _state):
         try:
             tick = self._tick_input_provider(self.state) if self._tick_input_provider else None
-            self.tick(tick)
+            # The enclosing ContinuousCognitiveEngine commits its own scheduler
+            # snapshot after this callback. Do not call engine.set_state here.
+            self._execute_sync_tick(tick, update_scheduler=False)
         except ConcurrentTransitionError:
             # A manual/async transition already owns the writer. Skip this heartbeat;
             # queued intake remains available for the next scheduler pass.
