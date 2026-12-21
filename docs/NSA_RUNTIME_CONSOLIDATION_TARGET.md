@@ -1,0 +1,138 @@
+# NSA runtime consolidation target
+
+**Status:** implementation target aligned with accepted `PLAN.md`, ADR-017 and ADR-018. This is not a new ADR and does not resolve any still-proposed policy decisions.  
+**Purpose:** turn the source inventory into a single, testable runtime boundary before adding more cognitive capabilities.
+
+## 1. Design rule
+
+NSA should expose one application-facing runtime and one serialized state-commit path. Internal components may have separate state types when they represent genuinely different domains, but no fact may have two competing authoritative owners, and no component may create a second autonomous agent loop.
+
+The accepted public boundary remains `nsa.NSA` / CCE. The cognitive runtime, governance monitor, sensory ingress and persistent-goal controller are components of that application runtime, not competing public runtimes.
+
+## 2. Target component boundaries
+
+```text
+Application / API / CLI
+        |
+        v
+nsa.NSA  (stable public facade; lifecycle and compatibility boundary)
+        |
+        v
+Integrated application runtime (one orchestration lifecycle)
+        |
+        +---- Canonical CCE / serialized commit service
+        |       - sole owner of CanonicalState transitions
+        |       - one scheduler and ordered commit lane
+        |       - authorization, effect lifecycle, provenance and audit
+        |
+        +---- GovernedCognitiveRuntime
+        |       - owns ReferenceMonitor and governed domains
+        |       - wraps UnifiedCognitiveRuntime
+        |       - model proposes; runtime authorizes and commits
+        |
+        +---- NSAOperatingRuntime (sensory ingress component)
+        |       - bounded event intake and attention
+        |       - no second LLM/agent loop
+        |       - emits observations to the canonical runtime
+        |
+        +---- PersistentCognitionRunner
+        |       - goal/progress/retry controller only
+        |       - no independent cognitive state owner
+        |       - checkpoints paired with runtime revision
+        |
+        +---- Memory and geometric retrieval indexes
+                - derived/index state with provenance
+                - no competing source-of-truth memory
+```
+
+### Component contracts
+
+| Component | Target responsibility | Must not own/do |
+|---|---|---|
+| `nsa.NSA` | Stable public facade, configuration, lifecycle, compatibility adapters and state snapshots | Start a second transition engine or keep a shadow canonical state |
+| Canonical CCE | Sole authority for `CanonicalState` transitions and commit order; sync and async APIs submit to the same writer | Allow sync, async and scheduler paths to mutate separate state copies independently |
+| `UnifiedCognitiveRuntime` | Cognitive proposal, retrieval, allocation, belief/need updates and typed decision output | Treat model output as authority; execute effects while holding the canonical state lock |
+| `GovernedCognitiveRuntime` | Reference monitor, ownership domains, authorization, lineage, audit and policy mediation around the cognitive runtime | Start a parallel agent loop or duplicate the canonical state |
+| `IntegratedCognitiveRuntime` | Internal composition adapter that wires governance, cognition, sensory ingress and persistence into the public runtime | Remain a second application-facing runtime with an independent lifecycle |
+| `NSAOperatingRuntime` | Sensor event intake, bounded queues, attention and conversion to observations | Maintain private long-term cognitive memory or execute autonomous LLM actions |
+| `PersistentCognitionRunner` | Goal scheduling, progress assessment, bounded retries, pause/stop and completion checks | Own a second copy of cognitive state or claim persistence without a paired runtime checkpoint |
+| `SensoryAssistant` | Thin API/language adapter over the integrated runtime | Construct its own `NSARuntime`, private cognitive queues, duplicate histories or parallel locks |
+| Legacy `CognitiveRuntime` / `NSALocalRuntime` | Compatibility during migration, with explicit legacy status | Receive new features or be used as alternate production runtime paths |
+
+## 3. State ownership rules
+
+Separate state types are acceptable only when their semantics and owners are explicit.
+
+| State domain | Authoritative owner | Other representations |
+|---|---|---|
+| Canonical hard/soft state, goals and transition history | Canonical CCE | Immutable snapshots and read models only |
+| Cognitive beliefs, observations, predictions, information needs and allocation state | One `UnifiedCognitiveRuntime` instance, mediated by `GovernedCognitiveRuntime` | Read-only views for API, UI and controller |
+| Governance identity, owned domains, policy decisions and audit chain | `ReferenceMonitor` / governance kernel | Checkpoint references and audit readers |
+| Sensory events and short-lived buffering | `NSAOperatingRuntime` | Events admitted to the canonical runtime; no shadow long-term memory |
+| Persistent goal/controller state | `PersistentCognitionRunner` | Paired checkpoint metadata referencing the exact runtime revision |
+| Long-term memory | One versioned memory repository after retention policy is resolved | Temporal and geometric structures are retrieval indexes, not independent authorities |
+| Geometric embeddings, trajectories and strategy statistics | Governed derived-data stores with encoder/version/provenance metadata | Rebuildable indexes where practical |
+
+`CanonicalState` and `CognitiveRuntimeState` may remain distinct. The requirement is that the mapping between them is explicit, each state domain has one writer, and updates cannot silently diverge. Do not merge memory stores or choose retention/deletion semantics until the relevant proposed ADR decision is accepted.
+
+## 4. Concurrency and effect lifecycle
+
+The current runtime has both executor-under-lock and multiple-CCE-writer risks. The target contract is:
+
+1. Intake is append-only and remains available while a model, tool or evidence evaluator is working.
+2. Model proposals, external tool effects and independent evidence evaluation run outside the canonical state lock.
+3. Authorization and capability reservation happen before an effect. The reference monitor remains the enforcement point.
+4. Every operation carries a monotonic operation ID and the state revision from which it was planned.
+5. The canonical writer commits completion events in a defined order. A result is reconciled against the latest state; it must not overwrite observations admitted while the effect was running.
+6. Effect lifecycle is explicit: planned, authorized, executing, completed, failed or uncertain. A timeout after an external side effect is not treated as proof that the side effect did not happen.
+7. Sync ticks, async ticks, scheduler ticks and restore operations all submit to the same writer/commit-order contract. No public method may bypass it by mutating a transaction engine directly.
+8. Audit append and state commit ordering are defined and tested. Failure to audit or commit after an external effect is surfaced as an uncertain operation, not silently retried.
+
+Implementation may use an actor/command queue or another mechanism, but it must satisfy the observable contract above. Do not add a simple blocking lock around slow external work and call that concurrency-safe.
+
+## 5. Checkpoint and recovery contract
+
+A supported restart-safe profile must checkpoint the complete state required to resume the advertised runtime, under one checkpoint ID and commit revision:
+
+- canonical CCE state and trajectory/journal head;
+- unified cognitive runtime state;
+- governance domain snapshot and audit head;
+- persistent-goal/controller state;
+- sensory state that is required for continuity;
+- memory/geometry references and schema/encoder versions;
+- checkpoint format version, owner/profile, monotonic sequence, checksums and component manifest.
+
+Restore must validate the whole manifest and component revisions before exposing the runtime. Partial restore must fail closed or enter an explicit recovery state. Restore creates fresh authority; persisted data does not restore credentials or permissions.
+
+The current local single-owner profile remains the only supported baseline until multi-owner K3 is accepted. Checksums detect accidental corruption; they do not prove malicious rollback resistance. External effects are not exactly-once. A crash after an effect but before its completion record must restore as uncertain and require reconciliation.
+
+## 6. Migration sequence
+
+| Step | Work | Exit test |
+|---|---|---|
+| M0 | Add failing regression tests for dual CCE state divergence, checkpoint round-trip after canonical ticks, and concurrent sync/async/scheduler/restore operations | Tests reproduce current ambiguity/races deterministically |
+| M1 | Define the canonical CCE state API and one-writer contract; make sync, async and scheduler paths use one commit service | No independent mutable transaction-engine copies can commit concurrently |
+| M2 | Rewire `NSARuntime` to one canonical CCE owner; make `cce`, `canonical_cce`, `continuous_tick`, `canonical_tick`, `save` and `load_state` coherent compatibility surfaces | Save/restore and API parity tests pass; no shadow canonical state |
+| M3 | Put `UnifiedCognitiveRuntime` inside the governed runtime lifecycle and route actions through the canonical commit/effect lifecycle | One cognitive loop, reference-monitor complete mediation, concurrent intake remains live |
+| M4 | Integrate sensory ingress and persistent cognition as components of the same application runtime | One scheduler; bounded intake; paired checkpoints; no duplicate state owners |
+| M5 | Migrate `SensoryAssistant` to the integrated public runtime | Assistant has no private cognitive memory/agent loop; old behavior parity tests pass |
+| M6 | Mark legacy runtime paths deprecated, document migration and remove them only after downstream compatibility tests pass | No production imports of deprecated runtimes; package compatibility tests pass |
+| M7 | Expand crash/restart, multi-writer, rollback, retention and deletion tests as ADR decisions permit | Each advertised persistence profile has a verified coverage matrix |
+
+## 7. Release gates
+
+Do not call runtime consolidation complete until all of these are true:
+
+- Exactly one application-facing runtime lifecycle per session.
+- Exactly one canonical CCE writer and scheduler per session.
+- One authoritative owner for each state domain, with explicit mappings between state types.
+- No slow external executor or evaluator runs under the canonical state lock.
+- Deterministic ordering tests cover concurrent sync/async/scheduler/restore operations.
+- Sensory assistant has no independent agent loop or private cognitive state.
+- Save/restore round-trips every state component advertised by the selected profile.
+- Uncertain external effects are represented explicitly and never blindly replayed.
+- Full tests, package builds and matched baseline experiments pass on the same release commit.
+
+## 8. Explicit non-goals and claim limits
+
+This consolidation does not establish AGI, consciousness, general causal reasoning, universal model independence, malicious rollback resistance, distributed multi-owner correctness or exactly-once external effects. GCS remains opt-in until it beats matched baselines. Multi-owner authority and unresolved retention policy remain governed by their proposed ADRs. New cognitive features should consume this runtime; they must not create another runtime.
