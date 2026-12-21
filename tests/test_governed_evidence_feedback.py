@@ -58,7 +58,7 @@ def test_unhelpful_evidence_does_not_resolve_need_and_is_audited():
         assert step.sought_question == "What does the source say?"
         assert step.evidence_useful is False
         assert runtime.state.information_needs
-        observation = runtime.state.observations[-1]
+        observation = next(item for item in runtime.state.observations if item.get("kind") == "information")
         assert observation["evidence_useful"] is False
         assert observation["evidence_evaluated"] is True
         entries = runtime.audit.entries
@@ -119,4 +119,44 @@ def test_evaluator_exception_preserves_observation_and_need():
         assert runtime.state.information_needs
         assert runtime.state.observations[-1]["result"] == "The source says the answer is 42."
         assert any(entry.kind == "information_evidence_error" for entry in runtime.audit.entries)
+    asyncio.run(run())
+
+
+
+def test_async_evaluator_does_not_hold_state_lock_during_intake():
+    async def run():
+        started = asyncio.Event()
+        release = asyncio.Event()
+
+        async def evaluate(question, result):
+            started.set()
+            await release.wait()
+            return True
+
+        runtime = _runtime(evaluate)
+        cycle = asyncio.create_task(runtime.step("research task"))
+        await asyncio.wait_for(started.wait(), timeout=1.0)
+
+        intake = await asyncio.wait_for(
+            runtime.add_observation({"kind": "concurrent", "text": "arrived during evaluation"}),
+            timeout=0.2,
+        )
+        assert any(
+            item.get("kind") == "concurrent"
+            for item in intake.observations
+            if isinstance(item, dict)
+        )
+
+        release.set()
+        step = await asyncio.wait_for(cycle, timeout=1.0)
+        state = runtime.state
+        information = next(
+            item for item in state.observations
+            if item.get("kind") == "information"
+        )
+        assert step.evidence_useful is True
+        assert information["evidence_evaluated"] is True
+        assert information["evidence_useful"] is True
+        assert any(item.get("kind") == "concurrent" for item in state.observations)
+        assert state.information_needs == ()
     asyncio.run(run())
