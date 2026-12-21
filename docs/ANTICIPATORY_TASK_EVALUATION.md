@@ -15,8 +15,11 @@ Each task episode is run under three conditions:
   reasoning and may raise a typed information need.
 - **deep:** always use the deep adapter as a quality/cost reference.
 
-Every condition receives the same per-episode token and deep-call limits. A
-budget denial stops the episode; it does not silently substitute another model.
+Every condition receives the same per-episode token and deep-call limits. The
+token ceiling is a stop-after-call limit: because actual prompt/input token
+usage is only known after the adapter returns, a final call can overshoot it;
+that overrun is counted and no subsequent calls are made. A deep-call budget
+denial stops the episode; it does not silently substitute another model.
 Adapters are recreated per condition to reduce cross-condition state leakage.
 
 ## Task data
