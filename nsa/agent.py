@@ -167,6 +167,9 @@ class NSARuntime:
             provenance_source="nsa.agent.compatibility",
             metadata={"legacy_step": self.state.step},
         ))
+        # Canonical CCE is the authoritative state after the governed transition.
+        self.state = self._canonical_cce.state
+        self._cce.set_state(self.state)
 
     def _run_cognitive_transition(self, observation: Any, *, confidence: float = 1.0, action: Any = None) -> None:
         if self.cognitive is not None: self.cognitive_state = self.cognitive.transition(self.cognitive_state, observation, confidence=confidence, action=action)
@@ -560,6 +563,7 @@ class NSARuntime:
                              step=self.state.step + 1,
                              provenance=self.state.provenance.extend(transformation="system-one.tick"))
         self._cce.set_state(self.state)
+        self._sync_canonical()
         return self.last_system_one_tick
     def system_one_select_tool(self):
         if self.system_one is None or self.system_one_tools is None:
@@ -575,7 +579,11 @@ class NSARuntime:
     def canonical_cce(self) -> CanonicalCCERuntime: return self._canonical_cce
     @property
     def cognitive_trajectory(self): return self._canonical_cce.trajectory
-    def canonical_tick(self, tick: TickInput | None = None): return self._canonical_cce.tick(tick)
+    def canonical_tick(self, tick: TickInput | None = None):
+        result = self._canonical_cce.tick(tick)
+        self.state = self._canonical_cce.state
+        self._cce.set_state(self.state)
+        return result
 
     def cognitive_metrics(self) -> Mapping[str, float | int]:
         m=self.cognitive_state.metrics; r={"workspace_ignitions":m.workspace_ignitions,"broadcast_coverage":m.broadcast_coverage,"prediction_error":m.prediction_error,"integration":m.integration,"recurrence":m.recurrence,"self_model_accuracy":m.self_model_accuracy,"cognitive_continuity":m.cognitive_continuity,"information_gain":m.information_gain}
@@ -594,6 +602,7 @@ class NSARuntime:
         """Restore the complete canonical state with integrity verification."""
         if self.checkpoint is None: raise RuntimeError("no checkpoint store configured")
         self.state = decode_state(self.checkpoint.load().state)
+        self._canonical_cce.restore_state(self.state)
         self._cce.set_state(self.state)
         return self.state
 
