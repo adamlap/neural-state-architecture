@@ -2,7 +2,7 @@ name: Package build and isolated install
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feat/runtime-consolidation-m0"]
   pull_request:
   workflow_dispatch:
 
