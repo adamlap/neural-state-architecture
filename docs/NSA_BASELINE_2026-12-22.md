@@ -1,0 +1,76 @@
+# NSA baseline report — 2026-12-22
+
+This report records the Phase 0 repository refresh. It is an inventory, not a claim that the full reproducibility gate has passed.
+
+## Repository snapshot
+
+- Repository: [adamlap/neural-state-architecture](https://github.com/adamlap/neural-state-architecture)
+- Default branch: `main`
+- Reviewed HEAD: [`7b5017a6a60c50f2d2c0087675f9eeab94aac2fd`](https://github.com/adamlap/neural-state-architecture/commit/7b5017a6a60c50f2d2c0087675f9eeab94aac2fd) — `docs: add NSA next-level execution plan`
+- Previous implementation baseline: `9fa985d22faf40a1889f800429f5aa7a3c6efbb0`
+- Execution tracker: [NSA Next-Level Execution Plan](NSA_NEXT_LEVEL_EXECUTION_PLAN.md)
+
+## Pull requests and branches
+
+### Open pull request
+
+Only one open PR was returned by GitHub:
+
+- [#130 — close the governed evidence feedback loop](https://github.com/adamlap/neural-state-architecture/pull/130)
+- Current head: `4115eb9b15bf290bfbfcaa8579881ebe0f2b3a40`
+- Base recorded by PR: `89db25bb1afdc0d69252eed369c0cb7ca17a9fff`; current main has advanced to `7b5017a6`.
+- Branch comparison: 5 commits ahead and 6 behind main; GitHub reports mergeable.
+- Scope: 3 files — governed evidence feedback documentation, `UnifiedCognitiveRuntime`, and focused tests.
+- The original PR-head test run [50816852859](https://github.com/adamlap/neural-state-architecture/actions/runs/50816852859) passed before the latest hardening commits.
+- Review hardening added strict `bool | None` result validation (so integers such as `1` are not accepted as booleans), an accurate awaitable type, and tests for invalid evaluator output and evaluator exceptions. The new head run [50923342706](https://github.com/adamlap/neural-state-architecture/actions/runs/50923342706) was in progress at the time of this report.
+- The evaluator does not grant authority or promote retrieved content to verified memory. A remaining architectural concern is that the runtime currently awaits tool execution and the new evaluator while holding its state lock. Root `PLAN.md` already records this executor-lock defect as E-04; it must be addressed in runtime consolidation rather than silently treated as solved by this PR.
+
+### Branch inventory
+
+GitHub returned 47 branches including `main` (46 non-main branches). Comparison against current main found:
+
+- 35 branches with unique commits and divergence from main.
+- 11 branches with zero commits ahead and only behind main.
+- No branch was fast-forward-only relative to main.
+
+The 11 behind-only branches are: `feat/earned-trust`, `feat/nsa-experiment-record-replay`, `feat/nsa-local-control-harness`, `feat/nsa-operating-runtime-core`, `feat/predictive-self-organisation`, `feat/semantic-conditions`, `feat/sensory-expectations`, `feat/sensory-runtime-orchestration`, `research/coherent-state-foundation`, `research/holographic-state-field`, and `tmp/pr127-base-refresh`.
+
+The divergent branches fall into several overlapping work families:
+
+- Runtime/cognition: anticipatory control and task evaluation, contextual and learned geometric dynamics, geometric substrate, native decision heads, persistent cognition, public APIs/state migrations, strategic feedback/system-one integration, temporal trajectory memory.
+- Sensory/runtime integration: continuous sensory substrate and continuous system-one control plane.
+- Residency/model execution: adaptive residency, MoE device-map hardening, substrate coordinator, prefetch telemetry, benchmark/cache grids, complete residency integration, universal model residency.
+- Research/evaluation: architecture audit reset, benchmark v1, selective-memory benchmark v2, temporal-memory v3.
+- Infrastructure/integration: CI workflow consolidation, Ollama server and task adapter, operating-environment defaults, Jarvis integration.
+
+These are not safe to merge wholesale. Many are hundreds of commits behind and contain overlapping or superseded paths. The next step is a content-level triage against current main, retaining only isolated changes with a clear owner, tests, and a current-architecture fit. Do not delete branches until their unique work has been accounted for.
+
+## CI snapshot
+
+- Main NSA tests: [run 50923051282](https://github.com/adamlap/neural-state-architecture/actions/runs/50923051282). The full `tests/` suite and the early lint/configuration/CCE/self-state checks had passed; the temporal-attention research sweep was still running.
+- Main residency smoke: [run 50923051316](https://github.com/adamlap/neural-state-architecture/actions/runs/50923051316). Dependency installation was still running; residency smoke and end-to-end checks had not yet reported.
+- Updated PR-head NSA tests: [run 50923342706](https://github.com/adamlap/neural-state-architecture/actions/runs/50923342706). Dependency installation was still running.
+- Both main workflows on the previous implementation commit `9fa985d` completed successfully: [NSA tests 50919539030](https://github.com/adamlap/neural-state-architecture/actions/runs/50919539030) and [residency smoke 50919539374](https://github.com/adamlap/neural-state-architecture/actions/runs/50919539374).
+
+A workflow being in progress is not a pass. Recheck these run conclusions before closing Phase 0.
+
+## Evidence and architecture findings
+
+1. The root `PLAN.md` and ADR register remain the governing architecture documents. Proposed ADRs are not implementation authority.
+2. The accepted architecture explicitly requires one governed runtime, sensory integration as a runtime client, and opt-in experimental geometry until matched-baseline benefit is shown.
+3. The held-out cognitive-allocation result recorded in `PLAN.md` remains the important reference: retrieval-only reached 73% versus 33% plain 3B, while full allocation reached 45%, random routing 44%, and full plus evidence check 27%. The whole allocation stack has not demonstrated benefit.
+4. The newer seed-2 low-gain experiment is development evidence, not an independent held-out replication.
+5. The known E-04 executor-under-lock issue remains open. The new asynchronous evidence evaluator adds another callback that can extend the lock hold. This reinforces the need to fix transition/execution separation before claiming responsive concurrent intake.
+6. This refresh did not run a clean local checkout, package wheel/sdist build, isolated install, or re-run the retrieval/allocation reference experiment. Those remain Phase 0 tasks.
+
+## Phase 0 disposition
+
+- Repository/PR/branch/CI refresh: completed and recorded.
+- Clean-environment test matrix: partially evidenced by GitHub CI; final run conclusions pending.
+- Wheel/sdist and isolated install: not run.
+- Runtime/state-owner/call-graph inventory: not yet completed.
+- Capability-to-test/benchmark/evidence map: not yet completed.
+- Reference experiment reproduction and artifact audit: not run.
+- Baseline report: published.
+
+Do not mark Phase 0 complete until the outstanding items above are reproduced and recorded.
