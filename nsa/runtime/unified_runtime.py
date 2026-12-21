@@ -640,7 +640,9 @@ class UnifiedCognitiveRuntime:
                 # The tool result is already committed as an untrusted observation.
                 # Run potentially slow independent evaluation with no state lock held.
                 try:
-                    evaluation = self.evidence_evaluator(sought, copy.deepcopy(action_result))
+                    evaluation = await asyncio.to_thread(
+                        self.evidence_evaluator, sought, copy.deepcopy(action_result),
+                    )
                     if inspect.isawaitable(evaluation):
                         evaluation = await evaluation
                     if evaluation is not None and type(evaluation) is not bool:
