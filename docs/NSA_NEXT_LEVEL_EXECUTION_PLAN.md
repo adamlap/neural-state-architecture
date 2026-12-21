@@ -4,7 +4,7 @@
 
 **Relationship to the roadmap:** this is an execution tracker for the accepted full-architecture direction in [`PLAN.md`](../PLAN.md). It does not replace the roadmap, architecture specification, or ADR register. Foundational decisions remain subject to [`docs/adr/ADR-REGISTER.md`](adr/ADR-REGISTER.md); do not implement against a Proposed ADR.
 
-**Baseline reviewed:** `main` at `9fa985d22faf40a1889f800429f5aa7a3c6efbb0` (2026-12-21). Refresh this baseline before starting implementation because main may have advanced.
+**Baseline refreshed:** `main` at `7b5017a6a60c50f2d2c0087675f9eeab94aac2fd` (2026-12-22). See [the Phase 0 baseline report](NSA_BASELINE_2026-12-22.md).
 
 **Status convention**
 - `[ ]` not started
@@ -26,14 +26,14 @@
 
 **Goal:** make the current state reproducible before changing it.
 
-- [ ] Refresh `main`, open PRs, branch inventory and CI status; record the exact HEAD SHA and date.
+- [x] Refresh `main`, open PRs, branch inventory and CI status; record the exact HEAD SHA and date. See [the Phase 0 baseline report](NSA_BASELINE_2026-12-22.md).
 - [ ] Run the complete supported test matrix from a clean checkout and clean environment; save commands, versions, logs and results.
 - [ ] Build and install wheel and sdist in isolated environments; verify core imports without optional ML/research dependencies.
 - [ ] Inventory all runtime entry points, state owners, persistence stores, tool execution paths and sensory paths. Draw the actual call graph, not an aspirational one.
 - [ ] Map every active capability to implementation, tests, benchmark, artifact, status and known limitations.
 - [ ] Re-run the current retrieval/cognitive-allocation reference experiment from its committed manifest; verify task hashes, model IDs, decoding settings and raw result completeness.
 - [ ] Mark historical/invalid benchmarks clearly and ensure dashboards and summaries do not accidentally cite them.
-- [ ] Publish a baseline report linked from this plan.
+- [x] Publish a baseline report linked from this plan. The report explicitly records the remaining Phase 0 gaps.
 
 **Exit gate:** a new contributor can reproduce the baseline from documented commands; the runtime inventory and claim/evidence map agree with the code.
 
@@ -210,12 +210,12 @@ Append a dated entry whenever work is started, completed, blocked or materially 
 
 | Date | Phase/task | Change or evidence | Status | Links |
 |---|---|---|---|---|
-| 2026-12-22 | Plan created | Initial execution tracker based on `main` at `9fa985d` and current roadmap/ADR review. No implementation tasks are marked complete by this plan. | Created | [main](https://github.com/adamlap/neural-state-architecture/tree/main) |
+| 2026-12-22 | Plan created | Initial execution tracker based on `main` at `9fa985d` and current roadmap/ADR review. | Created | [main](https://github.com/adamlap/neural-state-architecture/tree/main) |\n| 2026-12-22 | Phase 0 baseline refresh | Refreshed main at `7b5017a`; inventoried 46 non-main branches and the sole open PR #130; recorded active CI runs and outstanding reproducibility gaps. Published the baseline report. | Partial — first and last Phase 0 tasks complete; CI still running | [baseline report](NSA_BASELINE_2026-12-22.md) · [PR #130](https://github.com/adamlap/neural-state-architecture/pull/130) · [main tests](https://github.com/adamlap/neural-state-architecture/actions/runs/50923051282) · [residency](https://github.com/adamlap/neural-state-architecture/actions/runs/50923051316) |
 
 ## Current known blockers and starting points
 
-- [ ] Recheck current status of [PR #130 — governed evidence feedback](https://github.com/adamlap/neural-state-architecture/pull/130).
-- [ ] Refresh the main-branch CI state; the reviewed test and residency runs were still in progress at the time of the prior review.
+- [~] Review [PR #130 — governed evidence feedback](https://github.com/adamlap/neural-state-architecture/pull/130): strict evaluator result validation and failure-path tests have been added; updated-head CI is running and the PR remains unmerged.
+- [~] Refresh the main-branch CI state: full pytest has passed on the reviewed main commit, while the temporal-attention research sweep and residency workflow are still running.
 - [ ] Resolve the applicable proposed ADRs before multi-owner sharing, provenance retention or external sensory-principal changes.
 - [ ] Reconcile this tracker with any newer changes already merged after the recorded baseline.
 - [ ] Assign owners and target dates only after the refreshed baseline and dependency graph are confirmed.
