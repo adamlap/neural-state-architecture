@@ -14,7 +14,7 @@ import inspect
 import time
 from math import isfinite
 from dataclasses import dataclass, field, replace
-from typing import Any, Callable, Hashable, Mapping, Protocol, Sequence
+from typing import Any, Awaitable, Callable, Hashable, Mapping, Protocol, Sequence
 
 from nsa.cognition.interfaces import ActionCandidate, Prediction
 from nsa.cognition.model import CognitiveContext, CognitiveModel, CognitiveProposal
@@ -165,6 +165,7 @@ class CognitiveRuntimeStep:
     sought_question: str | None = None
     supported: bool | None = None
     anticipation: AnticipationAssessment | None = None
+    evidence_useful: bool | None = None
 
 
 class UnifiedCognitiveRuntime:
@@ -231,6 +232,7 @@ class UnifiedCognitiveRuntime:
         seeker: InformationSeeker | None = None,
         anticipator: AnticipatoryController | None = None,
         evidence: Callable[[CognitiveProposal, tuple[Any, ...]], bool | None] | None = None,
+        evidence_evaluator: Callable[[str, Any], bool | None | Awaitable[bool | None]] | None = None,
         audit: AuditLog | None = None,
     ) -> None:
         limits = (max_observations, max_beliefs, max_predictions, max_memory, max_information_needs, max_goals, max_decisions)
@@ -253,6 +255,9 @@ class UnifiedCognitiveRuntime:
         self.seeker = seeker
         self.anticipator = anticipator
         self.evidence = evidence
+        # Optional independent evaluator for information returned by a governed tool.
+        # Its result never grants tool authority or marks memory verified.
+        self.evidence_evaluator = evidence_evaluator
         # Every authorization is recorded; pass a log with a path to keep it.
         self.audit = audit if audit is not None else AuditLog()
         self.tools = tools or ToolRegistry()
@@ -555,22 +560,34 @@ class UnifiedCognitiveRuntime:
                                 "action_id": record["action_id"], "cycle": cycle, "error": action_error,
                             })
 
+                evidence_useful = None
+                evaluate_evidence = (
+                    sought is not None and executed and self.evidence_evaluator is not None
+                )
                 if sought is not None and executed:
-                    # The answer is unverified evidence: an observation, not memory.
+                    # Commit the retrieved observation before scoring it. The evaluator
+                    # may call a model or remote service, so it must not hold the state lock.
                     gathered = {
                         "kind": "information",
                         "question": sought,
                         "tool": selected.action_id,
                         "result": copy.deepcopy(action_result),
+                        "evidence_useful": None,
+                        "evidence_evaluated": self.evidence_evaluator is None,
+                        "cycle": cycle,
                     }
                     if isinstance(action_result, str):
                         gathered["text"] = action_result
+                    # Without an evaluator, retrieval preserves the legacy resolution
+                    # behavior. With one, the need stays open until a positive result.
+                    resolved = self.evidence_evaluator is None
                     next_state = replace(
                         next_state,
                         observations=(next_state.observations + (gathered,))[-self._limits[0]:],
-                        information_needs=tuple(
-                            need for need in next_state.information_needs
-                            if need_key(need.question) != need_key(sought)
+                        information_needs=(
+                            tuple(need for need in next_state.information_needs
+                                  if need_key(need.question) != need_key(sought))
+                            if resolved else next_state.information_needs
                         ),
                     )
 
@@ -609,7 +626,7 @@ class UnifiedCognitiveRuntime:
                     )
 
                 self._state = next_state
-                return CognitiveRuntimeStep(
+                step_result = CognitiveRuntimeStep(
                     revision_before=current.revision,
                     revision_after=next_state.revision,
                     proposal=proposal,
@@ -623,7 +640,75 @@ class UnifiedCognitiveRuntime:
                     sought_question=sought,
                     supported=supported,
                     anticipation=anticipation,
+                    evidence_useful=evidence_useful,
                 )
+
+            if evaluate_evidence:
+                # The tool result is already committed as an untrusted observation.
+                # Run potentially slow independent evaluation with no state lock held.
+                try:
+                    evaluation = await asyncio.to_thread(
+                        self.evidence_evaluator, sought, copy.deepcopy(action_result),
+                    )
+                    if inspect.isawaitable(evaluation):
+                        evaluation = await evaluation
+                    if evaluation is not None and type(evaluation) is not bool:
+                        raise TypeError("evidence_evaluator must return bool or None")
+                    evidence_useful = evaluation
+                    self.audit.append("information_evidence", {
+                        "action_id": selected.action_id,
+                        "question_sha256": hashlib.sha256(sought.encode()).hexdigest(),
+                        "useful": evidence_useful,
+                        "cycle": cycle,
+                    })
+                except Exception as exc:
+                    # Retrieval succeeded; a scoring failure must not discard the
+                    # observation or silently call it useful.
+                    evidence_useful = None
+                    self.audit.append("information_evidence_error", {
+                        "action_id": selected.action_id,
+                        "cycle": cycle,
+                        # Exception messages may echo untrusted tool output; record type only.
+                        "error": type(exc).__name__,
+                    })
+
+                # Reconcile against the latest state so observations recorded while
+                # evaluation was in flight are preserved.
+                async with self._lock:
+                    current = self._state
+                    observations = list(current.observations)
+                    for index in range(len(observations) - 1, -1, -1):
+                        item = observations[index]
+                        if (
+                            isinstance(item, Mapping)
+                            and item.get("kind") == "information"
+                            and item.get("cycle") == cycle
+                            and item.get("question") == sought
+                            and item.get("tool") == selected.action_id
+                        ):
+                            updated = dict(item)
+                            updated["evidence_useful"] = evidence_useful
+                            updated["evidence_evaluated"] = True
+                            observations[index] = updated
+                            break
+                    needs = current.information_needs
+                    if evidence_useful is True:
+                        needs = tuple(
+                            need for need in needs
+                            if need_key(need.question) != need_key(sought)
+                        )
+                    self._state = self._replace(
+                        current,
+                        observations=tuple(observations),
+                        information_needs=needs,
+                    )
+                    step_result = replace(
+                        step_result,
+                        revision_after=self._state.revision,
+                        evidence_useful=evidence_useful,
+                    )
+
+            return step_result
 
     async def record_prediction_outcome(self, outcome: PredictionOutcome) -> CognitiveRuntimeState:
         """Attach observed evidence to a prior prediction without rewriting it."""
