@@ -181,6 +181,7 @@ class NSARuntime:
             self._canonical_cce.tick()
         except ConcurrentTransitionError:
             # Keep ingress available while another effect owns the commit gate.
+            pass
         # The canonical state remains the public state, including while intake is queued.
         self.state = self._canonical_cce.state
 
