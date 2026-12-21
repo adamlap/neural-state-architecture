@@ -315,11 +315,11 @@ async def evaluate_condition(
 async def evaluate_suite(
     tasks: Sequence[TaskCase],
     adapter_factory: Callable[[], ModelAdapter],
-    evaluator: Evaluator,
+    evaluator_factory: Callable[[], Evaluator],
     *,
     budget: RunBudget = RunBudget(),
 ) -> dict[str, Any]:
-    """Evaluate all conditions with fresh adapters and identical episode budgets."""
+    """Evaluate all conditions with fresh adapters/evaluators and identical budgets."""
     encoder_report = validate_task_suite(tasks)
     tracemalloc.start()
     conditions = {}
@@ -328,7 +328,7 @@ async def evaluate_suite(
             conditions[condition] = await evaluate_condition(
                 tasks,
                 adapter_factory(),
-                evaluator,
+                evaluator_factory(),
                 condition=condition,
                 budget=budget,
                 controller_factory=(
@@ -386,7 +386,7 @@ def main() -> None:
     report = asyncio.run(evaluate_suite(
         tasks,
         adapter_factory,
-        evaluator_factory(),
+        evaluator_factory,
         budget=RunBudget(args.max_tokens, args.max_deep_calls),
     ))
     rendered = json.dumps(report, indent=2, sort_keys=True)
