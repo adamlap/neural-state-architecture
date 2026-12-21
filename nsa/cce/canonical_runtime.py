@@ -286,7 +286,11 @@ class CanonicalCCERuntime:
                 else None
             )
             if tick is not None:
-                self.submit(tick)
+                try:
+                    self.submit(tick)
+                except OverflowError:
+                    # Concurrent intake filled the bounded queue; process queued work.
+                    pass
             # Drain one queued input in FIFO order. The enclosing scheduler commits
             # its own snapshot after this callback, so avoid a self-version update.
             self._execute_sync_tick(None, update_scheduler=False)
