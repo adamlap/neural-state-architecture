@@ -1,0 +1,68 @@
+name: Package build and isolated install
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nsa-package-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Build wheel and source distribution
+        run: |
+          python -m pip install build
+          python -m build --sdist --wheel --outdir dist
+          test -n "$(find dist -maxdepth 1 -name '*.whl' -print -quit)"
+          test -n "$(find dist -maxdepth 1 -name '*.tar.gz' -print -quit)"
+      - name: Install wheel in an isolated environment without optional dependencies
+        run: |
+          python -m venv .venv-wheel
+          .venv-wheel/bin/python -m pip install --no-deps dist/*.whl
+          .venv-wheel/bin/python - <<'PY'
+          import importlib.metadata
+          import sys
+          import nsa
+          from nsa.cce import CanonicalCCERuntime
+          from nsa.governance import IdentityRegistry, ReferenceMonitor
+          from nsa.runtime.unified_runtime import UnifiedCognitiveRuntime
+
+          assert importlib.metadata.version("neural-state-architecture") == "0.7.0"
+          assert "torch" not in sys.modules, "core package import unexpectedly loaded PyTorch"
+          print("wheel core import passed without optional dependencies")
+          PY
+      - name: Install source distribution in a separate isolated environment
+        run: |
+          python -m venv .venv-sdist
+          .venv-sdist/bin/python -m pip install --no-deps dist/*.tar.gz
+          .venv-sdist/bin/python - <<'PY'
+          import importlib.metadata
+          import sys
+          import nsa
+          from nsa.cce import CanonicalCCERuntime
+          from nsa.governance import IdentityRegistry, ReferenceMonitor
+          from nsa.runtime.unified_runtime import UnifiedCognitiveRuntime
+
+          assert importlib.metadata.version("neural-state-architecture") == "0.7.0"
+          assert "torch" not in sys.modules, "core package import unexpectedly loaded PyTorch"
+          print("sdist core import passed without optional dependencies")
+          PY
+      - name: Upload built distributions
+        uses: actions/upload-artifact@v4
+        with:
+          name: neural-state-architecture-distributions
+          path: dist/*
+          if-no-files-found: error
