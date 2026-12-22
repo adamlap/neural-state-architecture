@@ -37,6 +37,33 @@ def test_ranking_prefers_relevance_then_verification_and_skips_unusable_records(
     assert [item.record_id for item in found] == ["verified", "provisional", "weak"]
 
 
+def test_linked_retrieval_follows_a_rare_shared_word_only_when_enabled():
+    memory = (
+        record("link", "checkout service depends on billing service"),
+        *(record(f"noise{i}", f"team{i} service depends on part{i}") for i in range(8)),
+        record("target", "billing service depends on amber"),
+        record("rejected", "billing service depends on coral", MemoryValidation.REJECTED),
+        record("expired", "billing service depends on ivory", expires_at=2.0),
+    )
+    query = ("why is the checkout service failing",)
+
+    plain = MemoryRetriever(max_records=3).retrieve(memory, query, now=10.0)
+    linked = MemoryRetriever(max_records=3, linked=True).retrieve(memory, query, now=10.0)
+
+    assert "target" not in [item.record_id for item in plain]
+    assert [item.record_id for item in linked][:2] == ["link", "target"]
+    assert not {"rejected", "expired"} & {item.record_id for item in linked}
+
+
+def test_linked_retrieval_without_a_rare_query_word_keeps_the_plain_order():
+    memory = tuple(record(f"r{i}", f"service depends on part{i}") for i in range(8))
+    query = ("which service depends",)
+
+    assert MemoryRetriever(linked=True).retrieve(memory, query, 10.0) == (
+        MemoryRetriever().retrieve(memory, query, 10.0)
+    )
+
+
 def test_model_sees_only_retrieved_memory_and_the_decision_records_it():
     model = Spy()
     runtime = UnifiedCognitiveRuntime(

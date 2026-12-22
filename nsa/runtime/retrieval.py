@@ -9,6 +9,7 @@ validation status.
 from __future__ import annotations
 
 import re
+from collections import Counter
 from dataclasses import dataclass, field
 from math import isfinite, sqrt
 from typing import Any, Callable, Mapping, Sequence
@@ -52,12 +53,16 @@ class MemoryRetriever:
     Records are ranked by shared words (plus similarity when embedding), then
     verification, confidence and recency. Rejected and expired records are never
     returned. A good ``min_similarity`` depends on the embedding model.
+
+    With ``linked``, records naming a rare query word come first, followed by
+    records that share another rare word with them (one hop).
     """
 
     max_records: int = 5
     min_shared_terms: int = 1
     embed: Embed | None = None
     min_similarity: float = 0.3
+    linked: bool = False
     _cache: dict = field(default_factory=dict, init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
@@ -108,7 +113,31 @@ class MemoryRetriever:
                 verified = record.validation is MemoryValidation.VERIFIED
                 ranked.append(((score, verified, record.confidence, record.created_at), record))
         ranked.sort(key=lambda item: item[0], reverse=True)
-        return tuple(record for _, record in ranked[: self.max_records])
+        found = [record for _, record in ranked]
+        if self.linked:
+            found = self._follow_links(usable, found, wanted)
+        return tuple(found[: self.max_records])
+
+    def _follow_links(
+        self, usable: list[MemoryRecord], found: list[MemoryRecord], wanted: frozenset[str]
+    ) -> list[MemoryRecord]:
+        words = [terms(record.content) for record in usable]
+        counts = Counter(word for record_words in words for word in record_words)
+        limit = max(2, len(usable) // 4)
+        rare = {word for word, count in counts.items() if count <= limit}
+        by_record = dict(zip(map(id, usable), words))
+        seeds = [record for record in found if by_record[id(record)] & wanted & rare]
+        bridges = {word for record in seeds for word in by_record[id(record)]} & rare - wanted
+        chosen = {id(record) for record in seeds}
+        hops = [
+            (sum(1 / counts[word] for word in record_words & bridges), record)
+            for record, record_words in zip(usable, words)
+            if record_words & bridges and id(record) not in chosen
+        ]
+        hops.sort(key=lambda item: (item[0], item[1].confidence, item[1].created_at), reverse=True)
+        ordered = seeds + [record for _, record in hops]
+        chosen = {id(record) for record in ordered}
+        return ordered + [record for record in found if id(record) not in chosen]
 
 
 __all__ = ["MemoryRetriever", "observation_text", "terms"]

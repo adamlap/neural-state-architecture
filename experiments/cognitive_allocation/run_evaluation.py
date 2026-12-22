@@ -59,6 +59,7 @@ SHAPES = ("direct", "two_hop", "stale", "healthy")
 NO_FAULT = "no fault"
 PERSISTENT_ARMS = ("persistent_retrieval", "persistent_adaptive")
 SEEKER_ARMS = ("deep_low_gain", "deep_low_gain_checked")
+LINKED_ARMS = ("linked_retrieval_deep",)
 
 # The full runtime, and each variant as the parts it switches off.
 ALL_PARTS = frozenset({"agreement", "retrieval", "focus", "seeker"})
@@ -215,13 +216,19 @@ class Diagnoser:
             '"expected_information_gain": <0 to 1>, "goal": "<your next action in a few words>"}'
         )
         temperature, seed = (0.8, 8) if context.metadata.get("sample") == 1 else (0.0, 7)
+        replies = getattr(self.args, "replies", None)
+        key = (self.model, prompt, temperature, seed)
         if getattr(self.args, "offline", False):
             parsed = offline_response(prompt)
+        elif replies is not None and key in replies:
+            parsed = replies[key]
         else:
             parsed, _ = await asyncio.to_thread(
                 generate, self.args.base_url, self.model, prompt, self.args.num_ctx,
                 400 if self.reason else 200, temperature, seed,
             )
+            if replies is not None:
+                replies[key] = parsed
         self.remember(parsed)
         answer = str(parsed.get("answer") or "").strip().rstrip(".").casefold()
         answer = answer if answer in self.answers else ""
@@ -282,7 +289,8 @@ class RandomAllocator:
 async def run_case(name, case, args, history, embed, router, overrides=None) -> tuple[dict, dict]:
     persistent = name in PERSISTENT_ARMS
     adaptive = name == "persistent_adaptive"
-    parts_off = None if persistent else ARMS["full" if name in SEEKER_ARMS else name]
+    linked = name in LINKED_ARMS
+    parts_off = None if persistent or linked else ARMS["full" if name in SEEKER_ARMS else name]
     plain = parts_off is None
     records = tuple(
         MemoryRecord(
@@ -301,10 +309,10 @@ async def run_case(name, case, args, history, embed, router, overrides=None) -> 
         "initial_state": CognitiveRuntimeState(memory=records, **history),
         "evidence": lookup_supports if name.endswith("_checked") else None,
     }
-    retriever = MemoryRetriever(max_records=5, embed=embed)
+    retriever = MemoryRetriever(max_records=5, embed=embed, linked=linked)
     if plain:
         model = deep
-        if name == "retrieval_deep" or persistent:
+        if name == "retrieval_deep" or persistent or linked:
             options["retriever"] = retriever
         if adaptive:
             options["anticipator"] = AnticipatoryController(history_window=1, max_horizon=1, minimum_patterns=1)
@@ -544,7 +552,7 @@ def summarize(runs: list[dict], baseline: str = "plain_deep", *, per_shape=None)
 def evaluation_report(config, runs):
     arms = {run["arm"] for run in runs}
     baseline = "plain_deep"
-    if arms.intersection((*PERSISTENT_ARMS, *SEEKER_ARMS)) and baseline not in arms:
+    if arms.intersection((*PERSISTENT_ARMS, *SEEKER_ARMS, *LINKED_ARMS)) and baseline not in arms:
         baseline = "retrieval_deep" if "retrieval_deep" in arms else "persistent_retrieval"
     return {
         "config": config, "runs": runs, "baseline": baseline if baseline in arms else None,
@@ -575,17 +583,20 @@ async def main() -> None:
     parser.add_argument("--seeds", type=int, nargs="+", default=[101, 102, 103])
     parser.add_argument("--per-shape", type=int, default=10)
     parser.add_argument("--max-steps", type=int, default=5)
-    choices = [*ARMS, *PERSISTENT_ARMS, *SEEKER_ARMS]
+    choices = [*ARMS, *PERSISTENT_ARMS, *SEEKER_ARMS, *LINKED_ARMS]
     parser.add_argument("--arms", nargs="+", default=list(ARMS), choices=choices)
     parser.add_argument("--governed", action="store_true", help="run through the governance kernel")
     parser.add_argument("--offline", action="store_true", help="development functional comparison only")
+    parser.add_argument("--reuse-replies", action="store_true",
+                        help="answer identical requests identically across arms; timings become incomparable")
     parser.add_argument("--out", required=True)
     args = parser.parse_args()
     if set(args.arms).intersection(PERSISTENT_ARMS) and not args.governed:
         parser.error("persistent arms require --governed for all comparison arms")
 
     config = {k: v for k, v in vars(args).items()
-              if k not in ("out", "arms", "seeds", "offline") and (k != "governed" or v)}
+              if k not in ("out", "arms", "seeds", "offline")
+              and (k not in ("governed", "reuse_replies") or v)}
     if args.offline:
         if any(seed >= 100 for seed in args.seeds):
             parser.error("--offline requires development seeds below 100")
@@ -594,6 +605,9 @@ async def main() -> None:
         config = {"offline": True, "purpose": "functional comparison only", "model": "prompt-rules-v1",
                   "retrieval": "lexical", "governed": args.governed, "per_shape": args.per_shape,
                   "max_steps": args.max_steps}
+    if args.reuse_replies and (args.offline or os.path.lexists(args.out)):
+        parser.error("--reuse-replies needs a live model and a new output path")
+    args.replies = {} if args.reuse_replies else None
     runs: list[dict] = []
     if not args.offline and os.path.exists(args.out):
         saved = await asyncio.to_thread(_load_report, args.out)
