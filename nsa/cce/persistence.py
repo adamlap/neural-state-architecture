@@ -152,7 +152,7 @@ class TrajectoryJournal:
             if schema not in (LEGACY_SCHEMA, CURRENT_SCHEMA):
                 return False, f"unsupported journal schema at record {index}: {schema!r}"
             step, digest = record.get("step"), record.get("state_digest")
-            if type(step) is not int or step < previous_step:
+            if type(step) is not int or step < 0 or step < previous_step:
                 return False, f"trajectory step ordering violated at record {index}"
             if not isinstance(digest, str) or len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest):
                 return False, f"invalid state digest at record {index}"
