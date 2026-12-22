@@ -15,7 +15,7 @@ from nsa.cce.engine import CCEStatus, ContinuousCognitiveEngine
 from nsa.cce.events import CognitiveEvent, EventKind
 from nsa.cce.intake import DurableIntakeJournal
 from nsa.cce.persistence import TrajectoryJournal
-from nsa.cce.trajectory import TrajectoryRecord
+from nsa.cce.trajectory import CognitiveTrajectory, TrajectoryRecord
 from nsa.cce.transaction import CognitiveTransaction, CognitiveTransactionEngine
 from nsa.cognition.interfaces import ActionCandidate
 from nsa.core.capabilities import CapabilityAuthority, CapabilityToken
