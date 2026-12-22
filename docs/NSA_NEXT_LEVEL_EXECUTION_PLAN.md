@@ -235,8 +235,16 @@ Append a dated entry whenever work is started, completed, blocked or materially 
 - Main CI on that code revision passed: NSA tests run `50928716014` (1,695 passed, 12 skipped, 1 warning; focused SNM 18 passed; configurable SNM runtime 7 passed; HSF unit tests 32 passed; CCE invariants, self-state smoke, native transformer probe and temporal attention sweep passed). HSF research benchmarks were skipped by the explicit opt-in flag.
 - Main package build/isolated install `50928715998` and residency smoke `50928716023` passed.
 - Published `docs/NSA_TEMPORAL_ATTENTION_RESULTS_2026-12-22.md`; raw 27-file result artifact is attached to run `50928716014`. The strongest synthetic result is 100% persistent-change cue selection on baseline and held-out seeds; the same predictor scores 0% on transient-pulse onset and selects the offset 100%. Task-conditioned performance depends on the supplied prior being correctly ordered.
-- Opened PR #131 for the first runtime consolidation increment: one canonical CCE scheduler, serialized sync/async commits, bounded FIFO intake, guarded state-only checkpoints, restore conflict checks and public-state synchronization. The full suite, focused tests and package build passed on the preceding tested head; the latest PR revision is being revalidated after removing temporary CI branch filters.
-- Main is now at `138f7d0a0413d0a9aeaced10a98e19d494013b76`; this revision adds the temporal-attention report only. Its package, residency and NSA workflows passed.
+- Merged PR #131 at `e042cb221254206e5501aab7797e02c1a1ee169f`. Its merge-commit CI run `50930710360` passed the full suite, focused SNM tests, configurable SNM runtime, CCE invariants, self-state smoke, native transformer probe, temporal attention sweep and HSF unit tests; the package build `50930710359` passed. HSF research benchmarks remained intentionally skipped.
+- Main is now at `e042cb221254206e5501aab7797e02c1a1ee169f`. Post-merge main NSA, package and residency workflows were triggered (`50931503875`, `50931503618`, `50931503828`) and were pending/queued at the time of this update.
 - Non-blocking cleanup warnings to track: setuptools' TOML-table `project.license` deprecation (deadline 2027-02-18), unset `pytest-asyncio` default fixture loop scope, and `actions/upload-artifact@v4` Node 20 deprecation.
 
 **Phase 0 remains open:** the complete runtime call graph/state-ownership inventory, reference-experiment reproduction, and historical/invalid benchmark registry are not yet complete. Do not mark the phase exit gate satisfied.
+
+
+### 2026-12-22 — PR #131 merged; canonical CCE writer increment complete
+
+- PR #131 merged to `main` at `e042cb221254206e5501aab7797e02c1a1ee169f`.
+- The PR merge-commit workflow `50930710360` passed the full suite and all enabled research/unit checks; package build `50930710359` passed. The main post-merge workflows were triggered and are being checked separately.
+- The public `NSARuntime` now has one CCE scheduler: `_cce` is a compatibility alias to `_canonical_cce.engine`. Sync, async and scheduler transitions share the canonical operation gate; intake is bounded and FIFO; explicit transitions, restore and state-only checkpoints reject unsafe pending/active work.
+- This resolves the dual-scheduler portion of R-INV-01, but not the complete state-ownership problem. `NSARuntime.state` remains a mutable facade mirror; the low-level transaction engines remain exposed; the intake queue is in-memory; journal restore does not replay trajectory; and `save()` persists CanonicalState only. These remain explicit Phase 1/2 tasks.
