@@ -626,6 +626,35 @@ class CanonicalCCERuntime:
             self._pending.append(PendingIntake(intake_id, tick))
             return intake_id
 
+    def _run_sync_item(
+        self,
+        item: PendingIntake | None,
+        *,
+        update_scheduler: bool,
+    ) -> CognitiveTransaction:
+        if item is None:
+            result = self._transaction_engine.tick()
+        else:
+            tick_input = item.tick
+            result = self._transaction_engine.tick(
+                observation=tick_input.observation,
+                semantic_update=tick_input.semantic_update,
+                soft_updates=tick_input.soft_updates,
+                action_candidates=tick_input.action_candidates,
+                action_id=tick_input.action_id,
+                reason=tick_input.reason,
+                provenance_source=tick_input.provenance_source,
+                evidence_id=tick_input.evidence_id,
+                metadata=_metadata_with_intake_id(item),
+            )
+        state = self._transaction_engine.state
+        self._sync_engine_views(state, update_scheduler=update_scheduler)
+        if result is not None and self.journal is not None:
+            self.journal.append(self._transaction_engine.trajectory.latest, state=state)
+            if item is not None and item.intake_id is not None:
+                self.intake_journal.mark_processed(item.intake_id, detail="CCE trajectory record appended")
+        return result
+
     def _execute_sync_tick(
         self,
         tick: TickInput | None,
@@ -638,28 +667,35 @@ class CanonicalCCERuntime:
             raise ConcurrentTransitionError("a CCE transition is already active")
         try:
             item = self._take_pending(tick)
-            if item is None:
-                result = self._transaction_engine.tick()
-            else:
-                tick_input = item.tick
-                result = self._transaction_engine.tick(
-                    observation=tick_input.observation,
-                    semantic_update=tick_input.semantic_update,
-                    soft_updates=tick_input.soft_updates,
-                    action_candidates=tick_input.action_candidates,
-                    action_id=tick_input.action_id,
-                    reason=tick_input.reason,
-                    provenance_source=tick_input.provenance_source,
-                    evidence_id=tick_input.evidence_id,
-                    metadata=_metadata_with_intake_id(item),
-                )
-            state = self._transaction_engine.state
-            self._sync_engine_views(state, update_scheduler=update_scheduler)
-            if result is not None and self.journal is not None:
-                self.journal.append(self._transaction_engine.trajectory.latest, state=state)
-                if item is not None and item.intake_id is not None:
-                    self.intake_journal.mark_processed(item.intake_id, detail="CCE trajectory record appended")
-            return result
+            return self._run_sync_item(item, update_scheduler=update_scheduler)
+        finally:
+            self._operation_lock.release()
+
+    def submit_and_tick(self, tick: TickInput) -> tuple[str, CognitiveTransaction]:
+        """Accept, claim and execute one durable input atomically against the CCE writer gate."""
+        if self.intake_journal is None:
+            raise RuntimeError("submit_and_tick requires a durable intake journal")
+        if not isinstance(tick, TickInput):
+            raise TypeError("tick must be a TickInput")
+        if self._recovery_required:
+            raise PendingIntakeError("restore_latest() is required before CCE transitions")
+        if not self._operation_lock.acquire(blocking=False):
+            raise ConcurrentTransitionError("a CCE transition is already active")
+        try:
+            with self._pending_lock:
+                if self._recovery_required:
+                    raise PendingIntakeError("restore_latest() is required before CCE transitions")
+                if self._pending or self.intake_journal.pending():
+                    raise PendingIntakeError("strict durable transition requires an empty intake queue")
+                intake_id = self.intake_journal.accept(_encode_tick_input(tick))
+                try:
+                    self.intake_journal.claim(intake_id)
+                except Exception:
+                    if self.intake_journal.status(intake_id) == "accepted":
+                        self._pending.append(PendingIntake(intake_id, tick))
+                    raise
+            result = self._run_sync_item(PendingIntake(intake_id, tick), update_scheduler=True)
+            return intake_id, result
         finally:
             self._operation_lock.release()
 
