@@ -63,7 +63,7 @@ The intake and trajectory journals are separate plaintext JSONL files. Newly cre
 - [x] Runtime submission fsyncs before acknowledgement and enforces backpressure.
 - [x] Sync, async and scheduler drains claim and process in the same FIFO order.
 - [x] Intake IDs appear in committed and rejected CCE trajectory records.
-- [ ] Complete crash-injection matrix covers every external-effect boundary. Existing tests cover: acceptance before claim (safe FIFO replay), claim before trajectory record (uncertain quarantine), state commit before trajectory append (uncertain quarantine), trajectory append before terminal intake append (reconciliation to processed), and recovery after a truncated intake tail (including a second restart). Still required: explicit crash/fault injection during an external effect and after the provider reports success but before the canonical state commit.
+- [x] Exception-based crash-window injection covers acceptance before claim, after claim, during an external effect, after provider success but before canonical state commit, after in-memory state commit but before trajectory append, and after trajectory append but before terminal intake append. Recovery after a truncated intake tail is also tested across a second restart. These tests exercise failure boundaries, not an actual power-loss/SIGKILL test on every filesystem.
 - [x] Recovery automatically requeues accepted entries, reconciles processed entries, and quarantines unmatched claims as uncertain.
 - [x] Explicit resolution is audited and tested; uncertain entries are never retried by default.
 - [x] Multi-process writers are explicitly excluded by the single-writer deployment contract.
@@ -82,6 +82,6 @@ The integration tests currently exercise these restart windows:
 | After trajectory append, before intake terminal append | Reconcile as processed from the trajectory receipt | `test_restart_reconciles_crash_after_trajectory_append_before_intake_terminal` |
 | Intake journal tail loses claim/terminal records but retains acceptance | Reconcile from trajectory, then survive a second restart | `test_truncated_intake_tail_reconciliation_survives_a_second_restart` |
 
-The matrix is not complete: fault injection inside an external provider call and after provider success but before canonical state commit remains open. These cases are particularly important because a provider may have performed an effect even when the runtime cannot prove that outcome.
+The matrix now covers all named application-level failure windows using exception-based fault injection. It is not a hardware power-loss test; filesystem/device guarantees still depend on the operating system and storage stack. Provider effects may have occurred even when the runtime cannot prove the outcome, so unmatched claims remain uncertain.
 
 Both journal writer objects are private implementation details of `CanonicalCCERuntime`. Public diagnostics expose pending, in-flight, uncertain and trajectory-correlated processed IDs plus per-ID status; they do not expose append/claim/resolve methods. This is an API boundary, not a Python sandbox or security boundary.
