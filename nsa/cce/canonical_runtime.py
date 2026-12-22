@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import deque
+import math
 from dataclasses import dataclass
 from collections.abc import Mapping
 from types import MappingProxyType
@@ -11,6 +12,7 @@ from typing import Any, Callable, Mapping
 from nsa.cce.effects import TwoPhaseExecutor
 from nsa.cce.engine import CCEStatus, ContinuousCognitiveEngine
 from nsa.cce.persistence import TrajectoryJournal
+from nsa.cce.intake import DurableIntakeJournal
 from nsa.cce.transaction import CognitiveTransaction, CognitiveTransactionEngine
 from nsa.cce.async_transaction import AsyncCognitiveTransactionEngine
 from nsa.cce.trajectory import CognitiveTrajectory, TrajectoryRecord
