@@ -156,11 +156,30 @@ At the PR #131 snapshot, R-INV-01 was **partially resolved**. PR #132 subsequent
 
 ### Updated finding status
 
-R-INV-01 is **resolved for canonical CanonicalState ownership and duplicate scheduler removal**. Remaining concerns are no longer a mutable facade shadow:
-
-- `CanonicalCCERuntime.transaction_engine` and its async counterpart remain reachable, so direct low-level calls can bypass the intended public writer contract.
-- The bounded intake queue is memory-only and is not included in checkpoints.
+At the PR #132 snapshot, R-INV-01 was **resolved for canonical CanonicalState ownership and duplicate scheduler removal**. PR #133 subsequently narrowed the public engine API; see the post-PR #133 update below. The bounded intake queue remains memory-only and is not included in checkpoints.
 - Journal-backed restore still does not rebuild the complete in-memory CognitiveTrajectory.
 - `NSARuntime.save()` persists CanonicalState only; cognitive/active-cognition, memory, sensory and persistent-goal state remain separate lifecycle domains.
 - External effects and journal writes still lack an explicit uncertain-outcome/recovery protocol; no exactly-once claim is made.
 - CognitiveState and ActiveCognition remain separate from CanonicalState and are scheduled for later runtime integration.
+
+
+## Post-PR #133 update — 2026-12-22
+
+**Current code revision:** `main` at `62900d1ffb90fb926e6bf0987412a924b4130ecf`.
+
+### Public mutation surface narrowed
+
+- The synchronous and asynchronous transaction engines are now private implementation details of `CanonicalCCERuntime`; the public `transaction_engine` and `async_transaction_engine` attributes are removed.
+- The public `engine`/`NSARuntime.cce` surface is a read-only `CCESchedulerView`. It supports state inspection, tick, start, stop, enablement and status, but does not expose `set_state` or the underlying scheduler object.
+- `CanonicalCCERuntime.trajectory` and `NSARuntime.cognitive_trajectory` now return immutable `TrajectorySnapshot` objects rather than the mutable `CognitiveTrajectory` instance.
+- Sync/async event counts are available through read-only diagnostic properties. Provenance-window configuration goes through `set_provenance_window()`.
+
+R-INV-01 is now **resolved at the supported public API boundary**: one canonical state owner, one writer/scheduler path, no public direct transaction-engine handles, and no public mutable trajectory. Python private attributes remain implementation details, not a security boundary.
+
+### Remaining recovery and lifecycle gaps
+
+- The intake queue is volatile and not checkpointed.
+- Journal replay still needs to reconstruct the complete in-memory trajectory, including event payloads, IDs and receipts.
+- Checkpoints still cover CanonicalState only, not the full cognitive runtime, memory, active cognition, sensory queues or persistent goals.
+- External effects and journal writes still lack an explicit uncertain-outcome/recovery protocol; no exactly-once claim is made.
+- CognitiveState, ActiveCognition, UnifiedCognitiveRuntime, GovernedCognitiveRuntime, sensory ingress and the sensory assistant remain separate state/lifecycle domains.
