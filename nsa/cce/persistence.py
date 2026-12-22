@@ -200,12 +200,14 @@ class TrajectoryJournal:
             return True, "legacy v2 journal structurally verified; no historical hash chain"
         return True, "trajectory journal hash chain verified"
 
-    def replay_trajectory(self) -> CognitiveTrajectory:
-        """Reconstruct immutable trajectory records after validating the journal chain."""
+    def replay_trajectory(self, *, allow_legacy: bool = False) -> CognitiveTrajectory:
+        """Reconstruct trajectory records; legacy v2 requires explicit opt-in."""
         with self._lock:
             verified, reason = self.verify()
             if not verified:
                 raise ValueError(reason)
+            if "legacy v2" in reason and not allow_legacy:
+                raise ValueError("legacy v2 journal has no historical hash chain; pass allow_legacy=True to replay")
             raw_records = self.records()
             if not raw_records:
                 raise ValueError("cannot replay an empty trajectory journal")
@@ -293,7 +295,7 @@ class TrajectoryJournal:
             if not records:
                 return None, None
             state = self.latest_state(allow_legacy=allow_legacy)
-            trajectory = self.replay_trajectory()
+            trajectory = self.replay_trajectory(allow_legacy=allow_legacy)
             return state, trajectory
 
     def replay_states(self, *, allow_legacy: bool = False) -> tuple[CanonicalState, ...]:
