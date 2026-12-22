@@ -177,8 +177,16 @@ class NSARuntime:
         return self._canonical_cce.restore_latest(allow_legacy=allow_legacy)
 
     @property
+    def pending_intake_ids(self) -> tuple[str, ...]:
+        return self._canonical_cce.pending_intake_ids
+
+    @property
     def uncertain_intake_ids(self) -> tuple[str, ...]:
         return self._canonical_cce.uncertain_intake_ids
+
+    @property
+    def intake_recovery_required(self) -> bool:
+        return self._canonical_cce.recovery_required
 
     def resolve_uncertain_intake(self, intake_id: str, *, outcome: str) -> None:
         self._canonical_cce.resolve_uncertain_intake(intake_id, outcome=outcome)
