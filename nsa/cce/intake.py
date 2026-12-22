@@ -256,8 +256,9 @@ class DurableIntakeJournal:
     def reconcile(self, processed_ids: Iterable[str]) -> tuple[str, ...]:
         """Resolve claimed inputs against intake IDs found in verified CCE replay.
 
-        Claimed entries with a matching trajectory event become processed.
-        Unmatched claimed entries become uncertain and are never auto-replayed.
+        Accepted/uncertain entries with matching trajectory events are reconciled
+        as processed. Unmatched claimed entries become uncertain and are never
+        auto-replayed; accepted entries remain safe to replay.
         """
         processed = set(processed_ids)
         with self._lock:
@@ -317,6 +318,12 @@ class DurableIntakeJournal:
         with self._lock:
             entry = self._entries.get(intake_id)
             return entry["status"] if entry is not None else None
+
+    @property
+    def intake_ids(self) -> tuple[str, ...]:
+        """All stable IDs retained in this intake journal, including terminal entries."""
+        with self._lock:
+            return tuple(self._entries)
 
     @property
     def trajectory_processed_ids(self) -> tuple[str, ...]:
