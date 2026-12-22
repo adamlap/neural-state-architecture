@@ -286,3 +286,26 @@ def test_public_nsaruntime_exposes_durable_submit_and_restore(tmp_path):
     assert not restarted.intake_recovery_required
     assert restarted.pending_intake_count == 0
     assert restarted.uncertain_intake_ids == ()
+
+
+
+def test_durable_runtime_requires_fsync_enabled_trajectory_journal(tmp_path):
+    with pytest.raises(ValueError, match="fsync-enabled"):
+        CanonicalCCERuntime(
+            CanonicalState(),
+            journal=TrajectoryJournal(tmp_path / "no-fsync.jsonl", fsync=False),
+            intake_journal=DurableIntakeJournal(tmp_path / "no-fsync-intake.jsonl"),
+        )
+
+
+def test_trajectory_journal_creates_private_file_and_fsyncs(tmp_path):
+    import os
+    import stat
+
+    path = tmp_path / "private-trajectory.jsonl"
+    journal = TrajectoryJournal(path)
+    CanonicalCCERuntime(CanonicalState(), journal=journal)
+
+    assert journal.fsync is True
+    if os.name != "nt":
+        assert stat.S_IMODE(path.stat().st_mode) == 0o600
