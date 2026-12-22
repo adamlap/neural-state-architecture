@@ -221,10 +221,6 @@ class NSARuntime:
             metadata={"proposed_step": proposed.step},
         )
 
-    def _on_canonical_state_commit(self, state: CanonicalState) -> None:
-        """Keep the public facade's state view on the canonical committed revision."""
-        self.state = state
-
     def observe(self, payload: Any, *, source: str = "text", confidence: float = 1.0, provenance: str = "local",
                 integrity: Optional[IntegrityLabel] = None, envelope: Optional[IngressEnvelope] = None, extract: bool = True,
                 index_lines: bool = True) -> None:
