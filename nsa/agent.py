@@ -632,7 +632,8 @@ class NSARuntime:
                 reason="system-one tick",
                 provenance_source="system-one.tick",
                 metadata={"system_one_enabled": True},
-            )
+            ),
+            require_commit=True,
         )
         return self.last_system_one_tick
     def system_one_select_tool(self):
