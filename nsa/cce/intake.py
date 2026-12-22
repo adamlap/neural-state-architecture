@@ -136,6 +136,7 @@ class DurableIntakeJournal:
                         "status": "accepted",
                         "payload": normalized,
                         "accepted_sequence": expected_sequence,
+                        "resolution": None,
                     }
                 elif status == "claimed":
                     if current is None or current["status"] != "accepted" or "payload" in record:
@@ -150,6 +151,7 @@ class DurableIntakeJournal:
                     if current["status"] == "uncertain" and resolution != "applied":
                         raise ValueError(f"uncertain intake requires an applied resolution at line {line_number}")
                     current["status"] = "processed"
+                    current["resolution"] = resolution
                 elif status == "uncertain":
                     if current is None or current["status"] != "claimed":
                         raise ValueError(f"invalid uncertain transition at line {line_number}")
@@ -220,6 +222,7 @@ class DurableIntakeJournal:
                 "status": "accepted",
                 "payload": normalized,
                 "accepted_sequence": self._next_sequence - 1,
+                "resolution": None,
             }
         return identifier
 
@@ -277,6 +280,7 @@ class DurableIntakeJournal:
             if outcome == "applied":
                 self._append(intake_id, "processed", resolution="applied")
                 entry["status"] = "processed"
+                entry["resolution"] = "applied"
             else:
                 self._append(
                     intake_id,
@@ -286,6 +290,7 @@ class DurableIntakeJournal:
                 )
                 entry["status"] = "accepted"
                 entry["accepted_sequence"] = self._next_sequence - 1
+                entry["resolution"] = None
 
     def pending(self) -> tuple[tuple[str, dict[str, Any]], ...]:
         with self._lock:
@@ -300,6 +305,15 @@ class DurableIntakeJournal:
         with self._lock:
             entry = self._entries.get(intake_id)
             return entry["status"] if entry is not None else None
+
+    @property
+    def trajectory_processed_ids(self) -> tuple[str, ...]:
+        """Processed IDs whose completion must be evidenced by the CCE trajectory."""
+        with self._lock:
+            return tuple(
+                key for key, value in self._entries.items()
+                if value["status"] == "processed" and value.get("resolution") is None
+            )
 
     @property
     def inflight_ids(self) -> tuple[str, ...]:
