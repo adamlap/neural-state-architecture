@@ -164,7 +164,7 @@ def test_legacy_v2_journal_can_be_replayed_and_extended_with_v3(tmp_path):
     valid, reason = journal.verify()
     assert valid
     assert "legacy v2" in reason
-    assert journal.replay_trajectory().records == trajectory.records
+    assert journal.replay_trajectory(allow_legacy=True).records == trajectory.records
     with pytest.raises(ValueError, match="legacy v2"):
         journal.latest_state()
     assert journal.latest_state(allow_legacy=True) == state
