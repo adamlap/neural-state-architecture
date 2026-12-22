@@ -597,6 +597,13 @@ class CanonicalCCERuntime:
                 intake_valid, intake_reason = self.intake_journal.verify()
                 if not intake_valid:
                     raise ValueError(f"intake journal verification failed: {intake_reason}")
+                retained_intake_ids = set(self.intake_journal.intake_ids)
+                orphaned_receipts = processed_ids - retained_intake_ids
+                if orphaned_receipts:
+                    raise ValueError(
+                        "verified CCE trajectory contains intake IDs missing from the intake journal: "
+                        + ", ".join(sorted(orphaned_receipts))
+                    )
                 missing_receipts = set(self.intake_journal.trajectory_processed_ids) - processed_ids
                 if missing_receipts:
                     raise ValueError(
