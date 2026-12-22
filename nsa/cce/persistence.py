@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import threading
+from collections.abc import Mapping
 from dataclasses import asdict, fields
 from pathlib import Path
 from typing import Optional
@@ -28,7 +30,7 @@ def _jsonable(value):
             pass
     if isinstance(value, (tuple, list)):
         return [_jsonable(v) for v in value]
-    if isinstance(value, dict):
+    if isinstance(value, Mapping):
         return {str(k): _jsonable(v) for k, v in value.items()}
     if hasattr(value, "__dict__"):
         return _jsonable(value.__dict__)
@@ -36,7 +38,7 @@ def _jsonable(value):
 
 
 def _canonical_json(value: dict) -> str:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
 
 
 def _record_hash(value: dict) -> str:
@@ -178,14 +180,21 @@ class TrajectoryJournal:
                     return False, f"legacy record appears after hash-chained record at index {index}"
                 saw_legacy = True
                 # v2 has no hash fields; compute a deterministic anchor for a later v3 chain.
-                previous_hash = _record_hash(record)
+                try:
+                    previous_hash = _record_hash(record)
+                except (TypeError, ValueError) as exc:
+                    return False, f"legacy journal record is not canonical JSON at record {index}: {exc}"
             else:
                 saw_v3 = True
                 if record.get("previous_hash") != previous_hash:
                     return False, f"journal previous-hash mismatch at record {index}"
                 stored_hash = record.get("record_hash")
                 payload = {key: value for key, value in record.items() if key != "record_hash"}
-                if not isinstance(stored_hash, str) or stored_hash != _record_hash(payload):
+                try:
+                    calculated_hash = _record_hash(payload)
+                except (TypeError, ValueError) as exc:
+                    return False, f"journal record is not canonical JSON at record {index}: {exc}"
+                if not isinstance(stored_hash, str) or stored_hash != calculated_hash:
                     return False, f"journal record-hash mismatch at record {index}"
                 previous_hash = stored_hash
             previous_step = step
@@ -214,6 +223,8 @@ class TrajectoryJournal:
 
             restored_records: list[TrajectoryRecord] = []
             seen_event_ids: set[str] = set()
+            previous_digest: str | None = None
+            previous_step: int | None = None
             receipt_fields = {field.name for field in fields(TransitionReceipt)}
             for record_index, raw_record in enumerate(raw_records):
                 step = raw_record["step"]
@@ -238,9 +249,9 @@ class TrajectoryJournal:
                         raise ValueError(f"invalid event step at journal record {record_index}, event {event_index}")
                     if not isinstance(event_id, str) or not event_id or event_id in seen_event_ids:
                         raise ValueError(f"missing or duplicate event id at journal record {record_index}, event {event_index}")
-                    if not isinstance(payload, dict) or not isinstance(source, str):
+                    if not isinstance(payload, dict) or (source is not None and not isinstance(source, str)):
                         raise ValueError(f"invalid event payload/source at journal record {record_index}, event {event_index}")
-                    if type(timestamp) not in (int, float):
+                    if type(timestamp) not in (int, float) or not math.isfinite(timestamp):
                         raise ValueError(f"invalid event timestamp at journal record {record_index}, event {event_index}")
                     seen_event_ids.add(event_id)
                     events.append(
@@ -265,11 +276,13 @@ class TrajectoryJournal:
                         raise ValueError(f"invalid receipt at journal record {record_index}: {exc}") from exc
                     if (
                         not isinstance(receipt.action_id, str)
+                        or not receipt.action_id
                         or not isinstance(receipt.reason, str)
                         or type(receipt.committed) is not bool
                         or type(receipt.step) is not int
-                        or receipt.step < 0
-                        or receipt.step > step
+                        or receipt.step != step
+                        or type(receipt.timestamp) not in (int, float)
+                        or not math.isfinite(receipt.timestamp)
                         or receipt.target_digest != digest
                         or any(
                             not isinstance(value, str)
@@ -279,7 +292,18 @@ class TrajectoryJournal:
                         )
                     ):
                         raise ValueError(f"invalid receipt data at journal record {record_index}")
+                    if previous_digest is not None:
+                        if receipt.source_digest != previous_digest:
+                            raise ValueError(f"receipt source digest mismatch at journal record {record_index}")
+                        if receipt.committed and step != previous_step + 1:
+                            raise ValueError(f"committed receipt step mismatch at journal record {record_index}")
+                        if not receipt.committed and (
+                            step != previous_step or receipt.target_digest != receipt.source_digest
+                        ):
+                            raise ValueError(f"rejected receipt changed state at journal record {record_index}")
                 restored_records.append(TrajectoryRecord(step, digest, receipt, tuple(events)))
+                previous_digest = digest
+                previous_step = step
 
             return CognitiveTrajectory.from_records(restored_records)
 
