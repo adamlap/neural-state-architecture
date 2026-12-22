@@ -37,7 +37,11 @@ class CognitiveTrajectory:
                 raise TypeError(f"trajectory record {index} has an invalid type")
             if record.step < 0 or record.step < previous_step:
                 raise ValueError(f"trajectory step ordering violated at record {index}")
-            if not isinstance(record.state_digest, str) or len(record.state_digest) != 64:
+            if (
+                not isinstance(record.state_digest, str)
+                or len(record.state_digest) != 64
+                or any(ch not in "0123456789abcdef" for ch in record.state_digest)
+            ):
                 raise ValueError(f"invalid state digest at record {index}")
             previous_step = record.step
         trajectory = cls.__new__(cls)
