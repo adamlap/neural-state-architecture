@@ -517,6 +517,8 @@ class CanonicalCCERuntime:
             raise ConcurrentTransitionError("cannot checkpoint while a CCE transition is active")
         try:
             with self._pending_lock:
+                if self._recovery_required:
+                    raise PendingIntakeError("restore_latest() is required before checkpointing")
                 if self._pending:
                     raise RuntimeError("cannot checkpoint while CCE intake is pending")
                 return self._transaction_engine.state
