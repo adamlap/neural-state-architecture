@@ -569,6 +569,9 @@ class CanonicalCCERuntime:
             return restored
         finally:
             self._operation_lock.release()
+            if self._start_after_recovery and not self._recovery_required:
+                self._start_after_recovery = False
+                self.start()
 
     def submit(self, tick: TickInput) -> str | None:
         """Queue an input; durable mode fsyncs acceptance before returning its ID."""
