@@ -331,3 +331,24 @@ def test_canonical_runtime_reports_writer_gate_activity():
 
     assert runtime.transition_in_progress is False
     assert agent.transition_in_progress is False
+
+
+def test_system_one_tick_commits_only_through_the_canonical_state_owner():
+    agent = NSA(EchoBackend(), config=RuntimeConfig(system_one_enabled=True))
+    previous_step = agent.state.step
+
+    agent.system_one_tick()
+
+    assert agent.state is agent.canonical_cce.state
+    assert agent.state.step == previous_step + 1
+
+
+def test_system_one_tick_fails_before_proposal_when_writer_is_busy():
+    agent = NSA(EchoBackend(), config=RuntimeConfig(system_one_enabled=True))
+    agent.canonical_cce._operation_lock.acquire()
+    try:
+        with pytest.raises(ConcurrentTransitionError, match="canonical CCE is busy"):
+            agent.system_one_tick()
+        assert agent.pending_intake_count == 0
+    finally:
+        agent.canonical_cce._operation_lock.release()
