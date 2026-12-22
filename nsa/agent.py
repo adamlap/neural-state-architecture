@@ -172,6 +172,10 @@ class NSARuntime:
     def pending_intake_count(self) -> int:
         return self._canonical_cce.pending_count
 
+    @property
+    def transition_in_progress(self) -> bool:
+        return self._canonical_cce.transition_in_progress
+
     def _submit_canonical(self, tick: TickInput, *, require_commit: bool = False):
         """Submit a typed transition; strict callers fail without queueing when busy."""
         if require_commit:
@@ -599,7 +603,7 @@ class NSARuntime:
                 )
             )
             self._run_cognitive_transition(text, confidence=self.state.soft.confidence)
-        self.trace.append({"step": self.state.step, "prompt": prompt, "response": text, "blocked": False})
+        self.trace.append({"step": self.state.step, "prompt": prompt, "response": text, "blocked": False, "pending_cce_intake": self.pending_intake_count})
         if self.checkpoint and self.config.auto_checkpoint: self.save()
         return AgentResult(text, self.state, decision=decision, trace_id=len(self.trace))
 
