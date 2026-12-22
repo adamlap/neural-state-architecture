@@ -181,7 +181,12 @@ def _decode_tick_input(payload: Mapping[str, Any]) -> TickInput:
     if soft_updates is not None:
         if not isinstance(soft_updates, Mapping):
             raise ValueError("durable soft_updates must be a mapping or null")
-        soft_updates = {key: float(value) for key, value in soft_updates.items()}
+        normalized_soft_updates = {}
+        for key, value in soft_updates.items():
+            if not isinstance(key, str) or type(value) not in (int, float) or not math.isfinite(value):
+                raise ValueError("durable soft_updates must contain finite numeric values with string keys")
+            normalized_soft_updates[key] = float(value)
+        soft_updates = normalized_soft_updates
     metadata = payload["metadata"]
     if metadata is not None and not isinstance(metadata, Mapping):
         raise ValueError("durable metadata must be a mapping or null")
@@ -200,9 +205,18 @@ def _decode_tick_input(payload: Mapping[str, Any]) -> TickInput:
             raise ValueError(f"invalid required_capabilities at action candidate {index}")
         if type(candidate["reversible"]) is not bool:
             raise ValueError(f"invalid reversible flag at action candidate {index}")
+        if not isinstance(candidate["action_id"], str):
+            raise ValueError(f"invalid action_id at action candidate {index}")
+        if (
+            type(candidate["expected_utility"]) not in (int, float)
+            or type(candidate["risk"]) not in (int, float)
+            or not math.isfinite(candidate["expected_utility"])
+            or not math.isfinite(candidate["risk"])
+        ):
+            raise ValueError(f"invalid numeric scores at action candidate {index}")
         decoded_candidates.append(
             ActionCandidate(
-                action_id=str(candidate["action_id"]),
+                action_id=candidate["action_id"],
                 payload=candidate["payload"],
                 expected_utility=float(candidate["expected_utility"]),
                 risk=float(candidate["risk"]),
@@ -437,9 +451,9 @@ class CanonicalCCERuntime:
         """Resolve an ambiguous durable input; retry requires explicit not_applied."""
         if self.intake_journal is None:
             raise RuntimeError("durable intake is not configured")
-        if self._recovery_required:
-            raise PendingIntakeError("restore_latest() is required before resolving intake")
         with self._pending_lock:
+            if self._recovery_required:
+                raise PendingIntakeError("restore_latest() is required before resolving intake")
             if outcome == "not_applied" and len(self._pending) >= self.max_pending:
                 raise OverflowError("CCE intake queue is full")
             self.intake_journal.resolve_uncertain(intake_id, outcome=outcome)
@@ -509,6 +523,8 @@ class CanonicalCCERuntime:
             with self._pending_lock:
                 if self._pending and self.intake_journal is None:
                     raise PendingIntakeError("cannot restore while volatile CCE intake is pending")
+                if self.intake_journal is not None:
+                    self._recovery_required = True
             restored, trajectory = self.journal.restore_snapshot(allow_legacy=allow_legacy)
             if restored is None or trajectory is None:
                 return None
@@ -542,7 +558,7 @@ class CanonicalCCERuntime:
                         PendingIntake(intake_id, _decode_tick_input(payload))
                         for intake_id, payload in recovered_pending
                     )
-                self._recovery_required = False
+                    self._recovery_required = False
             return restored
         finally:
             self._operation_lock.release()
@@ -551,9 +567,9 @@ class CanonicalCCERuntime:
         """Queue an input; durable mode fsyncs acceptance before returning its ID."""
         if not isinstance(tick, TickInput):
             raise TypeError("tick must be a TickInput")
-        if self._recovery_required:
-            raise PendingIntakeError("restore_latest() is required before accepting new durable intake")
         with self._pending_lock:
+            if self._recovery_required:
+                raise PendingIntakeError("restore_latest() is required before accepting new durable intake")
             if len(self._pending) >= self.max_pending:
                 raise OverflowError("CCE intake queue is full")
             intake_id = None
@@ -661,17 +677,19 @@ class CanonicalCCERuntime:
         return self.state
 
     def start(self):
-        if self._recovery_required:
-            raise PendingIntakeError("restore_latest() is required before starting the CCE scheduler")
-        return self._scheduler.start()
+        with self._pending_lock:
+            if self._recovery_required:
+                raise PendingIntakeError("restore_latest() is required before starting the CCE scheduler")
+            return self._scheduler.start()
 
     def stop(self, timeout=None):
         return self._scheduler.stop(timeout=timeout)
 
     def set_enabled(self, enabled):
-        if enabled and self._recovery_required:
-            raise PendingIntakeError("restore_latest() is required before enabling the CCE scheduler")
-        self._scheduler.set_enabled(enabled)
+        with self._pending_lock:
+            if enabled and self._recovery_required:
+                raise PendingIntakeError("restore_latest() is required before enabling the CCE scheduler")
+            self._scheduler.set_enabled(enabled)
 
     def status(self) -> CCEStatus:
         return self._scheduler.status()
