@@ -555,3 +555,17 @@ def test_provider_success_before_canonical_state_commit_is_uncertain_on_restart(
     assert recovered.state.step == 0
     assert recovered.intake_status(intake_id) == "uncertain"
     assert recovered.pending_count == 0
+
+
+
+def test_idle_scheduler_heartbeat_does_not_append_noop_durable_records(tmp_path):
+    runtime, trajectory, intake = _runtime(tmp_path)
+    before_records = len(trajectory.records())
+    before_state = runtime.state
+
+    runtime._step(runtime.state)
+
+    assert runtime.state == before_state
+    assert len(trajectory.records()) == before_records
+    assert intake.pending() == ()
+    assert intake.inflight_ids == ()
