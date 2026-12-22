@@ -50,6 +50,10 @@ def _freeze_payload(value: Any) -> Any:
         return MappingProxyType({key: _freeze_payload(item) for key, item in value.items()})
     if isinstance(value, (list, tuple)):
         return tuple(_freeze_payload(item) for item in value)
+    if isinstance(value, (set, frozenset)):
+        return frozenset(_freeze_payload(item) for item in value)
+    if isinstance(value, bytearray):
+        return bytes(value)
     return value
 
 
