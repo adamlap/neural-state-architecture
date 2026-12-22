@@ -264,7 +264,7 @@ class CanonicalCCERuntime:
             state = self.transaction_engine.state
             self._sync_engine_views(state, update_scheduler=update_scheduler)
             if result is not None and self.journal is not None:
-                self.journal.append(self.transaction_engine.trajectory.latest, state=state)
+                self.journal.append(self._transaction_engine.trajectory.latest, state=state)
             return result
         finally:
             self._operation_lock.release()
