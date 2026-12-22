@@ -154,10 +154,11 @@ def test_legacy_v2_journal_can_be_replayed_and_extended_with_v3(tmp_path):
         state,
         events=(CognitiveEvent(EventKind.LEARNING_UPDATE, 0, "legacy-learning-1", {"legacy": True}),),
     )
-    legacy = record_to_dict(trajectory.latest, state=state)
-    legacy["journal_schema"] = "nsa.trajectory.v2"
+    legacy_records = [record_to_dict(record, state=state) for record in trajectory.records]
+    for record in legacy_records:
+        record["journal_schema"] = "nsa.trajectory.v2"
     path = tmp_path / "legacy.jsonl"
-    path.write_text(json.dumps(legacy) + "\n", encoding="utf-8")
+    path.write_text("\n".join(json.dumps(record) for record in legacy_records) + "\n", encoding="utf-8")
     journal = TrajectoryJournal(path)
 
     valid, reason = journal.verify()
@@ -170,6 +171,10 @@ def test_legacy_v2_journal_can_be_replayed_and_extended_with_v3(tmp_path):
     with pytest.raises(ValueError, match="legacy v2"):
         journal.restore_snapshot()
 
+    trajectory.append(
+        state,
+        events=(CognitiveEvent(EventKind.LEARNING_UPDATE, 0, "legacy-learning-2", {"legacy": True}),),
+    )
     journal.append(trajectory.latest, state=state)
     records = journal.records()
     assert records[-1]["journal_schema"] == "nsa.trajectory.v3"
