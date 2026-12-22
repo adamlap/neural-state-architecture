@@ -146,29 +146,61 @@ def _json_safe(value: Any, *, path: str = "tick") -> Any:
 
 
 def _encode_tick_input(tick: TickInput) -> dict[str, Any]:
+    if not isinstance(tick.action_id, str) or not isinstance(tick.reason, str):
+        raise TypeError("TickInput action_id and reason must be strings")
+    if tick.provenance_source is not None and not isinstance(tick.provenance_source, str):
+        raise TypeError("TickInput provenance_source must be a string or null")
+    if tick.evidence_id is not None and not isinstance(tick.evidence_id, str):
+        raise TypeError("TickInput evidence_id must be a string or null")
+    if tick.metadata is not None and not isinstance(tick.metadata, Mapping):
+        raise TypeError("TickInput metadata must be a mapping or null")
+    if tick.soft_updates is not None:
+        if not isinstance(tick.soft_updates, Mapping):
+            raise TypeError("TickInput soft_updates must be a mapping or null")
+        for key, value in tick.soft_updates.items():
+            if not isinstance(key, str) or type(value) not in (int, float) or not math.isfinite(value):
+                raise ValueError("TickInput soft_updates must contain finite numeric values with string keys")
+    if not isinstance(tick.action_candidates, (list, tuple)):
+        raise TypeError("TickInput action_candidates must be a sequence")
+    encoded_candidates = []
+    for index, candidate in enumerate(tick.action_candidates):
+        if not isinstance(candidate, ActionCandidate):
+            raise TypeError(f"action_candidates[{index}] must be an ActionCandidate")
+        if not isinstance(candidate.action_id, str):
+            raise TypeError(f"action_candidates[{index}].action_id must be a string")
+        if (
+            type(candidate.expected_utility) not in (int, float)
+            or type(candidate.risk) not in (int, float)
+            or not math.isfinite(candidate.expected_utility)
+            or not math.isfinite(candidate.risk)
+        ):
+            raise ValueError(f"action_candidates[{index}] must have finite numeric scores")
+        if type(candidate.reversible) is not bool:
+            raise TypeError(f"action_candidates[{index}].reversible must be a bool")
+        if not all(isinstance(capability, str) for capability in candidate.required_capabilities):
+            raise TypeError(f"action_candidates[{index}].required_capabilities must be strings")
+        encoded_candidates.append(
+            {
+                "action_id": candidate.action_id,
+                "payload": _json_safe(candidate.payload, path=f"action_candidates[{index}].payload"),
+                "expected_utility": float(candidate.expected_utility),
+                "risk": float(candidate.risk),
+                "reversible": candidate.reversible,
+                "required_capabilities": list(candidate.required_capabilities),
+            }
+        )
     return {
         "schema": "nsa.tick-input.v1",
         "observation": _json_safe(tick.observation, path="observation"),
         "semantic_update": _json_safe(tick.semantic_update, path="semantic_update"),
         "soft_updates": _json_safe(tick.soft_updates, path="soft_updates"),
-        "action_candidates": [
-            {
-                "action_id": candidate.action_id,
-                "payload": _json_safe(candidate.payload, path=f"action_candidates[{index}].payload"),
-                "expected_utility": _json_safe(candidate.expected_utility, path=f"action_candidates[{index}].expected_utility"),
-                "risk": _json_safe(candidate.risk, path=f"action_candidates[{index}].risk"),
-                "reversible": candidate.reversible,
-                "required_capabilities": list(candidate.required_capabilities),
-            }
-            for index, candidate in enumerate(tick.action_candidates)
-        ],
+        "action_candidates": encoded_candidates,
         "action_id": tick.action_id,
         "reason": tick.reason,
         "provenance_source": tick.provenance_source,
         "evidence_id": tick.evidence_id,
         "metadata": _json_safe(tick.metadata, path="metadata"),
     }
-
 
 def _decode_tick_input(payload: Mapping[str, Any]) -> TickInput:
     expected = {
