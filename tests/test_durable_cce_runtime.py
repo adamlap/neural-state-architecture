@@ -309,3 +309,22 @@ def test_trajectory_journal_creates_private_file_and_fsyncs(tmp_path):
     assert journal.fsync is True
     if os.name != "nt":
         assert stat.S_IMODE(path.stat().st_mode) == 0o600
+
+
+
+def test_strict_durable_submit_and_tick_fails_without_queueing_when_busy(tmp_path):
+    runtime, _trajectory, intake = _runtime(tmp_path)
+    pending_id = runtime.submit(TickInput(observation={"queued": True}))
+
+    with pytest.raises(PendingIntakeError, match="empty intake queue"):
+        runtime.submit_and_tick(TickInput(observation={"strict": True}))
+
+    assert runtime.pending_intake_ids == (pending_id,)
+    assert intake.pending()[0][0] == pending_id
+
+    runtime.tick()
+    strict_id, result = runtime.submit_and_tick(TickInput(observation={"strict": True}))
+
+    assert result.receipt.committed
+    assert intake.status(strict_id) == "processed"
+    assert runtime.pending_count == 0
