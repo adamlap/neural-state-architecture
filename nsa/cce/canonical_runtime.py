@@ -349,6 +349,8 @@ class CanonicalCCERuntime:
                 raise ValueError("durable intake requires a trajectory journal")
             if not journal.persist_state:
                 raise ValueError("durable intake requires trajectory state snapshots")
+            if not journal.fsync:
+                raise ValueError("durable intake requires an fsync-enabled trajectory journal")
             if journal.path.resolve() == intake_journal.path.resolve():
                 raise ValueError("intake and trajectory journals must use different files")
 
