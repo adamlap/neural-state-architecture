@@ -25,6 +25,29 @@ class CognitiveTrajectory:
             TrajectoryRecord(initial_state.step, state_digest(initial_state))
         ]
 
+    @classmethod
+    def from_records(cls, records: Iterable[TrajectoryRecord]) -> "CognitiveTrajectory":
+        """Rebuild an immutable-record trajectory from verified journal records."""
+        snapshot = tuple(records)
+        if not snapshot:
+            raise ValueError("cannot restore an empty cognitive trajectory")
+        previous_step = -1
+        for index, record in enumerate(snapshot):
+            if not isinstance(record, TrajectoryRecord):
+                raise TypeError(f"trajectory record {index} has an invalid type")
+            if record.step < 0 or record.step < previous_step:
+                raise ValueError(f"trajectory step ordering violated at record {index}")
+            if (
+                not isinstance(record.state_digest, str)
+                or len(record.state_digest) != 64
+                or any(ch not in "0123456789abcdef" for ch in record.state_digest)
+            ):
+                raise ValueError(f"invalid state digest at record {index}")
+            previous_step = record.step
+        trajectory = cls.__new__(cls)
+        trajectory._records = list(snapshot)
+        return trajectory
+
     @property
     def records(self) -> Tuple[TrajectoryRecord, ...]:
         return tuple(self._records)

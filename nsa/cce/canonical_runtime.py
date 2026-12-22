@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from collections import deque
 from dataclasses import dataclass
+from collections.abc import Mapping
+from types import MappingProxyType
 import threading
 from typing import Any, Callable, Mapping
 
@@ -16,6 +18,7 @@ from nsa.cce.events import CognitiveEvent, EventKind
 from nsa.cognition.interfaces import ActionCandidate
 from nsa.core.capabilities import CapabilityAuthority, CapabilityToken
 from nsa.core.state import CanonicalState
+from nsa.core.transition import state_digest
 from nsa.cognition.system_one_runtime import SystemOneController
 
 
@@ -39,6 +42,34 @@ class TrajectorySnapshot:
 
     def replay_digests(self) -> tuple[str, ...]:
         return tuple(record.state_digest for record in self.records)
+
+
+
+def _freeze_payload(value: Any) -> Any:
+    if isinstance(value, Mapping):
+        return MappingProxyType({key: _freeze_payload(item) for key, item in value.items()})
+    if isinstance(value, (list, tuple)):
+        return tuple(_freeze_payload(item) for item in value)
+    if isinstance(value, (set, frozenset)):
+        return frozenset(_freeze_payload(item) for item in value)
+    if isinstance(value, bytearray):
+        return bytes(value)
+    return value
+
+
+def _snapshot_record(record: TrajectoryRecord) -> TrajectoryRecord:
+    events = tuple(
+        CognitiveEvent(
+            kind=event.kind,
+            step=event.step,
+            event_id=event.event_id,
+            payload=_freeze_payload(event.payload),
+            source=event.source,
+            timestamp=event.timestamp,
+        )
+        for event in record.events
+    )
+    return TrajectoryRecord(record.step, record.state_digest, record.receipt, events)
 
 
 class CCESchedulerView:
@@ -207,7 +238,8 @@ class CanonicalCCERuntime:
 
     @property
     def trajectory(self) -> TrajectorySnapshot:
-        return TrajectorySnapshot(tuple(self._transaction_engine.trajectory.records))
+        records = tuple(_snapshot_record(record) for record in self._transaction_engine.trajectory.records)
+        return TrajectorySnapshot(records)
 
     @property
     def engine(self) -> CCESchedulerView:
@@ -278,8 +310,9 @@ class CanonicalCCERuntime:
         finally:
             self._operation_lock.release()
 
-    def restore_latest(self) -> CanonicalState | None:
-        """Restore the latest state from the journal; full trajectory replay is not yet implemented."""
+    def restore_latest(self, *, allow_legacy: bool = False) -> CanonicalState | None:
+        """Verify and restore state/trajectory; legacy v2 journals require explicit opt-in."""
+
         if self.journal is None:
             return None
         if not self._operation_lock.acquire(blocking=False):
@@ -288,10 +321,23 @@ class CanonicalCCERuntime:
             with self._pending_lock:
                 if self._pending:
                     raise PendingIntakeError("cannot restore while CCE intake is pending")
-            restored = self.journal.latest_state()
-            if restored is None:
+            restored, trajectory = self.journal.restore_snapshot(allow_legacy=allow_legacy)
+            if restored is None or trajectory is None:
                 return None
+            if trajectory.latest.step != restored.step or trajectory.latest.state_digest != state_digest(restored):
+                raise ValueError("replayed trajectory does not match the latest canonical state snapshot")
+            event_counter = 0
+            for event in trajectory.events():
+                if event.event_id.startswith("evt-"):
+                    suffix = event.event_id.rsplit("-", 1)[-1]
+                    if suffix.isdigit():
+                        event_counter = max(event_counter, int(suffix))
             self._transaction_engine.state = restored
+            self._transaction_engine.trajectory = trajectory
+            self._transaction_engine._event_counter = event_counter
+            self._async_transaction_engine.state = restored
+            self._async_transaction_engine.trajectory = trajectory
+            self._async_transaction_engine._event_counter = event_counter
             self._sync_engine_views(restored)
             return restored
         finally:
