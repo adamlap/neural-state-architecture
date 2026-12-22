@@ -720,7 +720,7 @@ class CanonicalCCERuntime:
                     raise
                 try:
                     self.intake_journal.claim(intake_id)
-                except Exception:
+                except BaseException:
                     if self.intake_journal.status(intake_id) == "accepted":
                         self._pending.append(PendingIntake(intake_id, tick))
                     self._recovery_required = True
@@ -805,11 +805,11 @@ class CanonicalCCERuntime:
         *,
         executor: Callable | None = None,
     ):
+        if tick is not None and self.intake_journal is not None:
+            _intake_id, result = await self.submit_and_tick_async(tick, executor=executor)
+            return result
         if self._recovery_required:
             raise PendingIntakeError("restore_latest() is required before CCE transitions")
-        if tick is not None and self.intake_journal is not None:
-            self.submit(tick)
-            tick = None
         if not self._operation_lock.acquire(blocking=False):
             raise ConcurrentTransitionError("a CCE transition is already active")
         try:
