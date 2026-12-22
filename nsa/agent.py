@@ -166,7 +166,7 @@ class NSARuntime:
 
     @state.setter
     def state(self, _value: CanonicalState) -> None:
-        raise AttributeError("NSARuntime.state is read-only; submit a TickInput through canonical_tick()")
+        raise AttributeError("NSARuntime.state is read-only; use observe(), step(), or canonical_tick(TickInput(...))")
 
     @property
     def pending_intake_count(self) -> int:
