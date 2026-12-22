@@ -270,6 +270,28 @@ each solved 93/120 and abstained on 27 two-hop cases. No arm gave an incorrect
 answer. This checks the execution paths, not model performance. It doesn't
 test the separate `learn_from_evidence` option or external agent frameworks.
 
+## Linked retrieval (development seeds 20–22)
+
+The [report](../../results/cognitive_allocation_linked_retrieval_qwen_dev20_22.json)
+compares plain retrieval with `linked=True` on 120 cases at `c43c491`, using
+Qwen 2.5 3B. `--reuse-replies` gives identical requests identical answers, so
+don't compare the recorded times.
+
+| Arm | Correct | Two-hop | Wrong | No answer | Model calls |
+|---|---|---|---|---|---|
+| `retrieval_deep` | 85 | 6/30 | 18 | 17 | 334 |
+| `linked_retrieval_deep` | 97 | 20/30 | 16 | 7 | 320 |
+
+The paired difference is 10 points (95% interval 2.5 to 18.3, p = 0.029). On the
+other 90 cases, linked retrieval solved two fewer. The linking rule was designed
+on this task's record wording (seeds 5–14), so these results don't show that it
+helps on other data. They're development results, not held-out confirmation.
+
+`persistent_retrieval` sends the same prompts as `retrieval_deep`. Differences
+between them in the earlier live reports come from the model server, not from
+persistence: on seeds 104–106 their answers differ in 34 of 120 cases. Read
+other gaps from those runs with that variation in mind.
+
 ## Seeker diagnosis (development seed 1)
 
 On December 21, 2026, we compared 40 generated incidents per condition
