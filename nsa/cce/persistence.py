@@ -82,6 +82,9 @@ class TrajectoryJournal:
     def _ensure_chain_anchor(self) -> None:
         if self._anchor_loaded:
             return
+        verified, reason = self.verify()
+        if not verified:
+            raise ValueError(f"cannot append to invalid trajectory journal: {reason}")
         existing = self.records()
         if existing:
             last = existing[-1]
