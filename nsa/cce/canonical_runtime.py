@@ -357,13 +357,21 @@ class CanonicalCCERuntime:
             None,
         )
 
-    def _take_pending(self, explicit: TickInput | None) -> TickInput | None:
+    def _take_pending(self, explicit: TickInput | None) -> PendingIntake | None:
         with self._pending_lock:
             if explicit is not None:
                 if self._pending:
                     raise PendingIntakeError("process queued CCE intake before an explicit tick")
-                return explicit
-            return self._pending.popleft() if self._pending else None
+                return PendingIntake(None, explicit)
+            if not self._pending:
+                return None
+            item = self._pending[0]
+            if item.intake_id is not None:
+                if self.intake_journal is None:
+                    raise RuntimeError("durable intake item has no intake journal")
+                # Claim is fsynced before removing the item or invoking any effect.
+                self.intake_journal.claim(item.intake_id)
+            return self._pending.popleft()
 
     def _sync_engine_views(
         self,
@@ -495,14 +503,20 @@ class CanonicalCCERuntime:
         finally:
             self._operation_lock.release()
 
-    def submit(self, tick: TickInput) -> None:
-        """Queue an observation/transition input without waiting for an active effect."""
+    def submit(self, tick: TickInput) -> str | None:
+        """Queue an input; durable mode fsyncs acceptance before returning its ID."""
         if not isinstance(tick, TickInput):
             raise TypeError("tick must be a TickInput")
+        if self._recovery_required:
+            raise PendingIntakeError("restore_latest() is required before accepting new durable intake")
         with self._pending_lock:
             if len(self._pending) >= self.max_pending:
                 raise OverflowError("CCE intake queue is full")
-            self._pending.append(tick)
+            intake_id = None
+            if self.intake_journal is not None:
+                intake_id = self.intake_journal.accept(_encode_tick_input(tick))
+            self._pending.append(PendingIntake(intake_id, tick))
+            return intake_id
 
     def _execute_sync_tick(
         self,
