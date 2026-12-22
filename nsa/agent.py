@@ -192,9 +192,6 @@ class NSARuntime:
     def intake_recovery_required(self) -> bool:
         return self._canonical_cce.recovery_required
 
-    def intake_status(self, intake_id: str) -> Optional[str]:
-        return self._canonical_cce.intake_status(intake_id)
-
     def resolve_uncertain_intake(self, intake_id: str, *, outcome: str) -> None:
         self._canonical_cce.resolve_uncertain_intake(intake_id, outcome=outcome)
 
@@ -202,7 +199,7 @@ class NSARuntime:
     def pending_intake_count(self) -> int:
         return self._canonical_cce.pending_count
 
-    def intake_status(self, intake_id: str) -> str | None:
+    def intake_status(self, intake_id: str) -> Optional[str]:
         """Return a read-only status for a durable intake ID."""
         return self._canonical_cce.intake_status(intake_id)
 
