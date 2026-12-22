@@ -169,6 +169,16 @@ def test_async_explicit_tick_is_routed_through_durable_intake(tmp_path):
     assert any(event.payload.get("intake_id") == intake_id for event in runtime.trajectory.events())
 
 
+def test_async_queue_drain_processes_preaccepted_durable_input(tmp_path):
+    runtime, _trajectory, intake = _runtime(tmp_path)
+    intake_id = runtime.submit(TickInput(observation={"async_queue": True}))
+
+    result = asyncio.run(runtime.tick_async())
+
+    assert result.receipt.committed
+    assert intake.status(intake_id) == "processed"
+
+
 def test_sync_explicit_tick_is_routed_through_durable_intake(tmp_path):
     runtime, _trajectory, intake = _runtime(tmp_path)
 
@@ -273,6 +283,8 @@ def test_public_nsaruntime_exposes_durable_submit_and_restore(tmp_path):
     assert runtime.pending_intake_ids == (intake_id,)
     runtime.canonical_tick()
     assert runtime._canonical_cce.intake_journal.status(intake_id) == "processed"
+    strict_result = runtime._submit_canonical(TickInput(observation={"strict": True}), require_commit=True)
+    assert strict_result.receipt.committed
 
     restarted = NSARuntime(
         Backend(),
