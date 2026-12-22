@@ -11,11 +11,65 @@ from nsa.cce.engine import CCEStatus, ContinuousCognitiveEngine
 from nsa.cce.persistence import TrajectoryJournal
 from nsa.cce.transaction import CognitiveTransaction, CognitiveTransactionEngine
 from nsa.cce.async_transaction import AsyncCognitiveTransactionEngine
-from nsa.cce.trajectory import CognitiveTrajectory
+from nsa.cce.trajectory import CognitiveTrajectory, TrajectoryRecord
+from nsa.cce.events import CognitiveEvent, EventKind
 from nsa.cognition.interfaces import ActionCandidate
 from nsa.core.capabilities import CapabilityAuthority, CapabilityToken
 from nsa.core.state import CanonicalState
 from nsa.cognition.system_one_runtime import SystemOneController
+
+
+
+
+@dataclass(frozen=True)
+class TrajectorySnapshot:
+    """Immutable public view of the canonical CCE trajectory."""
+
+    records: tuple[TrajectoryRecord, ...]
+
+    @property
+    def latest(self) -> TrajectoryRecord:
+        return self.records[-1]
+
+    def events(self, kind: EventKind | None = None) -> tuple[CognitiveEvent, ...]:
+        events = tuple(event for record in self.records for event in record.events)
+        if kind is None:
+            return events
+        return tuple(event for event in events if event.kind == kind)
+
+    def replay_digests(self) -> tuple[str, ...]:
+        return tuple(record.state_digest for record in self.records)
+
+
+class CCESchedulerView:
+    """Read-only scheduler control surface; never exposes set_state or internals."""
+
+    __slots__ = ("_runtime",)
+
+    def __init__(self, runtime: "CanonicalCCERuntime") -> None:
+        object.__setattr__(self, "_runtime", runtime)
+
+    def __setattr__(self, _name: str, _value: Any) -> None:
+        raise AttributeError("CCE scheduler view is read-only")
+
+    @property
+    def state(self) -> CanonicalState:
+        return self._runtime.state
+
+    def tick(self) -> bool:
+        return self._runtime._scheduler.tick()
+
+    def start(self) -> bool:
+        return self._runtime.start()
+
+    def stop(self, timeout: float | None = None) -> bool:
+        return self._runtime.stop(timeout=timeout)
+
+    def set_enabled(self, enabled: bool) -> None:
+        self._runtime.set_enabled(enabled)
+
+    def status(self) -> CCEStatus:
+        return self._runtime.status()
 
 
 @dataclass(frozen=True)
@@ -70,7 +124,7 @@ class CanonicalCCERuntime:
         self.system_one = system_one
         if selector is None and system_one is not None:
             selector = self._system_one_selector
-        self.transaction_engine = CognitiveTransactionEngine(
+        self._transaction_engine = CognitiveTransactionEngine(
             initial_state,
             selector=selector,
             policy=policy,
@@ -87,7 +141,7 @@ class CanonicalCCERuntime:
             safety_gate=safety_gate,
             capability_authority=capability_authority,
             capability_tokens=capability_tokens,
-            trajectory=self.transaction_engine.trajectory,
+            trajectory=self._transaction_engine.trajectory,
         )
         self.journal = journal
         if max_pending < 1:
@@ -98,15 +152,16 @@ class CanonicalCCERuntime:
         self._operation_lock = threading.Lock()
         self._tick_input_provider = tick_input_provider
         self._on_state_commit = on_state_commit
-        self.engine = ContinuousCognitiveEngine(
+        self._scheduler = ContinuousCognitiveEngine(
             initial_state,
             self._step,
             interval_seconds=interval_seconds,
             enabled=enabled,
             fail_closed=fail_closed,
         )
+        self._scheduler_view = CCESchedulerView(self)
         if self.journal is not None and not self.journal.records():
-            self.journal.append(self.transaction_engine.trajectory.records[0], state=initial_state)
+            self.journal.append(self._transaction_engine.trajectory.records[0], state=initial_state)
 
     def _system_one_selector(self, state, candidates):
         if not candidates or self.system_one is None:
@@ -135,29 +190,43 @@ class CanonicalCCERuntime:
         source: str = "sync",
     ) -> None:
         if source == "sync":
-            self._async_transaction_engine._event_counter = self.transaction_engine._event_counter
+            self._async_transaction_engine._event_counter = self._transaction_engine._event_counter
         elif source == "async":
-            self.transaction_engine._event_counter = self._async_transaction_engine._event_counter
+            self._transaction_engine._event_counter = self._async_transaction_engine._event_counter
         else:
             raise ValueError("source must be 'sync' or 'async'")
         self._async_transaction_engine.state = state
         if update_scheduler:
-            self.engine.set_state(state)
+            self._scheduler.set_state(state)
         if self._on_state_commit is not None:
             self._on_state_commit(state)
 
     @property
     def state(self) -> CanonicalState:
-        return self.transaction_engine.state
+        return self._transaction_engine.state
 
     @property
-    def trajectory(self) -> CognitiveTrajectory:
-        return self.transaction_engine.trajectory
+    def trajectory(self) -> TrajectorySnapshot:
+        return TrajectorySnapshot(tuple(self._transaction_engine.trajectory.records))
 
     @property
-    def async_transaction_engine(self) -> AsyncCognitiveTransactionEngine:
-        """Read/diagnostic access; execute transitions through this runtime."""
-        return self._async_transaction_engine
+    def engine(self) -> CCESchedulerView:
+        """Read-only scheduler controls; state replacement remains runtime-owned."""
+        return self._scheduler_view
+
+    @property
+    def sync_event_count(self) -> int:
+        return self._transaction_engine._event_counter
+
+    @property
+    def async_event_count(self) -> int:
+        return self._async_transaction_engine._event_counter
+
+    def set_provenance_window(self, window: int) -> None:
+        if window < 0:
+            raise ValueError("provenance window must be non-negative")
+        self._transaction_engine.validator.provenance_window = int(window)
+        self._async_transaction_engine.validator.provenance_window = int(window)
 
     @property
     def pending_count(self) -> int:
@@ -177,7 +246,7 @@ class CanonicalCCERuntime:
             with self._pending_lock:
                 if self._pending:
                     raise RuntimeError("cannot checkpoint while CCE intake is pending")
-                return self.transaction_engine.state
+                return self._transaction_engine.state
         finally:
             self._operation_lock.release()
 
@@ -198,9 +267,9 @@ class CanonicalCCERuntime:
                 if self._pending:
                     raise PendingIntakeError("cannot restore while CCE intake is pending")
             trajectory = CognitiveTrajectory(state)
-            self.transaction_engine.state = state
-            self.transaction_engine.trajectory = trajectory
-            self.transaction_engine._event_counter = 0
+            self._transaction_engine.state = state
+            self._transaction_engine.trajectory = trajectory
+            self._transaction_engine._event_counter = 0
             self._async_transaction_engine.state = state
             self._async_transaction_engine.trajectory = trajectory
             self._async_transaction_engine._event_counter = 0
@@ -222,7 +291,7 @@ class CanonicalCCERuntime:
             restored = self.journal.latest_state()
             if restored is None:
                 return None
-            self.transaction_engine.state = restored
+            self._transaction_engine.state = restored
             self._sync_engine_views(restored)
             return restored
         finally:
@@ -248,9 +317,9 @@ class CanonicalCCERuntime:
         try:
             item = self._take_pending(tick)
             if item is None:
-                result = self.transaction_engine.tick()
+                result = self._transaction_engine.tick()
             else:
-                result = self.transaction_engine.tick(
+                result = self._transaction_engine.tick(
                     observation=item.observation,
                     semantic_update=item.semantic_update,
                     soft_updates=item.soft_updates,
@@ -261,10 +330,10 @@ class CanonicalCCERuntime:
                     evidence_id=item.evidence_id,
                     metadata=item.metadata,
                 )
-            state = self.transaction_engine.state
+            state = self._transaction_engine.state
             self._sync_engine_views(state, update_scheduler=update_scheduler)
             if result is not None and self.journal is not None:
-                self.journal.append(self.transaction_engine.trajectory.latest, state=state)
+                self.journal.append(self._transaction_engine.trajectory.latest, state=state)
             return result
         finally:
             self._operation_lock.release()
@@ -295,10 +364,10 @@ class CanonicalCCERuntime:
                 executor=executor,
             )
             state = self._async_transaction_engine.state
-            self.transaction_engine.state = state
+            self._transaction_engine.state = state
             self._sync_engine_views(state, source="async")
             if self.journal is not None:
-                self.journal.append(self.transaction_engine.trajectory.latest, state=state)
+                self.journal.append(self._transaction_engine.trajectory.latest, state=state)
             return result
         finally:
             self._operation_lock.release()
@@ -326,16 +395,16 @@ class CanonicalCCERuntime:
         return self.state
 
     def start(self):
-        return self.engine.start()
+        return self._scheduler.start()
 
     def stop(self, timeout=None):
-        return self.engine.stop(timeout=timeout)
+        return self._scheduler.stop(timeout=timeout)
 
     def set_enabled(self, enabled):
-        self.engine.set_enabled(enabled)
+        self._scheduler.set_enabled(enabled)
 
     def status(self) -> CCEStatus:
-        return self.engine.status()
+        return self._scheduler.status()
 
 
-__all__ = ["CanonicalCCERuntime", "ConcurrentTransitionError", "PendingIntakeError", "TickInput"]
+__all__ = ["CanonicalCCERuntime", "CCESchedulerView", "TrajectorySnapshot", "ConcurrentTransitionError", "PendingIntakeError", "TickInput"]

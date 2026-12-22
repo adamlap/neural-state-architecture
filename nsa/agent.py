@@ -3,8 +3,8 @@ from __future__ import annotations
 import inspect
 from dataclasses import dataclass, replace
 from typing import Any, Callable, Mapping, Optional, Protocol, Sequence
-from nsa.cce.engine import CCEStatus, ContinuousCognitiveEngine
-from nsa.cce.canonical_runtime import CanonicalCCERuntime, ConcurrentTransitionError, TickInput
+from nsa.cce.engine import CCEStatus
+from nsa.cce.canonical_runtime import CanonicalCCERuntime, CCESchedulerView, ConcurrentTransitionError, TickInput
 from nsa.cce.lifecycle import CognitiveInputEvent, StateCheckpointStore
 from nsa.cognition.embodied import ActiveCognition, ActiveCognitionState
 from nsa.cognition.substrate import CognitiveState, CognitiveSubstrate, CognitiveSwitches
@@ -149,8 +149,7 @@ class NSARuntime:
         # Compatibility surface: this is the canonical CCE scheduler, not a second engine.
         self._cce = self._canonical_cce.engine
         if self.config.provenance_window:
-            for engine in (self._canonical_cce.transaction_engine, self._canonical_cce._async_transaction_engine):
-                engine.validator.provenance_window = self.config.provenance_window
+            self._canonical_cce.set_provenance_window(self.config.provenance_window)
 
     @staticmethod
     def _state_from_mapping(values: Mapping[str, Any]) -> CanonicalState:
@@ -645,7 +644,7 @@ class NSARuntime:
             raise RuntimeError("System 1 is not configured")
         return self.system_one.choose_model(self.state, models, scores=scores)
     @property
-    def cce(self) -> ContinuousCognitiveEngine[CanonicalState]: return self._cce
+    def cce(self) -> CCESchedulerView: return self._cce
     @property
     def canonical_cce(self) -> CanonicalCCERuntime: return self._canonical_cce
     @property

@@ -62,8 +62,6 @@ def test_canonical_runtime_restore_state_resets_both_engines_and_trajectory():
 
     assert restored == target
     assert runtime.state == target
-    assert runtime.transaction_engine.state == target
-    assert runtime.async_transaction_engine.state == target
     assert runtime.engine.state == target
     assert len(runtime.trajectory.records) == 1
     assert runtime.trajectory.latest.state_digest == state_digest(target)
@@ -94,8 +92,7 @@ def test_async_tick_rejects_overlapping_sync_tick_and_preserves_state():
 
         assert result.executed
         assert runtime.state.step == 1
-        assert runtime.transaction_engine.state == runtime.async_transaction_engine.state
-        assert runtime.engine.state == runtime.state
+        assert runtime.state == runtime.engine.state
     asyncio.run(run())
 
 
@@ -248,7 +245,7 @@ def test_sync_and_async_adapters_share_one_event_sequence():
 
     event_ids = [event.event_id for event in runtime.trajectory.events()]
     assert len(event_ids) == len(set(event_ids))
-    assert runtime.transaction_engine._event_counter == runtime.async_transaction_engine._event_counter
+    assert runtime.sync_event_count == runtime.async_event_count
 
 
 def test_nsaruntime_state_is_a_read_only_view_of_the_canonical_owner():
@@ -352,3 +349,18 @@ def test_system_one_tick_fails_before_proposal_when_writer_is_busy():
         assert agent.pending_intake_count == 0
     finally:
         agent.canonical_cce._operation_lock.release()
+
+
+def test_canonical_runtime_exposes_only_read_only_engine_views():
+    runtime = CanonicalCCERuntime(CanonicalState())
+
+    assert not hasattr(runtime, "transaction_engine")
+    assert not hasattr(runtime, "async_transaction_engine")
+    assert not hasattr(runtime.engine, "set_state")
+    assert not hasattr(runtime.trajectory, "append")
+
+    with pytest.raises(AttributeError, match="read-only"):
+        runtime.engine.state = CanonicalState()
+
+    with pytest.raises(AttributeError, match="read-only"):
+        runtime.engine._runtime = None
