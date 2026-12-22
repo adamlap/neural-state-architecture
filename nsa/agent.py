@@ -192,6 +192,9 @@ class NSARuntime:
     def intake_recovery_required(self) -> bool:
         return self._canonical_cce.recovery_required
 
+    def intake_status(self, intake_id: str) -> Optional[str]:
+        return self._canonical_cce.intake_status(intake_id)
+
     def resolve_uncertain_intake(self, intake_id: str, *, outcome: str) -> None:
         self._canonical_cce.resolve_uncertain_intake(intake_id, outcome=outcome)
 
@@ -210,7 +213,7 @@ class NSARuntime:
     def _submit_canonical(self, tick: TickInput, *, require_commit: bool = False):
         """Submit a typed transition; strict callers fail without queueing when busy."""
         if require_commit:
-            if self._canonical_cce.intake_journal is not None:
+            if self._canonical_cce.durable_intake_enabled:
                 _intake_id, result = self._canonical_cce.submit_and_tick(tick)
             else:
                 result = self._canonical_cce.tick(tick)
