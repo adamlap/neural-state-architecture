@@ -351,3 +351,18 @@ def test_system_one_tick_fails_before_proposal_when_writer_is_busy():
         assert agent.pending_intake_count == 0
     finally:
         agent.canonical_cce._operation_lock.release()
+
+
+def test_canonical_runtime_exposes_only_read_only_engine_views():
+    runtime = CanonicalCCERuntime(CanonicalState())
+
+    assert not hasattr(runtime, "transaction_engine")
+    assert not hasattr(runtime, "async_transaction_engine")
+    assert not hasattr(runtime.engine, "set_state")
+    assert not hasattr(runtime.trajectory, "append")
+
+    with pytest.raises(AttributeError, match="read-only"):
+        runtime.engine.state = CanonicalState()
+
+    with pytest.raises(AttributeError, match="read-only"):
+        runtime.engine._runtime = None
