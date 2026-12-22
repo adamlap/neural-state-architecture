@@ -197,10 +197,22 @@ class CognitiveTransactionEngine:
                 return self._reject(proposal, selected, True, consume_reason, events, effect_receipt, executed=executed, execution_result=execution_result)
         next_state, receipt = self.validator.apply(self.state, proposal)
         if receipt.committed:
-            events.append(self._event(EventKind.STATE_COMMIT, {"source_digest": receipt.source_digest, "target_digest": receipt.target_digest, "effect_id": effect_receipt.effect_id if effect_receipt else None, "intake_id": self._intake_id(proposal)})); self.state = next_state
+            commit_payload = {
+                "source_digest": receipt.source_digest,
+                "target_digest": receipt.target_digest,
+                "effect_id": effect_receipt.effect_id if effect_receipt else None,
+            }
+            intake_id = self._intake_id(proposal)
+            if intake_id is not None:
+                commit_payload["intake_id"] = intake_id
+            events.append(self._event(EventKind.STATE_COMMIT, commit_payload)); self.state = next_state
         else:
             if effect_receipt is not None and effect_receipt.committed: effect_receipt = self._compensate(effect_receipt, events)
-            events.append(self._event(EventKind.ROLLBACK, {"reason": receipt.reason, "intake_id": self._intake_id(proposal)}))
+            rollback_payload = {"reason": receipt.reason}
+            intake_id = self._intake_id(proposal)
+            if intake_id is not None:
+                rollback_payload["intake_id"] = intake_id
+            events.append(self._event(EventKind.ROLLBACK, rollback_payload))
         self.trajectory.append(self.state, receipt=receipt, events=events)
         return CognitiveTransaction(self.state, proposal, selected, allowed, policy_reason, executed, execution_result, receipt, tuple(events), effect_receipt)
 
