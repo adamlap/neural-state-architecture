@@ -339,7 +339,7 @@ class CanonicalCCERuntime:
             capability_tokens=capability_tokens,
             trajectory=self._transaction_engine.trajectory,
         )
-        self.journal = journal
+        self._journal = journal
         self._intake_journal = intake_journal
         if max_pending < 1:
             raise ValueError("max_pending must be at least 1")
@@ -553,7 +553,7 @@ class CanonicalCCERuntime:
         """
         if not isinstance(state, CanonicalState):
             raise TypeError("state must be a CanonicalState")
-        if self.journal is not None:
+        if self._journal is not None:
             raise RuntimeError("use restore_latest() for journal-backed runtimes")
         if not self._operation_lock.acquire(blocking=False):
             raise ConcurrentTransitionError("cannot restore while a CCE transition is active")
@@ -576,7 +576,7 @@ class CanonicalCCERuntime:
     def restore_latest(self, *, allow_legacy: bool = False) -> CanonicalState | None:
         """Verify and restore state/trajectory; legacy v2 journals require explicit opt-in."""
 
-        if self.journal is None:
+        if self._journal is None:
             return None
         if not self._operation_lock.acquire(blocking=False):
             raise ConcurrentTransitionError("cannot restore while a CCE transition is active")
@@ -586,7 +586,7 @@ class CanonicalCCERuntime:
                     raise PendingIntakeError("cannot restore while volatile CCE intake is pending")
                 if self._intake_journal is not None:
                     self._recovery_required = True
-            restored, trajectory = self.journal.restore_snapshot(allow_legacy=allow_legacy)
+            restored, trajectory = self._journal.restore_snapshot(allow_legacy=allow_legacy)
             if restored is None or trajectory is None:
                 return None
             if trajectory.latest.step != restored.step or trajectory.latest.state_digest != state_digest(restored):
@@ -692,8 +692,8 @@ class CanonicalCCERuntime:
             )
         state = self._transaction_engine.state
         self._sync_engine_views(state, update_scheduler=update_scheduler)
-        if result is not None and self.journal is not None:
-            self.journal.append(self._transaction_engine.trajectory.latest, state=state)
+        if result is not None and self._journal is not None:
+            self._journal.append(self._transaction_engine.trajectory.latest, state=state)
             if item is not None and item.intake_id is not None:
                 self._intake_journal.mark_processed(item.intake_id, detail="CCE trajectory record appended")
         return result
@@ -806,8 +806,8 @@ class CanonicalCCERuntime:
                 state = self._async_transaction_engine.state
                 self._transaction_engine.state = state
                 self._sync_engine_views(state, source="async")
-                if self.journal is not None:
-                    self.journal.append(self._transaction_engine.trajectory.latest, state=state)
+                if self._journal is not None:
+                    self._journal.append(self._transaction_engine.trajectory.latest, state=state)
                     self._intake_journal.mark_processed(intake_id, detail="CCE trajectory record appended")
                 return intake_id, result
             except BaseException:
@@ -852,8 +852,8 @@ class CanonicalCCERuntime:
             state = self._async_transaction_engine.state
             self._transaction_engine.state = state
             self._sync_engine_views(state, source="async")
-            if self.journal is not None:
-                self.journal.append(self._transaction_engine.trajectory.latest, state=state)
+            if self._journal is not None:
+                self._journal.append(self._transaction_engine.trajectory.latest, state=state)
                 if item.intake_id is not None:
                     self._intake_journal.mark_processed(item.intake_id, detail="CCE trajectory record appended")
             return result
