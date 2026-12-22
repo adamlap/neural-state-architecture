@@ -184,70 +184,70 @@ class TrajectoryJournal:
 
     def replay_trajectory(self) -> CognitiveTrajectory:
         """Reconstruct immutable trajectory records after validating the journal chain."""
-        verified, reason = self.verify()
-        if not verified:
-            raise ValueError(reason)
-        raw_records = self.records()
-        if not raw_records:
-            raise ValueError("cannot replay an empty trajectory journal")
+        with self._lock:
+            verified, reason = self.verify()
+            if not verified:
+                raise ValueError(reason)
+            raw_records = self.records()
+            if not raw_records:
+                raise ValueError("cannot replay an empty trajectory journal")
 
-        restored_records: list[TrajectoryRecord] = []
-        seen_event_ids: set[str] = set()
-        receipt_fields = {field.name for field in fields(TransitionReceipt)}
-        for record_index, raw_record in enumerate(raw_records):
-            step = raw_record["step"]
-            digest = raw_record["state_digest"]
-            raw_events = raw_record.get("events", [])
-            if not isinstance(raw_events, list):
-                raise ValueError(f"events must be a list at journal record {record_index}")
-            events: list[CognitiveEvent] = []
-            for event_index, raw_event in enumerate(raw_events):
-                if not isinstance(raw_event, dict):
-                    raise ValueError(f"invalid event at journal record {record_index}, event {event_index}")
-                try:
-                    kind = EventKind(raw_event["kind"])
-                except (KeyError, ValueError) as exc:
-                    raise ValueError(f"unknown event kind at journal record {record_index}, event {event_index}") from exc
-                event_step = raw_event.get("step")
-                event_id = raw_event.get("event_id")
-                payload = raw_event.get("payload", {})
-                source = raw_event.get("source", "unknown")
-                timestamp = raw_event.get("timestamp")
-                if type(event_step) is not int or event_step < 0 or event_step > step:
-                    raise ValueError(f"invalid event step at journal record {record_index}, event {event_index}")
-                if not isinstance(event_id, str) or not event_id or event_id in seen_event_ids:
-                    raise ValueError(f"missing or duplicate event id at journal record {record_index}, event {event_index}")
-                if not isinstance(payload, dict) or not isinstance(source, str):
-                    raise ValueError(f"invalid event payload/source at journal record {record_index}, event {event_index}")
-                if type(timestamp) not in (int, float):
-                    raise ValueError(f"invalid event timestamp at journal record {record_index}, event {event_index}")
-                seen_event_ids.add(event_id)
-                events.append(
-                    CognitiveEvent(
-                        kind=kind,
-                        step=event_step,
-                        event_id=event_id,
-                        payload=payload,
-                        source=source,
-                        timestamp=float(timestamp),
+            restored_records: list[TrajectoryRecord] = []
+            seen_event_ids: set[str] = set()
+            receipt_fields = {field.name for field in fields(TransitionReceipt)}
+            for record_index, raw_record in enumerate(raw_records):
+                step = raw_record["step"]
+                digest = raw_record["state_digest"]
+                raw_events = raw_record.get("events", [])
+                if not isinstance(raw_events, list):
+                    raise ValueError(f"events must be a list at journal record {record_index}")
+                events: list[CognitiveEvent] = []
+                for event_index, raw_event in enumerate(raw_events):
+                    if not isinstance(raw_event, dict):
+                        raise ValueError(f"invalid event at journal record {record_index}, event {event_index}")
+                    try:
+                        kind = EventKind(raw_event["kind"])
+                    except (KeyError, ValueError) as exc:
+                        raise ValueError(f"unknown event kind at journal record {record_index}, event {event_index}") from exc
+                    event_step = raw_event.get("step")
+                    event_id = raw_event.get("event_id")
+                    payload = raw_event.get("payload", {})
+                    source = raw_event.get("source", "unknown")
+                    timestamp = raw_event.get("timestamp")
+                    if type(event_step) is not int or event_step < 0 or event_step > step:
+                        raise ValueError(f"invalid event step at journal record {record_index}, event {event_index}")
+                    if not isinstance(event_id, str) or not event_id or event_id in seen_event_ids:
+                        raise ValueError(f"missing or duplicate event id at journal record {record_index}, event {event_index}")
+                    if not isinstance(payload, dict) or not isinstance(source, str):
+                        raise ValueError(f"invalid event payload/source at journal record {record_index}, event {event_index}")
+                    if type(timestamp) not in (int, float):
+                        raise ValueError(f"invalid event timestamp at journal record {record_index}, event {event_index}")
+                    seen_event_ids.add(event_id)
+                    events.append(
+                        CognitiveEvent(
+                            kind=kind,
+                            step=event_step,
+                            event_id=event_id,
+                            payload=payload,
+                            source=source,
+                            timestamp=float(timestamp),
+                        )
                     )
-                )
 
-            raw_receipt = raw_record.get("receipt")
-            receipt = None
-            if raw_receipt is not None:
-                if not isinstance(raw_receipt, dict) or set(raw_receipt) != receipt_fields:
-                    raise ValueError(f"invalid receipt schema at journal record {record_index}")
-                try:
-                    receipt = TransitionReceipt(**raw_receipt)
-                except (TypeError, ValueError) as exc:
-                    raise ValueError(f"invalid receipt at journal record {record_index}: {exc}") from exc
-                if receipt.target_digest != digest:
-                    raise ValueError(f"receipt target digest mismatch at journal record {record_index}")
-            restored_records.append(TrajectoryRecord(step, digest, receipt, tuple(events)))
+                raw_receipt = raw_record.get("receipt")
+                receipt = None
+                if raw_receipt is not None:
+                    if not isinstance(raw_receipt, dict) or set(raw_receipt) != receipt_fields:
+                        raise ValueError(f"invalid receipt schema at journal record {record_index}")
+                    try:
+                        receipt = TransitionReceipt(**raw_receipt)
+                    except (TypeError, ValueError) as exc:
+                        raise ValueError(f"invalid receipt at journal record {record_index}: {exc}") from exc
+                    if receipt.target_digest != digest:
+                        raise ValueError(f"receipt target digest mismatch at journal record {record_index}")
+                restored_records.append(TrajectoryRecord(step, digest, receipt, tuple(events)))
 
-        return CognitiveTrajectory.from_records(restored_records)
-
+            return CognitiveTrajectory.from_records(restored_records)
 
     def restore_snapshot(self) -> tuple[CanonicalState | None, CognitiveTrajectory | None]:
         """Atomically verify and reconstruct the latest state and complete trajectory."""
@@ -264,15 +264,16 @@ class TrajectoryJournal:
 
     def replay_states(self) -> tuple[CanonicalState, ...]:
         verified, reason = self.verify()
-        if not verified:
-            raise ValueError(reason)
-        states = []
-        for index, record in enumerate(self.records()):
-            snapshot = record.get("canonical_state")
-            if snapshot is None:
-                raise ValueError(f"record {index} has no canonical state snapshot")
-            states.append(decode_state(snapshot))
-        return tuple(states)
+        with self._lock:
+            if not verified:
+                raise ValueError(reason)
+            states = []
+            for index, record in enumerate(self.records()):
+                snapshot = record.get("canonical_state")
+                if snapshot is None:
+                    raise ValueError(f"record {index} has no canonical state snapshot")
+                states.append(decode_state(snapshot))
+            return tuple(states)
 
     def append_trajectory(self, trajectory: CognitiveTrajectory) -> None:
         for record in trajectory.records:
