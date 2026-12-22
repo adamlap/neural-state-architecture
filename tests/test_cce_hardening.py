@@ -216,3 +216,24 @@ def test_restore_latest_fails_closed_when_journal_hash_chain_is_tampered(tmp_pat
     restored_runtime = CanonicalCCERuntime(CanonicalState(), journal=journal)
     with pytest.raises(ValueError, match="hash|digest"):
         restored_runtime.restore_latest()
+
+
+
+def test_journal_replay_rejects_duplicate_event_ids_in_valid_hash_chain(tmp_path):
+    state = CanonicalState()
+    trajectory = CognitiveTrajectory(state)
+    trajectory.append(
+        state,
+        events=(CognitiveEvent(EventKind.LEARNING_UPDATE, 0, "duplicate-event", {"n": 1}),),
+    )
+    trajectory.append(
+        state,
+        events=(CognitiveEvent(EventKind.LEARNING_UPDATE, 0, "duplicate-event", {"n": 2}),),
+    )
+    journal = TrajectoryJournal(tmp_path / "duplicate-events.jsonl")
+    for record in trajectory.records:
+        journal.append(record, state=state)
+
+    assert journal.verify()[0]
+    with pytest.raises(ValueError, match="duplicate event id"):
+        journal.replay_trajectory()
