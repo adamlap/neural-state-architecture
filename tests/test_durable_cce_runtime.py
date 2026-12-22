@@ -256,6 +256,7 @@ def test_public_nsaruntime_exposes_durable_submit_and_restore(tmp_path):
 
     assert intake_id
     assert runtime.pending_intake_count == 1
+    assert runtime.pending_intake_ids == (intake_id,)
     runtime.canonical_tick()
     assert runtime._canonical_cce.intake_journal.status(intake_id) == "processed"
 
@@ -265,6 +266,8 @@ def test_public_nsaruntime_exposes_durable_submit_and_restore(tmp_path):
         journal=TrajectoryJournal(trajectory_path),
         intake_journal=DurableIntakeJournal(intake_path),
     )
+    assert restarted.intake_recovery_required
     assert restarted.restore_latest() == runtime.state
+    assert not restarted.intake_recovery_required
     assert restarted.pending_intake_count == 0
     assert restarted.uncertain_intake_ids == ()
