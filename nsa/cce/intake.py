@@ -143,13 +143,15 @@ class DurableIntakeJournal:
                         raise ValueError(f"invalid claimed transition at line {line_number}")
                     current["status"] = "claimed"
                 elif status == "processed":
-                    if current is None or current["status"] not in {"claimed", "uncertain"}:
+                    if current is None or current["status"] not in {"accepted", "claimed", "uncertain"}:
                         raise ValueError(f"invalid processed transition at line {line_number}")
                     resolution = record.get("resolution")
                     if current["status"] == "claimed" and resolution is not None:
-                        raise ValueError(f"claimed intake cannot carry an operator resolution at line {line_number}")
-                    if current["status"] == "uncertain" and resolution != "applied":
-                        raise ValueError(f"uncertain intake requires an applied resolution at line {line_number}")
+                        raise ValueError(f"claimed intake cannot carry a resolution at line {line_number}")
+                    if current["status"] == "accepted" and resolution != "trajectory":
+                        raise ValueError(f"accepted intake requires trajectory reconciliation at line {line_number}")
+                    if current["status"] == "uncertain" and resolution not in {"applied", "trajectory"}:
+                        raise ValueError(f"uncertain intake requires an explicit applied or trajectory resolution at line {line_number}")
                     current["status"] = "processed"
                     current["resolution"] = resolution
                 elif status == "uncertain":
@@ -259,12 +261,22 @@ class DurableIntakeJournal:
         """
         processed = set(processed_ids)
         with self._lock:
-            claimed = [key for key, value in self._entries.items() if value["status"] == "claimed"]
             uncertain = []
-            for intake_id in claimed:
+            for intake_id, entry in tuple(self._entries.items()):
+                status = entry["status"]
                 if intake_id in processed:
-                    self.mark_processed(intake_id, detail="reconciled from verified CCE trajectory")
-                else:
+                    if status == "claimed":
+                        self.mark_processed(intake_id, detail="reconciled from verified CCE trajectory")
+                    elif status in {"accepted", "uncertain"}:
+                        self._append(
+                            intake_id,
+                            "processed",
+                            resolution="trajectory",
+                            detail="reconciled from verified CCE trajectory",
+                        )
+                        entry["status"] = "processed"
+                        entry["resolution"] = "trajectory"
+                elif status == "claimed":
                     self.mark_uncertain(intake_id)
                     uncertain.append(intake_id)
             return tuple(uncertain)
@@ -312,7 +324,7 @@ class DurableIntakeJournal:
         with self._lock:
             return tuple(
                 key for key, value in self._entries.items()
-                if value["status"] == "processed" and value.get("resolution") is None
+                if value["status"] == "processed" and value.get("resolution") in (None, "trajectory")
             )
 
     @property
