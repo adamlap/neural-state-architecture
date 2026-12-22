@@ -155,14 +155,25 @@ def test_rejected_transition_is_still_correlated_and_terminally_processed(tmp_pa
     assert rollback
 
 
-def test_async_drain_persists_intake_correlation(tmp_path):
+def test_async_explicit_tick_is_routed_through_durable_intake(tmp_path):
     runtime, _trajectory, intake = _runtime(tmp_path)
-    intake_id = runtime.submit(TickInput(observation={"async": True}))
 
-    result = asyncio.run(runtime.tick_async())
+    result = asyncio.run(runtime.tick_async(TickInput(observation={"async": True})))
 
     assert result.receipt.committed
-    assert intake.status(intake_id) == "processed"
+    assert len(intake.processed_ids) == 1
+    intake_id = intake.processed_ids[0]
+    assert any(event.payload.get("intake_id") == intake_id for event in runtime.trajectory.events())
+
+
+def test_sync_explicit_tick_is_routed_through_durable_intake(tmp_path):
+    runtime, _trajectory, intake = _runtime(tmp_path)
+
+    result = runtime.tick(TickInput(observation={"sync": True}))
+
+    assert result.receipt.committed
+    assert len(intake.processed_ids) == 1
+    intake_id = intake.processed_ids[0]
     assert any(event.payload.get("intake_id") == intake_id for event in runtime.trajectory.events())
 
 
