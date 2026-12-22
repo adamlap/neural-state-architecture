@@ -56,7 +56,7 @@ This contract deliberately does **not** promise exactly-once execution.
 
 A claimed input may have invoked an external effect even when no CCE trajectory record exists. On restart it is uncertain, not safe to retry. Integrations should use idempotency keys and reconciliation APIs where available. If an external provider cannot answer whether an effect occurred, the operator must decide how to resolve the uncertainty.
 
-The intake and trajectory journals are separate files. Hash chains detect edits/reordering in retained files but have no external trusted anchor, so whole-file replacement and tail truncation are not prevented. Their locks are process-local; multiple processes or independent writers sharing a path are unsupported. Fsync protects the accepted/claimed append against ordinary process termination, but it does not create an atomic transaction across the intake log, external provider, canonical state and trajectory log.
+The intake and trajectory journals are separate plaintext JSONL files. Newly created files use POSIX mode 0600 where supported; existing file permissions are not changed, and encryption/retention are the deployment's responsibility. Hash chains detect edits/reordering in retained files but have no external trusted anchor, so whole-file replacement and tail truncation are not prevented. Their locks are process-local; multiple processes or independent writers sharing a path are unsupported. Fsync protects each journal append against ordinary process termination, but it does not create an atomic transaction across the intake log, external provider, canonical state and trajectory log.
 
 ## 6. Acceptance gates before calling the runtime queue durable
 
