@@ -313,7 +313,9 @@ def test_stream_learner_outcome_updates_canonical_soft_state():
 
 def test_canonical_runtime_reports_writer_gate_activity():
     runtime = CanonicalCCERuntime(CanonicalState())
+    agent = NSA(EchoBackend())
     assert runtime.transition_in_progress is False
+    assert agent.transition_in_progress is False
 
     runtime._operation_lock.acquire()
     try:
@@ -321,4 +323,11 @@ def test_canonical_runtime_reports_writer_gate_activity():
     finally:
         runtime._operation_lock.release()
 
+    agent.canonical_cce._operation_lock.acquire()
+    try:
+        assert agent.transition_in_progress is True
+    finally:
+        agent.canonical_cce._operation_lock.release()
+
     assert runtime.transition_in_progress is False
+    assert agent.transition_in_progress is False
