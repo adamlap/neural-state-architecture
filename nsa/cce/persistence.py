@@ -263,8 +263,8 @@ class TrajectoryJournal:
             return state, trajectory
 
     def replay_states(self) -> tuple[CanonicalState, ...]:
-        verified, reason = self.verify()
         with self._lock:
+            verified, reason = self.verify()
             if not verified:
                 raise ValueError(reason)
             states = []
