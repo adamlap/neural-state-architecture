@@ -594,6 +594,9 @@ class CanonicalCCERuntime:
                         if intake_id in processed_ids:
                             raise ValueError(f"duplicate durable intake ID in CCE trajectory: {intake_id}")
                         processed_ids.add(intake_id)
+                intake_valid, intake_reason = self.intake_journal.verify()
+                if not intake_valid:
+                    raise ValueError(f"intake journal verification failed: {intake_reason}")
                 self.intake_journal.reconcile(processed_ids)
                 recovered_pending = self.intake_journal.pending()
                 if len(recovered_pending) > self.max_pending:
@@ -668,6 +671,10 @@ class CanonicalCCERuntime:
         try:
             item = self._take_pending(tick)
             return self._run_sync_item(item, update_scheduler=update_scheduler)
+        except Exception:
+            if self.intake_journal is not None:
+                self._recovery_required = True
+            raise
         finally:
             self._operation_lock.release()
 
@@ -693,8 +700,14 @@ class CanonicalCCERuntime:
                 except Exception:
                     if self.intake_journal.status(intake_id) == "accepted":
                         self._pending.append(PendingIntake(intake_id, tick))
+                    else:
+                        self._recovery_required = True
                     raise
-            result = self._run_sync_item(PendingIntake(intake_id, tick), update_scheduler=True)
+            try:
+                result = self._run_sync_item(PendingIntake(intake_id, tick), update_scheduler=True)
+            except Exception:
+                self._recovery_required = True
+                raise
             return intake_id, result
         finally:
             self._operation_lock.release()
@@ -741,6 +754,10 @@ class CanonicalCCERuntime:
                 if item.intake_id is not None:
                     self.intake_journal.mark_processed(item.intake_id, detail="CCE trajectory record appended")
             return result
+        except Exception:
+            if self.intake_journal is not None:
+                self._recovery_required = True
+            raise
         finally:
             self._operation_lock.release()
 
