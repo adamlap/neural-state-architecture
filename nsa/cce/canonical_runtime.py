@@ -440,6 +440,12 @@ class CanonicalCCERuntime:
             return len(self._pending)
 
     @property
+    def pending_intake_ids(self) -> tuple[str, ...]:
+        if self.intake_journal is None:
+            return ()
+        return tuple(intake_id for intake_id, _payload in self.intake_journal.pending())
+
+    @property
     def uncertain_intake_ids(self) -> tuple[str, ...]:
         return self.intake_journal.uncertain_ids if self.intake_journal is not None else ()
 
