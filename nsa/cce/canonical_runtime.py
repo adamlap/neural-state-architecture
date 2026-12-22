@@ -473,6 +473,10 @@ class CanonicalCCERuntime:
             return len(self._pending)
 
     @property
+    def durable_intake_enabled(self) -> bool:
+        return self._intake_journal is not None
+
+    @property
     def pending_intake_ids(self) -> tuple[str, ...]:
         if self._intake_journal is None:
             return ()
