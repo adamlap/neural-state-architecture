@@ -97,3 +97,13 @@ The initial baseline snapshot above was taken before the next implementation and
 - PR #131 is the first implementation increment toward one canonical runtime. It consolidates the CCE scheduler and transition writer, bounds queued intake, rejects unsafe restore/checkpoint operations, and synchronizes the public facade state. Its first tested revision passed the full test suite and package build; a clean follow-up run is in progress after removing temporary workflow branch filters.
 
 Current main after the report addition: `138f7d0a0413d0a9aeaced10a98e19d494013b76`. The Phase 0 exit gate is still open because the complete runtime call graph/state-owner inventory, reference experiment reproduction, and historical/invalid benchmark registry remain unfinished.
+
+
+## Follow-up — PR #131 merged (2026-12-22)
+
+- PR #131, `feat(runtime): consolidate canonical CCE state and writer lifecycle`, merged to `main` at `e042cb221254206e5501aab7797e02c1a1ee169f`.
+- Merge-commit NSA workflow [50930710360](https://github.com/adamlap/neural-state-architecture/actions/runs/50930710360) passed the full test suite, focused SNM tests, configurable SNM runtime, CCE invariants, self-state smoke, native transformer probe, temporal attention sweep and HSF unit tests. HSF research benchmarks were skipped by the explicit opt-in flag.
+- Package build and isolated install [50930710359](https://github.com/adamlap/neural-state-architecture/actions/runs/50930710359) passed.
+- The public agent now uses one canonical CCE scheduler for manual, sync, async and background transitions. The transition writer is serialized, queued intake is bounded/FIFO, and unsafe explicit ticks/restores/checkpoints fail rather than bypassing or dropping pending work.
+- Remaining limitations are material: the facade still keeps a mutable `state` mirror; low-level transaction engine handles remain exposed; the queue is not durable; journal restore does not replay trajectory; and `save()` persists CanonicalState only, not the full runtime or cognitive memory/controller state.
+- Main post-merge workflows on `e042cb2` were triggered separately: NSA tests [50931503875](https://github.com/adamlap/neural-state-architecture/actions/runs/50931503875), package [50931503618](https://github.com/adamlap/neural-state-architecture/actions/runs/50931503618), residency [50931503828](https://github.com/adamlap/neural-state-architecture/actions/runs/50931503828).
