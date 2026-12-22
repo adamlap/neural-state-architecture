@@ -118,6 +118,124 @@ class TickInput:
     metadata: Mapping[str, Any] | None = None
 
 
+
+@dataclass(frozen=True)
+class PendingIntake:
+    intake_id: str | None
+    tick: TickInput
+
+
+def _json_safe(value: Any, *, path: str = "tick") -> Any:
+    """Normalize deterministic JSON values for durable TickInput persistence."""
+    if value is None or isinstance(value, (str, bool, int)):
+        return value
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            raise ValueError(f"{path} contains a non-finite float")
+        return value
+    if isinstance(value, Mapping):
+        normalized = {}
+        for key, item in value.items():
+            if not isinstance(key, str):
+                raise TypeError(f"{path} mapping keys must be strings")
+            normalized[key] = _json_safe(item, path=f"{path}.{key}")
+        return normalized
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(item, path=f"{path}[{index}]") for index, item in enumerate(value)]
+    raise TypeError(f"{path} contains a non-JSON value: {type(value).__name__}")
+
+
+def _encode_tick_input(tick: TickInput) -> dict[str, Any]:
+    return {
+        "schema": "nsa.tick-input.v1",
+        "observation": _json_safe(tick.observation, path="observation"),
+        "semantic_update": _json_safe(tick.semantic_update, path="semantic_update"),
+        "soft_updates": _json_safe(tick.soft_updates, path="soft_updates"),
+        "action_candidates": [
+            {
+                "action_id": candidate.action_id,
+                "payload": _json_safe(candidate.payload, path=f"action_candidates[{index}].payload"),
+                "expected_utility": _json_safe(candidate.expected_utility, path=f"action_candidates[{index}].expected_utility"),
+                "risk": _json_safe(candidate.risk, path=f"action_candidates[{index}].risk"),
+                "reversible": candidate.reversible,
+                "required_capabilities": list(candidate.required_capabilities),
+            }
+            for index, candidate in enumerate(tick.action_candidates)
+        ],
+        "action_id": tick.action_id,
+        "reason": tick.reason,
+        "provenance_source": tick.provenance_source,
+        "evidence_id": tick.evidence_id,
+        "metadata": _json_safe(tick.metadata, path="metadata"),
+    }
+
+
+def _decode_tick_input(payload: Mapping[str, Any]) -> TickInput:
+    expected = {
+        "schema", "observation", "semantic_update", "soft_updates", "action_candidates",
+        "action_id", "reason", "provenance_source", "evidence_id", "metadata",
+    }
+    if set(payload) != expected or payload.get("schema") != "nsa.tick-input.v1":
+        raise ValueError("unsupported durable TickInput schema")
+    soft_updates = payload["soft_updates"]
+    if soft_updates is not None:
+        if not isinstance(soft_updates, Mapping):
+            raise ValueError("durable soft_updates must be a mapping or null")
+        soft_updates = {key: float(value) for key, value in soft_updates.items()}
+    metadata = payload["metadata"]
+    if metadata is not None and not isinstance(metadata, Mapping):
+        raise ValueError("durable metadata must be a mapping or null")
+    candidates = payload["action_candidates"]
+    if not isinstance(candidates, list):
+        raise ValueError("durable action_candidates must be a list")
+    decoded_candidates = []
+    candidate_keys = {
+        "action_id", "payload", "expected_utility", "risk", "reversible", "required_capabilities",
+    }
+    for index, candidate in enumerate(candidates):
+        if not isinstance(candidate, Mapping) or set(candidate) != candidate_keys:
+            raise ValueError(f"invalid durable action candidate at index {index}")
+        capabilities = candidate["required_capabilities"]
+        if not isinstance(capabilities, list) or not all(isinstance(item, str) for item in capabilities):
+            raise ValueError(f"invalid required_capabilities at action candidate {index}")
+        if type(candidate["reversible"]) is not bool:
+            raise ValueError(f"invalid reversible flag at action candidate {index}")
+        decoded_candidates.append(
+            ActionCandidate(
+                action_id=str(candidate["action_id"]),
+                payload=candidate["payload"],
+                expected_utility=float(candidate["expected_utility"]),
+                risk=float(candidate["risk"]),
+                reversible=candidate["reversible"],
+                required_capabilities=tuple(capabilities),
+            )
+        )
+    for field in ("action_id", "reason"):
+        if not isinstance(payload[field], str):
+            raise ValueError(f"durable {field} must be a string")
+    for field in ("provenance_source", "evidence_id"):
+        if payload[field] is not None and not isinstance(payload[field], str):
+            raise ValueError(f"durable {field} must be a string or null")
+    return TickInput(
+        observation=payload["observation"],
+        semantic_update=payload["semantic_update"],
+        soft_updates=soft_updates,
+        action_candidates=tuple(decoded_candidates),
+        action_id=payload["action_id"],
+        reason=payload["reason"],
+        provenance_source=payload["provenance_source"],
+        evidence_id=payload["evidence_id"],
+        metadata=metadata,
+    )
+
+
+def _metadata_with_intake_id(item: PendingIntake) -> Mapping[str, Any] | None:
+    metadata = dict(item.tick.metadata or {})
+    if item.intake_id is not None:
+        metadata["_nsa_intake_id"] = item.intake_id
+    return metadata or None
+
+
 class ConcurrentTransitionError(RuntimeError):
     """Raised when a second CCE state transition overlaps an active one."""
 
