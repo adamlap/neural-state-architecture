@@ -164,11 +164,20 @@ def test_legacy_v2_journal_can_be_replayed_and_extended_with_v3(tmp_path):
     assert valid
     assert "legacy v2" in reason
     assert journal.replay_trajectory().records == trajectory.records
+    with pytest.raises(ValueError, match="legacy v2"):
+        journal.latest_state()
+    assert journal.latest_state(allow_legacy=True) == state
+    with pytest.raises(ValueError, match="legacy v2"):
+        journal.restore_snapshot()
 
     journal.append(trajectory.latest, state=state)
     records = journal.records()
     assert records[-1]["journal_schema"] == "nsa.trajectory.v3"
     assert journal.verify()[0]
+    with pytest.raises(ValueError, match="legacy v2"):
+        journal.latest_state()
+    assert journal.latest_state(allow_legacy=True) == state
+    assert journal.restore_snapshot(allow_legacy=True)[0] == state
 
 
 def test_restore_latest_rebuilds_trajectory_and_event_counter(tmp_path):
