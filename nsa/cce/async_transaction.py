@@ -158,14 +158,21 @@ class AsyncCognitiveTransactionEngine(CognitiveTransactionEngine):
 
         next_state, receipt = self.validator.apply(self.state, proposal)
         if receipt.committed:
-            events.append(self._event(EventKind.STATE_COMMIT, {
+            commit_payload = {
                 "source_digest": receipt.source_digest,
                 "target_digest": receipt.target_digest,
-                "intake_id": self._intake_id(proposal),
-            }))
+            }
+            intake_id = self._intake_id(proposal)
+            if intake_id is not None:
+                commit_payload["intake_id"] = intake_id
+            events.append(self._event(EventKind.STATE_COMMIT, commit_payload))
             self.state = next_state
         else:
-            events.append(self._event(EventKind.ROLLBACK, {"reason": receipt.reason, "intake_id": self._intake_id(proposal)}))
+            rollback_payload = {"reason": receipt.reason}
+            intake_id = self._intake_id(proposal)
+            if intake_id is not None:
+                rollback_payload["intake_id"] = intake_id
+            events.append(self._event(EventKind.ROLLBACK, rollback_payload))
 
         self.trajectory.append(self.state, receipt=receipt, events=events)
         return CognitiveTransaction(
