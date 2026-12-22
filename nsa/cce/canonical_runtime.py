@@ -345,8 +345,9 @@ class CanonicalCCERuntime:
         self._pending_lock = threading.Lock()
         self._operation_lock = threading.Lock()
         self._recovery_required = bool(intake_journal is not None and existing_trajectory)
-        if enabled and self._recovery_required:
-            raise PendingIntakeError("restore_latest() is required before starting a journal-backed durable runtime")
+        self._start_after_recovery = bool(enabled and self._recovery_required)
+        if self._recovery_required:
+            enabled = False
         self._tick_input_provider = tick_input_provider
         self._on_state_commit = on_state_commit
         if journal is not None and not existing_trajectory:
