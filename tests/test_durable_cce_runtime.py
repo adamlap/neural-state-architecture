@@ -285,7 +285,7 @@ def test_public_nsaruntime_exposes_durable_submit_and_restore(tmp_path):
     assert runtime.pending_intake_count == 1
     assert runtime.pending_intake_ids == (intake_id,)
     runtime.canonical_tick()
-    assert runtime._canonical_cce.intake_status(intake_id) == "processed"
+    assert runtime.intake_status(intake_id) == "processed"
     strict_result = runtime._submit_canonical(TickInput(observation={"strict": True}), require_commit=True)
     assert strict_result.receipt.committed
 
