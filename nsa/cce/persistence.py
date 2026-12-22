@@ -127,11 +127,15 @@ class TrajectoryJournal:
             return tuple(result)
 
     def latest_state(self) -> CanonicalState | None:
-        records = self.records()
-        if not records:
-            return None
-        snapshot = records[-1].get("canonical_state")
-        return decode_state(snapshot) if snapshot is not None else None
+        with self._lock:
+            verified, reason = self.verify()
+            if not verified:
+                raise ValueError(reason)
+            records = self.records()
+            if not records:
+                return None
+            snapshot = records[-1].get("canonical_state")
+            return decode_state(snapshot) if snapshot is not None else None
 
     def verify(self, state: Optional[CanonicalState] = None) -> tuple[bool, str]:
         records = self.records()
