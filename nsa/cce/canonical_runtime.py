@@ -49,6 +49,9 @@ class CCESchedulerView:
     def __init__(self, runtime: "CanonicalCCERuntime") -> None:
         object.__setattr__(self, "_runtime", runtime)
 
+    def __setattr__(self, _name: str, _value: Any) -> None:
+        raise AttributeError("CCE scheduler view is read-only")
+
     @property
     def state(self) -> CanonicalState:
         return self._runtime.state
@@ -404,4 +407,4 @@ class CanonicalCCERuntime:
         return self._scheduler.status()
 
 
-__all__ = ["CanonicalCCERuntime", "ConcurrentTransitionError", "PendingIntakeError", "TickInput"]
+__all__ = ["CanonicalCCERuntime", "CCESchedulerView", "TrajectorySnapshot", "ConcurrentTransitionError", "PendingIntakeError", "TickInput"]
