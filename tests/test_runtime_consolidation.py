@@ -62,8 +62,6 @@ def test_canonical_runtime_restore_state_resets_both_engines_and_trajectory():
 
     assert restored == target
     assert runtime.state == target
-    assert runtime.state == target
-    assert runtime.state == target
     assert runtime.engine.state == target
     assert len(runtime.trajectory.records) == 1
     assert runtime.trajectory.latest.state_digest == state_digest(target)
