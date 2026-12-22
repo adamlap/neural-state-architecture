@@ -386,3 +386,18 @@ def test_restore_reconciles_trajectory_event_if_intake_tail_lost_claim_and_termi
     assert recovered.intake_journal.status(intake_id) == "processed"
     assert recovered.intake_journal.trajectory_processed_ids == (intake_id,)
     assert recovered.pending_count == 0
+
+
+
+def test_restore_fails_if_trajectory_has_intake_receipt_but_intake_log_was_lost(tmp_path):
+    runtime, _trajectory, intake = _runtime(tmp_path)
+    intake_id = runtime.submit(TickInput(observation={"receipt": "orphan"}))
+    runtime.tick()
+    assert intake.status(intake_id) == "processed"
+
+    intake.path.write_text("", encoding="utf-8")
+    recovered = _restart(tmp_path)
+
+    with pytest.raises(ValueError, match="IDs missing from the intake journal"):
+        recovered.restore_latest()
+    assert recovered.recovery_required
