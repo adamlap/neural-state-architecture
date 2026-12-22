@@ -583,11 +583,17 @@ class CanonicalCCERuntime:
             self._async_transaction_engine._event_counter = event_counter
             self._sync_engine_views(restored)
             if self.intake_journal is not None:
-                processed_ids = {
-                    event.payload.get("intake_id")
-                    for event in trajectory.events()
-                    if isinstance(event.payload, Mapping) and isinstance(event.payload.get("intake_id"), str)
-                }
+                processed_ids: set[str] = set()
+                for event in trajectory.events():
+                    if event.kind not in (EventKind.STATE_COMMIT, EventKind.ROLLBACK):
+                        continue
+                    if not isinstance(event.payload, Mapping):
+                        continue
+                    intake_id = event.payload.get("intake_id")
+                    if isinstance(intake_id, str):
+                        if intake_id in processed_ids:
+                            raise ValueError(f"duplicate durable intake ID in CCE trajectory: {intake_id}")
+                        processed_ids.add(intake_id)
                 self.intake_journal.reconcile(processed_ids)
                 recovered_pending = self.intake_journal.pending()
                 if len(recovered_pending) > self.max_pending:
