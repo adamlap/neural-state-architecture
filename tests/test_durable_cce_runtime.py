@@ -451,3 +451,28 @@ def test_canonical_runtime_does_not_expose_mutable_intake_journal():
     assert runtime.inflight_intake_ids == ()
     assert runtime.uncertain_intake_ids == ()
     assert runtime.trajectory_processed_intake_ids == ()
+
+
+
+def test_crash_after_state_commit_before_trajectory_append_becomes_uncertain(tmp_path):
+    runtime, trajectory, intake = _runtime(tmp_path)
+    intake_id = runtime.submit(TickInput(observation={"crash_window": "before-trajectory"}))
+
+    def fail_before_append(*_args, **_kwargs):
+        raise OSError("simulated trajectory append failure")
+
+    trajectory.append = fail_before_append
+    with pytest.raises(OSError, match="trajectory append failure"):
+        runtime.tick()
+
+    assert runtime.recovery_required
+    assert intake.status(intake_id) == "claimed"
+    assert runtime.state.step > 0
+
+    recovered = _restart(tmp_path)
+    recovered.restore_latest()
+
+    assert recovered.state.step == 0
+    assert recovered.intake_status(intake_id) == "uncertain"
+    assert recovered.uncertain_intake_ids == (intake_id,)
+    assert recovered.pending_count == 0
