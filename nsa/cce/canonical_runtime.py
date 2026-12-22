@@ -684,7 +684,7 @@ class CanonicalCCERuntime:
         try:
             item = self._take_pending(tick)
             return self._run_sync_item(item, update_scheduler=update_scheduler)
-        except Exception:
+        except BaseException:
             if self.intake_journal is not None:
                 self._recovery_required = True
             raise
@@ -717,17 +717,71 @@ class CanonicalCCERuntime:
                     raise
             try:
                 result = self._run_sync_item(PendingIntake(intake_id, tick), update_scheduler=True)
-            except Exception:
+            except BaseException:
                 self._recovery_required = True
                 raise
             return intake_id, result
         finally:
             self._operation_lock.release()
 
+    async def submit_and_tick_async(
+        self,
+        tick: TickInput,
+        *,
+        executor=None,
+    ) -> tuple[str, CognitiveTransaction]:
+        """Accept, claim and execute one durable input under the canonical writer gate."""
+        if self.intake_journal is None:
+            raise RuntimeError("submit_and_tick_async requires a durable intake journal")
+        if not isinstance(tick, TickInput):
+            raise TypeError("tick must be a TickInput")
+        if self._recovery_required:
+            raise PendingIntakeError("restore_latest() is required before CCE transitions")
+        if not self._operation_lock.acquire(blocking=False):
+            raise ConcurrentTransitionError("a CCE transition is already active")
+        try:
+            with self._pending_lock:
+                if self._recovery_required:
+                    raise PendingIntakeError("restore_latest() is required before CCE transitions")
+                if self._pending or self.intake_journal.pending():
+                    raise PendingIntakeError("strict durable transition requires an empty intake queue")
+                intake_id = self.intake_journal.accept(_encode_tick_input(tick))
+                try:
+                    self.intake_journal.claim(intake_id)
+                except BaseException:
+                    if self.intake_journal.status(intake_id) == "accepted":
+                        self._pending.append(PendingIntake(intake_id, tick))
+                    self._recovery_required = True
+                    raise
+            try:
+                result = await self._async_transaction_engine.tick_async(
+                    observation=tick.observation,
+                    semantic_update=tick.semantic_update,
+                    soft_updates=tick.soft_updates,
+                    action_candidates=tick.action_candidates,
+                    action_id=tick.action_id,
+                    reason=tick.reason,
+                    provenance_source=tick.provenance_source,
+                    evidence_id=tick.evidence_id,
+                    metadata=_metadata_with_intake_id(PendingIntake(intake_id, tick)),
+                    executor=executor,
+                )
+                state = self._async_transaction_engine.state
+                self._transaction_engine.state = state
+                self._sync_engine_views(state, source="async")
+                if self.journal is not None:
+                    self.journal.append(self._transaction_engine.trajectory.latest, state=state)
+                    self.intake_journal.mark_processed(intake_id, detail="CCE trajectory record appended")
+                return intake_id, result
+            except BaseException:
+                self._recovery_required = True
+                raise
+        finally:
+            self._operation_lock.release()
+
     def tick(self, tick: TickInput | None = None) -> CognitiveTransaction:
         if tick is not None and self.intake_journal is not None:
-            self.submit(tick)
-            tick = None
+            return self.submit_and_tick(tick)[1]
         return self._execute_sync_tick(tick, update_scheduler=True)
 
     async def tick_async(
