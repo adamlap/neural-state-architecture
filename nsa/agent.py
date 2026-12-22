@@ -199,6 +199,10 @@ class NSARuntime:
     def pending_intake_count(self) -> int:
         return self._canonical_cce.pending_count
 
+    def intake_status(self, intake_id: str) -> str | None:
+        """Return a read-only status for a durable intake ID."""
+        return self._canonical_cce.intake_status(intake_id)
+
     @property
     def transition_in_progress(self) -> bool:
         return self._canonical_cce.transition_in_progress
