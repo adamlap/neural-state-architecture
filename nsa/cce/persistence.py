@@ -250,8 +250,22 @@ class TrajectoryJournal:
                         receipt = TransitionReceipt(**raw_receipt)
                     except (TypeError, ValueError) as exc:
                         raise ValueError(f"invalid receipt at journal record {record_index}: {exc}") from exc
-                    if receipt.target_digest != digest:
-                        raise ValueError(f"receipt target digest mismatch at journal record {record_index}")
+                    if (
+                        not isinstance(receipt.action_id, str)
+                        or not isinstance(receipt.reason, str)
+                        or type(receipt.committed) is not bool
+                        or type(receipt.step) is not int
+                        or receipt.step < 0
+                        or receipt.step > step
+                        or receipt.target_digest != digest
+                        or any(
+                            not isinstance(value, str)
+                            or len(value) != 64
+                            or any(ch not in "0123456789abcdef" for ch in value)
+                            for value in (receipt.source_digest, receipt.target_digest, receipt.proposal_digest)
+                        )
+                    ):
+                        raise ValueError(f"invalid receipt data at journal record {record_index}")
                 restored_records.append(TrajectoryRecord(step, digest, receipt, tuple(events)))
 
             return CognitiveTrajectory.from_records(restored_records)
