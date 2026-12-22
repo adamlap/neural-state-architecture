@@ -95,7 +95,7 @@ runtime = NSARuntime(
 intake_id = runtime.submit_tick(TickInput(observation={"source": "sensor"}))
 ```
 
-Submission is acknowledged only after the accepted intake record is fsynced. The runtime returns a stable intake ID, applies queue backpressure before acknowledgement, and records a durable claim before execution. Sync, async and scheduler drains correlate the ID into committed or rejected CCE trajectory events. Processed status is appended only after the trajectory record is written.
+Submission is acknowledged only after the accepted intake record is fsynced. The runtime returns a stable intake ID, applies queue backpressure before acknowledgement, and records a durable claim before execution. Durable intake requires a stateful, fsync-enabled trajectory journal; both logs fsync their appends and newly created files use POSIX mode 0600 where supported. Sync, async and scheduler drains correlate the ID into committed or rejected CCE trajectory events. Processed status is appended only after the trajectory record is written.
 
 On restart, call `restore_latest()` before submitting or executing work. The runtime restores the verified trajectory, requeues accepted inputs in FIFO order, reconciles claimed IDs found in the trajectory, and quarantines unmatched claims as uncertain. If continuous mode was requested, its scheduler starts only after successful recovery. The public facade exposes `pending_intake_ids`, `uncertain_intake_ids`, `intake_recovery_required` and `resolve_uncertain_intake()`.
 
