@@ -484,3 +484,74 @@ def test_canonical_runtime_does_not_expose_mutable_journal_writers():
 
     assert not hasattr(runtime, "journal")
     assert not hasattr(runtime, "intake_journal")
+
+
+
+def test_crash_during_external_effect_quarantines_claimed_intake(tmp_path):
+    effects = []
+
+    def interrupted_effect(_action, _state):
+        effects.append("started")
+        raise KeyboardInterrupt("simulated process interruption during effect")
+
+    trajectory = TrajectoryJournal(tmp_path / "trajectory.jsonl")
+    intake = DurableIntakeJournal(tmp_path / "intake.jsonl")
+    runtime = CanonicalCCERuntime(
+        CanonicalState(),
+        selector=lambda _state, candidates: candidates[0] if candidates else None,
+        executor=interrupted_effect,
+        journal=trajectory,
+        intake_journal=intake,
+    )
+    candidate = ActionCandidate(action_id="external-effect", expected_utility=1.0)
+    intake_id = runtime.submit(TickInput(action_candidates=(candidate,)))
+
+    with pytest.raises(KeyboardInterrupt, match="process interruption"):
+        runtime.tick()
+
+    assert effects == ["started"]
+    assert intake.status(intake_id) == "claimed"
+    assert runtime.recovery_required
+
+    recovered = _restart(tmp_path)
+    recovered.restore_latest()
+    assert recovered.intake_status(intake_id) == "uncertain"
+    assert recovered.pending_count == 0
+
+
+def test_provider_success_before_canonical_state_commit_is_uncertain_on_restart(tmp_path):
+    effects = []
+
+    def successful_effect(_action, _state):
+        effects.append("provider-confirmed-success")
+        return {"provider": "success"}
+
+    trajectory = TrajectoryJournal(tmp_path / "trajectory.jsonl")
+    intake = DurableIntakeJournal(tmp_path / "intake.jsonl")
+    runtime = CanonicalCCERuntime(
+        CanonicalState(),
+        selector=lambda _state, candidates: candidates[0] if candidates else None,
+        executor=successful_effect,
+        journal=trajectory,
+        intake_journal=intake,
+    )
+
+    def fail_state_commit(*_args, **_kwargs):
+        raise OSError("simulated failure before canonical state commit")
+
+    runtime._transaction_engine.validator.apply = fail_state_commit
+    candidate = ActionCandidate(action_id="provider-success", expected_utility=1.0)
+    intake_id = runtime.submit(TickInput(action_candidates=(candidate,)))
+
+    with pytest.raises(OSError, match="before canonical state commit"):
+        runtime.tick()
+
+    assert effects == ["provider-confirmed-success"]
+    assert intake.status(intake_id) == "claimed"
+    assert runtime.recovery_required
+
+    recovered = _restart(tmp_path)
+    recovered.restore_latest()
+    assert recovered.state.step == 0
+    assert recovered.intake_status(intake_id) == "uncertain"
+    assert recovered.pending_count == 0
