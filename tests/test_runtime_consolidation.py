@@ -17,7 +17,7 @@ from nsa.core.state import CanonicalState
 from nsa.core.transition import state_digest
 
 
-def test_canonical_tick_updates_public_and_compatibility_state_views():
+def test_canonical_tick_updates_the_single_nsaruntime_state_view():
     agent = NSA(EchoBackend())
     agent.canonical_tick(TickInput(semantic_update={"canonical": "value"}))
 
@@ -25,7 +25,7 @@ def test_canonical_tick_updates_public_and_compatibility_state_views():
     assert agent.cce.state == agent.state
 
 
-def test_observation_and_continuous_tick_keep_state_views_coherent():
+def test_observation_and_continuous_tick_keep_the_canonical_state_coherent():
     observed = NSA(EchoBackend())
     observed.observe("sensor observation", source="sensor", confidence=0.75)
     assert observed.state == observed.canonical_cce.state == observed.cce.state
@@ -160,26 +160,6 @@ def test_submitted_tick_during_effect_is_retained_for_next_commit():
             for event in runtime.trajectory.events()
         )
     asyncio.run(run())
-
-
-def test_checkpoint_refuses_to_ignore_pending_cce_intake(tmp_path):
-    agent = NSA(
-        EchoBackend(),
-        checkpoint=StateCheckpointStore(tmp_path / "canonical-state.json"),
-    )
-    agent.canonical_cce.submit(TickInput(observation={"uncommitted": True}))
-
-    with pytest.raises(RuntimeError, match="pending"):
-        agent.save()
-
-
-def test_cce_intake_queue_is_bounded():
-    runtime = CanonicalCCERuntime(CanonicalState(), max_pending=1)
-    runtime.submit(TickInput(observation="first"))
-
-    assert runtime.pending_count == 1
-    with pytest.raises(OverflowError, match="queue is full"):
-        runtime.submit(TickInput(observation="second"))
 
 
 def test_checkpoint_refuses_to_ignore_pending_cce_intake(tmp_path):
