@@ -881,6 +881,10 @@ class CanonicalCCERuntime:
                 except OverflowError:
                     # Concurrent intake filled the bounded queue; process queued work.
                     pass
+            if self.pending_count == 0:
+                # An idle heartbeat is not a cognitive transition and must not
+                # append a no-op record to the durable trajectory journal.
+                return self.state
             # Drain one queued input in FIFO order. The enclosing scheduler commits
             # its own snapshot after this callback, so avoid a self-version update.
             self._execute_sync_tick(None, update_scheduler=False)
