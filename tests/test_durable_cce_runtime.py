@@ -38,6 +38,43 @@ def _restart(tmp_path, *, max_pending=16):
     )
 
 
+@pytest.mark.parametrize("mode", ["queued", "restart", "sync", "async"])
+def test_durable_execution_uses_accepted_snapshot(tmp_path, monkeypatch, mode):
+    runtime, _, intake = _runtime(tmp_path)
+    observation = {"nested": {"values": [7]}, "coords": (1, 2)}
+    tick = TickInput(observation=observation)
+    accept = intake.accept
+
+    def accept_then_mutate(payload):
+        intake_id = accept(payload)
+        observation["nested"]["values"][0] = 99
+        return intake_id
+
+    monkeypatch.setattr(intake, "accept", accept_then_mutate)
+    if mode in ("queued", "restart"):
+        runtime.submit(tick)
+        if mode == "restart":
+            runtime = _restart(tmp_path)
+            runtime.restore_latest()
+    engine = runtime._async_transaction_engine if mode == "async" else runtime._transaction_engine
+    method = "tick_async" if mode == "async" else "tick"
+    execute = getattr(engine, method)
+    seen = []
+
+    def capture(**kwargs):
+        seen.append(kwargs["observation"])
+        return execute(**kwargs)
+
+    monkeypatch.setattr(engine, method, capture)
+    if mode == "async":
+        asyncio.run(runtime.submit_and_tick_async(tick))
+    elif mode == "sync":
+        runtime.submit_and_tick(tick)
+    else:
+        runtime.tick()
+    assert seen == [{"nested": {"values": [7]}, "coords": [1, 2]}]
+
+
 def test_durable_submit_is_acknowledged_and_processed_only_after_trajectory_append(tmp_path):
     runtime, _trajectory, intake = _runtime(tmp_path)
     intake_id = runtime.submit(

@@ -11,16 +11,17 @@ governance. The integration does not turn model output into authority.
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Sequence
 from copy import deepcopy
-from math import isfinite
 from dataclasses import dataclass
-from typing import Sequence
+from math import isfinite
 
 from nsa.runtime.governed_cognitive import GovernedCognitiveRuntime
 from nsa.runtime.operating_runtime import (
     NSAOperatingRuntime,
     OperatingRuntimeStep,
 )
+from nsa.runtime.persistent_cognition import PersistentCognitionRunner, PersistentRunResult
 from nsa.runtime.unified_runtime import (
     CognitiveRuntimeStep,
     UnifiedCognitiveRuntime,
@@ -35,6 +36,25 @@ class IntegratedObservation:
     sensory: OperatingRuntimeStep
     cce_state: object
     regions: tuple[object, ...]
+
+    def checkpoint_evidence(self) -> dict:
+        """Retain sensory evidence, not live region tensors or arbitrary source metadata."""
+        return {
+            "schema": "nsa.sensory-evidence.v1",
+            "signals": tuple({
+                "source": item.signal.source,
+                "modality": item.signal.modality.value,
+                "timestamp": item.signal.timestamp,
+                "sequence": item.signal.sequence,
+                "values": tuple(float(value) for value in item.signal.values),
+                "confidence": item.signal.confidence,
+                "salience": item.signal.salience,
+            } for item in self.sensory.sensory.observations),
+            "selected": tuple(
+                (item.candidate.signal.source, item.candidate.signal.sequence, item.candidate.signal.timestamp)
+                for item in self.sensory.sensory.attention if item.selected
+            ),
+        }
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,7 +74,8 @@ class IntegratedCognitiveRuntime:
     remain visible to the model as evidence; attention/CCE selection is exposed
     separately so the model can distinguish local processing from global
     broadcast. With governed cognition, only a fresh operator task requests
-    a cognitive cycle. Sensor-only batches never resume an active task.
+    a cognitive cycle. With a persistent runner, step is intake-only and
+    only an explicit run_persistent call starts or resumes the operator goal.
     """
 
     def __init__(
@@ -63,14 +84,34 @@ class IntegratedCognitiveRuntime:
         cognition: UnifiedCognitiveRuntime | GovernedCognitiveRuntime,
         *,
         predictive_attention_weight: float = 0.15,
+        persistent_runner: PersistentCognitionRunner | None = None,
     ) -> None:
+        if persistent_runner is not None:
+            if not isinstance(cognition, GovernedCognitiveRuntime):
+                raise TypeError("persistent integration requires governed cognition")
+            if persistent_runner.runtime is not cognition:
+                raise ValueError("persistent runner must use the same governed runtime")
         if not isfinite(predictive_attention_weight) or not 0.0 <= predictive_attention_weight <= 1.0:
             raise ValueError("predictive_attention_weight must be finite and in [0, 1]")
         self.sensory = sensory
         self.cognition = cognition
+        self._persistent_runner = persistent_runner
         self.predictive_attention_weight = float(predictive_attention_weight)
         self.sensory.sensory.attention.reliability_weight = self.predictive_attention_weight
         self._lock = asyncio.Lock()
+
+    async def run_persistent(
+        self, *, max_cycles: int, max_duration_seconds: float,
+    ) -> PersistentRunResult:
+        """Run the configured operator goal within the runner's cooperative budgets."""
+        runner = self._persistent_runner
+        if runner is None:
+            raise RuntimeError("no persistent runner configured")
+        if runner.runtime is not self.cognition:
+            raise RuntimeError("persistent runner no longer shares the governed runtime")
+        if isinstance(max_cycles, bool) or isinstance(max_duration_seconds, bool):
+            raise TypeError("persistent budgets must not be boolean")
+        return await runner.run(max_cycles=max_cycles, max_duration_seconds=max_duration_seconds)
 
     async def step(
         self,
@@ -88,6 +129,8 @@ class IntegratedCognitiveRuntime:
                 raise ValueError("governed batch exceeds sensory batch_size")
             if task is not None and not task.strip():
                 task = None
+            if task is not None and self._persistent_runner is not None:
+                raise ValueError("use run_persistent instead of a one-shot task")
         else:
             async with self._lock:
                 observation = self._observe(signals, dt)
@@ -99,7 +142,13 @@ class IntegratedCognitiveRuntime:
         async with self._lock:
             observation = self._observe(signals, dt)
             if signals:
-                await self.cognition.add_observation(deepcopy(observation), kind="original")
+                runner = self._persistent_runner
+                evidence = (
+                    observation.checkpoint_evidence()
+                    if runner is not None and runner.checkpoint_writer is not None
+                    else deepcopy(observation)
+                )
+                await self.cognition.add_observation(evidence, kind="original")
         cycle = await self.cognition.step(task) if task is not None else None
         return IntegratedCognitiveStep(observation.sensory, cycle)
 
@@ -123,7 +172,7 @@ class IntegratedCognitiveRuntime:
 
 
 __all__ = [
-    "IntegratedObservation",
-    "IntegratedCognitiveStep",
     "IntegratedCognitiveRuntime",
+    "IntegratedCognitiveStep",
+    "IntegratedObservation",
 ]

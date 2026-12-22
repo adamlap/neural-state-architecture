@@ -15,12 +15,19 @@ import json
 import math
 import os
 import random
+import re
 import subprocess
 import time
 from dataclasses import replace
 
 from experiments.cognitive_allocation.run_incident import (
-    FAULTS, KINDS, NAMES, SERVICES, Allow, Lookup, agreement_key,
+    FAULTS,
+    KINDS,
+    NAMES,
+    SERVICES,
+    Allow,
+    Lookup,
+    agreement_key,
 )
 from experiments.cognitive_allocation.run_ollama import generate, unit
 from experiments.research_common.memory_guard import prepare_model
@@ -41,7 +48,10 @@ from nsa.runtime.persistent_strategy import GeometricStrategySelector
 from nsa.runtime.retrieval import MemoryRetriever
 from nsa.runtime.seeking import InformationSeeker
 from nsa.runtime.state_contracts import (
-    MemoryKind, MemoryRecord, MemoryValidation, PredictionOutcome,
+    MemoryKind,
+    MemoryRecord,
+    MemoryValidation,
+    PredictionOutcome,
 )
 from nsa.runtime.unified_runtime import CognitiveRuntimeState, UnifiedCognitiveRuntime
 
@@ -141,6 +151,26 @@ def lookup_supports(proposal, observations):
     return any(r.startswith(f"{answer}: UNHEALTHY") for r in reports)
 
 
+def offline_response(prompt: str) -> dict:
+    """Functional stand-in for the three-dependency task, using only visible text."""
+    task = re.match(r"Task: The (.+?) service is failing", prompt)
+    if not task:
+        return {}
+    service = task[1]
+    links = dict(re.findall(r"^- The (.+?) service depends on the (.+?) service\.$", prompt, re.MULTILINE))
+    service = links.get(service, service)
+    parts = re.findall(rf"^- The {re.escape(service)} service depends on ([\w-]+)\.$", prompt, re.MULTILINE)
+    reports = dict(re.findall(r"(?:^(?:Observation: )?|; )([\w-]+): (healthy|UNHEALTHY)\b", prompt, re.MULTILINE))
+    for part in parts:
+        if reports.get(part) == "UNHEALTHY":
+            return {"answer": part}
+    missing = [part for part in parts if part not in reports]
+    if missing:
+        limit = 1 if "prefer checking one component" in prompt else 3
+        return {"lookup": " ".join(missing[:limit]), "reasoning": "Check unreported dependencies"}
+    return {"answer": NO_FAULT} if len(set(parts)) == 3 else {}
+
+
 class Diagnoser:
     """One prompt for every arm; ``plain`` arms turn lookups into actions directly."""
 
@@ -185,10 +215,13 @@ class Diagnoser:
             '"expected_information_gain": <0 to 1>, "goal": "<your next action in a few words>"}'
         )
         temperature, seed = (0.8, 8) if context.metadata.get("sample") == 1 else (0.0, 7)
-        parsed, _ = await asyncio.to_thread(
-            generate, self.args.base_url, self.model, prompt, self.args.num_ctx,
-            400 if self.reason else 200, temperature, seed,
-        )
+        if getattr(self.args, "offline", False):
+            parsed = offline_response(prompt)
+        else:
+            parsed, _ = await asyncio.to_thread(
+                generate, self.args.base_url, self.model, prompt, self.args.num_ctx,
+                400 if self.reason else 200, temperature, seed,
+            )
         self.remember(parsed)
         answer = str(parsed.get("answer") or "").strip().rstrip(".").casefold()
         answer = answer if answer in self.answers else ""
@@ -520,6 +553,19 @@ def evaluation_report(config, runs):
     }
 
 
+def _load_report(path):
+    with open(path) as handle:
+        return json.load(handle)
+
+
+def _save_report(path, report, *, exclusive=False):
+    target = path if exclusive else path + ".tmp"
+    with open(target, "x" if exclusive else "w") as handle:
+        json.dump(report, handle, indent=1)
+    if not exclusive:
+        os.replace(target, path)
+
+
 async def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--base-url", default="http://localhost:11434")
@@ -532,16 +578,25 @@ async def main() -> None:
     choices = [*ARMS, *PERSISTENT_ARMS, *SEEKER_ARMS]
     parser.add_argument("--arms", nargs="+", default=list(ARMS), choices=choices)
     parser.add_argument("--governed", action="store_true", help="run through the governance kernel")
+    parser.add_argument("--offline", action="store_true", help="development functional comparison only")
     parser.add_argument("--out", required=True)
     args = parser.parse_args()
     if set(args.arms).intersection(PERSISTENT_ARMS) and not args.governed:
         parser.error("persistent arms require --governed for all comparison arms")
 
-    config = {k: v for k, v in vars(args).items() if k not in ("out", "arms", "seeds") and (k != "governed" or v)}
+    config = {k: v for k, v in vars(args).items()
+              if k not in ("out", "arms", "seeds", "offline") and (k != "governed" or v)}
+    if args.offline:
+        if any(seed >= 100 for seed in args.seeds):
+            parser.error("--offline requires development seeds below 100")
+        if os.path.lexists(args.out):
+            parser.error("--offline requires a new output path")
+        config = {"offline": True, "purpose": "functional comparison only", "model": "prompt-rules-v1",
+                  "retrieval": "lexical", "governed": args.governed, "per_shape": args.per_shape,
+                  "max_steps": args.max_steps}
     runs: list[dict] = []
-    if os.path.exists(args.out):
-        with open(args.out) as handle:
-            saved = json.load(handle)
+    if not args.offline and os.path.exists(args.out):
+        saved = await asyncio.to_thread(_load_report, args.out)
         if saved["config"] != config:
             raise SystemExit(f"{args.out} was produced with a different configuration")
         runs = saved["runs"]
@@ -552,13 +607,18 @@ async def main() -> None:
         _validated_groups(runs, args.per_shape)
     except ValueError as error:
         parser.error(str(error))
-    from nsa.runtime.embedders import TransformersEmbedder
-
     done = {(run["arm"], run["seed"]) for run in runs}
-    commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    revision = await asyncio.to_thread(
+        subprocess.run, ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=False,
+    )
+    commit = revision.stdout.strip()
 
-    prepare_model(args.base_url, args.deep, args.num_ctx)
-    embed = TransformersEmbedder()
+    embed = None
+    if not args.offline:
+        from nsa.runtime.embedders import TransformersEmbedder
+
+        prepare_model(args.base_url, args.deep, args.num_ctx)
+        embed = TransformersEmbedder()
     # Seed by seed, so that stopping early leaves every arm with the same cases.
     for seed in args.seeds:
         for name in [n for n in choices if n in args.arms]:
@@ -576,12 +636,14 @@ async def main() -> None:
                 row, history = await run_case(name, case, args, history, embed, router)
                 rows.append(row)
             runs.append({"arm": name, "seed": seed, "commit": commit, "rows": rows})
-            with open(args.out + ".tmp", "w") as handle:
-                json.dump(evaluation_report(config, runs), handle, indent=1)
-            os.replace(args.out + ".tmp", args.out)
+            if not args.offline:
+                await asyncio.to_thread(_save_report, args.out, evaluation_report(config, runs))
             print(f"{name} seed {seed}: {sum(r['correct'] for r in rows)}/{len(rows)} "
                   f"in {sum(r['seconds'] for r in rows):.0f}s", flush=True)
-    for entry in evaluation_report(config, runs)["summary"]:
+    report = evaluation_report(config, runs)
+    if args.offline:
+        await asyncio.to_thread(_save_report, args.out, report, exclusive=True)
+    for entry in report["summary"]:
         print(json.dumps(entry))
 
 

@@ -314,6 +314,13 @@ class DurableIntakeJournal:
             ]
             return tuple((intake_id, payload) for _, intake_id, payload in sorted(accepted))
 
+    def uncertain_payload(self, intake_id: str) -> dict[str, Any]:
+        with self._lock:
+            entry = self._entries.get(intake_id)
+            if entry is None or entry["status"] != "uncertain":
+                raise ValueError(f"intake {intake_id!r} is not uncertain")
+            return copy.deepcopy(entry["payload"])
+
     def status(self, intake_id: str) -> str | None:
         with self._lock:
             entry = self._entries.get(intake_id)

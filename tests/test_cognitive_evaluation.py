@@ -16,6 +16,28 @@ def proposal(answer):
     return CognitiveProposal(predictions=(Prediction(answer),))
 
 
+def test_offline_matched_development(monkeypatch, tmp_path):
+    path = tmp_path / "offline.json"
+    arms = ["plain_deep", "retrieval_deep", "react", *ev.PERSISTENT_ARMS]
+    monkeypatch.setattr(ev, "generate", lambda *args: pytest.fail("online generation"))
+    monkeypatch.setattr(ev, "prepare_model", lambda *args: pytest.fail("online preparation"))
+    monkeypatch.setattr(sys, "argv", ["eval", "--offline", "--governed", "--out", str(path),
+                                      "--per-shape", "1", "--arms", *arms, "--seeds", "1"])
+    asyncio.run(ev.main())
+    report = json.loads(path.read_text())
+    assert report["split"] == "development" and report["config"]["offline"]
+    assert [run["arm"] for run in report["runs"]] == arms
+    for run in report["runs"]:
+        assert [row["id"] for row in run["rows"]] == [f"1-{index}" for index in range(4)]
+        assert all(row["correct"] and row["lookups"] for row in run["rows"] if row["shape"] != "two_hop")
+    with pytest.raises(SystemExit):
+        asyncio.run(ev.main())
+    assert json.loads(path.read_text()) == report
+    monkeypatch.setattr(sys, "argv", ["eval", "--offline", "--out", str(tmp_path / "held.json")])
+    with pytest.raises(SystemExit):
+        asyncio.run(ev.main())
+
+
 def test_cases_are_reproducible_balanced_and_answerable():
     cases = ev.build_cases(1, 3)
 

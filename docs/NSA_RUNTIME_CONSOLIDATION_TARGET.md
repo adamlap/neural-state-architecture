@@ -186,3 +186,33 @@ PR #134 merged as 5e7bb06bfde8e6bddc4bd5448f05fd7dc9497298. The PR-head workflow
 - **M1 remains partial overall:** stateful proposal revision/rebase semantics are not yet formalized; the writer reservation still spans external effects; journal append is after in-memory state commit; and the journal has no external trusted anchor or cross-process writer lock.
 - **Next:** durable intake and uncertain-effect recovery. The in-memory intake queue is still volatile, and no exactly-once external-effect guarantee is made.
 - **Cognitive integration remains open:** Unified/Governed runtime, sensory ingress, persistent cognition and the sensory assistant still have separate lifecycle/state domains.
+
+## 11. Integration after PRs #135 and #136
+
+Durable intake now reconciles claims with trajectory receipts. The optional
+[effect adapter](NSA_RUNTIME_DURABILITY_CONTRACT.md) adds a separate provider
+record. The writer still spans the effect, and neither journal guarantees
+exactly-once delivery.
+
+For M3 and M4, pass `persistent_runner=runner` to `IntegratedCognitiveRuntime`
+with the same `GovernedCognitiveRuntime` as `runner.runtime`. `step(signals)`
+only admits observations. Explicitly call
+`await integrated.run_persistent(max_cycles=5, max_duration_seconds=30)` to
+advance the goal. With a checkpoint writer, the model receives data-only
+`nsa.sensory-evidence.v1` observations. These retain signal values and selected
+sources, not arbitrary metadata, region tensors, or the running sensor engine.
+
+- `learn_from_evidence=True` on the runner uses independent evidence verdicts
+        as fallback strategy rewards. Supply a progress evaluator, a strategy
+        selector, and a governed evidence evaluator. Completion stays independent.
+- `working_memory_controls=True` on a local governed runtime enables
+        `await runtime.consolidate_memory(keep_last=20)` and
+        `await runtime.forget_memory(["note-1"])`. Serialize these calls with goal
+        execution and checkpoint afterward. This retires duplicates or selected
+        records from active recall. It preserves history, conservative lineage,
+        and existing conclusions. It doesn't erase data or verify new knowledge.
+        Sharing and geometry are unsupported in this profile.
+
+M3 and M4 remain partial. The canonical CCE journals and governed goal store
+have separate recovery boundaries. A shared lifecycle for the assistant and
+server, full sensor-state recovery, and legacy retirement remain open.

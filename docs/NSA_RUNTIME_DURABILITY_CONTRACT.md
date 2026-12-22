@@ -1,6 +1,8 @@
 # CCE durable intake and recovery contract
 
-**Status:** implemented in `CanonicalCCERuntime` and exposed through `NSARuntime` on the `feat/cce-durable-intake-integration` branch; full CI and merge are pending. The default configuration without an intake journal remains volatile.
+**Status:** [PR #136](https://github.com/adamlap/neural-state-architecture/pull/136)
+merged as `d9a3617`. The default queue remains volatile. With durable intake,
+live and restored ticks use the same decoded payload, including nested values.
 
 ## 1. Why this is separate from the trajectory journal
 
@@ -25,7 +27,9 @@ accepted ──claim──> claimed ──recorded in CCE trajectory──> proc
 - **uncertain:** execution was claimed but no matching transaction result can be established. It is never automatically replayed.
 - **explicit resolution:** an operator may confirm that an uncertain input was applied, or confirm that it was not applied and return it to the accepted queue. This is a deliberate duplicate-effect risk decision, not an automatic retry.
 
-**Important distinction:** `processed` means the input reached a durable CCE transaction outcome, including a recorded rejection/rollback. It does not mean an external provider effect succeeded, was compensated, or is otherwise final. External effect lifecycle is a separate recovery domain and remains a follow-on increment; the intake journal must not be used as proof of provider-side completion.
+**Important distinction:** `processed` can mean a recorded rejection, a
+commit, or an operator resolution. Check the provider separately to establish
+whether an effect succeeded or was compensated.
 
 The `DurableIntakeJournal` implements the state machine and strict JSON payload validation. `CanonicalCCERuntime.submit()` fsyncs acceptance; explicit sync/async ticks in durable mode are routed through that queue; sync/async/scheduler drains fsync claims; and canonical transaction events carry the intake ID for recovery reconciliation. `NSARuntime` exposes `submit_tick()`, `restore_latest()`, pending/in-flight/uncertain IDs, read-only intake status and explicit uncertain resolution. The canonical runtime keeps both journal writer objects private; callers cannot mutate journal state through runtime attributes. A journal-backed runtime requires stateful trajectory snapshots and must call `restore_latest()` before accepting or executing work after restart; an enabled continuous scheduler is deferred until recovery succeeds.
 
@@ -59,6 +63,33 @@ This contract deliberately does **not** promise exactly-once execution.
 A claimed input may have invoked an external effect even when no CCE trajectory record exists. On restart it is uncertain, not safe to retry. Integrations should use idempotency keys and reconciliation APIs where available. If an external provider cannot answer whether an effect occurred, the operator must decide how to resolve the uncertainty.
 
 The intake and trajectory journals are separate plaintext JSONL files. Newly created files use POSIX mode 0600 where supported; existing file permissions are not changed, and encryption/retention are the deployment's responsibility. Hash chains detect edits/reordering in retained files but have no external trusted anchor, so whole-file replacement and tail truncation are not prevented. Their locks are process-local; multiple processes or independent writers sharing a path are unsupported. Fsync protects each journal append against ordinary process termination, but it does not create an atomic transaction across the intake log, external provider, canonical state and trajectory log.
+
+### Optional provider reconciliation
+
+Pass `RecoverableEffectExecutor(path, provider, lookup)` from
+`nsa.cce.effect_recovery` as `effect_executor` to `NSARuntime` or
+`CanonicalCCERuntime` alongside both journals. Keep a separate protected
+SQLite file per trusted single writer. Retain all three stores and the same
+provider configuration across restarts. Requests and results are plaintext
+JSON. The provider factory receives a stable key and must return a two-phase
+effect that deduplicates commits by that key. Preparation must not apply an
+effect. Only one effect per intake is supported.
+
+1. Call `runtime.restore_latest()` before accepting work after a failure.
+2. For an uncertain ID with an effect record, call `effects.reconcile(id)`.
+    The lookup must return `applied`, `not_applied`, or `unknown`. Only return
+    `not_applied` when no outstanding request can still take effect.
+3. Call `runtime.resolve_uncertain_intake(id, outcome=verdict)` only for a
+    definitive verdict. `applied` closes the intake without replaying state.
+    `not_applied` queues it again. If no intent exists for an action-bearing
+    input, resolution queries the provider before allowing either outcome.
+    Leave unknown or conflicting results blocked. Compensation failures require
+    provider-specific intervention.
+
+Async calls run the synchronous two-phase transition on a worker thread.
+Callbacks must be thread-safe and enforce their own timeouts. Cancellation
+doesn't stop a provider request. The writer stays reserved until it finishes.
+The local receipt, provider, and two journals aren't an atomic transaction.
 
 ## 6. Acceptance gates before calling the runtime queue durable
 

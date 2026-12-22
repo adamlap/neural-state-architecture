@@ -203,24 +203,85 @@ async def test_retry_checks_control_and_remaining_time_before_backoff(control):
     assert delays == ([] if control else [1.0])
 
 
-def lookup_runtime(calls, *, granted):
+def lookup_runtime(calls, *, granted, evidence_evaluator=None):
     from nsa import ActionCandidate, GovernedCognitiveRuntime, ToolRegistry, ToolSpec
+    from nsa.cognition.model import InformationNeedProposal
 
     tool = ToolSpec("lookup", "read")
+
+    class LookupSeeker:
+        retry_after = 3
+
+        def plan(self, needs, tools, recent):
+            if needs and not recent:
+                return needs[0], ActionCandidate(payload={}, **tool.to_action_defaults())
 
     class LookupModel(SequenceModel):
         async def propose(self, context):
             await super().propose(context)
+            if evidence_evaluator is not None:
+                return CognitiveProposal(
+                    information_needs=(InformationNeedProposal("status", 1.0),),
+                    rationale="Verified and complete", metadata={"evidence_useful": True},
+                )
             return CognitiveProposal(action_candidates=(
                 ActionCandidate(payload={}, **tool.to_action_defaults()),
             ))
 
     model = LookupModel()
-    runtime = GovernedCognitiveRuntime.local(model, tools=ToolRegistry((tool,)))
+    runtime = GovernedCognitiveRuntime.local(
+        model, tools=ToolRegistry((tool,)), evidence_evaluator=evidence_evaluator,
+        seeker=LookupSeeker() if evidence_evaluator is not None else None,
+    )
     runtime.monitor.register_tool(tool.name, lambda: calls.append(tool.name) or "found")
     if granted:
         runtime.monitor.allow_tool("local", tool.name)
     return model, runtime
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("verdict, enabled, granted, count, reward, expected_count, expected_reward", [
+    (True, False, True, 0, None, 0, None),
+    (True, True, False, 0, None, 0, None),
+    (None, True, True, 0, None, 0, None),
+    (False, True, True, 0, None, 0, 0.0),
+    (True, True, True, 0, None, 1, 1.0),
+    (True, True, True, 2, 0.25, 2, 0.25),
+])
+async def test_governed_evidence_learning(verdict, enabled, granted, count, reward, expected_count, expected_reward):
+    from nsa.runtime.persistent_progress import PersistentProgressMonitor, ProgressSignal
+    from nsa.runtime.persistent_strategy import GeometricStrategySelector
+
+    calls = []
+    model, runtime = lookup_runtime(calls, granted=granted, evidence_evaluator=lambda question, result: verdict)
+    goal = PersistentGoal("learn", "check status")
+
+    def runner(checkpoint=None):
+        return PersistentCognitionRunner(
+            runtime, goal, checkpoint=checkpoint, is_complete=lambda state, step: False,
+            progress_monitor=PersistentProgressMonitor(),
+            progress_evaluator=lambda state, step: ProgressSignal(
+                state.cycle_count, evidence_added=count, strategy="lookup", strategy_reward=reward,
+            ),
+            strategy_selector=GeometricStrategySelector(("review", "lookup"), exploration=0.0, cost_weight=0.0),
+            **({"learn_from_evidence": True} if enabled else {}),
+        )
+
+    first = await runner().run(max_cycles=1)
+    assert first.status == "budget_exhausted"
+    assert calls == (["lookup"] if granted else [])
+    assert first.last_step.evidence_useful is (verdict if granted else None)
+    signal, = first.checkpoint.progress_snapshot.signals
+    assert signal.evidence_added == expected_count
+    assert signal.strategy_reward == expected_reward
+    experiences = first.checkpoint.strategy_snapshot.experiences
+    assert len(experiences) == int(expected_reward is not None)
+    if expected_reward in (0.0, 1.0):
+        resumed = await runner(first.checkpoint).run(max_cycles=1)
+        assert resumed.status == "budget_exhausted"
+        assert len(resumed.checkpoint.strategy_snapshot.experiences) == 1
+        hint = model.metadata_history[1]["runtime_context"]["strategy_recommendation"]
+        assert hint["strategy"] == ("lookup" if verdict else "review")
 
 
 @pytest.mark.asyncio

@@ -83,6 +83,11 @@ class PersistentCognitionRunner:
     A checkpoint contains controller metadata only. The caller must persist
     the supplied CognitiveRuntimeState using its chosen durable store and
     restore that state into UnifiedCognitiveRuntime before resuming.
+
+    With learn_from_evidence enabled, an independently evaluated governed
+    result supplies a missing strategy reward (1 or 0). Useful evidence
+    counts once unless already counted by the progress evaluator. Only
+    is_complete determines completion.
     """
 
     STATUSES = frozenset({
@@ -100,6 +105,7 @@ class PersistentCognitionRunner:
         checkpoint: PersistentGoalCheckpoint | None = None,
         progress_evaluator: Callable[[CognitiveRuntimeState, CognitiveRuntimeStep], ProgressSignal] | None = None,
         progress_monitor: PersistentProgressMonitor | None = None,
+        learn_from_evidence: bool = False,
         strategy_selector: GeometricStrategySelector | None = None,
         strategy_context_encoder: Callable[[CognitiveRuntimeState, CognitiveRuntimeStep], Any] | None = None,
         max_consecutive_errors: int = 3,
@@ -116,6 +122,9 @@ class PersistentCognitionRunner:
         monitor_was_supplied = progress_monitor is not None
         if progress_monitor is not None and progress_evaluator is None:
             raise ValueError("progress_monitor requires a progress_evaluator")
+        if learn_from_evidence and progress_evaluator is None:
+            raise ValueError("learn_from_evidence requires a progress_evaluator")
+        self.learn_from_evidence = learn_from_evidence
         self.progress_evaluator = progress_evaluator
         self.progress_monitor = progress_monitor or (
             PersistentProgressMonitor() if progress_evaluator is not None else None
@@ -338,6 +347,20 @@ class PersistentCognitionRunner:
                             raise TypeError("progress_evaluator must return ProgressSignal")
                         if signal.cycle != self._checkpoint.total_cycles:
                             raise ValueError("progress signal cycle must match persistent goal cycle")
+                        if (
+                            self.learn_from_evidence
+                            and isinstance(self.runtime, GovernedCognitiveRuntime)
+                            and last_step.action_executed
+                            and isinstance(last_step.evidence_useful, bool)
+                        ):
+                            useful = last_step.evidence_useful
+                            signal = replace(
+                                signal,
+                                evidence_added=max(signal.evidence_added, int(useful)),
+                                strategy_reward=(
+                                    float(useful) if signal.strategy_reward is None else signal.strategy_reward
+                                ),
+                            )
                         assert self.progress_monitor is not None
                         self._last_progress_assessment = self.progress_monitor.record(signal)
                     if self.strategy_selector is not None:

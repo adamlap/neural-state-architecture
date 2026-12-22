@@ -10,6 +10,7 @@ from types import MappingProxyType
 from typing import Any, Callable
 
 from nsa.cce.async_transaction import AsyncCognitiveTransactionEngine
+from nsa.cce.effect_recovery import EffectUncertain, RecoverableEffectExecutor
 from nsa.cce.effects import TwoPhaseExecutor
 from nsa.cce.engine import CCEStatus, ContinuousCognitiveEngine
 from nsa.cce.events import CognitiveEvent, EventKind
@@ -318,6 +319,11 @@ class CanonicalCCERuntime:
         max_pending: int = 1024,
     ) -> None:
         self.system_one = system_one
+        self._recoverable_effects = (
+            effect_executor if isinstance(effect_executor, RecoverableEffectExecutor) else None
+        )
+        if self._recoverable_effects is not None and intake_journal is None:
+            raise ValueError("recoverable effects require durable intake")
         if selector is None and system_one is not None:
             selector = self._system_one_selector
         self._transaction_engine = CognitiveTransactionEngine(
@@ -338,6 +344,7 @@ class CanonicalCCERuntime:
             capability_authority=capability_authority,
             capability_tokens=capability_tokens,
             trajectory=self._transaction_engine.trajectory,
+            effect_executor=self._recoverable_effects,
         )
         self._journal = journal
         self._intake_journal = intake_journal
@@ -508,6 +515,11 @@ class CanonicalCCERuntime:
             raise RuntimeError("durable intake is not configured")
         if outcome not in {"applied", "not_applied"}:
             raise ValueError("outcome must be 'applied' or 'not_applied'")
+        provider_outcome = None
+        if self._recoverable_effects is not None:
+            payload = self._intake_journal.uncertain_payload(intake_id)
+            if payload["action_candidates"] and self._recoverable_effects.status(intake_id) is None:
+                provider_outcome = self._recoverable_effects.lookup_outcome(intake_id)
         with self._pending_lock:
             if self._recovery_required:
                 raise PendingIntakeError("restore_latest() is required before resolving intake")
@@ -515,6 +527,10 @@ class CanonicalCCERuntime:
                 raise ValueError(f"intake {intake_id!r} is not uncertain")
             if outcome == "not_applied" and len(self._pending) >= self.max_pending:
                 raise OverflowError("CCE intake queue is full")
+            if self._recoverable_effects is not None:
+                status = self._recoverable_effects.status(intake_id) or provider_outcome
+                if status is not None and status != outcome:
+                    raise EffectUncertain("reconcile the provider outcome before resolving intake")
             try:
                 self._intake_journal.resolve_uncertain(intake_id, outcome=outcome)
                 if outcome == "not_applied":
@@ -658,6 +674,8 @@ class CanonicalCCERuntime:
         if not isinstance(tick, TickInput):
             raise TypeError("tick must be a TickInput")
         payload = _encode_tick_input(tick) if self._intake_journal is not None else None
+        if payload is not None:
+            tick = _decode_tick_input(payload)
         with self._pending_lock:
             if self._recovery_required:
                 raise PendingIntakeError("restore_latest() is required before accepting new durable intake")
@@ -729,6 +747,7 @@ class CanonicalCCERuntime:
         if not isinstance(tick, TickInput):
             raise TypeError("tick must be a TickInput")
         payload = _encode_tick_input(tick)
+        tick = _decode_tick_input(payload)
         if self._recovery_required:
             raise PendingIntakeError("restore_latest() is required before CCE transitions")
         if not self._operation_lock.acquire(blocking=False):
@@ -769,9 +788,12 @@ class CanonicalCCERuntime:
         """Accept, claim and execute one durable input under the canonical writer gate."""
         if self._intake_journal is None:
             raise RuntimeError("submit_and_tick_async requires a durable intake journal")
+        if self._recoverable_effects is not None and executor is not None:
+            raise ValueError("provide executor or effect_executor, not both")
         if not isinstance(tick, TickInput):
             raise TypeError("tick must be a TickInput")
         payload = _encode_tick_input(tick)
+        tick = _decode_tick_input(payload)
         if self._recovery_required:
             raise PendingIntakeError("restore_latest() is required before CCE transitions")
         if not self._operation_lock.acquire(blocking=False):
@@ -831,6 +853,8 @@ class CanonicalCCERuntime:
         *,
         executor: Callable | None = None,
     ):
+        if self._recoverable_effects is not None and executor is not None:
+            raise ValueError("provide executor or effect_executor, not both")
         if tick is not None and self._intake_journal is not None:
             _intake_id, result = await self.submit_and_tick_async(tick, executor=executor)
             return result

@@ -13,9 +13,10 @@ keeps the former owner's veto on later records: open a new session to shed it.
 from __future__ import annotations
 
 import inspect
-from dataclasses import asdict
+from collections.abc import Mapping, Sequence
+from dataclasses import asdict, replace
 from os import PathLike
-from typing import TYPE_CHECKING, Any, Mapping, Sequence
+from typing import TYPE_CHECKING, Any
 
 from nsa.cognition.geometry import GeometricCognitiveSubstrate, GeometricMatch
 from nsa.cognition.interfaces import ActionCandidate, Prediction
@@ -24,7 +25,11 @@ from nsa.enforcement import PolicyEngine
 from nsa.governance import AccessDenied, IdentityRegistry, ReferenceMonitor, Session, local_session
 from nsa.policy import NSAPolicy
 from nsa.runtime.state_contracts import MemoryRecord
-from nsa.runtime.unified_runtime import CognitiveRuntimeState, CognitiveRuntimeStep, UnifiedCognitiveRuntime
+from nsa.runtime.unified_runtime import (
+    CognitiveRuntimeState,
+    CognitiveRuntimeStep,
+    UnifiedCognitiveRuntime,
+)
 
 if TYPE_CHECKING:
     from nsa.runtime.persistent_cognition import CheckpointWriter, PersistentGoalCheckpoint
@@ -91,6 +96,13 @@ class GovernedCognitiveRuntime:
             raise TypeError(f"the kernel provides {sorted(owned)}")
         geometry_embedder = options.pop("geometry_embedder", None)
         geometry_metric = options.pop("geometry_metric", "cosine")
+        self._controls = options.pop("working_memory_controls", False)
+        if type(self._controls) is not bool:
+            raise TypeError("working_memory_controls must be a bool")
+        if self._controls:
+            if geometry_embedder is not None:
+                raise ValueError("working memory controls do not support geometry")
+            monitor.local_snapshot(session)
         self.monitor, self.session = monitor, session
         self.memory_domain = monitor.create_domain(session, "memory", "cognition")
         self.observation_domain = monitor.create_domain(session, "operational", "observations")
@@ -126,10 +138,11 @@ class GovernedCognitiveRuntime:
             snapshot = self.monitor.local_snapshot(self.session)
             if checkpoint.principal_id != snapshot["owner"]:
                 raise ValueError("checkpoint principal does not match owner")
-            _validate_records(snapshot, self.record_ids, self._context, state)
+            _validate_records(snapshot, self.record_ids, self._context, state, self._controls)
             store.save(checkpoint, state, governance={
                 "monitor": snapshot, "owner": snapshot["owner"], "revision": state.revision,
                 "goal": checkpoint.goal, "record_ids": self.record_ids, "context": self._context,
+                **({"working_memory_controls": True} if self._controls else {}),
             })
 
         return write
@@ -149,8 +162,13 @@ class GovernedCognitiveRuntime:
         checkpoint, state, data = GoalStore(path).load()
         if checkpoint.status == "running":
             raise ValueError("running checkpoint: uncertain in-flight effects require manual intervention")
+        controlled = data is not None and data.get("working_memory_controls") is True
+        if controlled:
+            data.pop("working_memory_controls")
         if data is None or data.keys() != {"monitor", "owner", "revision", "goal", "record_ids", "context"}:
             raise ValueError("invalid governance checkpoint")
+        if options.setdefault("working_memory_controls", controlled) is not controlled:
+            raise ValueError("working memory controls must match checkpoint")
         if data["owner"] != principal or checkpoint.principal_id != principal:
             raise AccessDenied("checkpoint owner mismatch")
         if (type(data["revision"]) is not int or data["revision"] != state.revision
@@ -159,7 +177,7 @@ class GovernedCognitiveRuntime:
         monitor, session = ReferenceMonitor.from_local_snapshot(
             data["monitor"], principal=principal, policy=PolicyEngine(policy if policy is not None else NSAPolicy()),
         )
-        _validate_records(data["monitor"], data["record_ids"], data["context"], state)
+        _validate_records(data["monitor"], data["record_ids"], data["context"], state, controlled)
         runtime = cls.__new__(cls)
         runtime._initialize(monitor, session, model, dict(options, initial_state=state))
         runtime.record_ids = data["record_ids"]
@@ -212,14 +230,64 @@ class GovernedCognitiveRuntime:
 
     async def add_memory(self, record: MemoryRecord) -> str:
         """Own memory; returns the kernel record id, which others can be granted."""
+        if self._controls:
+            self._private_memory()
+            if any(field in ("memory_ids", "inactive_memory_ids") and key == record.record_id
+                   for field, key in self._context.values()):
+                raise ValueError("memory id already admitted")
         record_id = self._write(self.memory_domain, record, "original")
         self._index_geometry(record_id, record.content, confidence=record.confidence)
         await self._runtime.add_memory(record)
         self._context[record_id] = ("memory_ids", record.record_id)
+        if self._controls:
+            self._sync_active_memory()
         return record_id
+
+    def _private_memory(self) -> tuple[MemoryRecord, ...]:
+        if not self._controls:
+            raise RuntimeError("working memory controls are disabled")
+        self.monitor.local_snapshot(self.session)
+        return self.state.memory
+
+    def _sync_active_memory(self) -> None:
+        active = {item.record_id for item in self.state.memory}
+        for source, (field, key) in self._context.items():
+            if field == "memory_ids" and key not in active:
+                self._context[source] = ("inactive_memory_ids", key)
+
+    async def forget_memory(self, memory_ids: Sequence[str]) -> tuple[str, ...]:
+        """Retire active MemoryRecord IDs from recall only. Serialize with other runtime calls."""
+        records = self._private_memory()
+        if isinstance(memory_ids, (str, bytes)):
+            raise TypeError("expected a sequence of memory ids")
+        requested = set(memory_ids)
+        if requested.difference(item.record_id for item in records):
+            raise ValueError("unknown or inactive memory id")
+        retired = tuple(item.record_id for item in records if item.record_id in requested)
+        if retired:
+            await self._runtime.forget(memory_ids=retired)
+            self._sync_active_memory()
+        return retired
+
+    async def consolidate_memory(self, *, keep_last: int | None = None) -> tuple[str, ...]:
+        """Keep the last occurrence of exact duplicates except ID, then cap by admission order."""
+        records = self._private_memory()
+        if keep_last is not None and (type(keep_last) is not int or keep_last < 0):
+            raise ValueError("keep_last must be a non-negative integer")
+        seen = set()
+        retired = []
+        for item in reversed(records):
+            key = replace(item, record_id="duplicate-key")
+            if key in seen or (keep_last is not None and len(seen) >= keep_last):
+                retired.append(item.record_id)
+            else:
+                seen.add(key)
+        return await self.forget_memory(retired)
 
     async def share_in(self, record_id: str) -> None:
         """Admit another owner's memory record; raises AccessDenied without consent."""
+        if self._controls:
+            raise AccessDenied("working memory controls do not support sharing")
         record = self.monitor.read(self.session, record_id)
         if isinstance(record, MemoryRecord):
             self._index_geometry(record_id, record.content, confidence=record.confidence)
@@ -319,7 +387,7 @@ class GovernedCognitiveRuntime:
 
 
 def _validate_records(snapshot: dict, record_ids: list[str], context: dict,
-                      state: CognitiveRuntimeState) -> None:
+                      state: CognitiveRuntimeState, controlled: bool = False) -> None:
     domains = {(row["category"], row["scope"]): row["id"] for row in snapshot["domains"]}
     if ("operational", "geometric-cognition") in domains:
         raise ValueError("geometry recovery is unsupported")
@@ -331,16 +399,21 @@ def _validate_records(snapshot: dict, record_ids: list[str], context: dict,
             or record_ids != [row["id"] for row in rows] or list(context) != record_ids):
         raise ValueError("inconsistent governed records")
     admitted = {field: [] for field in ("memory", "observations", "beliefs", "predictions")}
+    memory_ids = set()
     for row in rows:
         entry = context[row["id"]]
         if type(entry) is not tuple or len(entry) != 2:
             raise ValueError("invalid record context")
         field, content = entry
         value = row["value"]
-        if field == "memory_ids":
+        if field == "memory_ids" or (controlled and field == "inactive_memory_ids"):
             valid = (row["domain"] == memory and row["kind"] == "original"
                      and isinstance(value, MemoryRecord) and content == value.record_id)
-            admitted["memory"].append(value)
+            if controlled and valid:
+                valid = content not in memory_ids
+                memory_ids.add(content)
+            if field == "memory_ids":
+                admitted["memory"].append(value)
         elif field == "observations":
             valid = row["domain"] == observations and content == value
             admitted[field].append(value)
@@ -357,7 +430,8 @@ def _validate_records(snapshot: dict, record_ids: list[str], context: dict,
             raise ValueError("inconsistent governed record context")
     for field in ("memory", "beliefs", "predictions"):
         retained = getattr(state, field)
-        if tuple(admitted[field][-len(retained):]) != retained:
+        expected = admitted[field] if controlled and field == "memory" else admitted[field][-len(retained):]
+        if tuple(expected) != retained:
             raise ValueError(f"inconsistent {field} records")
     pending = iter(reversed(admitted["observations"]))
     for observation in reversed(state.observations):

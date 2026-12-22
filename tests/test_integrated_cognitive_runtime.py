@@ -1,16 +1,17 @@
 import asyncio
 
-import torch
 import pytest
+import torch
 
-from nsa.cognition.model import CognitiveProposal
 from nsa.cognition.interfaces import ActionCandidate, Prediction
+from nsa.cognition.model import CognitiveProposal
 from nsa.cognition.tools import ToolRegistry, ToolSpec
-from nsa.runtime.state_contracts import PredictionOutcome
 from nsa.runtime.cce_persistent_state import PersistentCognitiveState
 from nsa.runtime.governed_cognitive import GovernedCognitiveRuntime
 from nsa.runtime.integrated_runtime import IntegratedCognitiveRuntime, IntegratedObservation
 from nsa.runtime.operating_runtime import NSAOperatingRuntime
+from nsa.runtime.persistent_cognition import PersistentCognitionRunner, PersistentGoal
+from nsa.runtime.state_contracts import PredictionOutcome
 from nsa.runtime.unified_runtime import UnifiedCognitiveRuntime
 from nsa.sensory.signals import Modality, NeuralSignal
 
@@ -113,6 +114,109 @@ async def test_governed_read_requires_task_and_grant_while_intake_remains_respon
     assert calls == ["read"]
     assert seen == [(1.0, 2.0), (1.0, 2.0, 3.0, 4.0)]
     assert runtime.snapshot()["cognitive"].revision == granted.cognition.revision_after
+
+
+@pytest.mark.asyncio
+async def test_persistent_binding_requires_same_governed_instance_and_valid_budgets():
+    model = InspectingModel()
+    cognition = GovernedCognitiveRuntime.local(model)
+    sensory = NSAOperatingRuntime(PersistentCognitiveState(4))
+    runner = PersistentCognitionRunner(
+        cognition, PersistentGoal("inspect", "inspect"), is_complete=lambda *_: False,
+    )
+    with pytest.raises(RuntimeError, match="no persistent runner"):
+        await IntegratedCognitiveRuntime(sensory, cognition).run_persistent(
+            max_cycles=1, max_duration_seconds=10,
+        )
+    with pytest.raises(TypeError, match="governed"):
+        IntegratedCognitiveRuntime(sensory, UnifiedCognitiveRuntime(model), persistent_runner=runner)
+    other = GovernedCognitiveRuntime.local(model)
+    with pytest.raises(ValueError, match="same governed runtime"):
+        IntegratedCognitiveRuntime(sensory, other, persistent_runner=runner)
+    runtime = IntegratedCognitiveRuntime(sensory, cognition, persistent_runner=runner)
+    with pytest.raises(TypeError, match="boolean"):
+        await runtime.run_persistent(max_cycles=True, max_duration_seconds=10)
+    for cycles, duration in [(0, 1), (1, float("inf")), (1, 0)]:
+        with pytest.raises(ValueError):
+            await runtime.run_persistent(max_cycles=cycles, max_duration_seconds=duration)
+    runner.runtime = other
+    with pytest.raises(RuntimeError, match="no longer shares"):
+        await runtime.run_persistent(max_cycles=1, max_duration_seconds=10)
+    assert runner.checkpoint.status == "ready" and not model.contexts
+
+
+@pytest.mark.asyncio
+async def test_persistent_operator_run_shares_intake_without_a_second_writer():
+    entered = asyncio.Event()
+    release = asyncio.Event()
+    seen = []
+    calls = []
+    tool = ToolSpec("status", "read")
+
+    class ReadStatus:
+        async def propose(self, context):
+            seen.append(tuple(batch.cce_state.update_count for batch in context.observations))
+            entered.set()
+            await release.wait()
+            return CognitiveProposal(action_candidates=(
+                ActionCandidate(payload={}, **tool.to_action_defaults()),
+            ))
+
+    cognition = GovernedCognitiveRuntime.local(ReadStatus(), tools=ToolRegistry((tool,)))
+    cognition.monitor.register_tool("status", lambda: calls.append("read") or "ready")
+    runner = PersistentCognitionRunner(
+        cognition, PersistentGoal("status", "read status"), is_complete=lambda *_: False,
+    )
+    runtime = IntegratedCognitiveRuntime(
+        NSAOperatingRuntime(PersistentCognitiveState(4)), cognition, persistent_runner=runner,
+    )
+    batch = [signal("camera", [0.2], 1.0)]
+    with pytest.raises(ValueError, match="run_persistent"):
+        await runtime.step(batch, task="read status")
+    assert (await runtime.step(batch)).cognition is None
+    assert not seen and not calls
+    pending = asyncio.create_task(runtime.run_persistent(max_cycles=2, max_duration_seconds=30))
+    try:
+        await asyncio.wait_for(entered.wait(), timeout=2)
+        with pytest.raises(RuntimeError, match="already running"):
+            await runtime.run_persistent(max_cycles=1, max_duration_seconds=30)
+        intake = await asyncio.wait_for(runtime.step([signal("camera", [0.4], 2.0)]), timeout=2)
+        assert intake.cognition is None and not calls
+    finally:
+        release.set()
+        result = await pending
+    assert result.status == "budget_exhausted" and result.cycles_run == 2
+    assert result.checkpoint.last_revision == runtime.snapshot()["cognitive"].revision
+    assert not result.last_step.action_executed
+    cognition.monitor.allow_tool("local", "status")
+    assert (await runtime.step([signal("camera", [0.5], 3.0)])).cognition is None
+    assert seen == [(1,), (1, 2)]
+    assert not calls
+    resumed = await runtime.run_persistent(max_cycles=1, max_duration_seconds=30)
+    assert resumed.total_cycles == 3 and resumed.last_step.action_executed
+    assert seen[-1] == (1, 2, 3) and calls == ["read"]
+
+
+@pytest.mark.asyncio
+async def test_persistent_sensor_evidence_survives_local_restart(tmp_path):
+    path = tmp_path / "sensor.json"
+    cognition = GovernedCognitiveRuntime.local(InspectingModel())
+    runner = PersistentCognitionRunner(
+        cognition, PersistentGoal("sensor", "observe"), is_complete=lambda state, step: False,
+        checkpoint_writer=cognition.checkpoint_writer(path),
+    )
+    integrated = IntegratedCognitiveRuntime(
+        NSAOperatingRuntime(PersistentCognitiveState(4)), cognition, persistent_runner=runner,
+    )
+    await integrated.step([signal("camera", [0.2], 1.0)])
+    result = await integrated.run_persistent(max_cycles=1, max_duration_seconds=10)
+    assert result.status == "budget_exhausted"
+    restored, checkpoint = GovernedCognitiveRuntime.restore_local(path, InspectingModel())
+    assert checkpoint.last_revision == restored.state.revision
+    assert restored.state.observations == cognition.state.observations
+    evidence, = restored.state.observations
+    assert evidence["signals"][0]["values"] == (0.2,)
+    assert evidence["selected"] == (("camera", 0, 1.0),)
 
 
 def test_integrated_runtime_connects_local_sensation_to_global_cognition():

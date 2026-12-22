@@ -1,6 +1,6 @@
 """R1: the cognitive runtime running on the governance kernel."""
 import asyncio
-from dataclasses import asdict
+from dataclasses import replace
 
 import pytest
 
@@ -41,6 +41,51 @@ class Model:
 
 def kernel():
     return ReferenceMonitor(IdentityRegistry(), PolicyEngine(POLICY))
+
+
+@pytest.mark.asyncio
+async def test_controlled_working_memory_preserves_sources():
+    model = Model()
+    runtime = GovernedCognitiveRuntime.local(model, working_memory_controls=True)
+    sources = [await runtime.add_memory(memory(key, text)) for key, text in (
+        ("first", "same"), ("old", "older"), ("second", "same"), ("last", "new"),
+    )]
+    assert await runtime.consolidate_memory(keep_last=2) == ("first", "old")
+    assert await runtime.forget_memory(["last"]) == ("last",)
+    await runtime.step("status")
+    assert model.seen == [["same"]]
+    assert runtime.state.memory == (memory("second", "same"),)
+    assert runtime.monitor.read(runtime.session, sources[0]) == memory("first", "same")
+    conclusion = runtime.monitor.provenance(runtime.session, runtime.record_ids[-1])
+    assert conclusion["kind"] == "inferred"
+    assert set(sources) <= set(conclusion["parents"])
+
+
+@pytest.mark.asyncio
+async def test_working_memory_controls_are_private_and_explicit():
+    with pytest.raises(RuntimeError, match="disabled"):
+        await GovernedCognitiveRuntime.local(Model()).consolidate_memory()
+    with pytest.raises(ValueError, match="geometry"):
+        GovernedCognitiveRuntime.local(Model(), working_memory_controls=True, geometry_embedder=lambda _: (1.,))
+    monitor = kernel()
+    runtime = GovernedCognitiveRuntime(monitor, local_session(monitor.registry, "alice"), Model(),
+                                       working_memory_controls=True)
+    first = memory("a", "same")
+    source = await runtime.add_memory(first)
+    await runtime.add_memory(replace(first, record_id="b"))
+    await runtime.add_memory(replace(first, record_id="c", evidence_ids=("other",)))
+    assert await runtime.consolidate_memory() == ("a",)
+    before = runtime.state
+    with pytest.raises(ValueError):
+        await runtime.forget_memory(["b", "unknown"])
+    with pytest.raises(ValueError):
+        await runtime.consolidate_memory(keep_last=-1)
+    with pytest.raises(AccessDenied):
+        await runtime.share_in(source)
+    local_session(monitor.registry, "bob")
+    with pytest.raises(AccessDenied):
+        await runtime.forget_memory(["b"])
+    assert runtime.state == before
 
 
 def test_local_public_runtime_requires_a_grant_and_respects_policy():

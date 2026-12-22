@@ -45,6 +45,38 @@ def saved(tmp_path):
     return path, runtime, result.checkpoint
 
 
+@pytest.mark.asyncio
+async def test_controlled_restart_preserves_only_active_memory(tmp_path):
+    path = tmp_path / "controlled.json"
+    runtime = GovernedCognitiveRuntime.local(Model(), working_memory_controls=True, max_memory=2)
+    note = MemoryRecord("old", MemoryKind.SEMANTIC, "cloudy", "test", 0.9, MemoryValidation.PROVISIONAL, 1.0)
+    await runtime.add_memory(replace(note, record_id="evicted"))
+    source = await runtime.add_memory(note)
+    active = replace(note, record_id="active")
+    await runtime.add_memory(active)
+    assert await runtime.consolidate_memory() == ("old",)
+    runner = PersistentCognitionRunner(
+        runtime, PersistentGoal("weather", "forecast"), is_complete=lambda *_: False,
+        checkpoint_writer=runtime.checkpoint_writer(path),
+    )
+    await runner.run(max_cycles=1)
+    restored, checkpoint = GovernedCognitiveRuntime.restore_local(path, Model())
+    assert restored.state.memory == (active,)
+    assert restored.monitor.read(restored.session, source) == note
+    with pytest.raises(ValueError, match="already admitted"):
+        await restored.add_memory(note)
+    assert await restored.forget_memory(["active"]) == ("active",)
+    checkpoint = replace(checkpoint, last_revision=restored.state.revision)
+    restored.checkpoint_writer(path)(checkpoint, restored.state)
+    reopened, _ = GovernedCognitiveRuntime.restore_local(path, Model())
+    assert reopened.state.memory == ()
+    store = GoalStore(path)
+    checkpoint, state, data = store.load()
+    store.save(checkpoint, replace(state, memory=(active,)), governance=data)
+    with pytest.raises(ValueError, match="memory records"):
+        GovernedCognitiveRuntime.restore_local(path, Model())
+
+
 def test_restore_and_continue(saved):
     path, original, checkpoint = saved
     model = Model()

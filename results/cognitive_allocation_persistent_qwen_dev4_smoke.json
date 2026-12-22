@@ -1,0 +1,639 @@
+{
+ "config": {
+  "base_url": "http://localhost:11434",
+  "fast": "qwen2.5:0.5b",
+  "deep": "qwen2.5:3b",
+  "num_ctx": 4096,
+  "per_shape": 1,
+  "max_steps": 5,
+  "governed": true
+ },
+ "runs": [
+  {
+   "arm": "plain_deep",
+   "seed": 4,
+   "commit": "d9a361733cd5904654557d20269cd5fe3de84d0c",
+   "rows": [
+    {
+     "id": "4-0",
+     "shape": "direct",
+     "expected": "yarrow-queue",
+     "answer": "yarrow-queue",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [],
+     "rejections": 0,
+     "seconds": 42.95545927500643
+    },
+    {
+     "id": "4-1",
+     "shape": "two_hop",
+     "expected": "umber-store",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 5,
+     "fast_calls": 0,
+     "deep_calls": 5,
+     "depths": [],
+     "rejections": 0,
+     "seconds": 36.29218643299828
+    },
+    {
+     "id": "4-2",
+     "shape": "stale",
+     "expected": "yarrow-database",
+     "answer": "dahlia-store",
+     "correct": false,
+     "steps": 4,
+     "lookups": 3,
+     "fast_calls": 0,
+     "deep_calls": 4,
+     "depths": [],
+     "rejections": 0,
+     "seconds": 41.80022716199164
+    },
+    {
+     "id": "4-3",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "nettle-database",
+     "correct": false,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [],
+     "rejections": 0,
+     "seconds": 22.027392344010877
+    }
+   ]
+  },
+  {
+   "arm": "retrieval_deep",
+   "seed": 4,
+   "commit": "d9a361733cd5904654557d20269cd5fe3de84d0c",
+   "rows": [
+    {
+     "id": "4-0",
+     "shape": "direct",
+     "expected": "yarrow-queue",
+     "answer": "yarrow-queue",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [],
+     "rejections": 0,
+     "seconds": 18.589118877003784
+    },
+    {
+     "id": "4-1",
+     "shape": "two_hop",
+     "expected": "umber-store",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 5,
+     "fast_calls": 0,
+     "deep_calls": 5,
+     "depths": [],
+     "rejections": 0,
+     "seconds": 41.0845204119978
+    },
+    {
+     "id": "4-2",
+     "shape": "stale",
+     "expected": "yarrow-database",
+     "answer": "yarrow-database",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [],
+     "rejections": 0,
+     "seconds": 16.397931985004107
+    },
+    {
+     "id": "4-3",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "quince-queue",
+     "correct": false,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [],
+     "rejections": 0,
+     "seconds": 16.82191977799812
+    }
+   ]
+  },
+  {
+   "arm": "react",
+   "seed": 4,
+   "commit": "d9a361733cd5904654557d20269cd5fe3de84d0c",
+   "rows": [
+    {
+     "id": "4-0",
+     "shape": "direct",
+     "expected": "yarrow-queue",
+     "answer": "yarrow-queue",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [],
+     "rejections": 0,
+     "seconds": 15.236731206998229
+    },
+    {
+     "id": "4-1",
+     "shape": "two_hop",
+     "expected": "umber-store",
+     "answer": "",
+     "correct": false,
+     "steps": 5,
+     "lookups": 5,
+     "fast_calls": 0,
+     "deep_calls": 5,
+     "depths": [],
+     "rejections": 0,
+     "seconds": 40.75835343101062
+    },
+    {
+     "id": "4-2",
+     "shape": "stale",
+     "expected": "yarrow-database",
+     "answer": "no fault",
+     "correct": false,
+     "steps": 1,
+     "lookups": 0,
+     "fast_calls": 0,
+     "deep_calls": 1,
+     "depths": [],
+     "rejections": 0,
+     "seconds": 6.437910378997913
+    },
+    {
+     "id": "4-3",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "quince-queue",
+     "correct": false,
+     "steps": 1,
+     "lookups": 0,
+     "fast_calls": 0,
+     "deep_calls": 1,
+     "depths": [],
+     "rejections": 0,
+     "seconds": 7.62098046799656
+    }
+   ]
+  },
+  {
+   "arm": "persistent_retrieval",
+   "seed": 4,
+   "commit": "d9a361733cd5904654557d20269cd5fe3de84d0c",
+   "rows": [
+    {
+     "id": "4-0",
+     "shape": "direct",
+     "expected": "yarrow-queue",
+     "answer": "yarrow-queue",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [],
+     "rejections": 0,
+     "seconds": 13.244030224988819,
+     "goal_status": "completed"
+    },
+    {
+     "id": "4-1",
+     "shape": "two_hop",
+     "expected": "umber-store",
+     "answer": "umber-store",
+     "correct": true,
+     "steps": 5,
+     "lookups": 4,
+     "fast_calls": 0,
+     "deep_calls": 5,
+     "depths": [],
+     "rejections": 0,
+     "seconds": 31.55312266299734,
+     "goal_status": "completed"
+    },
+    {
+     "id": "4-2",
+     "shape": "stale",
+     "expected": "yarrow-database",
+     "answer": "yarrow-database",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [],
+     "rejections": 0,
+     "seconds": 14.406171875991276,
+     "goal_status": "completed"
+    },
+    {
+     "id": "4-3",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "no fault",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [],
+     "rejections": 0,
+     "seconds": 13.334641427005408,
+     "goal_status": "completed"
+    }
+   ]
+  },
+  {
+   "arm": "persistent_adaptive",
+   "seed": 4,
+   "commit": "d9a361733cd5904654557d20269cd5fe3de84d0c",
+   "rows": [
+    {
+     "id": "4-0",
+     "shape": "direct",
+     "expected": "yarrow-queue",
+     "answer": "yarrow-queue",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [],
+     "rejections": 0,
+     "seconds": 13.849098909005988,
+     "goal_status": "completed",
+     "anomalies": 0,
+     "unique_reports": 2
+    },
+    {
+     "id": "4-1",
+     "shape": "two_hop",
+     "expected": "umber-store",
+     "answer": "umber-store",
+     "correct": true,
+     "steps": 5,
+     "lookups": 4,
+     "fast_calls": 0,
+     "deep_calls": 5,
+     "depths": [],
+     "rejections": 0,
+     "seconds": 33.358557750005275,
+     "goal_status": "completed",
+     "anomalies": 0,
+     "unique_reports": 3
+    },
+    {
+     "id": "4-2",
+     "shape": "stale",
+     "expected": "yarrow-database",
+     "answer": "yarrow-database",
+     "correct": true,
+     "steps": 2,
+     "lookups": 1,
+     "fast_calls": 0,
+     "deep_calls": 2,
+     "depths": [],
+     "rejections": 0,
+     "seconds": 14.810718802007614,
+     "goal_status": "completed",
+     "anomalies": 0,
+     "unique_reports": 3
+    },
+    {
+     "id": "4-3",
+     "shape": "healthy",
+     "expected": "no fault",
+     "answer": "no fault",
+     "correct": true,
+     "steps": 4,
+     "lookups": 3,
+     "fast_calls": 0,
+     "deep_calls": 4,
+     "depths": [],
+     "rejections": 0,
+     "seconds": 29.13214982500358,
+     "goal_status": "completed",
+     "anomalies": 0,
+     "unique_reports": 3
+    }
+   ]
+  }
+ ],
+ "baseline": "plain_deep",
+ "split": "development",
+ "summary": [
+  {
+   "arm": "plain_deep",
+   "split": "development",
+   "seeds": [
+    4
+   ],
+   "missing_seeds": [],
+   "cases": 4,
+   "correct": 1,
+   "accuracy": 0.25,
+   "wrong_answers": 2,
+   "no_answer": 1,
+   "fast_calls": 0,
+   "deep_calls": 13,
+   "calls": 13,
+   "seconds": 143.07526521400723,
+   "interval": [
+    0.045586062644636216,
+    0.6993639475573634
+   ],
+   "by_shape": {
+    "direct": 1.0,
+    "two_hop": 0.0,
+    "stale": 0.0,
+    "healthy": 0.0
+   }
+  },
+  {
+   "arm": "retrieval_deep",
+   "split": "development",
+   "seeds": [
+    4
+   ],
+   "missing_seeds": [],
+   "cases": 4,
+   "correct": 2,
+   "accuracy": 0.5,
+   "wrong_answers": 1,
+   "no_answer": 1,
+   "fast_calls": 0,
+   "deep_calls": 11,
+   "calls": 11,
+   "seconds": 92.89349105200381,
+   "interval": [
+    0.15003570882017145,
+    0.8499642911798285
+   ],
+   "by_shape": {
+    "direct": 1.0,
+    "two_hop": 0.0,
+    "stale": 1.0,
+    "healthy": 0.0
+   },
+   "vs_baseline": {
+    "paired_seeds": [
+     4
+    ],
+    "paired_cases": 4,
+    "arm_only_seeds": [],
+    "baseline_only_seeds": [],
+    "wins": 1,
+    "losses": 0,
+    "arm_metrics": {
+     "cases": 4,
+     "correct": 2,
+     "accuracy": 0.5,
+     "wrong_answers": 1,
+     "no_answer": 1,
+     "fast_calls": 0,
+     "deep_calls": 11,
+     "calls": 11,
+     "seconds": 92.89349105200381
+    },
+    "baseline_metrics": {
+     "cases": 4,
+     "correct": 1,
+     "accuracy": 0.25,
+     "wrong_answers": 2,
+     "no_answer": 1,
+     "fast_calls": 0,
+     "deep_calls": 13,
+     "calls": 13,
+     "seconds": 143.07526521400723
+    },
+    "difference": [
+     0.25,
+     0.0,
+     0.75
+    ],
+    "p": 1.0,
+    "p_holm": 1.0
+   }
+  },
+  {
+   "arm": "react",
+   "split": "development",
+   "seeds": [
+    4
+   ],
+   "missing_seeds": [],
+   "cases": 4,
+   "correct": 1,
+   "accuracy": 0.25,
+   "wrong_answers": 2,
+   "no_answer": 1,
+   "fast_calls": 0,
+   "deep_calls": 9,
+   "calls": 9,
+   "seconds": 70.05397548500332,
+   "interval": [
+    0.045586062644636216,
+    0.6993639475573634
+   ],
+   "by_shape": {
+    "direct": 1.0,
+    "two_hop": 0.0,
+    "stale": 0.0,
+    "healthy": 0.0
+   },
+   "vs_baseline": {
+    "paired_seeds": [
+     4
+    ],
+    "paired_cases": 4,
+    "arm_only_seeds": [],
+    "baseline_only_seeds": [],
+    "wins": 0,
+    "losses": 0,
+    "arm_metrics": {
+     "cases": 4,
+     "correct": 1,
+     "accuracy": 0.25,
+     "wrong_answers": 2,
+     "no_answer": 1,
+     "fast_calls": 0,
+     "deep_calls": 9,
+     "calls": 9,
+     "seconds": 70.05397548500332
+    },
+    "baseline_metrics": {
+     "cases": 4,
+     "correct": 1,
+     "accuracy": 0.25,
+     "wrong_answers": 2,
+     "no_answer": 1,
+     "fast_calls": 0,
+     "deep_calls": 13,
+     "calls": 13,
+     "seconds": 143.07526521400723
+    },
+    "difference": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "p": 1.0,
+    "p_holm": 1.0
+   }
+  },
+  {
+   "arm": "persistent_retrieval",
+   "split": "development",
+   "seeds": [
+    4
+   ],
+   "missing_seeds": [],
+   "cases": 4,
+   "correct": 4,
+   "accuracy": 1.0,
+   "wrong_answers": 0,
+   "no_answer": 0,
+   "fast_calls": 0,
+   "deep_calls": 11,
+   "calls": 11,
+   "seconds": 72.53796619098284,
+   "interval": [
+    0.5100999795960008,
+    1.0
+   ],
+   "by_shape": {
+    "direct": 1.0,
+    "two_hop": 1.0,
+    "stale": 1.0,
+    "healthy": 1.0
+   },
+   "vs_baseline": {
+    "paired_seeds": [
+     4
+    ],
+    "paired_cases": 4,
+    "arm_only_seeds": [],
+    "baseline_only_seeds": [],
+    "wins": 3,
+    "losses": 0,
+    "arm_metrics": {
+     "cases": 4,
+     "correct": 4,
+     "accuracy": 1.0,
+     "wrong_answers": 0,
+     "no_answer": 0,
+     "fast_calls": 0,
+     "deep_calls": 11,
+     "calls": 11,
+     "seconds": 72.53796619098284
+    },
+    "baseline_metrics": {
+     "cases": 4,
+     "correct": 1,
+     "accuracy": 0.25,
+     "wrong_answers": 2,
+     "no_answer": 1,
+     "fast_calls": 0,
+     "deep_calls": 13,
+     "calls": 13,
+     "seconds": 143.07526521400723
+    },
+    "difference": [
+     0.75,
+     0.25,
+     1.0
+    ],
+    "p": 0.25,
+    "p_holm": 1.0
+   }
+  },
+  {
+   "arm": "persistent_adaptive",
+   "split": "development",
+   "seeds": [
+    4
+   ],
+   "missing_seeds": [],
+   "cases": 4,
+   "correct": 4,
+   "accuracy": 1.0,
+   "wrong_answers": 0,
+   "no_answer": 0,
+   "fast_calls": 0,
+   "deep_calls": 13,
+   "calls": 13,
+   "seconds": 91.15052528602246,
+   "interval": [
+    0.5100999795960008,
+    1.0
+   ],
+   "by_shape": {
+    "direct": 1.0,
+    "two_hop": 1.0,
+    "stale": 1.0,
+    "healthy": 1.0
+   },
+   "vs_baseline": {
+    "paired_seeds": [
+     4
+    ],
+    "paired_cases": 4,
+    "arm_only_seeds": [],
+    "baseline_only_seeds": [],
+    "wins": 3,
+    "losses": 0,
+    "arm_metrics": {
+     "cases": 4,
+     "correct": 4,
+     "accuracy": 1.0,
+     "wrong_answers": 0,
+     "no_answer": 0,
+     "fast_calls": 0,
+     "deep_calls": 13,
+     "calls": 13,
+     "seconds": 91.15052528602246
+    },
+    "baseline_metrics": {
+     "cases": 4,
+     "correct": 1,
+     "accuracy": 0.25,
+     "wrong_answers": 2,
+     "no_answer": 1,
+     "fast_calls": 0,
+     "deep_calls": 13,
+     "calls": 13,
+     "seconds": 143.07526521400723
+    },
+    "difference": [
+     0.75,
+     0.25,
+     1.0
+    ],
+    "p": 0.25,
+    "p_holm": 1.0
+   }
+  }
+ ]
+}

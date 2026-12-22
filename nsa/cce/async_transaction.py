@@ -1,8 +1,11 @@
 """Async transaction boundary for real-world tool/effect execution."""
 from __future__ import annotations
 
-from typing import Any, Awaitable, Callable, Sequence
+import asyncio
+from contextvars import copy_context
+from functools import partial
 from time import time
+from typing import Any, Awaitable, Callable, Sequence
 
 from nsa.cce.events import CognitiveEvent, EventKind
 from nsa.cce.transaction import CognitiveTransaction, CognitiveTransactionEngine
@@ -37,6 +40,28 @@ class AsyncCognitiveTransactionEngine(CognitiveTransactionEngine):
         cognitive_events: Sequence[CognitiveEvent] = (),
         executor: AsyncExecutionHook | None = None,
     ) -> CognitiveTransaction:
+        if self.effect_executor is not None:
+            if executor is not None:
+                raise ValueError("provide executor or effect_executor, not both")
+            transition = partial(
+                self.tick,
+                action_candidates=action_candidates, observation=observation,
+                semantic_update=semantic_update, soft_updates=soft_updates,
+                hard_transition=hard_transition, action_id=action_id, reason=reason,
+                provenance_source=provenance_source, evidence_id=evidence_id,
+                metadata=metadata, cognitive_events=cognitive_events,
+            )
+            worker = asyncio.get_running_loop().run_in_executor(None, copy_context().run, transition)
+            cancelled = False
+            while not worker.done():
+                try:
+                    await asyncio.shield(worker)
+                except asyncio.CancelledError:
+                    cancelled = True
+            result = worker.result()
+            if cancelled:
+                raise asyncio.CancelledError
+            return result
         events = list(cognitive_events)
         if observation is not None:
             events.append(self._event(EventKind.OBSERVATION, {"observation": observation}))

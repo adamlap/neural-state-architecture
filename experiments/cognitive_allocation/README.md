@@ -251,6 +251,25 @@ server's replies, not in the kernel. It also shows that rerunning the full arm
 on the same cases can move by about 6 of 120, so smaller gaps between its
 variants mean little.
 
+## Offline persistent comparison
+
+The [development report](../../results/cognitive_allocation_persistent_offline_dev_1_2_3.json)
+uses prompt rules and lexical retrieval, not an LLM or embeddings. Its
+`commit` field names the base revision before the local offline changes.
+Reproduce the comparison with a new output path:
+
+```sh
+python -m experiments.cognitive_allocation.run_evaluation --offline --governed \
+  --seeds 1 2 3 --per-shape 10 --max-steps 5 \
+  --arms plain_deep retrieval_deep react persistent_retrieval persistent_adaptive \
+  --out results/offline-reproduction.json
+```
+
+Plain and ReAct each solved 120/120. Retrieval and both persistent variants
+each solved 93/120 and abstained on 27 two-hop cases. No arm gave an incorrect
+answer. This checks the execution paths, not model performance. It doesn't
+test the separate `learn_from_evidence` option or external agent frameworks.
+
 ## Seeker diagnosis (development seed 1)
 
 On December 21, 2026, we compared 40 generated incidents per condition

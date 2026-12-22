@@ -4,6 +4,7 @@ import inspect
 from dataclasses import dataclass, replace
 from typing import Any, Callable, Mapping, Optional, Protocol, Sequence
 from nsa.cce.engine import CCEStatus
+from nsa.cce.effect_recovery import RecoverableEffectExecutor
 from nsa.cce.intake import DurableIntakeJournal
 from nsa.cce.persistence import TrajectoryJournal
 from nsa.cce.canonical_runtime import CanonicalCCERuntime, CCESchedulerView, ConcurrentTransitionError, TickInput
@@ -115,6 +116,7 @@ class NSARuntime:
                  policy: Optional[NSAPolicy] = None, policy_engine: Optional[PolicyEngine] = None, checkpoint: Optional[StateCheckpointStore] = None,
                  config: Optional[RuntimeConfig] = None, continuous_transition: Optional[Callable[[CanonicalState], CanonicalState]] = None,
                  journal: Optional[TrajectoryJournal] = None, intake_journal: Optional[DurableIntakeJournal] = None,
+                 effect_executor: RecoverableEffectExecutor | None = None,
                  system_one: Optional[SystemOneController] = None, system_one_backend: Optional[SystemOneBackend] = None,
                  system_one_tools: Optional[ToolRegistry] = None, ingress: Optional[IngressAuthority] = None,
                  extractor: Optional[FactExtractor] = None, novelty_gate: Any = None, stream_learner: Any = None) -> None:
@@ -150,6 +152,7 @@ class NSARuntime:
             tick_input_provider=self._continuous_tick_input,
             journal=journal,
             intake_journal=intake_journal,
+            effect_executor=effect_executor,
         )
         # Compatibility surface: this is the canonical CCE scheduler, not a second engine.
         self._cce = self._canonical_cce.engine

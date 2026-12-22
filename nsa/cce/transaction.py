@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from time import time
 from typing import Any, Callable, Mapping, Optional, Sequence
+from nsa.cce.effect_recovery import RecoverableEffectExecutor
 from nsa.cce.effects import EffectReceipt, TwoPhaseExecutor
 from nsa.cce.events import CognitiveEvent, EventKind
 from nsa.cce.trajectory import CognitiveTrajectory
@@ -169,9 +170,16 @@ class CognitiveTransactionEngine:
             prepared_id = prepared = None
             if selected is not None and self.effect_executor is not None:
                 try:
-                    prepared_id, prepared = self.effect_executor.prepare(selected, self.state)
+                    if isinstance(self.effect_executor, RecoverableEffectExecutor):
+                        prepared_id, prepared = self.effect_executor.prepare(
+                            selected, self.state, intake_id=self._intake_id(proposal)
+                        )
+                    else:
+                        prepared_id, prepared = self.effect_executor.prepare(selected, self.state)
                     events.append(self._event(EventKind.EXECUTION, {"phase": "prepared", "effect_id": prepared_id}))
                 except Exception as exc:
+                    if isinstance(self.effect_executor, RecoverableEffectExecutor):
+                        raise
                     self._release_capabilities(reservations)
                     return self._reject(proposal, selected, True, f"effect prepare failed: {type(exc).__name__}: {exc}", events)
                 effect_receipt = self.effect_executor.commit(prepared_id, prepared, selected)
