@@ -193,7 +193,7 @@ def test_restore_latest_rebuilds_trajectory_and_event_counter(tmp_path):
     journal = TrajectoryJournal(tmp_path / "runtime.jsonl")
     runtime = CanonicalCCERuntime(CanonicalState(), journal=journal)
     runtime.tick(TickInput(observation={"first": True}))
-    rejected = runtime.tick(TickInput(observation={"rejected": True}, soft_updates={"uncertainty": 2.0}))
+    rejected = runtime.tick(TickInput(observation={"rejected": True}, soft_updates={"unknown_channel": 2.0}))
     assert not rejected.receipt.committed
 
     expected_records = runtime.trajectory.records
