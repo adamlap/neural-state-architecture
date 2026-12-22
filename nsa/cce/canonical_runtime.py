@@ -479,8 +479,8 @@ class CanonicalCCERuntime:
             raise ConcurrentTransitionError("cannot restore while a CCE transition is active")
         try:
             with self._pending_lock:
-                if self._pending:
-                    raise PendingIntakeError("cannot restore while CCE intake is pending")
+                if self._pending and self.intake_journal is None:
+                    raise PendingIntakeError("cannot restore while volatile CCE intake is pending")
             restored, trajectory = self.journal.restore_snapshot(allow_legacy=allow_legacy)
             if restored is None or trajectory is None:
                 return None
@@ -499,6 +499,22 @@ class CanonicalCCERuntime:
             self._async_transaction_engine.trajectory = trajectory
             self._async_transaction_engine._event_counter = event_counter
             self._sync_engine_views(restored)
+            if self.intake_journal is not None:
+                processed_ids = {
+                    event.payload.get("intake_id")
+                    for event in trajectory.events()
+                    if isinstance(event.payload, Mapping) and isinstance(event.payload.get("intake_id"), str)
+                }
+                self.intake_journal.reconcile(processed_ids)
+                recovered_pending = self.intake_journal.pending()
+                if len(recovered_pending) > self.max_pending:
+                    raise OverflowError("recovered durable intake exceeds max_pending")
+                with self._pending_lock:
+                    self._pending = deque(
+                        PendingIntake(intake_id, _decode_tick_input(payload))
+                        for intake_id, payload in recovered_pending
+                    )
+                self._recovery_required = False
             return restored
         finally:
             self._operation_lock.release()
@@ -524,6 +540,8 @@ class CanonicalCCERuntime:
         *,
         update_scheduler: bool,
     ) -> CognitiveTransaction:
+        if self._recovery_required:
+            raise PendingIntakeError("restore_latest() is required before CCE transitions")
         if not self._operation_lock.acquire(blocking=False):
             raise ConcurrentTransitionError("a CCE transition is already active")
         try:
@@ -531,21 +549,24 @@ class CanonicalCCERuntime:
             if item is None:
                 result = self._transaction_engine.tick()
             else:
+                tick_input = item.tick
                 result = self._transaction_engine.tick(
-                    observation=item.observation,
-                    semantic_update=item.semantic_update,
-                    soft_updates=item.soft_updates,
-                    action_candidates=item.action_candidates,
-                    action_id=item.action_id,
-                    reason=item.reason,
-                    provenance_source=item.provenance_source,
-                    evidence_id=item.evidence_id,
-                    metadata=item.metadata,
+                    observation=tick_input.observation,
+                    semantic_update=tick_input.semantic_update,
+                    soft_updates=tick_input.soft_updates,
+                    action_candidates=tick_input.action_candidates,
+                    action_id=tick_input.action_id,
+                    reason=tick_input.reason,
+                    provenance_source=tick_input.provenance_source,
+                    evidence_id=tick_input.evidence_id,
+                    metadata=_metadata_with_intake_id(item),
                 )
             state = self._transaction_engine.state
             self._sync_engine_views(state, update_scheduler=update_scheduler)
             if result is not None and self.journal is not None:
                 self.journal.append(self._transaction_engine.trajectory.latest, state=state)
+                if item is not None and item.intake_id is not None:
+                    self.intake_journal.mark_processed(item.intake_id, detail="CCE trajectory record appended")
             return result
         finally:
             self._operation_lock.release()
@@ -559,20 +580,23 @@ class CanonicalCCERuntime:
         *,
         executor: Callable | None = None,
     ):
+        if self._recovery_required:
+            raise PendingIntakeError("restore_latest() is required before CCE transitions")
         if not self._operation_lock.acquire(blocking=False):
             raise ConcurrentTransitionError("a CCE transition is already active")
         try:
-            item = self._take_pending(tick) or TickInput()
+            item = self._take_pending(tick) or PendingIntake(None, TickInput())
+            tick_input = item.tick
             result = await self._async_transaction_engine.tick_async(
-                observation=item.observation,
-                semantic_update=item.semantic_update,
-                soft_updates=item.soft_updates,
-                action_candidates=item.action_candidates,
-                action_id=item.action_id,
-                reason=item.reason,
-                provenance_source=item.provenance_source,
-                evidence_id=item.evidence_id,
-                metadata=item.metadata,
+                observation=tick_input.observation,
+                semantic_update=tick_input.semantic_update,
+                soft_updates=tick_input.soft_updates,
+                action_candidates=tick_input.action_candidates,
+                action_id=tick_input.action_id,
+                reason=tick_input.reason,
+                provenance_source=tick_input.provenance_source,
+                evidence_id=tick_input.evidence_id,
+                metadata=_metadata_with_intake_id(item),
                 executor=executor,
             )
             state = self._async_transaction_engine.state
@@ -580,6 +604,8 @@ class CanonicalCCERuntime:
             self._sync_engine_views(state, source="async")
             if self.journal is not None:
                 self.journal.append(self._transaction_engine.trajectory.latest, state=state)
+                if item.intake_id is not None:
+                    self.intake_journal.mark_processed(item.intake_id, detail="CCE trajectory record appended")
             return result
         finally:
             self._operation_lock.release()
@@ -607,12 +633,16 @@ class CanonicalCCERuntime:
         return self.state
 
     def start(self):
+        if self._recovery_required:
+            raise PendingIntakeError("restore_latest() is required before starting the CCE scheduler")
         return self._scheduler.start()
 
     def stop(self, timeout=None):
         return self._scheduler.stop(timeout=timeout)
 
     def set_enabled(self, enabled):
+        if enabled and self._recovery_required:
+            raise PendingIntakeError("restore_latest() is required before enabling the CCE scheduler")
         self._scheduler.set_enabled(enabled)
 
     def status(self) -> CCEStatus:
