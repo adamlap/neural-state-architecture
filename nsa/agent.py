@@ -108,7 +108,7 @@ class RuntimeConfig:
         if self.history_limit < 0 or self.continuous_interval_seconds <= 0 or self.cognitive_workspace_capacity < 1 or self.memory_limit < 1: raise ValueError("invalid runtime configuration")
 
 class NSARuntime:
-    """Single public runtime; legacy cognition remains available while canonical CCE is exposed as the governed transaction plane."""
+    """Application facade whose CanonicalCCERuntime is the sole CanonicalState owner."""
     def __init__(self, backend: ModelBackend, *, state: Optional[CanonicalState] = None, initial_state: Optional[Mapping[str, Any]] = None,
                  policy: Optional[NSAPolicy] = None, policy_engine: Optional[PolicyEngine] = None, checkpoint: Optional[StateCheckpointStore] = None,
                  config: Optional[RuntimeConfig] = None, continuous_transition: Optional[Callable[[CanonicalState], CanonicalState]] = None,
@@ -238,7 +238,7 @@ class NSARuntime:
         self.history.append(CognitiveInputEvent(payload, source=source, confidence=confidence, provenance=provenance, integrity=integrity))
         self._submit_canonical(
             TickInput(
-                observation=payload,
+                observation={"payload_digest": content_digest(payload), "source": source},
                 soft_updates={"confidence": confidence, "uncertainty": 1.0 - confidence},
                 reason="agent observation",
                 provenance_source=source,
@@ -590,7 +590,7 @@ class NSARuntime:
         if self.config.auto_update_semantic_state:
             self._submit_canonical(
                 TickInput(
-                    observation={"kind": "model_response", "text": text},
+                    observation={"kind": "model_response", "response_digest": content_digest(text)},
                     semantic_update=text,
                     reason="model response",
                     provenance_source="llm.generate",
