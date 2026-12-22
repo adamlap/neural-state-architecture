@@ -291,11 +291,13 @@ class TrajectoryJournal:
             trajectory = self.replay_trajectory()
             return state, trajectory
 
-    def replay_states(self) -> tuple[CanonicalState, ...]:
+    def replay_states(self, *, allow_legacy: bool = False) -> tuple[CanonicalState, ...]:
         with self._lock:
             verified, reason = self.verify()
             if not verified:
                 raise ValueError(reason)
+            if "legacy v2" in reason and not allow_legacy:
+                raise ValueError("legacy v2 journal has no historical hash chain; pass allow_legacy=True to replay states")
             states = []
             for index, record in enumerate(self.records()):
                 snapshot = record.get("canonical_state")
