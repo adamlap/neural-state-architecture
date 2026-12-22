@@ -107,3 +107,14 @@ Current main after the report addition: `138f7d0a0413d0a9aeaced10a98e19d494013b7
 - The public agent now uses one canonical CCE scheduler for manual, sync, async and background transitions. The transition writer is serialized, queued intake is bounded/FIFO, and unsafe explicit ticks/restores/checkpoints fail rather than bypassing or dropping pending work.
 - Remaining limitations are material: the facade still keeps a mutable `state` mirror; low-level transaction engine handles remain exposed; the queue is not durable; journal restore does not replay trajectory; and `save()` persists CanonicalState only, not the full runtime or cognitive memory/controller state.
 - Main post-merge workflows on `e042cb2` were triggered separately: NSA tests [50931503875](https://github.com/adamlap/neural-state-architecture/actions/runs/50931503875), package [50931503618](https://github.com/adamlap/neural-state-architecture/actions/runs/50931503618), residency [50931503828](https://github.com/adamlap/neural-state-architecture/actions/runs/50931503828).
+
+
+## Follow-up — PR #132 merged (2026-12-22)
+
+- PR #132, `refactor(agent): make CanonicalCCERuntime the sole state owner`, merged to `main` at `7a98261edc669099e155e56b7ccaf979c670dee8`.
+- PR NSA workflow [50933210983](https://github.com/adamlap/neural-state-architecture/actions/runs/50933210983) passed: 1,698 tests passed, 12 skipped, 1 warning; focused SNM tests, configurable SNM runtime, CCE invariants, self-state smoke, native transformer probe, temporal attention sweep and HSF unit tests passed. HSF research benchmarks remained opt-in.
+- Package build [50933211065](https://github.com/adamlap/neural-state-architecture/actions/runs/50933211065) passed.
+- The mutable NSARuntime CanonicalState mirror and lossy compatibility sync bridge are removed. `NSARuntime.state` is now a read-only canonical CCE view. Supported observations, model-response updates, stream outcomes and System-One updates use typed transitions.
+- Strict prompt intake in `step()` prevents backend generation when the writer is busy or prior intake remains pending; it does not queue a prompt that would need to be resubmitted.
+- This closes the canonical CanonicalState owner portion of M2. Remaining work includes narrowing public transaction-engine handles, durable queue/effect recovery, journal trajectory replay, full runtime checkpointing and integration of separate cognitive/sensory/persistent state domains.
+- Main post-merge runs on `7a98261`: NSA tests [50934199949](https://github.com/adamlap/neural-state-architecture/actions/runs/50934199949), package [50934200069](https://github.com/adamlap/neural-state-architecture/actions/runs/50934200069), residency [50934200038](https://github.com/adamlap/neural-state-architecture/actions/runs/50934200038).
