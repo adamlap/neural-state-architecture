@@ -476,3 +476,11 @@ def test_crash_after_state_commit_before_trajectory_append_becomes_uncertain(tmp
     assert recovered.intake_status(intake_id) == "uncertain"
     assert recovered.uncertain_intake_ids == (intake_id,)
     assert recovered.pending_count == 0
+
+
+
+def test_canonical_runtime_does_not_expose_mutable_journal_writers():
+    runtime = CanonicalCCERuntime(CanonicalState())
+
+    assert not hasattr(runtime, "journal")
+    assert not hasattr(runtime, "intake_journal")
