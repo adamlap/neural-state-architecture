@@ -181,6 +181,10 @@ class NSARuntime:
         return self._canonical_cce.pending_intake_ids
 
     @property
+    def inflight_intake_ids(self) -> tuple[str, ...]:
+        return self._canonical_cce.inflight_intake_ids
+
+    @property
     def uncertain_intake_ids(self) -> tuple[str, ...]:
         return self._canonical_cce.uncertain_intake_ids
 
