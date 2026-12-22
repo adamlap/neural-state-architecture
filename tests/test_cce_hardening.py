@@ -178,6 +178,10 @@ def test_legacy_v2_journal_can_be_replayed_and_extended_with_v3(tmp_path):
         journal.latest_state()
     assert journal.latest_state(allow_legacy=True) == state
     assert journal.restore_snapshot(allow_legacy=True)[0] == state
+    legacy_runtime = CanonicalCCERuntime(CanonicalState(), journal=journal)
+    with pytest.raises(ValueError, match="legacy v2"):
+        legacy_runtime.restore_latest()
+    assert legacy_runtime.restore_latest(allow_legacy=True) == state
 
 
 def test_restore_latest_rebuilds_trajectory_and_event_counter(tmp_path):
