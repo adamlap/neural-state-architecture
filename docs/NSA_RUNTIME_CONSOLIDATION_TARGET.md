@@ -175,7 +175,7 @@ PR #133 merged as `62900d1ffb90fb926e6bf0987412a924b4130ecf`. Its PR CI passed 1
 
 - **Public writer boundary:** the transaction engines are private; the scheduler and trajectory are exposed only through read-only views. Direct `set_state` and trajectory mutation are no longer available through the supported runtime API.
 - **M1 remains partial:** external effects still hold the writer reservation, and stateful proposal revision/rebase semantics need formalization.
-- **Next:** verified journal-to-trajectory replay, then durable intake and uncertain-effect recovery. Full cognitive/sensory/persistent state integration remains later work.
+- **Next:** durable intake and uncertain-effect recovery. Full cognitive/sensory/persistent state integration remains later work.
 
 
 ## 10. Implementation status after PR #134 (2026-12-22)
