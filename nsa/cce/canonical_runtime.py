@@ -279,8 +279,9 @@ class CanonicalCCERuntime:
         finally:
             self._operation_lock.release()
 
-    def restore_latest(self) -> CanonicalState | None:
-        """Verify and restore the latest state together with its complete journal trajectory."""
+    def restore_latest(self, *, allow_legacy: bool = False) -> CanonicalState | None:
+        """Verify and restore state/trajectory; legacy v2 journals require explicit opt-in."""
+
         if self.journal is None:
             return None
         if not self._operation_lock.acquire(blocking=False):
@@ -289,7 +290,7 @@ class CanonicalCCERuntime:
             with self._pending_lock:
                 if self._pending:
                     raise PendingIntakeError("cannot restore while CCE intake is pending")
-            restored, trajectory = self.journal.restore_snapshot()
+            restored, trajectory = self.journal.restore_snapshot(allow_legacy=allow_legacy)
             if restored is None or trajectory is None:
                 return None
             if trajectory.latest.step != restored.step or trajectory.latest.state_digest != state_digest(restored):
