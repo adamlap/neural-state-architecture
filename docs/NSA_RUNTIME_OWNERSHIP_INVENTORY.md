@@ -1,14 +1,14 @@
 # NSA runtime and state-ownership inventory
 
-**Initial snapshot:** `main` at `00418ff4d8807248c46e72ddac3e15058154cf2b` (2026-12-22). See the post-PR #131 delta at the end for the current scheduler/state-owner status.  
+**Initial snapshot:** `main` at `00418ff4d8807248c46e72ddac3e15058154cf2b` (2026-12-22). Refreshed through PR #134; current reviewed main is `5e7bb06bfde8e6bddc4bd5448f05fd7dc9497298`.  
 **Purpose:** source-based Phase 0 inventory to make the Phase 1 consolidation work concrete. This is an entry-point and state-owner inventory, not yet a complete static import graph of every optional subsystem.
 
 ## 1. Runtime entry points found
 
 | Entry point | Source | Role and composition | State owner / persistence |
 |---|---|---|---|
-| Public `nsa.NSA` / `nsa.NSARuntime` | `nsa/agent.py` | Public application agent. Uses a backend, policy/ingress, optional cognitive and active-cognition substrates, memory retrieval, and continuous CCE APIs. | Owns a `CanonicalState`, optional `TemporalMemoryStore`, cognitive/active-cognition state, histories and indexes. Constructs **two** continuous/transition paths: `_cce` and `_canonical_cce`. Optional `StateCheckpointStore` persists the encoded `CanonicalState`. |
-| Canonical CCE composition | `nsa/cce/canonical_runtime.py` | Composes synchronous and asynchronous transaction engines, optional system-one selector, policy/safety gates, effects and a continuous scheduler. Used by `NSARuntime`. | Both transaction engines begin from a `CanonicalState`; optional `TrajectoryJournal` persists JSONL events and state snapshots. |
+| Public `nsa.NSA` / `nsa.NSARuntime` | `nsa/agent.py` | Public application agent. Uses a backend, policy/ingress, optional cognitive and active-cognition substrates, memory retrieval, and continuous CCE APIs. | `CanonicalState` is owned by `_canonical_cce`; the public state property reads the canonical CCE state. `_cce` is a compatibility alias to the canonical scheduler view, not a second transition path. The facade still owns auxiliary temporal memory, cognitive/active-cognition state, histories and indexes. Optional `StateCheckpointStore` persists CanonicalState only. |
+| Canonical CCE composition | `nsa/cce/canonical_runtime.py` | Composes private synchronous/asynchronous transaction adapters, optional System-One selector, policy/safety gates, effects and one continuous scheduler. Used by `NSARuntime`. | CanonicalCCERuntime owns CanonicalState and serializes its supported writer paths. Public scheduler and trajectory access use read-only views. Optional TrajectoryJournal stores v3 hash-chained records, events, receipts and (when enabled) complete CanonicalState snapshots. Legacy v2 recovery requires explicit opt-in. |
 | Unified cognitive runtime | `nsa/runtime/unified_runtime.py` | Provider-neutral model-proposal loop: model proposal, cognitive state update, retrieval, allocation, authorization and action execution. | Owns an in-memory `CognitiveRuntimeState` in `_state`; guarded by `asyncio.Lock` instances. No durable store is intrinsic to this class. |
 | Governed cognitive runtime | `nsa/runtime/governed_cognitive.py` | Governance wrapper around `UnifiedCognitiveRuntime`. Creates memory/observation/knowledge domains, mediates reads/writes/actions, tracks lineage and optionally indexes geometry. | Owns a `ReferenceMonitor`, session, domain records, admitted context maps and the wrapped unified runtime state. Local checkpoint/restore is available through `GoalStore`; restore creates a fresh monitor/session and does not restore authority. |
 | Persistent cognition runner | `nsa/runtime/persistent_cognition.py` | Runs a bounded goal over an existing unified or governed runtime; handles pause/stop, retries, progress assessment, strategy recommendations and completion checks. | Does **not** own cognitive state. Its checkpoint is controller metadata; runtime state is supplied to an optional caller-provided writer. Governed runtime offers a `GoalStore` writer for the supported local profile. |
@@ -26,12 +26,11 @@ These are the paths present in source, not a proposed target architecture.
 nsa.NSA / nsa.NSARuntime
   ├─ backend + policy + ingress + retrieval
   ├─ TemporalMemoryStore / CognitiveSubstrate / ActiveCognition
-  ├─ ContinuousCognitiveEngine (_cce)
   └─ CanonicalCCERuntime (_canonical_cce)
-       ├─ CognitiveTransactionEngine
-       ├─ AsyncCognitiveTransactionEngine
-       ├─ ContinuousCognitiveEngine
-       └─ optional TrajectoryJournal
+       ├─ private sync/async transaction adapters
+       ├─ one ContinuousCognitiveEngine
+       ├─ read-only scheduler / trajectory views
+       └─ optional v3 TrajectoryJournal
 
 IntegratedCognitiveRuntime
   ├─ NSAOperatingRuntime
@@ -57,7 +56,7 @@ SensoryAssistant
 
 | State family | Current representations | Durability / limitation |
 |---|---|---|
-| Canonical application state | `CanonicalState` in `NSARuntime` and CCE transaction engines | Optional `StateCheckpointStore` on the agent path; optional CCE JSONL trajectory journal. These are separate persistence mechanisms. |
+| Canonical application state | `CanonicalState` owned by `CanonicalCCERuntime`; `NSARuntime.state` is a read-only view | Optional `StateCheckpointStore` on the agent path; optional v3 CCE JSONL trajectory journal. These are separate persistence mechanisms; the journal can replay the complete CCE trajectory, while the agent checkpoint remains state-only. |
 | Unified cognitive state | `CognitiveRuntimeState` in `UnifiedCognitiveRuntime` | In-memory unless the caller supplies the governed local checkpoint writer. |
 | Governed records and audit | `ReferenceMonitor` domains/records, admitted-context maps, `AuditLog` | In-memory during normal operation; local snapshot is encoded into a `GoalStore` checkpoint for the supported single-owner profile. Geometry and sharing are explicitly excluded from that local checkpoint path. |
 | Persistent-goal controller | `PersistentGoalCheckpoint`, progress and strategy snapshots | Controller metadata only; it must be paired with the cognitive runtime state at the same revision. The writer is optional. |
@@ -179,7 +178,19 @@ R-INV-01 is now **resolved at the supported public API boundary**: one canonical
 ### Remaining recovery and lifecycle gaps
 
 - The intake queue is volatile and not checkpointed.
-- Journal replay still needs to reconstruct the complete in-memory trajectory, including event payloads, IDs and receipts.
+- Journal replay now reconstructs the complete CCE trajectory, including typed events, event IDs, receipts and the event counter; v2 history requires explicit opt-in.
 - Checkpoints still cover CanonicalState only, not the full cognitive runtime, memory, active cognition, sensory queues or persistent goals.
 - External effects and journal writes still lack an explicit uncertain-outcome/recovery protocol; no exactly-once claim is made.
 - CognitiveState, ActiveCognition, UnifiedCognitiveRuntime, GovernedCognitiveRuntime, sensory ingress and the sensory assistant remain separate state/lifecycle domains.
+
+
+## Post-PR #134 update — 2026-12-22
+
+**Current code revision:** main at 5e7bb06bfde8e6bddc4bd5448f05fd7dc9497298.
+
+- PR #134 adds journal schema v3 with a canonical JSON hash chain, complete trajectory replay, typed event/receipt reconstruction and restart-safe event sequencing.
+- Public trajectory snapshots deeply freeze nested mappings, lists, sets and bytearrays; the public scheduler view remains read-only.
+- Main NSA CI 51022121710 passed: 1,716 tests passed, 12 skipped, 1 warning; focused SNM (18), configurable SNM runtime (7), CCE invariants, self-state smoke, native transformer probe, temporal attention sweep and HSF unit tests (32) passed. HSF research benchmarks remained opt-in.
+- Main package build 51022121650 and residency smoke 51022121607 passed.
+- Integrity limits remain explicit: the hash chain has no external trusted anchor and therefore does not prevent whole-file replacement or tail truncation; journal locking is process-local; journal append follows the in-memory state commit; the queue and external-effect recovery protocol remain volatile/unresolved.
+- Full cognitive, sensory, persistent-goal and assistant state domains are still separate lifecycle boundaries.

@@ -4,7 +4,7 @@
 
 **Relationship to the roadmap:** this is an execution tracker for the accepted full-architecture direction in [`PLAN.md`](../PLAN.md). It does not replace the roadmap, architecture specification, or ADR register. Foundational decisions remain subject to [`docs/adr/ADR-REGISTER.md`](adr/ADR-REGISTER.md); do not implement against a Proposed ADR.
 
-**Baseline refreshed:** `main` at `7b5017a6a60c50f2d2c0087675f9eeab94aac2fd` (2026-12-22). See [the Phase 0 baseline report](NSA_BASELINE_2026-12-22.md).
+**Baseline refreshed:** `main` at `5e7bb06bfde8e6bddc4bd5448f05fd7dc9497298` (2026-12-22). PRs #130–#134 are merged; no PRs are currently open. See [the Phase 0 baseline report](NSA_BASELINE_2026-12-22.md).
 
 **Status convention**
 - `[ ]` not started
@@ -28,7 +28,7 @@
 
 - [x] Refresh `main`, open PRs, branch inventory and CI status; record the exact HEAD SHA and date. See [the Phase 0 baseline report](NSA_BASELINE_2026-12-22.md).
 - [ ] Run the complete supported test matrix from a clean checkout and clean environment; save commands, versions, logs and results.
-- [x] Build and install wheel and sdist in isolated environments; verify core imports without optional ML/research dependencies. Passed on main run [50924198125](https://github.com/adamlap/neural-state-architecture/actions/runs/50924198125) and updated PR head [50924889581](https://github.com/adamlap/neural-state-architecture/actions/runs/50924889581).
+- [x] Build and install wheel and sdist in isolated environments; verify core imports without optional ML/research dependencies. Passed on PR #134 head [51021308351](https://github.com/adamlap/neural-state-architecture/actions/runs/51021308351) and merged main [51022121650](https://github.com/adamlap/neural-state-architecture/actions/runs/51022121650).
 - [ ] Inventory all runtime entry points, state owners, persistence stores, tool execution paths and sensory paths. Draw the actual call graph, not an aspirational one.
 - [x] Map every active capability to implementation, tests, benchmark, artifact, status and known limitations. See [NSA evidence map](NSA_EVIDENCE_MAP.md), including the legacy evidence-registry audit.
 - [ ] Re-run the current retrieval/cognitive-allocation reference experiment from its committed manifest; verify task hashes, model IDs, decoding settings and raw result completeness.
@@ -95,7 +95,7 @@
 
 **Goal:** distinguish retrieved content, useful evidence, verified knowledge and durable memory.
 
-- [ ] Review and complete [PR #130](https://github.com/adamlap/neural-state-architecture/pull/130) after inspecting its current CI, base drift and review state.
+- [x] Review and complete [PR #130](https://github.com/adamlap/neural-state-architecture/pull/130): governed evidence feedback merged at `140dd437`; merged-main CI passed.
 - [ ] Ensure evidence evaluators are application-owned, independently testable and cannot grant permissions or promote content directly to verified memory.
 - [ ] Define evidence outcomes: useful, not useful, unknown, evaluator error, stale, contradictory and revoked.
 - [ ] Test retry/cooldown behavior, duplicate retrieval, conflicting sources, evaluator exceptions and partial tool failures.
@@ -214,12 +214,12 @@ Append a dated entry whenever work is started, completed, blocked or materially 
 | 2026-12-22 | Phase 0 baseline refresh | Refreshed main at `7b5017a`; inventoried 46 non-main branches and the sole open PR #130; recorded active CI runs and outstanding reproducibility gaps. Published the baseline report. | Partial — first and last Phase 0 tasks complete; CI still running | [baseline report](NSA_BASELINE_2026-12-22.md) · [PR #130](https://github.com/adamlap/neural-state-architecture/pull/130) · [main tests](https://github.com/adamlap/neural-state-architecture/actions/runs/50923051282) · [residency](https://github.com/adamlap/neural-state-architecture/actions/runs/50923051316) |
 | 2026-12-22 | Runtime/state ownership inventory | Traced the public `nsa.NSA` facade, both CCE paths, unified/governed/persistent cognition, integrated sensory runtime, sensory assistant, legacy torch runtimes and checkpoint/memory stores. Recorded seven concrete consolidation findings; full package call graph remains open. | Partial | [runtime ownership inventory](NSA_RUNTIME_OWNERSHIP_INVENTORY.md) · [existing sensory state audit](../research/NSA_STATE_OWNERSHIP_AUDIT.md) |
 | 2026-12-22 | Capability/evidence and branch audit | Published the capability-to-test/evidence map; audited the 32-claim legacy registry and documented why its status verifier is not proof; compared recursive Git trees for all 46 non-main branches; salvaged the unique strategic-modulation test into main. | Partial — evidence map and branch tree triage complete; clean full-test rerun and reference experiment reproduction remain open | [evidence map](NSA_EVIDENCE_MAP.md) · [branch audit](NSA_BASELINE_2026-12-22.md) · [test commit](https://github.com/adamlap/neural-state-architecture/commit/d494d276b30cbe29d7b6e631bbb123e19f79058e) · [PR #130](https://github.com/adamlap/neural-state-architecture/pull/130) |
-| 2026-12-22 | Runtime consolidation target | Defined the single-runtime target: `nsa.NSA` facade, one canonical CCE commit path, governed cognitive runtime, sensory ingress, persistent controller and legacy migration boundaries. Specified state ownership, concurrency, checkpoint and release gates. | Design complete; implementation not started | [runtime consolidation target](NSA_RUNTIME_CONSOLIDATION_TARGET.md) · [runtime inventory](NSA_RUNTIME_OWNERSHIP_INVENTORY.md) |
+| 2026-12-22 | Runtime consolidation target | Defined the single-runtime target: `nsa.NSA` facade, one canonical CCE commit path, governed cognitive runtime, sensory ingress, persistent controller and legacy migration boundaries. Specified state ownership, concurrency, checkpoint and release gates. | Design complete; implementation ongoing | [runtime consolidation target](NSA_RUNTIME_CONSOLIDATION_TARGET.md) · [runtime inventory](NSA_RUNTIME_OWNERSHIP_INVENTORY.md) |
 
 ## Current known blockers and starting points
 
-- [~] Review [PR #130 — governed evidence feedback](https://github.com/adamlap/neural-state-architecture/pull/130): strict evaluator validation, failure-path tests, and lock-free async/sync evaluation with concurrent-intake tests have been added. Package build passed; updated-head NSA tests are running. PR remains unmerged.
-- [~] Refresh the main-branch CI state: full tests, residency smoke and package checks passed on `4f4b324`; the follow-up main runs after the salvaged strategic-modulation test are still in progress.
+- [x] PR #130 — governed evidence feedback — merged and validated; strict evaluator validation, failure-path tests and evaluation outside the cognitive state lock are in main.
+- [x] Refresh the main-branch CI state after PR #134: NSA tests, package build/isolated install and residency smoke all passed on `5e7bb06`.
 - [ ] Resolve the applicable proposed ADRs before multi-owner sharing, provenance retention or external sensory-principal changes.
 - [x] Reconcile this tracker with the documentation, package-workflow and branch-test changes after the original `7b5017a` baseline; the current main HEAD and CI snapshot are recorded in the baseline report.
 - [ ] Assign owners and target dates only after the refreshed baseline and dependency graph are confirmed.
@@ -267,3 +267,17 @@ Append a dated entry whenever work is started, completed, blocked or materially 
 - `CanonicalCCERuntime` no longer exposes the sync/async transaction-engine handles. Its scheduler surface is a read-only control view without `set_state`; its trajectory surface is an immutable snapshot. Read-only counters and a supported provenance-window configuration API replace direct engine inspection/mutation.
 - R-INV-01 is resolved at the supported public API boundary. Remaining gaps: journal trajectory replay, volatile queue durability, uncertain external-effect recovery, stateful proposal revision/rebase semantics, and full cognitive/sensory/persistent-state integration.
 - Main post-merge workflows on `62900d1` were triggered: NSA tests `50936021807`, package `50936021837`, residency `50936021754` (queued at the time of this update).
+
+
+| 2026-12-22 | PR #134 — verified trajectory replay | Merged v3 hash-chained trajectory journal, schema/state/event/receipt validation, full typed replay, explicit legacy v2 opt-in, event-counter restoration and deeply immutable public trajectory snapshots. PR CI and post-merge main NSA/package/residency workflows passed. | Merged and validated | [PR #134](https://github.com/adamlap/neural-state-architecture/pull/134) · [NSA CI](https://github.com/adamlap/neural-state-architecture/actions/runs/51022121710) · [package](https://github.com/adamlap/neural-state-architecture/actions/runs/51022121650) · [residency](https://github.com/adamlap/neural-state-architecture/actions/runs/51022121607) |
+
+
+### 2026-12-22 — PR #134 merged; journal replay complete
+
+- PR #134, feat(cce): restore verified trajectory history from journal, merged to main at 5e7bb06bfde8e6bddc4bd5448f05fd7dc9497298.
+- PR NSA workflow 51021308362 passed: 1,716 tests passed, 12 skipped, 1 warning; focused SNM tests (18), configurable SNM runtime (7), CCE invariants, self-state smoke, native transformer probe, temporal attention sweep and HSF unit tests (32) passed. HSF research benchmarks remained opt-in.
+- PR package build 51021308351 passed.
+- Merged-main NSA workflow 51022121710 passed with the same suite totals and enabled checks. Main package build 51022121650 and residency smoke 51022121607 passed; residency smoke/end-to-end suites reported 80 and 16 passing tests respectively.
+- Journal v3 now verifies a canonical JSON hash chain and reconstructs the full CCE trajectory, typed events, receipts and event counter. Legacy v2 history requires explicit allow_legacy=True.
+- Integrity boundaries remain: no external trusted hash anchor (so no rollback/tail-truncation protection), process-local journal locking, no atomic transaction spanning external effects/state/journal, and no durable intake queue. No exactly-once claim is made.
+- Next implementation increment: specify durable intake and uncertain-effect recovery, including operation IDs, queue lifecycle states, safe replay rules and explicit reconciliation for ambiguous effects.

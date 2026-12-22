@@ -145,7 +145,7 @@ PR #131 merged as `e042cb221254206e5501aab7797e02c1a1ee169f`. Its merge-commit C
 | Migration step | Status | Evidence / remaining work |
 |---|---|---|
 | M0 — deterministic regression tests | **Complete** | Tests now cover dual-view coherence, sync/async overlap, restore races, FIFO intake, bounded queue, and checkpoint refusal. |
-| M1 — canonical writer and scheduler | **Partially complete** | One CCE scheduler and serialized sync/async/scheduler writer are in place; low-level engines are private and the public scheduler is a read-only control view. Remaining: the operation gate spans external effects; stateful proposal revision/rebase semantics need work. |
+| M1 — canonical writer and scheduler | **Partially complete** | One CCE scheduler and serialized sync/async/scheduler writer are in place; low-level engines are private, public scheduler/trajectory views are read-only, and verified journal replay restores events, receipts and event counters. Remaining: the operation gate spans external effects; stateful proposal revision/rebase semantics need work; journal writes are not atomic with external effects. |
 | M2 — rewire `NSARuntime` | **Complete for CanonicalState ownership** | `NSARuntime.state` is a read-only view of `CanonicalCCERuntime.state`; `_sync_canonical` and the mirror callback are removed; observations, model responses, stream outcomes and System-One updates use typed CCE transitions. Full runtime checkpointing and cognitive/active state integration remain later gates. |
 | M3 — governed cognition lifecycle | **Not started** | Unified runtime and governed runtime still have separate lifecycle/state boundaries. |
 | M4 — sensory ingress and persistent cognition | **Not started** | Sensory runtime, persistent controller and complete paired checkpoint remain separate. |
@@ -154,8 +154,8 @@ PR #131 merged as `e042cb221254206e5501aab7797e02c1a1ee169f`. Its merge-commit C
 
 ### Next implementation increments
 
-1. Rebuild the in-memory `CognitiveTrajectory` from verified `TrajectoryJournal` records on restore; validate schema, state digests, event IDs and event counters.
-2. Define the durability contract for queued intake and effect lifecycle. Do not claim exactly-once effects; represent uncertain outcomes explicitly.
+1. Define and implement durable intake acknowledgements, queue replay and uncertain-operation recovery. Pending work must not be silently lost, and claimed work with ambiguous side effects must not be automatically replayed.
+2. Define effect lifecycle states, idempotency/reconciliation hooks and the ordering between effect receipts, canonical commits and journal appends. Do not claim exactly-once effects.
 3. Integrate the governed cognitive runtime and sensory/persistent-cognition components into the same lifecycle.
 
 
@@ -176,3 +176,13 @@ PR #133 merged as `62900d1ffb90fb926e6bf0987412a924b4130ecf`. Its PR CI passed 1
 - **Public writer boundary:** the transaction engines are private; the scheduler and trajectory are exposed only through read-only views. Direct `set_state` and trajectory mutation are no longer available through the supported runtime API.
 - **M1 remains partial:** external effects still hold the writer reservation, and stateful proposal revision/rebase semantics need formalization.
 - **Next:** verified journal-to-trajectory replay, then durable intake and uncertain-effect recovery. Full cognitive/sensory/persistent state integration remains later work.
+
+
+## 10. Implementation status after PR #134 (2026-12-22)
+
+PR #134 merged as 5e7bb06bfde8e6bddc4bd5448f05fd7dc9497298. The PR-head workflow passed 1,716 tests (12 skipped, 1 warning), focused runtime checks, CCE invariants, native transformer probe, temporal attention sweep and HSF unit tests; package build passed. Main post-merge NSA tests, package build and residency smoke all passed.
+
+- **M1 — journal replay: complete.** The v3 hash-chained journal verifies retained records and reconstructs typed trajectory events, receipts and event counters. Legacy v2 recovery requires explicit opt-in.
+- **M1 remains partial overall:** stateful proposal revision/rebase semantics are not yet formalized; the writer reservation still spans external effects; journal append is after in-memory state commit; and the journal has no external trusted anchor or cross-process writer lock.
+- **Next:** durable intake and uncertain-effect recovery. The in-memory intake queue is still volatile, and no exactly-once external-effect guarantee is made.
+- **Cognitive integration remains open:** Unified/Governed runtime, sensory ingress, persistent cognition and the sensory assistant still have separate lifecycle/state domains.

@@ -26,7 +26,7 @@ Hard authority can only change through an explicitly authorized `StateTransition
 - `CognitiveTransactionEngine`: canonical transaction coordinator.
 - `CognitiveLoop`: observe → believe → predict → error → information seeking → deliberate → govern → commit.
 - `TwoPhaseExecutor`: explicit prepare/commit/abort/compensate boundary for non-idempotent effects.
-- `TrajectoryJournal`: append-only JSONL durability with complete canonical state snapshots and replay verification.
+- `TrajectoryJournal`: optional append-only JSONL persistence with v3 canonical-JSON hash chaining, complete state snapshots when enabled, typed trajectory replay and explicit legacy-v2 opt-in.
 - `OmegaFeedbackAdapter`: one-way projection of rich neural/self-model telemetry into governed canonical proposals.
 - `CanonicalOmegaAdapter`: explicit CanonicalState → Omega bridge.
 - `SixLayerCanonicalAdapter`: neural substrate output is a proposal, never an authority path.
@@ -62,7 +62,9 @@ High uncertainty is represented explicitly through `InformationNeed`. `Informati
 
 ## Durable replay
 
-Trajectory records can persist complete canonical state under versioned `nsa.canonical-state.v1`. The codec reconstructs semantic data, hard authority, soft state, provenance, goals and logical step. Journal verification re-hashes reconstructed snapshots and rejects corruption or schema mismatches. Non-JSON semantic objects are rejected rather than silently serialized lossily.
+Trajectory records can persist complete canonical state under versioned `nsa.canonical-state.v2`. The codec reconstructs semantic data, hard authority, soft state, provenance, goals and logical step. Journal schema v3 adds a canonical JSON hash chain over record metadata, receipts, events and optional state snapshots. Restore verifies the chain, reconstructs typed events and receipts, checks event IDs and transition-receipt continuity, and restores the event counter. Legacy journal schema v2 has no historical hash chain and requires explicit allow_legacy=True for state/replay recovery. Non-JSON semantic objects are rejected rather than silently serialized lossily.
+
+The hash chain detects edits/reordering in a retained file but has no external trusted anchor; whole-file replacement and tail truncation are not prevented. Journal locking is process-local, not multi-process. Journal append follows the in-memory state transition, so this is not an atomic commit protocol for external effects. The bounded intake queue is still volatile, and uncertain external-effect recovery is not implemented.
 
 ## PyTorch isolation
 

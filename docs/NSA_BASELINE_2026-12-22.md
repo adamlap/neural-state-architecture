@@ -6,53 +6,35 @@ This report records the Phase 0 repository refresh. It is an inventory, not a cl
 
 - Repository: [adamlap/neural-state-architecture](https://github.com/adamlap/neural-state-architecture)
 - Default branch: `main`
-- Reviewed HEAD: [`7b5017a6a60c50f2d2c0087675f9eeab94aac2fd`](https://github.com/adamlap/neural-state-architecture/commit/7b5017a6a60c50f2d2c0087675f9eeab94aac2fd) — `docs: add NSA next-level execution plan`
-- Previous implementation baseline: `9fa985d22faf40a1889f800429f5aa7a3c6efbb0`
+- Reviewed HEAD: [`5e7bb06bfde8e6bddc4bd5448f05fd7dc9497298`](https://github.com/adamlap/neural-state-architecture/commit/5e7bb06bfde8e6bddc4bd5448f05fd7dc9497298) — `feat(cce): restore verified trajectory history from journal`
+- Previous reviewed baseline: `e52e7b02fa220a9880f8464a77a67f72b2a66453`
 - Execution tracker: [NSA Next-Level Execution Plan](NSA_NEXT_LEVEL_EXECUTION_PLAN.md)
 
 ## Pull requests and branches
 
-### Open pull request
-
-Only one open PR was returned by GitHub:
-
-- [#130 — close the governed evidence feedback loop](https://github.com/adamlap/neural-state-architecture/pull/130)
-- Current head: `4115eb9b15bf290bfbfcaa8579881ebe0f2b3a40`
-- Base recorded by PR: `89db25bb1afdc0d69252eed369c0cb7ca17a9fff`; current main has advanced to `7b5017a6`.
-- Branch comparison: 5 commits ahead and 6 behind main; GitHub reports mergeable.
-- Scope: 3 files — governed evidence feedback documentation, `UnifiedCognitiveRuntime`, and focused tests.
-- The original PR-head test run [50816852859](https://github.com/adamlap/neural-state-architecture/actions/runs/50816852859) passed before the latest hardening commits.
-- Review hardening added strict `bool | None` result validation (so integers such as `1` are not accepted as booleans), an accurate awaitable type, and tests for invalid evaluator output and evaluator exceptions. The new head run [50923342706](https://github.com/adamlap/neural-state-architecture/actions/runs/50923342706) was in progress at the time of this report.
-- The evaluator does not grant authority or promote retrieved content to verified memory. A remaining architectural concern is that the runtime currently awaits tool execution and the new evaluator while holding its state lock. Root `PLAN.md` already records this executor-lock defect as E-04; it must be addressed in runtime consolidation rather than silently treated as solved by this PR.
+- Open pull requests: **none** as of this refresh.
+- Recently merged implementation PRs:
+  - [#130 — governed evidence feedback](https://github.com/adamlap/neural-state-architecture/pull/130), merge `140dd437`.
+  - [#131 — canonical CCE writer lifecycle](https://github.com/adamlap/neural-state-architecture/pull/131), merge `e042cb2`.
+  - [#132 — CanonicalState sole ownership](https://github.com/adamlap/neural-state-architecture/pull/132), merge `7a98261`.
+  - [#133 — remove public mutable engine handles](https://github.com/adamlap/neural-state-architecture/pull/133), merge `62900d1`.
+  - [#134 — verified trajectory replay](https://github.com/adamlap/neural-state-architecture/pull/134), merge `5e7bb06`.
 
 ### Branch inventory
 
-GitHub returned 47 branches including `main` (46 non-main branches). Comparison against current main found:
+GitHub currently returns 50 branch refs including main (49 non-main). The prior recursive Git-tree/blob audit covered 46 non-main branch heads and found no unique branch-only source module beyond the already-salvaged strategic-modulation test and PR #130 artifacts. The newer refs include the recently merged runtime branches; a fresh complete tree comparison of all 49 non-main refs has not been rerun. Ahead/behind counts alone are not evidence of unique unmerged code. Do not merge or delete stale branches wholesale.
 
-- 35 branch refs have nonzero commit-graph `ahead_by` counts and divergence from main; this does **not** mean they contain unique unmerged code.
-- 11 branches have zero commits ahead and are only behind main.
-- No branch was fast-forward-only relative to main.
-
-The 11 behind-only branches are: `feat/earned-trust`, `feat/nsa-experiment-record-replay`, `feat/nsa-local-control-harness`, `feat/nsa-operating-runtime-core`, `feat/predictive-self-organisation`, `feat/semantic-conditions`, `feat/sensory-expectations`, `feat/sensory-runtime-orchestration`, `research/coherent-state-foundation`, `research/holographic-state-field`, and `tmp/pr127-base-refresh`.
-
-The divergent branches fall into several overlapping work families. A recursive Git-tree/blob comparison was then run for all 46 branch heads against the reviewed main tree:
-
-- Runtime/cognition: anticipatory control and task evaluation, contextual and learned geometric dynamics, geometric substrate, native decision heads, persistent cognition, public APIs/state migrations, strategic feedback/system-one integration, temporal trajectory memory.
-- Sensory/runtime integration: continuous sensory substrate and continuous system-one control plane.
-- Residency/model execution: adaptive residency, MoE device-map hardening, substrate coordinator, prefetch telemetry, benchmark/cache grids, complete residency integration, universal model residency.
-- Research/evaluation: architecture audit reset, benchmark v1, selective-memory benchmark v2, temporal-memory v3.
-- Infrastructure/integration: CI workflow consolidation, Ollama server and task adapter, operating-environment defaults, Jarvis integration.
-
-**Tree-audit result:** the only branch-only application source/test/documentation artifacts found were PR #130's `docs/GOVERNED_INFORMATION_GATHERING.md` and `tests/test_governed_evidence_feedback.py`, plus `tests/test_strategic_neural_modulation.py` on `feat/strategic-neural-modulation`. The latter test was salvaged into main in commit [d494d27](https://github.com/adamlap/neural-state-architecture/commit/d494d276b30cbe29d7b6e631bbb123e19f79058e). Several stale branches also contain four root-level workflow files (`cce-live.yml`, `cce-structured-context.yml`, `experiment-benchmark.yml`, `residency-smoke.yml`); these are old duplicates of workflows now maintained under `.github/workflows/`, not missing runtime code. Spot checks across geometric substrate/dynamics, decision heads, temporal memory, persistent cognition, anticipatory evaluation, strategic feedback, sensory runtime, residency, substrate coordinator and Ollama server paths found files already present in main, byte-identical in key cases, or older than main. No unique branch-only source module was identified in the tree audit. The ahead counts largely reflect divergent commit history, not missing code. Do not merge or delete these stale branches wholesale.
+The earlier tree audit remains useful as a dated snapshot: it found overlapping work families in runtime/cognition, sensory integration, residency/model execution, research/evaluation and infrastructure. The strategic-modulation test was salvaged into main in commit [d494d27](https://github.com/adamlap/neural-state-architecture/commit/d494d276b30cbe29d7b6e631bbb123e19f79058e).
 
 ## CI snapshot
 
-- Main NSA tests: [run 50923051282](https://github.com/adamlap/neural-state-architecture/actions/runs/50923051282). The full `tests/` suite and the early lint/configuration/CCE/self-state checks had passed; the temporal-attention research sweep was still running.
-- Main residency smoke: [run 50923051316](https://github.com/adamlap/neural-state-architecture/actions/runs/50923051316). Dependency installation was still running; residency smoke and end-to-end checks had not yet reported.
-- Updated PR-head NSA tests: [run 50923342706](https://github.com/adamlap/neural-state-architecture/actions/runs/50923342706). Dependency installation was still running.
-- Both main workflows on the previous implementation commit `9fa985d` completed successfully: [NSA tests 50919539030](https://github.com/adamlap/neural-state-architecture/actions/runs/50919539030) and [residency smoke 50919539374](https://github.com/adamlap/neural-state-architecture/actions/runs/50919539374).
+All three post-merge main workflows for `5e7bb06` passed:
 
-A workflow being in progress is not a pass. Recheck these run conclusions before closing Phase 0.
+- NSA tests: [run 51022121710](https://github.com/adamlap/neural-state-architecture/actions/runs/51022121710) — 1,716 passed, 12 skipped, 1 warning; focused SNM tests (18), configurable SNM runtime (7), CCE invariants, self-state smoke, native transformer probe, temporal-attention sweep and HSF unit tests (32) passed. HSF research benchmarks were skipped by explicit opt-in.
+- Package build and isolated wheel/sdist installation: [run 51022121650](https://github.com/adamlap/neural-state-architecture/actions/runs/51022121650) — passed.
+- Residency smoke and end-to-end checks: [run 51022121607](https://github.com/adamlap/neural-state-architecture/actions/runs/51022121607) — passed; the two reported pytest groups passed 80 and 16 tests.
+
+The PR #134 head also passed its full NSA workflow [51021308362](https://github.com/adamlap/neural-state-architecture/actions/runs/51021308362) and package build [51021308351](https://github.com/adamlap/neural-state-architecture/actions/runs/51021308351).
 
 ## Evidence and architecture findings
 
@@ -60,20 +42,20 @@ A workflow being in progress is not a pass. Recheck these run conclusions before
 2. The accepted architecture explicitly requires one governed runtime, sensory integration as a runtime client, and opt-in experimental geometry until matched-baseline benefit is shown.
 3. The held-out cognitive-allocation result recorded in `PLAN.md` remains the important reference: retrieval-only reached 73% versus 33% plain 3B, while full allocation reached 45%, random routing 44%, and full plus evidence check 27%. The whole allocation stack has not demonstrated benefit.
 4. The newer seed-2 low-gain experiment is development evidence, not an independent held-out replication.
-5. The known E-04 executor-under-lock issue remains open. The new asynchronous evidence evaluator adds another callback that can extend the lock hold. This reinforces the need to fix transition/execution separation before claiming responsive concurrent intake.
+5. The writer gate still spans external effects in the canonical CCE path. PR #130 moved independent evidence evaluation outside its cognitive state lock, but the broader operation/effect lifecycle still needs separation and uncertain-outcome handling.
 6. This refresh did not run a clean local checkout, package wheel/sdist build, isolated install, or re-run the retrieval/allocation reference experiment. Those remain Phase 0 tasks.
 
 ## Phase 0 disposition
 
 - Repository/PR/branch/CI refresh: completed and recorded.
-- Clean-environment test matrix: partially evidenced by GitHub CI; final run conclusions pending.
-- Wheel/sdist and isolated install: not run.
-- Runtime/state-owner/call-graph inventory: not yet completed.
+- Clean-environment test matrix: the merged-main NSA suite, focused checks, package build and residency smoke all passed; HSF research benchmarks remain opt-in.
+- Wheel/sdist and isolated install: passed on the merged-main package workflow.
+- Runtime/state-owner/call-graph inventory: source-based inventory exists; complete static package call graph remains unfinished.
 - Capability-to-test/benchmark/evidence map: not yet completed.
 - Reference experiment reproduction and artifact audit: not run.
-- Baseline report: published.
+- Baseline report: refreshed through PR #134 and merged-main CI.
 
-Do not mark Phase 0 complete until the outstanding items above are reproduced and recorded.
+Do not mark Phase 0 complete until the reference experiment reproduction, historical/invalid benchmark audit and complete call-graph inventory are finished.
 
 
 ## Follow-up validation and branch triage (2026-12-22)
@@ -127,3 +109,13 @@ Current main after the report addition: `138f7d0a0413d0a9aeaced10a98e19d494013b7
 - Package build [50935166360](https://github.com/adamlap/neural-state-architecture/actions/runs/50935166360) passed.
 - Public transaction-engine handles were removed; the scheduler and trajectory now have read-only public views. This closes the supported-API bypass portion of R-INV-01.
 - Main post-merge workflows on `62900d1`: NSA tests [50936021807](https://github.com/adamlap/neural-state-architecture/actions/runs/50936021807), package [50936021837](https://github.com/adamlap/neural-state-architecture/actions/runs/50936021837), residency [50936021754](https://github.com/adamlap/neural-state-architecture/actions/runs/50936021754).
+
+
+## Follow-up — PR #134 merged (2026-12-22)
+
+- PR #134, feat(cce): restore verified trajectory history from journal, merged at [5e7bb06](https://github.com/adamlap/neural-state-architecture/commit/5e7bb06bfde8e6bddc4bd5448f05fd7dc9497298).
+- The journal now writes v3 canonical JSON hash-chained records, validates retained records and state snapshots, reconstructs typed trajectory events/receipts, restores event counters and exposes deeply immutable public snapshots.
+- Legacy v2 journal recovery is explicit opt-in because those records have no historical hash chain.
+- PR NSA tests [51021308362](https://github.com/adamlap/neural-state-architecture/actions/runs/51021308362) and package build [51021308351](https://github.com/adamlap/neural-state-architecture/actions/runs/51021308351) passed. The merged-main NSA, package and residency workflows [51022121710](https://github.com/adamlap/neural-state-architecture/actions/runs/51022121710), [51022121650](https://github.com/adamlap/neural-state-architecture/actions/runs/51022121650) and [51022121607](https://github.com/adamlap/neural-state-architecture/actions/runs/51022121607) also passed.
+- Remaining persistence gaps: no external trusted hash anchor, no rollback/tail-truncation protection, process-local writer locking only, volatile intake queue, no uncertain-effect reconciliation protocol, and no atomic transaction spanning external effect, state commit and journal append.
+- Current main has no open PRs. GitHub lists 50 branches including main; the full tree audit has not yet been rerun for all 49 non-main refs.
