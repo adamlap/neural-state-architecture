@@ -289,13 +289,9 @@ class CanonicalCCERuntime:
             with self._pending_lock:
                 if self._pending:
                     raise PendingIntakeError("cannot restore while CCE intake is pending")
-            verified, reason = self.journal.verify()
-            if not verified:
-                raise ValueError(f"trajectory journal verification failed: {reason}")
-            restored = self.journal.latest_state()
-            if restored is None:
+            restored, trajectory = self.journal.restore_snapshot()
+            if restored is None or trajectory is None:
                 return None
-            trajectory = self.journal.replay_trajectory()
             if trajectory.latest.step != restored.step or trajectory.latest.state_digest != state_digest(restored):
                 raise ValueError("replayed trajectory does not match the latest canonical state snapshot")
             event_counter = 0
