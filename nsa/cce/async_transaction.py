@@ -161,10 +161,11 @@ class AsyncCognitiveTransactionEngine(CognitiveTransactionEngine):
             events.append(self._event(EventKind.STATE_COMMIT, {
                 "source_digest": receipt.source_digest,
                 "target_digest": receipt.target_digest,
+                "intake_id": self._intake_id(proposal),
             }))
             self.state = next_state
         else:
-            events.append(self._event(EventKind.ROLLBACK, {"reason": receipt.reason}))
+            events.append(self._event(EventKind.ROLLBACK, {"reason": receipt.reason, "intake_id": self._intake_id(proposal)}))
 
         self.trajectory.append(self.state, receipt=receipt, events=events)
         return CognitiveTransaction(
