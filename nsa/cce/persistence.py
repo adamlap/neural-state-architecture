@@ -1,77 +1,259 @@
-"""Durable trajectory journaling, integrity verification and replay."""
+"""Durable trajectory journaling, hash-chain verification and replay."""
 from __future__ import annotations
+
+import hashlib
 import json
-from dataclasses import asdict
+import threading
+from dataclasses import asdict, fields
 from pathlib import Path
 from typing import Optional
-from nsa.cce.events import CognitiveEvent
+
+from nsa.cce.events import CognitiveEvent, EventKind
 from nsa.cce.trajectory import CognitiveTrajectory, TrajectoryRecord
 from nsa.core.state import CanonicalState
 from nsa.core.state_codec import decode_state, encode_state
 from nsa.core.transition import TransitionReceipt, state_digest
 
+
+LEGACY_SCHEMA = "nsa.trajectory.v2"
+CURRENT_SCHEMA = "nsa.trajectory.v3"
+GENESIS_HASH = hashlib.sha256(b"nsa.trajectory.v3:genesis").hexdigest()
+
+
 def _jsonable(value):
     if hasattr(value, "value") and not isinstance(value, (str, bytes)):
-        try: return value.value
-        except Exception: pass
-    if isinstance(value, (tuple, list)): return [_jsonable(v) for v in value]
-    if isinstance(value, dict): return {str(k): _jsonable(v) for k, v in value.items()}
-    if hasattr(value, "__dict__"): return _jsonable(value.__dict__)
+        try:
+            return value.value
+        except Exception:
+            pass
+    if isinstance(value, (tuple, list)):
+        return [_jsonable(v) for v in value]
+    if isinstance(value, dict):
+        return {str(k): _jsonable(v) for k, v in value.items()}
+    if hasattr(value, "__dict__"):
+        return _jsonable(value.__dict__)
     return value
 
+
+def _canonical_json(value: dict) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def _record_hash(value: dict) -> str:
+    return hashlib.sha256(_canonical_json(value).encode("utf-8")).hexdigest()
+
+
 def record_to_dict(record: TrajectoryRecord, *, state: CanonicalState | None = None) -> dict:
-    payload={"journal_schema":"nsa.trajectory.v2","step":record.step,"state_digest":record.state_digest,
-             "receipt":_jsonable(asdict(record.receipt)) if record.receipt else None,
-             "events":[{"kind":event.kind.value,"step":event.step,"event_id":event.event_id,"payload":_jsonable(event.payload),"source":event.source,"timestamp":event.timestamp} for event in record.events]}
+    payload = {
+        "journal_schema": CURRENT_SCHEMA,
+        "step": record.step,
+        "state_digest": record.state_digest,
+        "receipt": _jsonable(asdict(record.receipt)) if record.receipt else None,
+        "events": [
+            {
+                "kind": event.kind.value,
+                "step": event.step,
+                "event_id": event.event_id,
+                "payload": _jsonable(event.payload),
+                "source": event.source,
+                "timestamp": event.timestamp,
+            }
+            for event in record.events
+        ],
+    }
     if state is not None:
-        if state.step != record.step or state_digest(state) != record.state_digest: raise ValueError("supplied state does not match trajectory record")
-        payload["canonical_state"]=encode_state(state)
+        if state.step != record.step or state_digest(state) != record.state_digest:
+            raise ValueError("supplied state does not match trajectory record")
+        payload["canonical_state"] = encode_state(state)
     return payload
 
+
 class TrajectoryJournal:
-    """Append-only JSONL journal with integrity verification and state recovery."""
-    def __init__(self,path:str|Path,*,persist_state:bool=True)->None:
-        self.path=Path(path);self.path.parent.mkdir(parents=True,exist_ok=True);self.persist_state=persist_state
-    def append(self,record:TrajectoryRecord,*,state:CanonicalState|None=None)->None:
-        payload=record_to_dict(record,state=state if self.persist_state else None)
-        with self.path.open("a",encoding="utf-8") as handle:
-            handle.write(json.dumps(payload,sort_keys=True,separators=(",",":"),ensure_ascii=False)+"\n");handle.flush()
-    def records(self)->tuple[dict,...]:
-        if not self.path.exists(): return ()
-        result=[]
-        with self.path.open("r",encoding="utf-8") as handle:
-            for line_number,line in enumerate(handle,1):
-                if not line.strip(): continue
-                try: result.append(json.loads(line))
-                except json.JSONDecodeError as exc: raise ValueError(f"invalid trajectory journal line {line_number}: {exc}") from exc
-        return tuple(result)
-    def latest_state(self)->CanonicalState|None:
-        records=self.records()
-        if not records:return None
-        snapshot=records[-1].get("canonical_state")
+    """Append-only JSONL journal with a verifiable record hash chain and replay."""
+
+    def __init__(self, path: str | Path, *, persist_state: bool = True) -> None:
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.persist_state = persist_state
+        self._lock = threading.RLock()
+
+    def append(self, record: TrajectoryRecord, *, state: CanonicalState | None = None) -> None:
+        payload = record_to_dict(record, state=state if self.persist_state else None)
+        with self._lock:
+            existing = self.records()
+            if not existing:
+                previous_hash = GENESIS_HASH
+            else:
+                last = existing[-1]
+                schema = last.get("journal_schema")
+                if schema == CURRENT_SCHEMA:
+                    previous_hash = last.get("record_hash")
+                    if not isinstance(previous_hash, str):
+                        raise ValueError("cannot append: latest journal record has no record hash")
+                elif schema == LEGACY_SCHEMA:
+                    # The legacy prefix is not retroactively authenticated; this anchors
+                    # the new v3 chain to the exact final v2 record as observed at upgrade.
+                    previous_hash = _record_hash(last)
+                else:
+                    raise ValueError(f"cannot append after unsupported journal schema: {schema!r}")
+            payload["previous_hash"] = previous_hash
+            payload["record_hash"] = _record_hash(payload)
+            with self.path.open("a", encoding="utf-8") as handle:
+                handle.write(_canonical_json(payload) + "\n")
+                handle.flush()
+
+    def records(self) -> tuple[dict, ...]:
+        with self._lock:
+            if not self.path.exists():
+                return ()
+            result = []
+            with self.path.open("r", encoding="utf-8") as handle:
+                for line_number, line in enumerate(handle, 1):
+                    if not line.strip():
+                        continue
+                    try:
+                        result.append(json.loads(line))
+                    except json.JSONDecodeError as exc:
+                        raise ValueError(f"invalid trajectory journal line {line_number}: {exc}") from exc
+            return tuple(result)
+
+    def latest_state(self) -> CanonicalState | None:
+        records = self.records()
+        if not records:
+            return None
+        snapshot = records[-1].get("canonical_state")
         return decode_state(snapshot) if snapshot is not None else None
-    def verify(self,state:Optional[CanonicalState]=None)->tuple[bool,str]:
-        records=self.records();previous_step=-1
-        for index,record in enumerate(records):
-            step,digest=record.get("step"),record.get("state_digest")
-            if not isinstance(step,int) or step<previous_step:return False,f"trajectory step ordering violated at record {index}"
-            if not isinstance(digest,str) or len(digest)!=64:return False,f"invalid state digest at record {index}"
-            snapshot=record.get("canonical_state")
+
+    def verify(self, state: Optional[CanonicalState] = None) -> tuple[bool, str]:
+        records = self.records()
+        previous_step = -1
+        previous_hash = GENESIS_HASH
+        saw_v3 = False
+        for index, record in enumerate(records):
+            if not isinstance(record, dict):
+                return False, f"invalid journal record at index {index}"
+            schema = record.get("journal_schema")
+            if schema not in (LEGACY_SCHEMA, CURRENT_SCHEMA):
+                return False, f"unsupported journal schema at record {index}: {schema!r}"
+            step, digest = record.get("step"), record.get("state_digest")
+            if type(step) is not int or step < previous_step:
+                return False, f"trajectory step ordering violated at record {index}"
+            if not isinstance(digest, str) or len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest):
+                return False, f"invalid state digest at record {index}"
+            snapshot = record.get("canonical_state")
             if snapshot is not None:
-                try:restored=decode_state(snapshot)
-                except Exception as exc:return False,f"state snapshot invalid at record {index}: {exc}"
-                if restored.step!=step or state_digest(restored)!=digest:return False,f"state snapshot digest mismatch at record {index}"
-            previous_step=step
-        if state is not None and records and records[-1]["state_digest"]!=state_digest(state):return False,"latest journal digest does not match supplied canonical state"
-        return True,"trajectory journal verified"
-    def replay_states(self)->tuple[CanonicalState,...]:
-        states=[]
-        for index,record in enumerate(self.records()):
-            snapshot=record.get("canonical_state")
-            if snapshot is None:raise ValueError(f"record {index} has no canonical state snapshot")
+                try:
+                    restored = decode_state(snapshot)
+                except Exception as exc:
+                    return False, f"state snapshot invalid at record {index}: {exc}"
+                if restored.step != step or state_digest(restored) != digest:
+                    return False, f"state snapshot digest mismatch at record {index}"
+
+            if schema == LEGACY_SCHEMA:
+                if saw_v3:
+                    return False, f"legacy record appears after hash-chained record at index {index}"
+                # v2 has no hash fields; compute a deterministic anchor for a later v3 chain.
+                previous_hash = _record_hash(record)
+            else:
+                saw_v3 = True
+                if record.get("previous_hash") != previous_hash:
+                    return False, f"journal previous-hash mismatch at record {index}"
+                stored_hash = record.get("record_hash")
+                payload = {key: value for key, value in record.items() if key != "record_hash"}
+                if not isinstance(stored_hash, str) or stored_hash != _record_hash(payload):
+                    return False, f"journal record-hash mismatch at record {index}"
+                previous_hash = stored_hash
+            previous_step = step
+
+        if state is not None and records and records[-1]["state_digest"] != state_digest(state):
+            return False, "latest journal digest does not match supplied canonical state"
+        if not records:
+            return True, "empty trajectory journal"
+        if not saw_v3:
+            return True, "legacy v2 journal structurally verified; no historical hash chain"
+        return True, "trajectory journal hash chain verified"
+
+    def replay_trajectory(self) -> CognitiveTrajectory:
+        """Reconstruct immutable trajectory records after validating the journal chain."""
+        verified, reason = self.verify()
+        if not verified:
+            raise ValueError(reason)
+        raw_records = self.records()
+        if not raw_records:
+            raise ValueError("cannot replay an empty trajectory journal")
+
+        restored_records: list[TrajectoryRecord] = []
+        seen_event_ids: set[str] = set()
+        receipt_fields = {field.name for field in fields(TransitionReceipt)}
+        for record_index, raw_record in enumerate(raw_records):
+            step = raw_record["step"]
+            digest = raw_record["state_digest"]
+            raw_events = raw_record.get("events", [])
+            if not isinstance(raw_events, list):
+                raise ValueError(f"events must be a list at journal record {record_index}")
+            events: list[CognitiveEvent] = []
+            for event_index, raw_event in enumerate(raw_events):
+                if not isinstance(raw_event, dict):
+                    raise ValueError(f"invalid event at journal record {record_index}, event {event_index}")
+                try:
+                    kind = EventKind(raw_event["kind"])
+                except (KeyError, ValueError) as exc:
+                    raise ValueError(f"unknown event kind at journal record {record_index}, event {event_index}") from exc
+                event_step = raw_event.get("step")
+                event_id = raw_event.get("event_id")
+                payload = raw_event.get("payload", {})
+                source = raw_event.get("source", "unknown")
+                timestamp = raw_event.get("timestamp")
+                if type(event_step) is not int or event_step < 0 or event_step > step:
+                    raise ValueError(f"invalid event step at journal record {record_index}, event {event_index}")
+                if not isinstance(event_id, str) or not event_id or event_id in seen_event_ids:
+                    raise ValueError(f"missing or duplicate event id at journal record {record_index}, event {event_index}")
+                if not isinstance(payload, dict) or not isinstance(source, str):
+                    raise ValueError(f"invalid event payload/source at journal record {record_index}, event {event_index}")
+                if type(timestamp) not in (int, float):
+                    raise ValueError(f"invalid event timestamp at journal record {record_index}, event {event_index}")
+                seen_event_ids.add(event_id)
+                events.append(
+                    CognitiveEvent(
+                        kind=kind,
+                        step=event_step,
+                        event_id=event_id,
+                        payload=payload,
+                        source=source,
+                        timestamp=float(timestamp),
+                    )
+                )
+
+            raw_receipt = raw_record.get("receipt")
+            receipt = None
+            if raw_receipt is not None:
+                if not isinstance(raw_receipt, dict) or set(raw_receipt) != receipt_fields:
+                    raise ValueError(f"invalid receipt schema at journal record {record_index}")
+                try:
+                    receipt = TransitionReceipt(**raw_receipt)
+                except (TypeError, ValueError) as exc:
+                    raise ValueError(f"invalid receipt at journal record {record_index}: {exc}") from exc
+                if receipt.target_digest != digest:
+                    raise ValueError(f"receipt target digest mismatch at journal record {record_index}")
+            restored_records.append(TrajectoryRecord(step, digest, receipt, tuple(events)))
+
+        return CognitiveTrajectory.from_records(restored_records)
+
+    def replay_states(self) -> tuple[CanonicalState, ...]:
+        verified, reason = self.verify()
+        if not verified:
+            raise ValueError(reason)
+        states = []
+        for index, record in enumerate(self.records()):
+            snapshot = record.get("canonical_state")
+            if snapshot is None:
+                raise ValueError(f"record {index} has no canonical state snapshot")
             states.append(decode_state(snapshot))
         return tuple(states)
-    def append_trajectory(self,trajectory:CognitiveTrajectory)->None:
-        for record in trajectory.records:self.append(record)
 
-__all__=["TrajectoryJournal","record_to_dict"]
+    def append_trajectory(self, trajectory: CognitiveTrajectory) -> None:
+        for record in trajectory.records:
+            self.append(record)
+
+
+__all__ = ["TrajectoryJournal", "record_to_dict"]
