@@ -118,3 +118,12 @@ Current main after the report addition: `138f7d0a0413d0a9aeaced10a98e19d494013b7
 - Strict prompt intake in `step()` prevents backend generation when the writer is busy or prior intake remains pending; it does not queue a prompt that would need to be resubmitted.
 - This closes the canonical CanonicalState owner portion of M2. Remaining work includes narrowing public transaction-engine handles, durable queue/effect recovery, journal trajectory replay, full runtime checkpointing and integration of separate cognitive/sensory/persistent state domains.
 - Main post-merge runs on `7a98261`: NSA tests [50934199949](https://github.com/adamlap/neural-state-architecture/actions/runs/50934199949), package [50934200069](https://github.com/adamlap/neural-state-architecture/actions/runs/50934200069), residency [50934200038](https://github.com/adamlap/neural-state-architecture/actions/runs/50934200038).
+
+
+## Follow-up — PR #133 merged (2026-12-22)
+
+- PR #133, `refactor(cce): remove public mutable engine handles`, merged to `main` at `62900d1ffb90fb926e6bf0987412a924b4130ecf`.
+- PR NSA workflow [50935166345](https://github.com/adamlap/neural-state-architecture/actions/runs/50935166345) passed: 1,709 tests passed, 12 skipped, 1 warning; focused SNM tests, configurable SNM runtime, CCE invariants, self-state smoke, native transformer probe, temporal attention sweep and HSF unit tests passed. HSF research benchmarks remained opt-in.
+- Package build [50935166360](https://github.com/adamlap/neural-state-architecture/actions/runs/50935166360) passed.
+- Public transaction-engine handles were removed; the scheduler and trajectory now have read-only public views. This closes the supported-API bypass portion of R-INV-01.
+- Main post-merge workflows on `62900d1`: NSA tests [50936021807](https://github.com/adamlap/neural-state-architecture/actions/runs/50936021807), package [50936021837](https://github.com/adamlap/neural-state-architecture/actions/runs/50936021837), residency [50936021754](https://github.com/adamlap/neural-state-architecture/actions/runs/50936021754).
