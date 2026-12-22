@@ -668,6 +668,10 @@ class NSARuntime:
     def canonical_tick(self, tick: TickInput | None = None):
         return self._canonical_cce.tick(tick)
 
+    def submit_tick(self, tick: TickInput) -> str | None:
+        """Submit an input without waiting for the active writer; durable mode returns its ID."""
+        return self._canonical_cce.submit(tick)
+
     def cognitive_metrics(self) -> Mapping[str, float | int]:
         m=self.cognitive_state.metrics; r={"workspace_ignitions":m.workspace_ignitions,"broadcast_coverage":m.broadcast_coverage,"prediction_error":m.prediction_error,"integration":m.integration,"recurrence":m.recurrence,"self_model_accuracy":m.self_model_accuracy,"cognitive_continuity":m.cognitive_continuity,"information_gain":m.information_gain}
         if self.active: r.update({"active_information_gain":self.active_state.information_gain,"expected_free_energy":self.active_state.expected_free_energy,"identity_continuity":self.active_state.identity.continuity,"homeostatic_stability":self.active_state.homeostasis.stability})
