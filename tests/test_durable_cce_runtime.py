@@ -85,8 +85,8 @@ def test_restart_requires_restore_and_replays_accepted_inputs_in_fifo_order(tmp_
         if event.payload.get("intake_id")
     }
     assert processed == {first, second}
-    assert restored_runtime.intake_journal.status(first) == "processed"
-    assert restored_runtime.intake_journal.status(second) == "processed"
+    assert restored_runtime.intake_status(first) == "processed"
+    assert restored_runtime.intake_status(second) == "processed"
 
 
 def test_claimed_input_without_matching_trajectory_becomes_uncertain_not_pending(tmp_path):
@@ -103,14 +103,15 @@ def test_claimed_input_without_matching_trajectory_becomes_uncertain_not_pending
 
     assert recovered.uncertain_intake_ids == (intake_id,)
     assert recovered.pending_count == 0
+    recovered_journal = DurableIntakeJournal(tmp_path / "intake.jsonl")
     with pytest.raises(ValueError, match="not processable"):
-        recovered.intake_journal.mark_processed(intake_id)
+        recovered_journal.mark_processed(intake_id)
 
     recovered.resolve_uncertain_intake(intake_id, outcome="not_applied")
     assert recovered.pending_count == 1
-    assert recovered.intake_journal.status(intake_id) == "accepted"
+    assert recovered.intake_status(intake_id) == "accepted"
     recovered.tick()
-    assert recovered.intake_journal.status(intake_id) == "processed"
+    assert recovered.intake_status(intake_id) == "processed"
 
 
 def test_restart_reconciles_crash_after_trajectory_append_before_intake_terminal(tmp_path):
@@ -135,7 +136,7 @@ def test_restart_reconciles_crash_after_trajectory_append_before_intake_terminal
     recovered = _restart(tmp_path)
     recovered.restore_latest()
 
-    assert recovered.intake_journal.status(intake_id) == "processed"
+    assert recovered.intake_status(intake_id) == "processed"
     assert recovered.uncertain_intake_ids == ()
     assert recovered.pending_count == 0
 
@@ -284,7 +285,7 @@ def test_public_nsaruntime_exposes_durable_submit_and_restore(tmp_path):
     assert runtime.pending_intake_count == 1
     assert runtime.pending_intake_ids == (intake_id,)
     runtime.canonical_tick()
-    assert runtime._canonical_cce.intake_journal.status(intake_id) == "processed"
+    assert runtime._canonical_cce.intake_status(intake_id) == "processed"
     strict_result = runtime._submit_canonical(TickInput(observation={"strict": True}), require_commit=True)
     assert strict_result.receipt.committed
 
@@ -374,11 +375,11 @@ def test_operator_confirmed_applied_resolution_does_not_require_trajectory_event
     assert recovered.uncertain_intake_ids == (intake_id,)
 
     recovered.resolve_uncertain_intake(intake_id, outcome="applied")
-    assert recovered.intake_journal.status(intake_id) == "processed"
+    assert recovered.intake_status(intake_id) == "processed"
 
     restarted_again = _restart(tmp_path)
     restarted_again.restore_latest()
-    assert restarted_again.intake_journal.status(intake_id) == "processed"
+    assert restarted_again.intake_status(intake_id) == "processed"
     assert restarted_again.uncertain_intake_ids == ()
 
 
@@ -397,8 +398,8 @@ def test_restore_reconciles_trajectory_event_if_intake_tail_lost_claim_and_termi
     recovered = _restart(tmp_path)
     recovered.restore_latest()
 
-    assert recovered.intake_journal.status(intake_id) == "processed"
-    assert recovered.intake_journal.trajectory_processed_ids == (intake_id,)
+    assert recovered.intake_status(intake_id) == "processed"
+    assert recovered.trajectory_processed_intake_ids == (intake_id,)
     assert recovered.pending_count == 0
 
 
@@ -429,13 +430,24 @@ def test_truncated_intake_tail_reconciliation_survives_a_second_restart(tmp_path
 
     recovered = _restart(tmp_path)
     recovered.restore_latest()
-    assert recovered.intake_journal.status(intake_id) == "processed"
-    assert recovered.intake_journal.trajectory_processed_ids == (intake_id,)
+    assert recovered.intake_status(intake_id) == "processed"
+    assert recovered.trajectory_processed_intake_ids == (intake_id,)
 
     # Re-open from disk: accepted -> processed(trajectory) must be a valid
     # state-machine transition, not merely an in-memory reconciliation.
     reopened = _restart(tmp_path)
     reopened.restore_latest()
-    assert reopened.intake_journal.status(intake_id) == "processed"
+    assert reopened.intake_status(intake_id) == "processed"
     assert reopened.pending_count == 0
     assert reopened.uncertain_intake_ids == ()
+
+
+
+def test_canonical_runtime_does_not_expose_mutable_intake_journal():
+    runtime = CanonicalCCERuntime(CanonicalState())
+
+    assert not hasattr(runtime, "intake_journal")
+    assert runtime.intake_status("missing") is None
+    assert runtime.inflight_intake_ids == ()
+    assert runtime.uncertain_intake_ids == ()
+    assert runtime.trajectory_processed_intake_ids == ()
