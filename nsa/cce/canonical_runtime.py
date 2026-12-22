@@ -700,8 +700,7 @@ class CanonicalCCERuntime:
                 except Exception:
                     if self.intake_journal.status(intake_id) == "accepted":
                         self._pending.append(PendingIntake(intake_id, tick))
-                    else:
-                        self._recovery_required = True
+                    self._recovery_required = True
                     raise
             try:
                 result = self._run_sync_item(PendingIntake(intake_id, tick), update_scheduler=True)
