@@ -631,6 +631,7 @@ class CanonicalCCERuntime:
         """Queue an input; durable mode fsyncs acceptance before returning its ID."""
         if not isinstance(tick, TickInput):
             raise TypeError("tick must be a TickInput")
+        payload = _encode_tick_input(tick) if self.intake_journal is not None else None
         with self._pending_lock:
             if self._recovery_required:
                 raise PendingIntakeError("restore_latest() is required before accepting new durable intake")
@@ -638,7 +639,11 @@ class CanonicalCCERuntime:
                 raise OverflowError("CCE intake queue is full")
             intake_id = None
             if self.intake_journal is not None:
-                intake_id = self.intake_journal.accept(_encode_tick_input(tick))
+                try:
+                    intake_id = self.intake_journal.accept(payload)
+                except BaseException:
+                    self._recovery_required = True
+                    raise
             self._pending.append(PendingIntake(intake_id, tick))
             return intake_id
 
@@ -697,6 +702,7 @@ class CanonicalCCERuntime:
             raise RuntimeError("submit_and_tick requires a durable intake journal")
         if not isinstance(tick, TickInput):
             raise TypeError("tick must be a TickInput")
+        payload = _encode_tick_input(tick)
         if self._recovery_required:
             raise PendingIntakeError("restore_latest() is required before CCE transitions")
         if not self._operation_lock.acquire(blocking=False):
@@ -707,7 +713,11 @@ class CanonicalCCERuntime:
                     raise PendingIntakeError("restore_latest() is required before CCE transitions")
                 if self._pending or self.intake_journal.pending():
                     raise PendingIntakeError("strict durable transition requires an empty intake queue")
-                intake_id = self.intake_journal.accept(_encode_tick_input(tick))
+                try:
+                    intake_id = self.intake_journal.accept(payload)
+                except BaseException:
+                    self._recovery_required = True
+                    raise
                 try:
                     self.intake_journal.claim(intake_id)
                 except Exception:
@@ -735,6 +745,7 @@ class CanonicalCCERuntime:
             raise RuntimeError("submit_and_tick_async requires a durable intake journal")
         if not isinstance(tick, TickInput):
             raise TypeError("tick must be a TickInput")
+        payload = _encode_tick_input(tick)
         if self._recovery_required:
             raise PendingIntakeError("restore_latest() is required before CCE transitions")
         if not self._operation_lock.acquire(blocking=False):
@@ -745,7 +756,11 @@ class CanonicalCCERuntime:
                     raise PendingIntakeError("restore_latest() is required before CCE transitions")
                 if self._pending or self.intake_journal.pending():
                     raise PendingIntakeError("strict durable transition requires an empty intake queue")
-                intake_id = self.intake_journal.accept(_encode_tick_input(tick))
+                try:
+                    intake_id = self.intake_journal.accept(payload)
+                except BaseException:
+                    self._recovery_required = True
+                    raise
                 try:
                     self.intake_journal.claim(intake_id)
                 except BaseException:
@@ -820,7 +835,7 @@ class CanonicalCCERuntime:
                 if item.intake_id is not None:
                     self.intake_journal.mark_processed(item.intake_id, detail="CCE trajectory record appended")
             return result
-        except Exception:
+        except BaseException:
             if self.intake_journal is not None:
                 self._recovery_required = True
             raise
