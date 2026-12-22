@@ -4,7 +4,7 @@ import inspect
 from dataclasses import dataclass, replace
 from typing import Any, Callable, Mapping, Optional, Protocol, Sequence
 from nsa.cce.engine import CCEStatus
-from nsa.cce.canonical_runtime import CanonicalCCERuntime, ConcurrentTransitionError, TickInput
+from nsa.cce.canonical_runtime import CanonicalCCERuntime, CCESchedulerView, ConcurrentTransitionError, TickInput
 from nsa.cce.lifecycle import CognitiveInputEvent, StateCheckpointStore
 from nsa.cognition.embodied import ActiveCognition, ActiveCognitionState
 from nsa.cognition.substrate import CognitiveState, CognitiveSubstrate, CognitiveSwitches
