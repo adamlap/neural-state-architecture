@@ -17,7 +17,7 @@ from nsa.core.state import CanonicalState
 from nsa.core.transition import state_digest
 
 
-def test_canonical_tick_updates_public_and_compatibility_state_views():
+def test_canonical_tick_updates_the_single_nsaruntime_state_view():
     agent = NSA(EchoBackend())
     agent.canonical_tick(TickInput(semantic_update={"canonical": "value"}))
 
@@ -25,7 +25,7 @@ def test_canonical_tick_updates_public_and_compatibility_state_views():
     assert agent.cce.state == agent.state
 
 
-def test_observation_and_continuous_tick_keep_state_views_coherent():
+def test_observation_and_continuous_tick_keep_the_canonical_state_coherent():
     observed = NSA(EchoBackend())
     observed.observe("sensor observation", source="sensor", confidence=0.75)
     assert observed.state == observed.canonical_cce.state == observed.cce.state
@@ -182,26 +182,6 @@ def test_cce_intake_queue_is_bounded():
         runtime.submit(TickInput(observation="second"))
 
 
-def test_checkpoint_refuses_to_ignore_pending_cce_intake(tmp_path):
-    agent = NSA(
-        EchoBackend(),
-        checkpoint=StateCheckpointStore(tmp_path / "canonical-state.json"),
-    )
-    agent.canonical_cce.submit(TickInput(observation={"uncommitted": True}))
-
-    with pytest.raises(RuntimeError, match="pending"):
-        agent.save()
-
-
-def test_cce_intake_queue_is_bounded():
-    runtime = CanonicalCCERuntime(CanonicalState(), max_pending=1)
-    runtime.submit(TickInput(observation="first"))
-
-    assert runtime.pending_count == 1
-    with pytest.raises(OverflowError, match="queue is full"):
-        runtime.submit(TickInput(observation="second"))
-
-
 def test_background_scheduler_commits_through_the_canonical_cce():
     agent = NSA(
         EchoBackend(),
@@ -269,3 +249,106 @@ def test_sync_and_async_adapters_share_one_event_sequence():
     event_ids = [event.event_id for event in runtime.trajectory.events()]
     assert len(event_ids) == len(set(event_ids))
     assert runtime.transaction_engine._event_counter == runtime.async_transaction_engine._event_counter
+
+
+def test_nsaruntime_state_is_a_read_only_view_of_the_canonical_owner():
+    agent = NSA(EchoBackend())
+    assert agent.state is agent.canonical_cce.state
+
+    with pytest.raises(AttributeError, match="read-only"):
+        agent.state = CanonicalState()
+
+    agent.observe("canonical observation", source="sensor", confidence=0.8)
+    assert agent.state is agent.canonical_cce.state
+    assert agent.state is agent.cce.state
+    assert agent.state.step == 1
+
+
+def test_step_does_not_queue_or_generate_when_canonical_writer_is_busy():
+    class CountingBackend:
+        model = "counting"
+
+        def __init__(self):
+            self.calls = 0
+
+        def generate(self, prompt, *, state=None):
+            self.calls += 1
+            return "answer"
+
+    backend = CountingBackend()
+    agent = NSA(backend)
+    assert agent.canonical_cce._operation_lock.acquire(blocking=False)
+    try:
+        with pytest.raises(ConcurrentTransitionError):
+            agent.step("question while another transition is active")
+        assert backend.calls == 0
+        assert agent.pending_intake_count == 0
+        assert agent.history == []
+    finally:
+        agent.canonical_cce._operation_lock.release()
+
+    assert agent.state.step == 0
+
+
+def test_stream_learner_outcome_updates_canonical_soft_state():
+    class StreamLearner:
+        uncertainty = 0.35
+
+        def observe(self, _vector):
+            return None
+
+        def predict(self):
+            return 0.0
+
+        def learn(self, _outcome, *, enabled=True):
+            self.uncertainty = 0.2 if enabled else 0.6
+
+    agent = NSA(EchoBackend(), stream_learner=StreamLearner())
+    agent.observe_signal([0.1, 0.2], outcome=1.0)
+
+    assert agent.state is agent.canonical_cce.state
+    assert agent.state.soft.uncertainty == pytest.approx(0.2)
+    assert agent.state.soft.confidence == pytest.approx(0.8)
+
+
+def test_canonical_runtime_reports_writer_gate_activity():
+    runtime = CanonicalCCERuntime(CanonicalState())
+    agent = NSA(EchoBackend())
+    assert runtime.transition_in_progress is False
+    assert agent.transition_in_progress is False
+
+    runtime._operation_lock.acquire()
+    try:
+        assert runtime.transition_in_progress is True
+    finally:
+        runtime._operation_lock.release()
+
+    agent.canonical_cce._operation_lock.acquire()
+    try:
+        assert agent.transition_in_progress is True
+    finally:
+        agent.canonical_cce._operation_lock.release()
+
+    assert runtime.transition_in_progress is False
+    assert agent.transition_in_progress is False
+
+
+def test_system_one_tick_commits_only_through_the_canonical_state_owner():
+    agent = NSA(EchoBackend(), config=RuntimeConfig(system_one_enabled=True))
+    previous_step = agent.state.step
+
+    agent.system_one_tick()
+
+    assert agent.state is agent.canonical_cce.state
+    assert agent.state.step == previous_step + 1
+
+
+def test_system_one_tick_fails_before_proposal_when_writer_is_busy():
+    agent = NSA(EchoBackend(), config=RuntimeConfig(system_one_enabled=True))
+    agent.canonical_cce._operation_lock.acquire()
+    try:
+        with pytest.raises(ConcurrentTransitionError, match="canonical CCE is busy"):
+            agent.system_one_tick()
+        assert agent.pending_intake_count == 0
+    finally:
+        agent.canonical_cce._operation_lock.release()
