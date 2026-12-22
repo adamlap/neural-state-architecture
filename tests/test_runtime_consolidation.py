@@ -284,7 +284,7 @@ def test_nsaruntime_state_is_a_read_only_view_of_the_canonical_owner():
     assert agent.state.step == 1
 
 
-def test_step_does_not_generate_from_an_uncommitted_prompt_observation():
+def test_step_does_not_queue_or_generate_when_canonical_writer_is_busy():
     class CountingBackend:
         model = "counting"
 
@@ -299,16 +299,15 @@ def test_step_does_not_generate_from_an_uncommitted_prompt_observation():
     agent = NSA(backend)
     assert agent.canonical_cce._operation_lock.acquire(blocking=False)
     try:
-        with pytest.raises(ConcurrentTransitionError, match="prompt observation is queued"):
+        with pytest.raises(ConcurrentTransitionError):
             agent.step("question while another transition is active")
         assert backend.calls == 0
-        assert agent.pending_intake_count == 1
+        assert agent.pending_intake_count == 0
+        assert agent.history == []
     finally:
         agent.canonical_cce._operation_lock.release()
 
-    agent.canonical_tick()
-    assert agent.pending_intake_count == 0
-    assert agent.state.step == 1
+    assert agent.state.step == 0
 
 
 def test_stream_learner_outcome_updates_canonical_soft_state():
