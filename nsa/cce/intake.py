@@ -144,6 +144,11 @@ class DurableIntakeJournal:
                 elif status == "processed":
                     if current is None or current["status"] not in {"claimed", "uncertain"}:
                         raise ValueError(f"invalid processed transition at line {line_number}")
+                    resolution = record.get("resolution")
+                    if current["status"] == "claimed" and resolution is not None:
+                        raise ValueError(f"claimed intake cannot carry an operator resolution at line {line_number}")
+                    if current["status"] == "uncertain" and resolution != "applied":
+                        raise ValueError(f"uncertain intake requires an applied resolution at line {line_number}")
                     current["status"] = "processed"
                 elif status == "uncertain":
                     if current is None or current["status"] != "claimed":
@@ -222,7 +227,7 @@ class DurableIntakeJournal:
     def mark_processed(self, intake_id: str, *, detail: str | None = None) -> None:
         with self._lock:
             entry = self._entries.get(intake_id)
-            if entry is None or entry["status"] not in {"claimed", "uncertain"}:
+            if entry is None or entry["status"] != "claimed":
                 raise ValueError(f"intake is not processable: {intake_id}")
             self._append(intake_id, "processed", detail=detail)
             entry["status"] = "processed"
