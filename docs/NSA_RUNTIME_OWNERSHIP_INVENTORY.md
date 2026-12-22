@@ -138,4 +138,29 @@ The entry-point files, package exports, core runtime classes, checkpoint code, m
 - The operation gate serializes transitions; it does not provide distributed transactions or exactly-once external effects. External effect completion and journal append still need a crash/uncertain-outcome protocol.
 - The continuous tick-input provider runs outside the operation gate to avoid holding the writer reservation during proposal work. Revision validation/rebase and thread-safety for stateful proposal providers remain to be formalized.
 
-R-INV-01 is therefore **partially resolved**: duplicate scheduler ownership is fixed; full state ownership, public API narrowing and restart-safe persistence are not.
+At the PR #131 snapshot, R-INV-01 was **partially resolved**. PR #132 subsequently removed the mutable NSARuntime state mirror and compatibility sync bridge; see the post-PR #132 update below. Public low-level engine handles and restart-safe persistence remain open.
+
+
+## Post-PR #132 update — 2026-12-22
+
+**Current code revision:** `main` at `7a98261edc669099e155e56b7ccaf979c670dee8`.
+
+### State-owner changes
+
+- `NSARuntime.state` is now a read-only property delegated to `CanonicalCCERuntime.state`. The facade no longer stores a mutable CanonicalState copy.
+- The state-commit callback and lossy `_sync_canonical()` compatibility bridge have been removed.
+- `observe()`, stream-learner outcome updates, model-response semantic updates and System-One updates now submit typed `TickInput` transitions to the canonical CCE.
+- `step()` uses an explicit strict transition for its prompt observation. If the writer is busy or queued intake exists, it fails before recording/queueing that prompt or invoking the backend; this prevents duplicate prompt events on retry.
+- Standalone `observe()` can still enqueue while another transition is active. `pending_intake_count` and `transition_in_progress` expose the runtime's current intake/writer status.
+- Observation payloads in the CCE trajectory are represented by digests rather than a second raw copy of the input.
+
+### Updated finding status
+
+R-INV-01 is **resolved for canonical CanonicalState ownership and duplicate scheduler removal**. Remaining concerns are no longer a mutable facade shadow:
+
+- `CanonicalCCERuntime.transaction_engine` and its async counterpart remain reachable, so direct low-level calls can bypass the intended public writer contract.
+- The bounded intake queue is memory-only and is not included in checkpoints.
+- Journal-backed restore still does not rebuild the complete in-memory CognitiveTrajectory.
+- `NSARuntime.save()` persists CanonicalState only; cognitive/active-cognition, memory, sensory and persistent-goal state remain separate lifecycle domains.
+- External effects and journal writes still lack an explicit uncertain-outcome/recovery protocol; no exactly-once claim is made.
+- CognitiveState and ActiveCognition remain separate from CanonicalState and are scheduled for later runtime integration.
