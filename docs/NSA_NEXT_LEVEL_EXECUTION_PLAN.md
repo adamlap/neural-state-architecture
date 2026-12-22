@@ -248,3 +248,13 @@ Append a dated entry whenever work is started, completed, blocked or materially 
 - The PR merge-commit workflow `50930710360` passed the full suite and all enabled research/unit checks; package build `50930710359` passed. The main post-merge workflows were triggered and are being checked separately.
 - The public `NSARuntime` now has one CCE scheduler: `_cce` is a compatibility alias to `_canonical_cce.engine`. Sync, async and scheduler transitions share the canonical operation gate; intake is bounded and FIFO; explicit transitions, restore and state-only checkpoints reject unsafe pending/active work.
 - This resolves the dual-scheduler portion of R-INV-01, but not the complete state-ownership problem. `NSARuntime.state` remains a mutable facade mirror; the low-level transaction engines remain exposed; the intake queue is in-memory; journal restore does not replay trajectory; and `save()` persists CanonicalState only. These remain explicit Phase 1/2 tasks.
+
+
+### 2026-12-22 — PR #132 merged; NSARuntime shadow state removed
+
+- PR #132 merged to `main` at `7a98261edc669099e155e56b7ccaf979c670dee8`.
+- PR CI run `50933210983` passed: 1,698 tests passed, 12 skipped, 1 warning; focused SNM tests (18), configurable SNM runtime (7), HSF unit tests (32), CCE invariants, self-state smoke, native transformer probe and temporal attention sweep passed. HSF research benchmarks remained opt-in. Package build `50933211065` passed.
+- `NSARuntime.state` is now a read-only view of `CanonicalCCERuntime.state`. The mutable facade mirror, commit callback and lossy `_sync_canonical()` bridge are gone. Observation, stream-outcome, model-response and System-One updates use typed CCE transitions.
+- `step()` now commits the prompt observation strictly before generation; it fails without queueing or recording a duplicate prompt when the writer is busy or prior intake is pending. Standalone `observe()` can enqueue and exposes pending count.
+- M2 (canonical CanonicalState ownership by NSARuntime) is complete. Remaining runtime gates: low-level transaction-engine handles, durable intake/effect recovery, full journal trajectory replay, full cognitive checkpointing, and integration of governed/unified/sensory/persistent-cognition state domains.
+- Main post-merge runs on `7a98261` were triggered: NSA tests `50934199949` (queued), package `50934200069` (in progress), residency `50934200038` (in progress) at the time of this update.
