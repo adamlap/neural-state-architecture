@@ -366,3 +366,23 @@ def test_operator_confirmed_applied_resolution_does_not_require_trajectory_event
     restarted_again.restore_latest()
     assert restarted_again.intake_journal.status(intake_id) == "processed"
     assert restarted_again.uncertain_intake_ids == ()
+
+
+
+def test_restore_reconciles_trajectory_event_if_intake_tail_lost_claim_and_terminal_records(tmp_path):
+    runtime, _trajectory, intake = _runtime(tmp_path)
+    intake_id = runtime.submit(TickInput(observation={"cross_log_reconcile": True}))
+    runtime.tick()
+    assert intake.status(intake_id) == "processed"
+
+    # Simulate a validly truncated intake log that retained acceptance but lost
+    # the later claim/processed records; the CCE trajectory still has the receipt.
+    intake_records = intake.path.read_text(encoding="utf-8").splitlines()
+    intake.path.write_text(intake_records[0] + "\n", encoding="utf-8")
+
+    recovered = _restart(tmp_path)
+    recovered.restore_latest()
+
+    assert recovered.intake_journal.status(intake_id) == "processed"
+    assert recovered.intake_journal.trajectory_processed_ids == (intake_id,)
+    assert recovered.pending_count == 0
