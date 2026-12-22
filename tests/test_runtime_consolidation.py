@@ -309,3 +309,16 @@ def test_stream_learner_outcome_updates_canonical_soft_state():
     assert agent.state is agent.canonical_cce.state
     assert agent.state.soft.uncertainty == pytest.approx(0.2)
     assert agent.state.soft.confidence == pytest.approx(0.8)
+
+
+def test_canonical_runtime_reports_writer_gate_activity():
+    runtime = CanonicalCCERuntime(CanonicalState())
+    assert runtime.transition_in_progress is False
+
+    runtime._operation_lock.acquire()
+    try:
+        assert runtime.transition_in_progress is True
+    finally:
+        runtime._operation_lock.release()
+
+    assert runtime.transition_in_progress is False
