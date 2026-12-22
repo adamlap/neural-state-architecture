@@ -12,6 +12,7 @@ from .async_loop import AsyncCognitiveCycle, AsyncCognitiveLoop
 from .orchestrator import CognitiveCycleResult, CognitiveOrchestrator
 from .async_orchestrator import AsyncCognitiveCycleResult, AsyncCognitiveOrchestrator, AsyncEffect
 from .persistence import TrajectoryJournal, record_to_dict
+from .intake import DurableIntakeJournal
 from .effects import CallableEffect, EffectReceipt, TwoPhaseExecutor
 
 __all__ = [
@@ -22,7 +23,7 @@ __all__ = [
     "CanonicalCCERuntime", "CCESchedulerView", "TrajectorySnapshot", "ConcurrentTransitionError", "PendingIntakeError", "TickInput", "CognitiveCycle", "CognitiveLoop", "default_prediction_error",
     "AsyncCognitiveCycle", "AsyncCognitiveLoop", "CognitiveCycleResult", "CognitiveOrchestrator",
     "AsyncCognitiveCycleResult", "AsyncCognitiveOrchestrator", "AsyncEffect", "TrajectoryJournal", "record_to_dict",
-    "CallableEffect", "EffectReceipt", "TwoPhaseExecutor", "ImmutableKernelGate", "SafetyDecision",
+    "CallableEffect", "EffectReceipt", "TwoPhaseExecutor", "DurableIntakeJournal", "ImmutableKernelGate", "SafetyDecision",
     "CanonicalOmegaAdapter", "OmegaDimensions", "SixLayerCanonicalAdapter", "SubstrateProposal",
     "OmegaFeedback", "OmegaFeedbackAdapter",
 ]
