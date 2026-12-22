@@ -149,8 +149,7 @@ class NSARuntime:
         # Compatibility surface: this is the canonical CCE scheduler, not a second engine.
         self._cce = self._canonical_cce.engine
         if self.config.provenance_window:
-            for engine in (self._canonical_cce.transaction_engine, self._canonical_cce._async_transaction_engine):
-                engine.validator.provenance_window = self.config.provenance_window
+            self._canonical_cce.set_provenance_window(self.config.provenance_window)
 
     @staticmethod
     def _state_from_mapping(values: Mapping[str, Any]) -> CanonicalState:
