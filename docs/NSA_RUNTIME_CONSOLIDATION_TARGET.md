@@ -146,7 +146,7 @@ PR #131 merged as `e042cb221254206e5501aab7797e02c1a1ee169f`. Its merge-commit C
 |---|---|---|
 | M0 — deterministic regression tests | **Complete** | Tests now cover dual-view coherence, sync/async overlap, restore races, FIFO intake, bounded queue, and checkpoint refusal. |
 | M1 — canonical writer and scheduler | **Partially complete** | One CCE scheduler and a serialized sync/async/scheduler writer are in place. Remaining: low-level engine handles can still bypass the runtime API; the operation gate spans external effects; stateful proposal revision/rebase semantics need work. |
-| M2 — rewire `NSARuntime` | **Partially complete** | `_cce` aliases the canonical CCE scheduler; commit callbacks synchronize the public state view; `save`/`load_state` use the canonical state. Remaining: `NSARuntime.state` is still a mutable mirror; `_sync_canonical` is still a lossy bridge; journal trajectory replay and full runtime checkpointing are not implemented. |
+| M2 — rewire `NSARuntime` | **Complete for CanonicalState ownership** | `NSARuntime.state` is a read-only view of `CanonicalCCERuntime.state`; `_sync_canonical` and the mirror callback are removed; observations, model responses, stream outcomes and System-One updates use typed CCE transitions. Full runtime checkpointing and cognitive/active state integration remain later gates. |
 | M3 — governed cognition lifecycle | **Not started** | Unified runtime and governed runtime still have separate lifecycle/state boundaries. |
 | M4 — sensory ingress and persistent cognition | **Not started** | Sensory runtime, persistent controller and complete paired checkpoint remain separate. |
 | M5 — sensory assistant migration | **Not started** | Assistant still owns parallel private queues/state and constructs its own `NSARuntime`. |
@@ -154,8 +154,17 @@ PR #131 merged as `e042cb221254206e5501aab7797e02c1a1ee169f`. Its merge-commit C
 
 ### Next implementation increments
 
-1. Make `CanonicalCCERuntime.state` the only canonical state owner exposed by `NSARuntime`; replace mutable facade assignments and the lossy bridge with typed transition submission.
-2. Narrow or replace public low-level transaction-engine handles with read-only diagnostic views so callers cannot bypass the writer.
-3. Rebuild the in-memory `CognitiveTrajectory` from verified `TrajectoryJournal` records on restore; validate schema, state digests, event IDs and event counters.
-4. Define the durability contract for queued intake and effect lifecycle. Do not claim exactly-once effects; represent uncertain outcomes explicitly.
-5. Only then integrate the governed cognitive runtime and sensory/persistent-cognition components into the same lifecycle.
+1. Narrow or replace public low-level transaction-engine handles with read-only diagnostic views so callers cannot bypass the writer.
+2. Rebuild the in-memory `CognitiveTrajectory` from verified `TrajectoryJournal` records on restore; validate schema, state digests, event IDs and event counters.
+3. Define the durability contract for queued intake and effect lifecycle. Do not claim exactly-once effects; represent uncertain outcomes explicitly.
+4. Integrate the governed cognitive runtime and sensory/persistent-cognition components into the same lifecycle.
+
+
+## 8. Implementation status after PR #132 (2026-12-22)
+
+PR #132 merged as `7a98261edc669099e155e56b7ccaf979c670dee8`. Its PR CI passed 1,698 tests (12 skipped, 1 warning), focused runtime checks, CCE invariants, native transformer probe, temporal attention sweep and HSF unit tests; package build passed.
+
+- **M2 — CanonicalState ownership: complete.** The NSARuntime facade no longer owns a mutable CanonicalState mirror. All supported public mutations flow through typed CCE transitions.
+- **M1 — Writer boundary: still partial.** Low-level transaction engine handles remain reachable; operation/effect lifecycle and stateful proposal revision semantics need further hardening.
+- **Persistence: still partial.** The queue is volatile, journal replay does not restore trajectory history, and save/restore does not cover the full cognitive runtime.
+- **Cognitive integration: not complete.** CognitiveState, ActiveCognition, UnifiedCognitiveRuntime, GovernedCognitiveRuntime, sensory ingress and the sensory assistant remain separate state/lifecycle domains.
