@@ -103,7 +103,7 @@ def test_claimed_input_without_matching_trajectory_becomes_uncertain_not_pending
 
     assert recovered.uncertain_intake_ids == (intake_id,)
     assert recovered.pending_count == 0
-    with pytest.raises(PendingIntakeError, match="not processable"):
+    with pytest.raises(ValueError, match="not processable"):
         recovered.intake_journal.mark_processed(intake_id)
 
     recovered.resolve_uncertain_intake(intake_id, outcome="not_applied")
