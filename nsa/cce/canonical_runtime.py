@@ -490,21 +490,29 @@ class CanonicalCCERuntime:
         """Resolve an ambiguous durable input; retry requires explicit not_applied."""
         if self.intake_journal is None:
             raise RuntimeError("durable intake is not configured")
+        if outcome not in {"applied", "not_applied"}:
+            raise ValueError("outcome must be 'applied' or 'not_applied'")
         with self._pending_lock:
             if self._recovery_required:
                 raise PendingIntakeError("restore_latest() is required before resolving intake")
+            if self.intake_journal.status(intake_id) != "uncertain":
+                raise ValueError(f"intake {intake_id!r} is not uncertain")
             if outcome == "not_applied" and len(self._pending) >= self.max_pending:
                 raise OverflowError("CCE intake queue is full")
-            self.intake_journal.resolve_uncertain(intake_id, outcome=outcome)
-            if outcome == "not_applied":
-                recovered = next(
-                    ((key, payload) for key, payload in self.intake_journal.pending() if key == intake_id),
-                    None,
-                )
-                if recovered is None:
-                    raise RuntimeError("resolved intake was not returned to the pending journal")
-                key, payload = recovered
-                self._pending.append(PendingIntake(key, _decode_tick_input(payload)))
+            try:
+                self.intake_journal.resolve_uncertain(intake_id, outcome=outcome)
+                if outcome == "not_applied":
+                    recovered = next(
+                        ((key, payload) for key, payload in self.intake_journal.pending() if key == intake_id),
+                        None,
+                    )
+                    if recovered is None:
+                        raise RuntimeError("resolved intake was not returned to the pending journal")
+                    key, payload = recovered
+                    self._pending.append(PendingIntake(key, _decode_tick_input(payload)))
+            except BaseException:
+                self._recovery_required = True
+                raise
 
     @property
     def transition_in_progress(self) -> bool:
