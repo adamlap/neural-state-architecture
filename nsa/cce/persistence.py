@@ -145,6 +145,7 @@ class TrajectoryJournal:
         previous_step = -1
         previous_hash = GENESIS_HASH
         saw_v3 = False
+        saw_legacy = False
         for index, record in enumerate(records):
             if not isinstance(record, dict):
                 return False, f"invalid journal record at index {index}"
@@ -168,6 +169,7 @@ class TrajectoryJournal:
             if schema == LEGACY_SCHEMA:
                 if saw_v3:
                     return False, f"legacy record appears after hash-chained record at index {index}"
+                saw_legacy = True
                 # v2 has no hash fields; compute a deterministic anchor for a later v3 chain.
                 previous_hash = _record_hash(record)
             else:
@@ -185,7 +187,9 @@ class TrajectoryJournal:
             return False, "latest journal digest does not match supplied canonical state"
         if not records:
             return True, "empty trajectory journal"
-        if not saw_v3:
+        if saw_legacy and saw_v3:
+            return True, "v3 hash chain verified; legacy v2 prefix is not fully authenticated"
+        if saw_legacy:
             return True, "legacy v2 journal structurally verified; no historical hash chain"
         return True, "trajectory journal hash chain verified"
 
