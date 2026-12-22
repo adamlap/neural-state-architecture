@@ -1,29 +1,27 @@
 """Canonical CCE runtime composition."""
 from __future__ import annotations
 
-from collections import deque
 import math
-from dataclasses import dataclass
-from collections.abc import Mapping
-from types import MappingProxyType
 import threading
+from collections import deque
+from collections.abc import Mapping
+from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Any, Callable
 
+from nsa.cce.async_transaction import AsyncCognitiveTransactionEngine
 from nsa.cce.effects import TwoPhaseExecutor
 from nsa.cce.engine import CCEStatus, ContinuousCognitiveEngine
-from nsa.cce.persistence import TrajectoryJournal
-from nsa.cce.intake import DurableIntakeJournal
-from nsa.cce.transaction import CognitiveTransaction, CognitiveTransactionEngine
-from nsa.cce.async_transaction import AsyncCognitiveTransactionEngine
-from nsa.cce.trajectory import CognitiveTrajectory, TrajectoryRecord
 from nsa.cce.events import CognitiveEvent, EventKind
+from nsa.cce.intake import DurableIntakeJournal
+from nsa.cce.persistence import TrajectoryJournal
+from nsa.cce.trajectory import TrajectoryRecord
+from nsa.cce.transaction import CognitiveTransaction, CognitiveTransactionEngine
 from nsa.cognition.interfaces import ActionCandidate
 from nsa.core.capabilities import CapabilityAuthority, CapabilityToken
 from nsa.core.state import CanonicalState
 from nsa.core.transition import state_digest
 from nsa.cognition.system_one_runtime import SystemOneController
-
-
 
 
 @dataclass(frozen=True)
