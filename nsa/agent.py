@@ -4,7 +4,7 @@ import inspect
 from dataclasses import dataclass, replace
 from typing import Any, Callable, Mapping, Optional, Protocol, Sequence
 from nsa.cce.engine import CCEStatus, ContinuousCognitiveEngine
-from nsa.cce.canonical_runtime import CanonicalCCERuntime, TickInput
+from nsa.cce.canonical_runtime import CanonicalCCERuntime, ConcurrentTransitionError, TickInput
 from nsa.cce.lifecycle import CognitiveInputEvent, StateCheckpointStore
 from nsa.cognition.embodied import ActiveCognition, ActiveCognitionState
 from nsa.cognition.substrate import CognitiveState, CognitiveSubstrate, CognitiveSwitches
@@ -138,8 +138,17 @@ class NSARuntime:
         self.cognitive = CognitiveSubstrate(switches=self.config.cognitive_switches, workspace_capacity=self.config.cognitive_workspace_capacity) if self.config.cognitive_enabled else None
         self.cognitive_state = CognitiveState(switches=self.config.cognitive_switches); self.active = ActiveCognition() if self.config.embodied_enabled else None; self.active_state = ActiveCognitionState()
         self._continuous_transition = continuous_transition or self._continuous_state_maintenance
-        self._cce = ContinuousCognitiveEngine(self.state, self._continuous_transition, interval_seconds=self.config.continuous_interval_seconds, enabled=self.config.continuous_enabled, fail_closed=self.config.continuous_fail_closed)
-        self._canonical_cce = CanonicalCCERuntime(self.state, interval_seconds=self.config.continuous_interval_seconds, enabled=False, fail_closed=self.config.continuous_fail_closed)
+        self._canonical_cce = CanonicalCCERuntime(
+            self.state,
+            system_one=self.system_one,
+            interval_seconds=self.config.continuous_interval_seconds,
+            enabled=self.config.continuous_enabled,
+            fail_closed=self.config.continuous_fail_closed,
+            tick_input_provider=self._continuous_tick_input,
+            on_state_commit=self._on_canonical_state_commit,
+        )
+        # Compatibility surface: this is the canonical CCE scheduler, not a second engine.
+        self._cce = self._canonical_cce.engine
         if self.config.provenance_window:
             for engine in (self._canonical_cce.transaction_engine, self._canonical_cce._async_transaction_engine):
                 engine.validator.provenance_window = self.config.provenance_window
@@ -155,7 +164,7 @@ class NSARuntime:
         canonical = self._canonical_cce.state
         if canonical == self.state:
             return
-        self._canonical_cce.tick(TickInput(
+        tick = TickInput(
             observation={"compatibility_sync": self.state.summary()},
             semantic_update=self.state.semantic.value,
             soft_updates={
@@ -166,7 +175,15 @@ class NSARuntime:
             reason="legacy compatibility state synchronization",
             provenance_source="nsa.agent.compatibility",
             metadata={"legacy_step": self.state.step},
-        ))
+        )
+        self._canonical_cce.submit(tick)
+        try:
+            self._canonical_cce.tick()
+        except ConcurrentTransitionError:
+            # Keep ingress available while another effect owns the commit gate.
+            pass
+        # The canonical state remains the public state, including while intake is queued.
+        self.state = self._canonical_cce.state
 
     def _run_cognitive_transition(self, observation: Any, *, confidence: float = 1.0, action: Any = None) -> None:
         if self.cognitive is not None: self.cognitive_state = self.cognitive.transition(self.cognitive_state, observation, confidence=confidence, action=action)
@@ -188,6 +205,30 @@ class NSARuntime:
             self._run_cognitive_transition(state.semantic.value, confidence=state.soft.confidence)
         return replace(state, provenance=state.provenance.extend(transformation="cce.heartbeat"), step=state.step + 1)
 
+    def _continuous_tick_input(self, state: CanonicalState) -> TickInput:
+        """Translate the legacy heartbeat proposal into a governed CCE transition."""
+        proposed = self._continuous_transition(state)
+        if not isinstance(proposed, CanonicalState):
+            raise TypeError("continuous_transition must return CanonicalState")
+        if proposed.goals != state.goals or proposed.hard != state.hard:
+            raise ValueError("continuous_transition cannot mutate governed goals or hard state")
+        return TickInput(
+            observation={"continuous_heartbeat": state.summary()},
+            semantic_update=proposed.semantic.value,
+            soft_updates={
+                "confidence": float(proposed.soft.confidence),
+                "uncertainty": float(proposed.soft.uncertainty),
+                "risk": float(proposed.soft.risk),
+            },
+            reason="continuous cognitive heartbeat",
+            provenance_source="nsa.agent.continuous",
+            metadata={"proposed_step": proposed.step},
+        )
+
+    def _on_canonical_state_commit(self, state: CanonicalState) -> None:
+        """Keep the public facade's state view on the canonical committed revision."""
+        self.state = state
+
     def observe(self, payload: Any, *, source: str = "text", confidence: float = 1.0, provenance: str = "local",
                 integrity: Optional[IntegrityLabel] = None, envelope: Optional[IngressEnvelope] = None, extract: bool = True,
                 index_lines: bool = True) -> None:
@@ -202,7 +243,7 @@ class NSARuntime:
             integrity = IntegrityLabel.UNTRUSTED if source in self.config.untrusted_sources else IntegrityLabel.TRUSTED
         if envelope is None and self.config.require_signed_ingress:
             integrity = IntegrityLabel.UNTRUSTED       # a TRUSTED label needs a verified envelope
-        self.history.append(CognitiveInputEvent(payload, source=source, confidence=confidence, provenance=provenance, integrity=integrity)); self.state = replace(self.state, soft=replace(self.state.soft, confidence=confidence, uncertainty=1.0-confidence), provenance=self.state.provenance.extend(source=source).fold(self.config.provenance_window), step=self.state.step+1); self._run_cognitive_transition(payload, confidence=confidence); self._cce.set_state(self.state); self._sync_canonical()
+        self.history.append(CognitiveInputEvent(payload, source=source, confidence=confidence, provenance=provenance, integrity=integrity)); self.state = replace(self.state, soft=replace(self.state.soft, confidence=confidence, uncertainty=1.0-confidence), provenance=self.state.provenance.extend(source=source).fold(self.config.provenance_window), step=self.state.step+1); self._run_cognitive_transition(payload, confidence=confidence); self._sync_canonical()
         if index_lines and self.config.retrieve_lines and isinstance(payload, str):
             self._index_lines(payload)
         if isinstance(payload, str) and self.novelty_gate is not None:
@@ -536,12 +577,12 @@ class NSARuntime:
         self._remember_answer(query, memory_keys, text)   # only grounded answers are cached
         if self.config.auto_update_semantic_state:
             self.state = replace(self.state, semantic=SemanticState(text), provenance=self.state.provenance.extend(transformation="llm.generate").fold(self.config.provenance_window), step=self.state.step+1); self._run_cognitive_transition(text, confidence=self.state.soft.confidence)
-        self._cce.set_state(self.state); self._sync_canonical(); self.trace.append({"step": self.state.step, "prompt": prompt, "response": text, "blocked": False})
+        self._sync_canonical(); self.trace.append({"step": self.state.step, "prompt": prompt, "response": text, "blocked": False})
         if self.checkpoint and self.config.auto_checkpoint: self.save()
         return AgentResult(text, self.state, decision=decision, trace_id=len(self.trace))
 
     run = step
-    def continuous_tick(self) -> bool: ok = self._cce.tick(); self.state = self._cce.state; self._sync_canonical(); return ok
+    def continuous_tick(self) -> bool: return self._cce.tick()
     def continuous_start(self) -> bool: return self._cce.start()
     def continuous_stop(self, timeout: float | None = None) -> bool: return self._cce.stop(timeout=timeout)
     def continuous_set_enabled(self, enabled: bool) -> None: self._cce.set_enabled(enabled)
@@ -559,7 +600,7 @@ class NSARuntime:
         self.state = replace(self.state, soft=replace(self.state.soft, **self.last_system_one_tick.state_soft_updates),
                              step=self.state.step + 1,
                              provenance=self.state.provenance.extend(transformation="system-one.tick"))
-        self._cce.set_state(self.state)
+        self._sync_canonical()
         return self.last_system_one_tick
     def system_one_select_tool(self):
         if self.system_one is None or self.system_one_tools is None:
@@ -575,7 +616,10 @@ class NSARuntime:
     def canonical_cce(self) -> CanonicalCCERuntime: return self._canonical_cce
     @property
     def cognitive_trajectory(self): return self._canonical_cce.trajectory
-    def canonical_tick(self, tick: TickInput | None = None): return self._canonical_cce.tick(tick)
+    def canonical_tick(self, tick: TickInput | None = None):
+        result = self._canonical_cce.tick(tick)
+        self.state = self._canonical_cce.state
+        return result
 
     def cognitive_metrics(self) -> Mapping[str, float | int]:
         m=self.cognitive_state.metrics; r={"workspace_ignitions":m.workspace_ignitions,"broadcast_coverage":m.broadcast_coverage,"prediction_error":m.prediction_error,"integration":m.integration,"recurrence":m.recurrence,"self_model_accuracy":m.self_model_accuracy,"cognitive_continuity":m.cognitive_continuity,"information_gain":m.information_gain}
@@ -586,15 +630,15 @@ class NSARuntime:
         self.active_state=self.active.transition(self.active_state, uncertainty=self.state.soft.uncertainty, candidate_actions=actions, information_gain=information_gain, expected_utility=expected_utility, risk=risk); return self.active_state.selected_action
     def snapshot(self) -> dict[str,Any]: return {"state":dict(self.state.summary()),"history":[e.payload for e in self.history],"trace":list(self.trace),"cognitive_state":self.cognitive_state.to_dict() if self.cognitive else None,"active_cognition":self.active_state.to_dict() if self.active else None}
     def save(self) -> None:
-        """Persist the complete canonical state rather than a lossy summary."""
+        """Persist CanonicalState only; cognitive memory, trajectory history and pending work are not included."""
         if self.checkpoint is None: raise RuntimeError("no checkpoint store configured")
-        self.checkpoint.save(encode_state(self.state))
+        self.checkpoint.save(encode_state(self._canonical_cce.checkpoint_state()))
 
     def load_state(self) -> CanonicalState:
-        """Restore the complete canonical state with integrity verification."""
+        """Restore CanonicalState only; the in-memory CCE trajectory restarts at that state."""
         if self.checkpoint is None: raise RuntimeError("no checkpoint store configured")
-        self.state = decode_state(self.checkpoint.load().state)
-        self._cce.set_state(self.state)
+        restored = decode_state(self.checkpoint.load().state)
+        self._canonical_cce.restore_state(restored)
         return self.state
 
     def trace_records(self) -> tuple[dict[str, Any], ...]:
