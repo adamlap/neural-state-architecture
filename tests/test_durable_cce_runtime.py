@@ -267,6 +267,10 @@ def test_public_nsaruntime_exposes_durable_submit_and_restore(tmp_path):
         intake_journal=DurableIntakeJournal(intake_path),
     )
     assert restarted.intake_recovery_required
+    with pytest.raises(PendingIntakeError, match="restore_latest"):
+        restarted.submit_tick(TickInput(observation={"too_early": True}))
+    with pytest.raises(PendingIntakeError, match="restore_latest"):
+        restarted._canonical_cce.start()
     assert restarted.restore_latest() == runtime.state
     assert not restarted.intake_recovery_required
     assert restarted.pending_intake_count == 0
