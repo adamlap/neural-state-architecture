@@ -35,7 +35,7 @@ class CognitiveTrajectory:
         for index, record in enumerate(snapshot):
             if not isinstance(record, TrajectoryRecord):
                 raise TypeError(f"trajectory record {index} has an invalid type")
-            if record.step < previous_step:
+            if record.step < 0 or record.step < previous_step:
                 raise ValueError(f"trajectory step ordering violated at record {index}")
             if not isinstance(record.state_digest, str) or len(record.state_digest) != 64:
                 raise ValueError(f"invalid state digest at record {index}")
