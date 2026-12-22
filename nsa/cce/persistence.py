@@ -76,31 +76,40 @@ class TrajectoryJournal:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.persist_state = persist_state
         self._lock = threading.RLock()
+        self._anchor_loaded = False
+        self._last_hash = GENESIS_HASH
+
+    def _ensure_chain_anchor(self) -> None:
+        if self._anchor_loaded:
+            return
+        existing = self.records()
+        if existing:
+            last = existing[-1]
+            schema = last.get("journal_schema")
+            if schema == CURRENT_SCHEMA:
+                previous_hash = last.get("record_hash")
+                if not isinstance(previous_hash, str):
+                    raise ValueError("cannot append: latest journal record has no record hash")
+                self._last_hash = previous_hash
+            elif schema == LEGACY_SCHEMA:
+                # The legacy prefix is not retroactively authenticated; this anchors
+                # the new v3 chain to the exact final v2 record as observed at upgrade.
+                self._last_hash = _record_hash(last)
+            else:
+                raise ValueError(f"cannot append after unsupported journal schema: {schema!r}")
+        self._anchor_loaded = True
 
     def append(self, record: TrajectoryRecord, *, state: CanonicalState | None = None) -> None:
         payload = record_to_dict(record, state=state if self.persist_state else None)
         with self._lock:
-            existing = self.records()
-            if not existing:
-                previous_hash = GENESIS_HASH
-            else:
-                last = existing[-1]
-                schema = last.get("journal_schema")
-                if schema == CURRENT_SCHEMA:
-                    previous_hash = last.get("record_hash")
-                    if not isinstance(previous_hash, str):
-                        raise ValueError("cannot append: latest journal record has no record hash")
-                elif schema == LEGACY_SCHEMA:
-                    # The legacy prefix is not retroactively authenticated; this anchors
-                    # the new v3 chain to the exact final v2 record as observed at upgrade.
-                    previous_hash = _record_hash(last)
-                else:
-                    raise ValueError(f"cannot append after unsupported journal schema: {schema!r}")
-            payload["previous_hash"] = previous_hash
+            self._ensure_chain_anchor()
+            payload["previous_hash"] = self._last_hash
             payload["record_hash"] = _record_hash(payload)
             with self.path.open("a", encoding="utf-8") as handle:
                 handle.write(_canonical_json(payload) + "\n")
                 handle.flush()
+
+            self._last_hash = payload["record_hash"]
 
     def records(self) -> tuple[dict, ...]:
         with self._lock:
@@ -238,6 +247,20 @@ class TrajectoryJournal:
             restored_records.append(TrajectoryRecord(step, digest, receipt, tuple(events)))
 
         return CognitiveTrajectory.from_records(restored_records)
+
+
+    def restore_snapshot(self) -> tuple[CanonicalState | None, CognitiveTrajectory | None]:
+        """Atomically verify and reconstruct the latest state and complete trajectory."""
+        with self._lock:
+            verified, reason = self.verify()
+            if not verified:
+                raise ValueError(reason)
+            records = self.records()
+            if not records:
+                return None, None
+            state = self.latest_state()
+            trajectory = self.replay_trajectory()
+            return state, trajectory
 
     def replay_states(self) -> tuple[CanonicalState, ...]:
         verified, reason = self.verify()
