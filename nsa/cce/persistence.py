@@ -129,11 +129,13 @@ class TrajectoryJournal:
                         raise ValueError(f"invalid trajectory journal line {line_number}: {exc}") from exc
             return tuple(result)
 
-    def latest_state(self) -> CanonicalState | None:
+    def latest_state(self, *, allow_legacy: bool = False) -> CanonicalState | None:
         with self._lock:
             verified, reason = self.verify()
             if not verified:
                 raise ValueError(reason)
+            if "legacy v2" in reason and not allow_legacy:
+                raise ValueError("legacy v2 journal has no historical hash chain; pass allow_legacy=True to read state")
             records = self.records()
             if not records:
                 return None
@@ -285,7 +287,7 @@ class TrajectoryJournal:
             records = self.records()
             if not records:
                 return None, None
-            state = self.latest_state()
+            state = self.latest_state(allow_legacy=allow_legacy)
             trajectory = self.replay_trajectory()
             return state, trajectory
 
