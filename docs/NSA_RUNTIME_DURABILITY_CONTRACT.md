@@ -25,6 +25,8 @@ accepted ──claim──> claimed ──recorded in CCE trajectory──> proc
 - **uncertain:** execution was claimed but no matching transaction result can be established. It is never automatically replayed.
 - **explicit resolution:** an operator may confirm that an uncertain input was applied, or confirm that it was not applied and return it to the accepted queue. This is a deliberate duplicate-effect risk decision, not an automatic retry.
 
+**Important distinction:** `processed` means the input reached a durable CCE transaction outcome, including a recorded rejection/rollback. It does not mean an external provider effect succeeded, was compensated, or is otherwise final. External effect lifecycle is a separate recovery domain and remains a follow-on increment; the intake journal must not be used as proof of provider-side completion.
+
 The `DurableIntakeJournal` implements the state machine and strict JSON payload validation. `CanonicalCCERuntime.submit()` fsyncs acceptance; explicit sync/async ticks in durable mode are routed through that queue; sync/async/scheduler drains fsync claims; and canonical transaction events carry the intake ID for recovery reconciliation. `NSARuntime` exposes `submit_tick()`, `restore_latest()`, pending/in-flight/uncertain IDs, read-only intake status and explicit uncertain resolution. The canonical runtime keeps both journal writer objects private; callers cannot mutate journal state through runtime attributes. A journal-backed runtime requires stateful trajectory snapshots and must call `restore_latest()` before accepting or executing work after restart; an enabled continuous scheduler is deferred until recovery succeeds.
 
 ## 3. Required runtime integration
