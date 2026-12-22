@@ -1,0 +1,235 @@
+"""Canonical runtime integration tests for durable intake and recovery."""
+from __future__ import annotations
+
+import asyncio
+
+import pytest
+
+from nsa.cce.canonical_runtime import (
+    CanonicalCCERuntime,
+    PendingIntakeError,
+    TickInput,
+)
+from nsa.cce.intake import DurableIntakeJournal
+from nsa.cce.persistence import TrajectoryJournal
+from nsa.cognition.interfaces import ActionCandidate
+from nsa.core.state import CanonicalState
+
+
+def _runtime(tmp_path, *, max_pending=16):
+    trajectory = TrajectoryJournal(tmp_path / "trajectory.jsonl")
+    intake = DurableIntakeJournal(tmp_path / "intake.jsonl")
+    runtime = CanonicalCCERuntime(
+        CanonicalState(),
+        journal=trajectory,
+        intake_journal=intake,
+        max_pending=max_pending,
+    )
+    return runtime, trajectory, intake
+
+
+def _restart(tmp_path, *, max_pending=16):
+    return CanonicalCCERuntime(
+        CanonicalState(),
+        journal=TrajectoryJournal(tmp_path / "trajectory.jsonl"),
+        intake_journal=DurableIntakeJournal(tmp_path / "intake.jsonl"),
+        max_pending=max_pending,
+    )
+
+
+def test_durable_submit_is_acknowledged_and_processed_only_after_trajectory_append(tmp_path):
+    runtime, _trajectory, intake = _runtime(tmp_path)
+    intake_id = runtime.submit(
+        TickInput(
+            observation={"source": "test", "nested": {"value": 7}},
+            metadata={"request": "durable"},
+        )
+    )
+
+    assert isinstance(intake_id, str)
+    assert intake.status(intake_id) == "accepted"
+    assert runtime.pending_count == 1
+
+    result = runtime.tick()
+
+    assert result.receipt.committed
+    assert intake.status(intake_id) == "processed"
+    assert runtime.pending_count == 0
+    assert any(event.payload.get("intake_id") == intake_id for event in runtime.trajectory.events())
+
+
+def test_restart_requires_restore_and_replays_accepted_inputs_in_fifo_order(tmp_path):
+    runtime, _trajectory, intake = _runtime(tmp_path)
+    first = runtime.submit(TickInput(observation={"n": 1}))
+    second = runtime.submit(TickInput(observation={"n": 2}))
+
+    restored_runtime = _restart(tmp_path)
+    assert restored_runtime.recovery_required
+    assert restored_runtime.pending_count == 2
+    with pytest.raises(PendingIntakeError, match="restore_latest"):
+        restored_runtime.tick()
+    with pytest.raises(PendingIntakeError, match="restore_latest"):
+        restored_runtime.submit(TickInput(observation={"n": 3}))
+
+    assert restored_runtime.restore_latest() == runtime.state
+    assert not restored_runtime.recovery_required
+    assert restored_runtime.pending_count == 2
+
+    restored_runtime.tick()
+    restored_runtime.tick()
+
+    processed = {
+        event.payload.get("intake_id")
+        for event in restored_runtime.trajectory.events()
+        if event.payload.get("intake_id")
+    }
+    assert processed == {first, second}
+    assert intake.status(first) == "processed"
+    assert intake.status(second) == "processed"
+
+
+def test_claimed_input_without_matching_trajectory_becomes_uncertain_not_pending(tmp_path):
+    runtime, _trajectory, intake = _runtime(tmp_path)
+    intake_id = runtime.submit(TickInput(observation={"will": "not execute"}))
+    claimed = runtime._take_pending(None)
+
+    assert claimed.intake_id == intake_id
+    assert intake.status(intake_id) == "claimed"
+    assert runtime.pending_count == 0
+
+    recovered = _restart(tmp_path)
+    recovered.restore_latest()
+
+    assert recovered.uncertain_intake_ids == (intake_id,)
+    assert recovered.pending_count == 0
+    with pytest.raises(PendingIntakeError, match="not processable"):
+        recovered.intake_journal.mark_processed(intake_id)
+
+    recovered.resolve_uncertain_intake(intake_id, outcome="not_applied")
+    assert recovered.pending_count == 1
+    assert recovered.intake_journal.status(intake_id) == "accepted"
+    recovered.tick()
+    assert recovered.intake_journal.status(intake_id) == "processed"
+
+
+def test_restart_reconciles_crash_after_trajectory_append_before_intake_terminal(tmp_path):
+    runtime, _trajectory, intake = _runtime(tmp_path)
+    intake_id = runtime.submit(TickInput(observation={"crash_window": True}))
+
+    def simulate_crash(_intake_id, **_kwargs):
+        raise OSError("simulated crash after trajectory append")
+
+    intake.mark_processed = simulate_crash
+    with pytest.raises(OSError, match="simulated crash"):
+        runtime.tick()
+
+    assert intake.status(intake_id) == "claimed"
+    assert any(event.payload.get("intake_id") == intake_id for event in runtime.trajectory.events())
+
+    recovered = _restart(tmp_path)
+    recovered.restore_latest()
+
+    assert recovered.intake_journal.status(intake_id) == "processed"
+    assert recovered.uncertain_intake_ids == ()
+    assert recovered.pending_count == 0
+
+
+def test_rejected_transition_is_still_correlated_and_terminally_processed(tmp_path):
+    runtime, _trajectory, intake = _runtime(tmp_path)
+    intake_id = runtime.submit(
+        TickInput(
+            observation={"invalid": True},
+            soft_updates={"unknown_channel": 1.0},
+        )
+    )
+
+    result = runtime.tick()
+
+    assert not result.receipt.committed
+    assert intake.status(intake_id) == "processed"
+    rollback = [
+        event for event in runtime.trajectory.events()
+        if event.kind.value == "rollback" and event.payload.get("intake_id") == intake_id
+    ]
+    assert rollback
+
+
+def test_async_drain_persists_intake_correlation(tmp_path):
+    runtime, _trajectory, intake = _runtime(tmp_path)
+    intake_id = runtime.submit(TickInput(observation={"async": True}))
+
+    result = asyncio.run(runtime.tick_async())
+
+    assert result.receipt.committed
+    assert intake.status(intake_id) == "processed"
+    assert any(event.payload.get("intake_id") == intake_id for event in runtime.trajectory.events())
+
+
+def test_scheduler_drain_claims_and_processes_durable_input(tmp_path):
+    runtime, _trajectory, intake = _runtime(tmp_path)
+    intake_id = runtime.submit(TickInput(observation={"scheduler": True}))
+
+    runtime._step(runtime.state)
+
+    assert intake.status(intake_id) == "processed"
+    assert runtime.pending_count == 0
+
+
+def test_durable_payload_is_rejected_before_acceptance_when_not_json_safe(tmp_path):
+    runtime, _trajectory, intake = _runtime(tmp_path)
+
+    with pytest.raises(TypeError, match="non-JSON"):
+        runtime.submit(TickInput(observation={"not_serializable": object()}))
+
+    assert runtime.pending_count == 0
+    assert intake.pending() == ()
+
+
+def test_durable_queue_enforces_backpressure_before_acknowledgement(tmp_path):
+    runtime, _trajectory, intake = _runtime(tmp_path, max_pending=1)
+    first = runtime.submit(TickInput(observation={"n": 1}))
+
+    with pytest.raises(OverflowError, match="queue is full"):
+        runtime.submit(TickInput(observation={"n": 2}))
+
+    assert runtime.pending_count == 1
+    assert [item[0] for item in intake.pending()] == [first]
+
+
+def test_durable_runtime_requires_a_stateful_trajectory_journal(tmp_path):
+    intake = DurableIntakeJournal(tmp_path / "intake.jsonl")
+    with pytest.raises(ValueError, match="requires a trajectory journal"):
+        CanonicalCCERuntime(CanonicalState(), intake_journal=intake)
+
+    non_persistent = TrajectoryJournal(tmp_path / "no-state.jsonl", persist_state=False)
+    with pytest.raises(ValueError, match="state snapshots"):
+        CanonicalCCERuntime(
+            CanonicalState(),
+            journal=non_persistent,
+            intake_journal=DurableIntakeJournal(tmp_path / "no-state-intake.jsonl"),
+        )
+
+
+def test_durable_tick_roundtrip_preserves_action_candidate_contract(tmp_path):
+    runtime, _trajectory, intake = _runtime(tmp_path)
+    candidate = ActionCandidate(
+        action_id="safe_action",
+        payload={"target": "local", "values": [1, 2]},
+        expected_utility=0.75,
+        risk=0.1,
+        reversible=True,
+        required_capabilities=("read", "write"),
+    )
+    intake_id = runtime.submit(
+        TickInput(
+            observation={"choose": True},
+            action_candidates=(candidate,),
+        )
+    )
+
+    recovered = _restart(tmp_path)
+    assert recovered.restore_latest() == runtime.state
+    queued = recovered._take_pending(None)
+
+    assert queued.intake_id == intake_id
+    assert queued.tick.action_candidates == (candidate,)
