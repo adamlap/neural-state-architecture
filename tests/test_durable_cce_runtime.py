@@ -5,6 +5,7 @@ import asyncio
 
 import pytest
 
+from nsa.agent import NSARuntime, RuntimeConfig
 from nsa.cce.canonical_runtime import (
     CanonicalCCERuntime,
     PendingIntakeError,
@@ -233,3 +234,37 @@ def test_durable_tick_roundtrip_preserves_action_candidate_contract(tmp_path):
 
     assert queued.intake_id == intake_id
     assert queued.tick.action_candidates == (candidate,)
+
+
+
+def test_public_nsaruntime_exposes_durable_submit_and_restore(tmp_path):
+    class Backend:
+        model = "test-backend"
+
+        def generate(self, prompt, *, state=None):
+            return "ok"
+
+    trajectory_path = tmp_path / "agent-trajectory.jsonl"
+    intake_path = tmp_path / "agent-intake.jsonl"
+    runtime = NSARuntime(
+        Backend(),
+        config=RuntimeConfig(auto_tune=False),
+        journal=TrajectoryJournal(trajectory_path),
+        intake_journal=DurableIntakeJournal(intake_path),
+    )
+    intake_id = runtime.submit_tick(TickInput(observation={"public_api": True}))
+
+    assert intake_id
+    assert runtime.pending_intake_count == 1
+    runtime.canonical_tick()
+    assert runtime._canonical_cce.intake_journal.status(intake_id) == "processed"
+
+    restarted = NSARuntime(
+        Backend(),
+        config=RuntimeConfig(auto_tune=False),
+        journal=TrajectoryJournal(trajectory_path),
+        intake_journal=DurableIntakeJournal(intake_path),
+    )
+    assert restarted.restore_latest() == runtime.state
+    assert restarted.pending_intake_count == 0
+    assert restarted.uncertain_intake_ids == ()
