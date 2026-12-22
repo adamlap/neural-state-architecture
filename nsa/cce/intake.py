@@ -188,10 +188,18 @@ class DurableIntakeJournal:
             record["detail"] = detail
         record["record_hash"] = _hash_record(record)
         line = _canonical_json(record) + "\n"
-        with self.path.open("a", encoding="utf-8") as handle:
+        created = not self.path.exists()
+        descriptor = os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+        with os.fdopen(descriptor, "a", encoding="utf-8") as handle:
             handle.write(line)
             handle.flush()
             os.fsync(handle.fileno())
+        if created and os.name != "nt":
+            directory_fd = os.open(str(self.path.parent), os.O_RDONLY)
+            try:
+                os.fsync(directory_fd)
+            finally:
+                os.close(directory_fd)
         self._records.append(record)
         self._last_hash = record["record_hash"]
         self._next_sequence += 1
