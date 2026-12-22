@@ -426,6 +426,34 @@ class CanonicalCCERuntime:
             return len(self._pending)
 
     @property
+    def uncertain_intake_ids(self) -> tuple[str, ...]:
+        return self.intake_journal.uncertain_ids if self.intake_journal is not None else ()
+
+    @property
+    def recovery_required(self) -> bool:
+        return self._recovery_required
+
+    def resolve_uncertain_intake(self, intake_id: str, *, outcome: str) -> None:
+        """Resolve an ambiguous durable input; retry requires explicit not_applied."""
+        if self.intake_journal is None:
+            raise RuntimeError("durable intake is not configured")
+        if self._recovery_required:
+            raise PendingIntakeError("restore_latest() is required before resolving intake")
+        with self._pending_lock:
+            if outcome == "not_applied" and len(self._pending) >= self.max_pending:
+                raise OverflowError("CCE intake queue is full")
+            self.intake_journal.resolve_uncertain(intake_id, outcome=outcome)
+            if outcome == "not_applied":
+                recovered = next(
+                    ((key, payload) for key, payload in self.intake_journal.pending() if key == intake_id),
+                    None,
+                )
+                if recovered is None:
+                    raise RuntimeError("resolved intake was not returned to the pending journal")
+                key, payload = recovered
+                self._pending.append(PendingIntake(key, _decode_tick_input(payload)))
+
+    @property
     def transition_in_progress(self) -> bool:
         """Whether a sync, async or scheduler transition currently owns the writer gate."""
         return self._operation_lock.locked()
