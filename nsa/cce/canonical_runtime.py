@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from collections import deque
 from dataclasses import dataclass
+from collections.abc import Mapping
+from types import MappingProxyType
 import threading
 from typing import Any, Callable, Mapping
 
@@ -40,6 +42,30 @@ class TrajectorySnapshot:
 
     def replay_digests(self) -> tuple[str, ...]:
         return tuple(record.state_digest for record in self.records)
+
+
+
+def _freeze_payload(value: Any) -> Any:
+    if isinstance(value, Mapping):
+        return MappingProxyType({key: _freeze_payload(item) for key, item in value.items()})
+    if isinstance(value, (list, tuple)):
+        return tuple(_freeze_payload(item) for item in value)
+    return value
+
+
+def _snapshot_record(record: TrajectoryRecord) -> TrajectoryRecord:
+    events = tuple(
+        CognitiveEvent(
+            kind=event.kind,
+            step=event.step,
+            event_id=event.event_id,
+            payload=_freeze_payload(event.payload),
+            source=event.source,
+            timestamp=event.timestamp,
+        )
+        for event in record.events
+    )
+    return TrajectoryRecord(record.step, record.state_digest, record.receipt, events)
 
 
 class CCESchedulerView:
@@ -208,7 +234,8 @@ class CanonicalCCERuntime:
 
     @property
     def trajectory(self) -> TrajectorySnapshot:
-        return TrajectorySnapshot(tuple(self._transaction_engine.trajectory.records))
+        records = tuple(_snapshot_record(record) for record in self._transaction_engine.trajectory.records)
+        return TrajectorySnapshot(records)
 
     @property
     def engine(self) -> CCESchedulerView:
