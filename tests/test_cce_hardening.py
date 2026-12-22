@@ -237,3 +237,23 @@ def test_journal_replay_rejects_duplicate_event_ids_in_valid_hash_chain(tmp_path
     assert journal.verify()[0]
     with pytest.raises(ValueError, match="duplicate event id"):
         journal.replay_trajectory()
+
+
+
+def test_public_trajectory_snapshot_deep_freezes_nested_event_payloads():
+    runtime = CanonicalCCERuntime(CanonicalState())
+    runtime.tick(TickInput(observation={"nested": {"value": 1}, "items": [1, 2]}))
+
+    snapshot_event = runtime.trajectory.events()[0]
+    payload = snapshot_event.payload.get("observation", snapshot_event.payload)
+    assert payload["nested"]["value"] == 1
+    with pytest.raises(TypeError):
+        payload["nested"]["value"] = 2
+    with pytest.raises(AttributeError):
+        payload["items"].append(3)
+
+    current_payload = runtime.trajectory.events()[0].payload.get(
+        "observation", runtime.trajectory.events()[0].payload
+    )
+    assert current_payload["nested"]["value"] == 1
+    assert current_payload["items"] == (1, 2)
