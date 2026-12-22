@@ -258,3 +258,12 @@ Append a dated entry whenever work is started, completed, blocked or materially 
 - `step()` now commits the prompt observation strictly before generation; it fails without queueing or recording a duplicate prompt when the writer is busy or prior intake is pending. Standalone `observe()` can enqueue and exposes pending count.
 - M2 (canonical CanonicalState ownership by NSARuntime) is complete. Remaining runtime gates: low-level transaction-engine handles, durable intake/effect recovery, full journal trajectory replay, full cognitive checkpointing, and integration of governed/unified/sensory/persistent-cognition state domains.
 - Main post-merge runs on `7a98261` were triggered: NSA tests `50934199949` (queued), package `50934200069` (in progress), residency `50934200038` (in progress) at the time of this update.
+
+
+### 2026-12-22 — PR #133 merged; public engine bypass removed
+
+- PR #133 merged to `main` at `62900d1ffb90fb926e6bf0987412a924b4130ecf`.
+- PR CI run `50935166345` passed: 1,709 tests passed, 12 skipped, 1 warning; focused SNM tests (18), configurable SNM runtime (7), CCE invariants, self-state smoke, native transformer probe, temporal attention sweep and HSF unit tests (32) passed. HSF research benchmarks remained opt-in. Package build `50935166360` passed.
+- `CanonicalCCERuntime` no longer exposes the sync/async transaction-engine handles. Its scheduler surface is a read-only control view without `set_state`; its trajectory surface is an immutable snapshot. Read-only counters and a supported provenance-window configuration API replace direct engine inspection/mutation.
+- R-INV-01 is resolved at the supported public API boundary. Remaining gaps: journal trajectory replay, volatile queue durability, uncertain external-effect recovery, stateful proposal revision/rebase semantics, and full cognitive/sensory/persistent-state integration.
+- Main post-merge workflows on `62900d1` were triggered: NSA tests `50936021807`, package `50936021837`, residency `50936021754` (queued at the time of this update).
