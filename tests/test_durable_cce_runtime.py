@@ -128,6 +128,8 @@ def test_restart_reconciles_crash_after_trajectory_append_before_intake_terminal
     assert runtime.recovery_required
     with pytest.raises(PendingIntakeError, match="restore_latest"):
         runtime.submit(TickInput(observation={"blocked_after_error": True}))
+    with pytest.raises(PendingIntakeError, match="restore_latest"):
+        runtime.checkpoint_state()
     assert any(event.payload.get("intake_id") == intake_id for event in runtime.trajectory.events())
 
     recovered = _restart(tmp_path)
