@@ -1,6 +1,6 @@
 # NSA runtime and state-ownership inventory
 
-**Reviewed against:** `main` at `00418ff4d8807248c46e72ddac3e15058154cf2b` (2026-12-22).  
+**Initial snapshot:** `main` at `00418ff4d8807248c46e72ddac3e15058154cf2b` (2026-12-22). See the post-PR #131 delta at the end for the current scheduler/state-owner status.  
 **Purpose:** source-based Phase 0 inventory to make the Phase 1 consolidation work concrete. This is an entry-point and state-owner inventory, not yet a complete static import graph of every optional subsystem.
 
 ## 1. Runtime entry points found
@@ -113,3 +113,29 @@ The current `test_canonical_cce_runtime.py` covers a serial synchronous tick and
 ## 6. Scope and confidence
 
 The entry-point files, package exports, core runtime classes, checkpoint code, memory stores and sensory assistant constructor were inspected. The full `nsa/` tree, all CLI/server entry points, every test fixture and every experiment have not yet been exhaustively traced. Treat this as a high-confidence top-level map and a set of concrete code findings, not a complete formal data-flow audit.
+
+
+## Post-PR #131 update — 2026-12-22
+
+**Current revision:** `main` at `e042cb221254206e5501aab7797e02c1a1ee169f`.
+
+### Resolved by PR #131
+
+- The two independent CCE scheduler paths in R-INV-01 are consolidated. `NSARuntime._cce` is now a compatibility alias to `NSARuntime._canonical_cce.engine`; it is not a second `ContinuousCognitiveEngine`.
+- Synchronous, asynchronous and background-scheduler transitions use the same `CanonicalCCERuntime` operation gate.
+- CCE intake is bounded (default maximum 1,024) and FIFO. Intake can be submitted while an effect is in flight and is committed later.
+- Explicit ticks cannot jump ahead of queued intake. Restore cannot discard already-pending intake. State-only checkpointing rejects an active transition or pending queue.
+- Committed canonical state is published back to the public `NSARuntime.state` view. The CCE sync/async event counters are kept aligned.
+- `NSARuntime.save()` and `load_state()` now operate on the canonical CCE state. State restore starts a fresh in-memory trajectory.
+
+### Remaining state-ownership and recovery gaps
+
+- `NSARuntime.state` is still a mutable facade mirror, not a read-only property delegated to `CanonicalCCERuntime.state`. Public methods still create candidate state and pass it through the compatibility `_sync_canonical()` bridge; the bridge remains a lossy semantic/soft-state mapping.
+- Low-level `transaction_engine` and `async_transaction_engine` objects remain exposed for compatibility. Direct low-level calls can bypass the runtime's intended writer boundary; the supported contract is to call `CanonicalCCERuntime.tick()` / `tick_async()` instead. A read-only engine view or narrower API is still needed.
+- The bounded intake queue is in-memory only. It is not durable and is not included in a checkpoint.
+- `restore_state()` restores CanonicalState and starts a fresh trajectory. Journal-backed `restore_latest()` restores the latest state but does not yet replay the complete journal into the in-memory trajectory.
+- `NSARuntime.save()` persists CanonicalState only. It does not checkpoint cognitive memory, active-cognition/controller state, sensory queues, governance/audit state or persistent-goal state.
+- The operation gate serializes transitions; it does not provide distributed transactions or exactly-once external effects. External effect completion and journal append still need a crash/uncertain-outcome protocol.
+- The continuous tick-input provider runs outside the operation gate to avoid holding the writer reservation during proposal work. Revision validation/rebase and thread-safety for stateful proposal providers remain to be formalized.
+
+R-INV-01 is therefore **partially resolved**: duplicate scheduler ownership is fixed; full state ownership, public API narrowing and restart-safe persistence are not.
