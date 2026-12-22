@@ -164,6 +164,11 @@ class CanonicalCCERuntime:
         with self._pending_lock:
             return len(self._pending)
 
+    @property
+    def transition_in_progress(self) -> bool:
+        """Whether a sync, async or scheduler transition currently owns the writer gate."""
+        return self._operation_lock.locked()
+
     def checkpoint_state(self) -> CanonicalState:
         """Return a consistent state-only checkpoint snapshot when the runtime is idle."""
         if not self._operation_lock.acquire(blocking=False):
