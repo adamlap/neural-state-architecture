@@ -25,7 +25,7 @@ accepted ──claim──> claimed ──recorded in CCE trajectory──> proc
 - **uncertain:** execution was claimed but no matching transaction result can be established. It is never automatically replayed.
 - **explicit resolution:** an operator may confirm that an uncertain input was applied, or confirm that it was not applied and return it to the accepted queue. This is a deliberate duplicate-effect risk decision, not an automatic retry.
 
-The `DurableIntakeJournal` implements the state machine and strict JSON payload validation. `CanonicalCCERuntime.submit()` fsyncs acceptance; explicit sync/async ticks in durable mode are routed through that queue; sync/async/scheduler drains fsync claims; and canonical transaction events carry the intake ID for recovery reconciliation. `NSARuntime` exposes `submit_tick()`, `restore_latest()`, pending/uncertain IDs and explicit uncertain resolution. A journal-backed runtime requires stateful trajectory snapshots and must call `restore_latest()` before accepting or executing work after restart; an enabled continuous scheduler is deferred until recovery succeeds.
+The `DurableIntakeJournal` implements the state machine and strict JSON payload validation. `CanonicalCCERuntime.submit()` fsyncs acceptance; explicit sync/async ticks in durable mode are routed through that queue; sync/async/scheduler drains fsync claims; and canonical transaction events carry the intake ID for recovery reconciliation. `NSARuntime` exposes `submit_tick()`, `restore_latest()`, pending/in-flight/uncertain IDs, read-only intake status and explicit uncertain resolution. The canonical runtime keeps both journal writer objects private; callers cannot mutate journal state through runtime attributes. A journal-backed runtime requires stateful trajectory snapshots and must call `restore_latest()` before accepting or executing work after restart; an enabled continuous scheduler is deferred until recovery succeeds.
 
 ## 3. Required runtime integration
 
@@ -63,8 +63,25 @@ The intake and trajectory journals are separate plaintext JSONL files. Newly cre
 - [x] Runtime submission fsyncs before acknowledgement and enforces backpressure.
 - [x] Sync, async and scheduler drains claim and process in the same FIFO order.
 - [x] Intake IDs appear in committed and rejected CCE trajectory records.
-- [ ] Crash injection covers before claim, after claim, during effect, after effect, after state commit, after trajectory append and before terminal intake append.
+- [ ] Complete crash-injection matrix covers every external-effect boundary. Existing tests cover: acceptance before claim (safe FIFO replay), claim before trajectory record (uncertain quarantine), state commit before trajectory append (uncertain quarantine), trajectory append before terminal intake append (reconciliation to processed), and recovery after a truncated intake tail (including a second restart). Still required: explicit crash/fault injection during an external effect and after the provider reports success but before the canonical state commit.
 - [x] Recovery automatically requeues accepted entries, reconciles processed entries, and quarantines unmatched claims as uncertain.
 - [x] Explicit resolution is audited and tested; uncertain entries are never retried by default.
 - [x] Multi-process writers are explicitly excluded by the single-writer deployment contract.
 - [x] Public API and migration behavior are documented; the legacy in-memory queue remains the default volatile profile when no intake journal is configured.
+
+
+## 7. Crash-injection evidence and current API boundary
+
+The integration tests currently exercise these restart windows:
+
+| Failure window | Expected recovery | Test |
+| --- | --- | --- |
+| After accepted+fsync, before claim | Requeue in FIFO order | `test_restart_requires_restore_and_replays_accepted_inputs_in_fifo_order` |
+| After claim, before a matching trajectory event | Quarantine as uncertain; never auto-retry | `test_claimed_input_without_matching_trajectory_becomes_uncertain_not_pending` |
+| After in-memory state commit, before trajectory append | Restore last durable state and quarantine the intake as uncertain | `test_crash_after_state_commit_before_trajectory_append_becomes_uncertain` |
+| After trajectory append, before intake terminal append | Reconcile as processed from the trajectory receipt | `test_restart_reconciles_crash_after_trajectory_append_before_intake_terminal` |
+| Intake journal tail loses claim/terminal records but retains acceptance | Reconcile from trajectory, then survive a second restart | `test_truncated_intake_tail_reconciliation_survives_a_second_restart` |
+
+The matrix is not complete: fault injection inside an external provider call and after provider success but before canonical state commit remains open. These cases are particularly important because a provider may have performed an effect even when the runtime cannot prove that outcome.
+
+Both journal writer objects are private implementation details of `CanonicalCCERuntime`. Public diagnostics expose pending, in-flight, uncertain and trajectory-correlated processed IDs plus per-ID status; they do not expose append/claim/resolve methods. This is an API boundary, not a Python sandbox or security boundary.
