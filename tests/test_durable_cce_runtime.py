@@ -415,3 +415,27 @@ def test_restore_fails_if_trajectory_has_intake_receipt_but_intake_log_was_lost(
     with pytest.raises(ValueError, match="IDs missing from the intake journal"):
         recovered.restore_latest()
     assert recovered.recovery_required
+
+
+
+def test_truncated_intake_tail_reconciliation_survives_a_second_restart(tmp_path):
+    runtime, _trajectory, intake = _runtime(tmp_path)
+    intake_id = runtime.submit(TickInput(observation={"recover_twice": True}))
+    runtime.tick()
+
+    # Retain only the durable acceptance. The trajectory proves the input ran.
+    accepted_record = intake.path.read_text(encoding="utf-8").splitlines()[0]
+    intake.path.write_text(accepted_record + "\n", encoding="utf-8")
+
+    recovered = _restart(tmp_path)
+    recovered.restore_latest()
+    assert recovered.intake_journal.status(intake_id) == "processed"
+    assert recovered.intake_journal.trajectory_processed_ids == (intake_id,)
+
+    # Re-open from disk: accepted -> processed(trajectory) must be a valid
+    # state-machine transition, not merely an in-memory reconciliation.
+    reopened = _restart(tmp_path)
+    reopened.restore_latest()
+    assert reopened.intake_journal.status(intake_id) == "processed"
+    assert reopened.pending_count == 0
+    assert reopened.uncertain_intake_ids == ()
