@@ -119,10 +119,19 @@ class CognitiveTransactionEngine:
         source = state_digest(state)
         return TransitionReceipt(proposal.action_id, source, source, proposal_digest(proposal), False, reason, time(), state.step)
 
+    def _intake_id(self, proposal) -> str | None:
+        metadata = proposal.metadata
+        intake_id = metadata.get("_nsa_intake_id") if isinstance(metadata, Mapping) else None
+        return intake_id if isinstance(intake_id, str) and intake_id else None
+
     def _reject(self, proposal, selected, policy_allowed, reason, events, effect_receipt=None, *, executed=False, execution_result=None):
         """Reject without committing state. ``executed`` records an effect that already ran."""
         receipt = self._proposal_receipt(self.state, proposal, reason)
-        events.append(self._event(EventKind.ROLLBACK, {"reason": reason})); self.trajectory.append(self.state, receipt=receipt, events=events)
+        payload = {"reason": reason}
+        intake_id = self._intake_id(proposal)
+        if intake_id is not None:
+            payload["intake_id"] = intake_id
+        events.append(self._event(EventKind.ROLLBACK, payload)); self.trajectory.append(self.state, receipt=receipt, events=events)
         return CognitiveTransaction(self.state, proposal, selected, policy_allowed, reason, executed, execution_result, receipt, tuple(events), effect_receipt)
 
     def tick(self, *, action_candidates=(), observation=None, semantic_update=None, soft_updates=None, hard_transition=None,
@@ -188,10 +197,10 @@ class CognitiveTransactionEngine:
                 return self._reject(proposal, selected, True, consume_reason, events, effect_receipt, executed=executed, execution_result=execution_result)
         next_state, receipt = self.validator.apply(self.state, proposal)
         if receipt.committed:
-            events.append(self._event(EventKind.STATE_COMMIT, {"source_digest": receipt.source_digest, "target_digest": receipt.target_digest, "effect_id": effect_receipt.effect_id if effect_receipt else None})); self.state = next_state
+            events.append(self._event(EventKind.STATE_COMMIT, {"source_digest": receipt.source_digest, "target_digest": receipt.target_digest, "effect_id": effect_receipt.effect_id if effect_receipt else None, "intake_id": self._intake_id(proposal)})); self.state = next_state
         else:
             if effect_receipt is not None and effect_receipt.committed: effect_receipt = self._compensate(effect_receipt, events)
-            events.append(self._event(EventKind.ROLLBACK, {"reason": receipt.reason}))
+            events.append(self._event(EventKind.ROLLBACK, {"reason": receipt.reason, "intake_id": self._intake_id(proposal)}))
         self.trajectory.append(self.state, receipt=receipt, events=events)
         return CognitiveTransaction(self.state, proposal, selected, allowed, policy_reason, executed, execution_result, receipt, tuple(events), effect_receipt)
 
