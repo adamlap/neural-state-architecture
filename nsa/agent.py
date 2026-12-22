@@ -3,7 +3,7 @@ from __future__ import annotations
 import inspect
 from dataclasses import dataclass, replace
 from typing import Any, Callable, Mapping, Optional, Protocol, Sequence
-from nsa.cce.engine import CCEStatus, ContinuousCognitiveEngine
+from nsa.cce.engine import CCEStatus
 from nsa.cce.canonical_runtime import CanonicalCCERuntime, ConcurrentTransitionError, TickInput
 from nsa.cce.lifecycle import CognitiveInputEvent, StateCheckpointStore
 from nsa.cognition.embodied import ActiveCognition, ActiveCognitionState
@@ -644,7 +644,7 @@ class NSARuntime:
             raise RuntimeError("System 1 is not configured")
         return self.system_one.choose_model(self.state, models, scores=scores)
     @property
-    def cce(self) -> ContinuousCognitiveEngine[CanonicalState]: return self._cce
+    def cce(self) -> CCESchedulerView: return self._cce
     @property
     def canonical_cce(self) -> CanonicalCCERuntime: return self._canonical_cce
     @property
