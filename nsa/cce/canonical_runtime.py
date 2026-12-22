@@ -658,6 +658,9 @@ class CanonicalCCERuntime:
             self._operation_lock.release()
 
     def tick(self, tick: TickInput | None = None) -> CognitiveTransaction:
+        if tick is not None and self.intake_journal is not None:
+            self.submit(tick)
+            tick = None
         return self._execute_sync_tick(tick, update_scheduler=True)
 
     async def tick_async(
@@ -668,6 +671,9 @@ class CanonicalCCERuntime:
     ):
         if self._recovery_required:
             raise PendingIntakeError("restore_latest() is required before CCE transitions")
+        if tick is not None and self.intake_journal is not None:
+            self.submit(tick)
+            tick = None
         if not self._operation_lock.acquire(blocking=False):
             raise ConcurrentTransitionError("a CCE transition is already active")
         try:
