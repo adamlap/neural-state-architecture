@@ -265,6 +265,7 @@ class CanonicalCCERuntime:
         capability_authority: CapabilityAuthority | None = None,
         capability_tokens: Mapping[str, CapabilityToken] | None = None,
         journal: TrajectoryJournal | None = None,
+        intake_journal: DurableIntakeJournal | None = None,
         interval_seconds: float = 0.1,
         enabled: bool = False,
         fail_closed: bool = True,
@@ -295,14 +296,47 @@ class CanonicalCCERuntime:
             trajectory=self._transaction_engine.trajectory,
         )
         self.journal = journal
+        self.intake_journal = intake_journal
         if max_pending < 1:
             raise ValueError("max_pending must be at least 1")
         self.max_pending = int(max_pending)
-        self._pending: deque[TickInput] = deque()
+        if intake_journal is not None:
+            if journal is None:
+                raise ValueError("durable intake requires a trajectory journal")
+            if not journal.persist_state:
+                raise ValueError("durable intake requires trajectory state snapshots")
+            if journal.path.resolve() == intake_journal.path.resolve():
+                raise ValueError("intake and trajectory journals must use different files")
+
+        existing_trajectory = bool(journal and journal.records())
+        if intake_journal is not None:
+            durable_pending = intake_journal.pending()
+            has_intake_history = bool(
+                durable_pending
+                or intake_journal.inflight_ids
+                or intake_journal.uncertain_ids
+                or intake_journal.processed_ids
+            )
+            if has_intake_history and not existing_trajectory:
+                raise ValueError("durable intake history requires its matching trajectory journal")
+            if len(durable_pending) > self.max_pending:
+                raise OverflowError("recovered durable intake exceeds max_pending")
+        else:
+            durable_pending = ()
+
+        self._pending: deque[PendingIntake] = deque(
+            PendingIntake(intake_id, _decode_tick_input(payload))
+            for intake_id, payload in durable_pending
+        )
         self._pending_lock = threading.Lock()
         self._operation_lock = threading.Lock()
+        self._recovery_required = bool(intake_journal is not None and existing_trajectory)
+        if enabled and self._recovery_required:
+            raise PendingIntakeError("restore_latest() is required before starting a journal-backed durable runtime")
         self._tick_input_provider = tick_input_provider
         self._on_state_commit = on_state_commit
+        if journal is not None and not existing_trajectory:
+            journal.append(self._transaction_engine.trajectory.records[0], state=initial_state)
         self._scheduler = ContinuousCognitiveEngine(
             initial_state,
             self._step,
@@ -311,8 +345,6 @@ class CanonicalCCERuntime:
             fail_closed=fail_closed,
         )
         self._scheduler_view = CCESchedulerView(self)
-        if self.journal is not None and not self.journal.records():
-            self.journal.append(self._transaction_engine.trajectory.records[0], state=initial_state)
 
     def _system_one_selector(self, state, candidates):
         if not candidates or self.system_one is None:
