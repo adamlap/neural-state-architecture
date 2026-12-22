@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from collections.abc import Mapping
 from types import MappingProxyType
 import threading
-from typing import Any, Callable, Mapping
+from typing import Any, Callable
 
 from nsa.cce.effects import TwoPhaseExecutor
 from nsa.cce.engine import CCEStatus, ContinuousCognitiveEngine
