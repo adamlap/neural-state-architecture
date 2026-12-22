@@ -85,8 +85,8 @@ def test_restart_requires_restore_and_replays_accepted_inputs_in_fifo_order(tmp_
         if event.payload.get("intake_id")
     }
     assert processed == {first, second}
-    assert intake.status(first) == "processed"
-    assert intake.status(second) == "processed"
+    assert restored_runtime.intake_journal.status(first) == "processed"
+    assert restored_runtime.intake_journal.status(second) == "processed"
 
 
 def test_claimed_input_without_matching_trajectory_becomes_uncertain_not_pending(tmp_path):
