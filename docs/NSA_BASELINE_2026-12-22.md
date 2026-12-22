@@ -84,3 +84,16 @@ Do not mark Phase 0 complete until the outstanding items above are reproduced an
 - PR #130's updated NSA test workflow [50924889696](https://github.com/adamlap/neural-state-architecture/actions/runs/50924889696) was still in progress at report update; the previous tested head passed its full test suite and research sweep.
 - Main gained the salvaged strategic modulation test in commit `d494d27`. Its fresh NSA tests, residency smoke and package runs were still queued/in progress: [NSA tests 50925292988](https://github.com/adamlap/neural-state-architecture/actions/runs/50925292988), [residency 50925292944](https://github.com/adamlap/neural-state-architecture/actions/runs/50925292944), [package 50925292972](https://github.com/adamlap/neural-state-architecture/actions/runs/50925292972).
 - The current evidence registry has a separate integrity/epistemic-status design defect. See the [evidence map](NSA_EVIDENCE_MAP.md#legacy-evidence-registry-audit); the old `results/evidence_manifest.json` must not be used as proof of current whole-system validation.
+
+
+## Follow-up — 2026-12-22
+
+The initial baseline snapshot above was taken before the next implementation and CI cycle. Subsequent verified changes:
+
+- PR #130 (`feat(runtime): close governed evidence feedback loop`) merged to `main` at `140dd437b61199f03b5d9a1c5ce1c72cb2224bf6`.
+- Main NSA CI run [50928716014](https://github.com/adamlap/neural-state-architecture/actions/runs/50928716014) passed: 1,695 tests passed, 12 skipped, 1 warning; focused SNM tests (18), configurable SNM runtime tests (7), and HSF unit tests (32) passed. CCE runtime invariants, self-state smoke, native transformer probe and temporal attention sweep also passed. HSF research benchmarks were intentionally skipped by the workflow's opt-in flag.
+- Main package build and isolated install [50928715998](https://github.com/adamlap/neural-state-architecture/actions/runs/50928715998) passed. Residency smoke [50928716023](https://github.com/adamlap/neural-state-architecture/actions/runs/50928716023) passed.
+- Added [NSA temporal attention results](NSA_TEMPORAL_ATTENTION_RESULTS_2026-12-22.md). The complete raw 27-file JSON artifact is attached to [run 50928716014](https://github.com/adamlap/neural-state-architecture/actions/runs/50928716014). The report records both positive and negative findings: persistent change-point selection generalizes across held-out seeds in the synthetic benchmark; transient pulses are systematically missed; task-conditioned results are sensitive to the correctness of the supplied goal prior.
+- PR #131 is the first implementation increment toward one canonical runtime. It consolidates the CCE scheduler and transition writer, bounds queued intake, rejects unsafe restore/checkpoint operations, and synchronizes the public facade state. Its first tested revision passed the full test suite and package build; a clean follow-up run is in progress after removing temporary workflow branch filters.
+
+Current main after the report addition: `138f7d0a0413d0a9aeaced10a98e19d494013b76`. The Phase 0 exit gate is still open because the complete runtime call graph/state-owner inventory, reference experiment reproduction, and historical/invalid benchmark registry remain unfinished.
