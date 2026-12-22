@@ -69,7 +69,12 @@ def record_to_dict(record: TrajectoryRecord, *, state: CanonicalState | None = N
 
 
 class TrajectoryJournal:
-    """Append-only JSONL journal with a verifiable record hash chain and replay."""
+    """Single-writer JSONL journal with hash-chain verification and trajectory replay.
+
+    The process-local lock serializes threads, not multiple processes. The hash chain
+    detects edits/reordering within a retained file, but without an external trusted
+    anchor it does not prevent whole-file replacement or tail truncation.
+    """
 
     def __init__(self, path: str | Path, *, persist_state: bool = True) -> None:
         self.path = Path(path)
