@@ -16,6 +16,7 @@ from nsa.cce.events import CognitiveEvent, EventKind
 from nsa.cognition.interfaces import ActionCandidate
 from nsa.core.capabilities import CapabilityAuthority, CapabilityToken
 from nsa.core.state import CanonicalState
+from nsa.core.transition import state_digest
 from nsa.cognition.system_one_runtime import SystemOneController
 
 
@@ -279,7 +280,7 @@ class CanonicalCCERuntime:
             self._operation_lock.release()
 
     def restore_latest(self) -> CanonicalState | None:
-        """Restore the latest state from the journal; full trajectory replay is not yet implemented."""
+        """Verify and restore the latest state together with its complete journal trajectory."""
         if self.journal is None:
             return None
         if not self._operation_lock.acquire(blocking=False):
@@ -288,10 +289,27 @@ class CanonicalCCERuntime:
             with self._pending_lock:
                 if self._pending:
                     raise PendingIntakeError("cannot restore while CCE intake is pending")
+            verified, reason = self.journal.verify()
+            if not verified:
+                raise ValueError(f"trajectory journal verification failed: {reason}")
             restored = self.journal.latest_state()
             if restored is None:
                 return None
+            trajectory = self.journal.replay_trajectory()
+            if trajectory.latest.step != restored.step or trajectory.latest.state_digest != state_digest(restored):
+                raise ValueError("replayed trajectory does not match the latest canonical state snapshot")
+            event_counter = 0
+            for event in trajectory.events():
+                if event.event_id.startswith("evt-"):
+                    suffix = event.event_id.rsplit("-", 1)[-1]
+                    if suffix.isdigit():
+                        event_counter = max(event_counter, int(suffix))
             self._transaction_engine.state = restored
+            self._transaction_engine.trajectory = trajectory
+            self._transaction_engine._event_counter = event_counter
+            self._async_transaction_engine.state = restored
+            self._async_transaction_engine.trajectory = trajectory
+            self._async_transaction_engine._event_counter = event_counter
             self._sync_engine_views(restored)
             return restored
         finally:
