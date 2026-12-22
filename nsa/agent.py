@@ -172,8 +172,10 @@ class NSARuntime:
     def pending_intake_count(self) -> int:
         return self._canonical_cce.pending_count
 
-    def _submit_canonical(self, tick: TickInput):
-        """Queue a typed transition and opportunistically commit the oldest intake."""
+    def _submit_canonical(self, tick: TickInput, *, require_commit: bool = False):
+        """Submit a typed transition; strict callers fail without queueing when busy."""
+        if require_commit:
+            return self._canonical_cce.tick(tick)
         self._canonical_cce.submit(tick)
         try:
             return self._canonical_cce.tick()
@@ -223,7 +225,7 @@ class NSARuntime:
 
     def observe(self, payload: Any, *, source: str = "text", confidence: float = 1.0, provenance: str = "local",
                 integrity: Optional[IntegrityLabel] = None, envelope: Optional[IngressEnvelope] = None, extract: bool = True,
-                index_lines: bool = True) -> None:
+                index_lines: bool = True, _require_commit: bool = False) -> None:
         if envelope is not None:
             if self.ingress is None:
                 raise RuntimeError("an envelope was supplied but no IngressAuthority is configured")
@@ -235,7 +237,6 @@ class NSARuntime:
             integrity = IntegrityLabel.UNTRUSTED if source in self.config.untrusted_sources else IntegrityLabel.TRUSTED
         if envelope is None and self.config.require_signed_ingress:
             integrity = IntegrityLabel.UNTRUSTED       # a TRUSTED label needs a verified envelope
-        self.history.append(CognitiveInputEvent(payload, source=source, confidence=confidence, provenance=provenance, integrity=integrity))
         self._submit_canonical(
             TickInput(
                 observation={"payload_digest": content_digest(payload), "source": source},
@@ -243,8 +244,10 @@ class NSARuntime:
                 reason="agent observation",
                 provenance_source=source,
                 metadata={"provenance": provenance, "integrity": integrity.value},
-            )
+            ),
+            require_commit=_require_commit,
         )
+        self.history.append(CognitiveInputEvent(payload, source=source, confidence=confidence, provenance=provenance, integrity=integrity))
         self._run_cognitive_transition(payload, confidence=confidence)
         if index_lines and self.config.retrieve_lines and isinstance(payload, str):
             self._index_lines(payload)
@@ -559,9 +562,7 @@ class NSARuntime:
 
     def step(self, prompt: str, *, action: str = "generate", capabilities: Sequence[str] = (), protected_data: Sequence[str] = (), memory_keys: Sequence[str] = (), auto_memory: bool = False, remember_prompt: bool = True,
              retrieval_query: Optional[str] = None) -> AgentResult:
-        self.observe(prompt, extract=remember_prompt, index_lines=False)
-        if self._canonical_cce.pending_count:
-            raise ConcurrentTransitionError("prompt observation is queued; retry step after canonical intake commits")
+        self.observe(prompt, extract=remember_prompt, index_lines=False, _require_commit=True)
         query = prompt if retrieval_query is None else retrieval_query      # text used for key/line retrieval (e.g. the question without answer-format instructions)
         if auto_memory and not memory_keys:
             memory_keys = self.memory_keys_for(query)
