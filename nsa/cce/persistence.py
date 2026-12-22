@@ -256,12 +256,14 @@ class TrajectoryJournal:
 
             return CognitiveTrajectory.from_records(restored_records)
 
-    def restore_snapshot(self) -> tuple[CanonicalState | None, CognitiveTrajectory | None]:
-        """Atomically verify and reconstruct the latest state and complete trajectory."""
+    def restore_snapshot(self, *, allow_legacy: bool = False) -> tuple[CanonicalState | None, CognitiveTrajectory | None]:
+        """Atomically verify and reconstruct state/trajectory; legacy v2 requires explicit opt-in."""
         with self._lock:
             verified, reason = self.verify()
             if not verified:
                 raise ValueError(reason)
+            if "legacy v2" in reason and not allow_legacy:
+                raise ValueError("legacy v2 journal has no historical hash chain; pass allow_legacy=True to restore")
             records = self.records()
             if not records:
                 return None, None
