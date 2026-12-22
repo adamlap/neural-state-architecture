@@ -1,27 +1,27 @@
 """Canonical CCE runtime composition."""
 from __future__ import annotations
 
-from collections import deque
-from dataclasses import dataclass
-from collections.abc import Mapping
-from types import MappingProxyType
+import math
 import threading
-from typing import Any, Callable, Mapping
+from collections import deque
+from collections.abc import Mapping
+from dataclasses import dataclass
+from types import MappingProxyType
+from typing import Any, Callable
 
+from nsa.cce.async_transaction import AsyncCognitiveTransactionEngine
 from nsa.cce.effects import TwoPhaseExecutor
 from nsa.cce.engine import CCEStatus, ContinuousCognitiveEngine
-from nsa.cce.persistence import TrajectoryJournal
-from nsa.cce.transaction import CognitiveTransaction, CognitiveTransactionEngine
-from nsa.cce.async_transaction import AsyncCognitiveTransactionEngine
-from nsa.cce.trajectory import CognitiveTrajectory, TrajectoryRecord
 from nsa.cce.events import CognitiveEvent, EventKind
+from nsa.cce.intake import DurableIntakeJournal
+from nsa.cce.persistence import TrajectoryJournal
+from nsa.cce.trajectory import CognitiveTrajectory, TrajectoryRecord
+from nsa.cce.transaction import CognitiveTransaction, CognitiveTransactionEngine
 from nsa.cognition.interfaces import ActionCandidate
 from nsa.core.capabilities import CapabilityAuthority, CapabilityToken
 from nsa.core.state import CanonicalState
 from nsa.core.transition import state_digest
 from nsa.cognition.system_one_runtime import SystemOneController
-
-
 
 
 @dataclass(frozen=True)
@@ -116,6 +116,170 @@ class TickInput:
     metadata: Mapping[str, Any] | None = None
 
 
+
+@dataclass(frozen=True)
+class PendingIntake:
+    intake_id: str | None
+    tick: TickInput
+
+
+def _json_safe(value: Any, *, path: str = "tick") -> Any:
+    """Normalize deterministic JSON values for durable TickInput persistence."""
+    if value is None or isinstance(value, (str, bool, int)):
+        return value
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            raise ValueError(f"{path} contains a non-finite float")
+        return value
+    if isinstance(value, Mapping):
+        normalized = {}
+        for key, item in value.items():
+            if not isinstance(key, str):
+                raise TypeError(f"{path} mapping keys must be strings")
+            normalized[key] = _json_safe(item, path=f"{path}.{key}")
+        return normalized
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(item, path=f"{path}[{index}]") for index, item in enumerate(value)]
+    raise TypeError(f"{path} contains a non-JSON value: {type(value).__name__}")
+
+
+def _encode_tick_input(tick: TickInput) -> dict[str, Any]:
+    if not isinstance(tick.action_id, str) or not isinstance(tick.reason, str):
+        raise TypeError("TickInput action_id and reason must be strings")
+    if tick.provenance_source is not None and not isinstance(tick.provenance_source, str):
+        raise TypeError("TickInput provenance_source must be a string or null")
+    if tick.evidence_id is not None and not isinstance(tick.evidence_id, str):
+        raise TypeError("TickInput evidence_id must be a string or null")
+    if tick.metadata is not None and not isinstance(tick.metadata, Mapping):
+        raise TypeError("TickInput metadata must be a mapping or null")
+    if tick.soft_updates is not None:
+        if not isinstance(tick.soft_updates, Mapping):
+            raise TypeError("TickInput soft_updates must be a mapping or null")
+        for key, value in tick.soft_updates.items():
+            if not isinstance(key, str) or type(value) not in (int, float) or not math.isfinite(value):
+                raise ValueError("TickInput soft_updates must contain finite numeric values with string keys")
+    if not isinstance(tick.action_candidates, (list, tuple)):
+        raise TypeError("TickInput action_candidates must be a sequence")
+    encoded_candidates = []
+    for index, candidate in enumerate(tick.action_candidates):
+        if not isinstance(candidate, ActionCandidate):
+            raise TypeError(f"action_candidates[{index}] must be an ActionCandidate")
+        if not isinstance(candidate.action_id, str):
+            raise TypeError(f"action_candidates[{index}].action_id must be a string")
+        if (
+            type(candidate.expected_utility) not in (int, float)
+            or type(candidate.risk) not in (int, float)
+            or not math.isfinite(candidate.expected_utility)
+            or not math.isfinite(candidate.risk)
+        ):
+            raise ValueError(f"action_candidates[{index}] must have finite numeric scores")
+        if type(candidate.reversible) is not bool:
+            raise TypeError(f"action_candidates[{index}].reversible must be a bool")
+        if not all(isinstance(capability, str) for capability in candidate.required_capabilities):
+            raise TypeError(f"action_candidates[{index}].required_capabilities must be strings")
+        encoded_candidates.append(
+            {
+                "action_id": candidate.action_id,
+                "payload": _json_safe(candidate.payload, path=f"action_candidates[{index}].payload"),
+                "expected_utility": float(candidate.expected_utility),
+                "risk": float(candidate.risk),
+                "reversible": candidate.reversible,
+                "required_capabilities": list(candidate.required_capabilities),
+            }
+        )
+    return {
+        "schema": "nsa.tick-input.v1",
+        "observation": _json_safe(tick.observation, path="observation"),
+        "semantic_update": _json_safe(tick.semantic_update, path="semantic_update"),
+        "soft_updates": _json_safe(tick.soft_updates, path="soft_updates"),
+        "action_candidates": encoded_candidates,
+        "action_id": tick.action_id,
+        "reason": tick.reason,
+        "provenance_source": tick.provenance_source,
+        "evidence_id": tick.evidence_id,
+        "metadata": _json_safe(tick.metadata, path="metadata"),
+    }
+
+def _decode_tick_input(payload: Mapping[str, Any]) -> TickInput:
+    expected = {
+        "schema", "observation", "semantic_update", "soft_updates", "action_candidates",
+        "action_id", "reason", "provenance_source", "evidence_id", "metadata",
+    }
+    if set(payload) != expected or payload.get("schema") != "nsa.tick-input.v1":
+        raise ValueError("unsupported durable TickInput schema")
+    soft_updates = payload["soft_updates"]
+    if soft_updates is not None:
+        if not isinstance(soft_updates, Mapping):
+            raise ValueError("durable soft_updates must be a mapping or null")
+        normalized_soft_updates = {}
+        for key, value in soft_updates.items():
+            if not isinstance(key, str) or type(value) not in (int, float) or not math.isfinite(value):
+                raise ValueError("durable soft_updates must contain finite numeric values with string keys")
+            normalized_soft_updates[key] = float(value)
+        soft_updates = normalized_soft_updates
+    metadata = payload["metadata"]
+    if metadata is not None and not isinstance(metadata, Mapping):
+        raise ValueError("durable metadata must be a mapping or null")
+    candidates = payload["action_candidates"]
+    if not isinstance(candidates, list):
+        raise ValueError("durable action_candidates must be a list")
+    decoded_candidates = []
+    candidate_keys = {
+        "action_id", "payload", "expected_utility", "risk", "reversible", "required_capabilities",
+    }
+    for index, candidate in enumerate(candidates):
+        if not isinstance(candidate, Mapping) or set(candidate) != candidate_keys:
+            raise ValueError(f"invalid durable action candidate at index {index}")
+        capabilities = candidate["required_capabilities"]
+        if not isinstance(capabilities, list) or not all(isinstance(item, str) for item in capabilities):
+            raise ValueError(f"invalid required_capabilities at action candidate {index}")
+        if type(candidate["reversible"]) is not bool:
+            raise ValueError(f"invalid reversible flag at action candidate {index}")
+        if not isinstance(candidate["action_id"], str):
+            raise ValueError(f"invalid action_id at action candidate {index}")
+        if (
+            type(candidate["expected_utility"]) not in (int, float)
+            or type(candidate["risk"]) not in (int, float)
+            or not math.isfinite(candidate["expected_utility"])
+            or not math.isfinite(candidate["risk"])
+        ):
+            raise ValueError(f"invalid numeric scores at action candidate {index}")
+        decoded_candidates.append(
+            ActionCandidate(
+                action_id=candidate["action_id"],
+                payload=candidate["payload"],
+                expected_utility=float(candidate["expected_utility"]),
+                risk=float(candidate["risk"]),
+                reversible=candidate["reversible"],
+                required_capabilities=tuple(capabilities),
+            )
+        )
+    for field in ("action_id", "reason"):
+        if not isinstance(payload[field], str):
+            raise ValueError(f"durable {field} must be a string")
+    for field in ("provenance_source", "evidence_id"):
+        if payload[field] is not None and not isinstance(payload[field], str):
+            raise ValueError(f"durable {field} must be a string or null")
+    return TickInput(
+        observation=payload["observation"],
+        semantic_update=payload["semantic_update"],
+        soft_updates=soft_updates,
+        action_candidates=tuple(decoded_candidates),
+        action_id=payload["action_id"],
+        reason=payload["reason"],
+        provenance_source=payload["provenance_source"],
+        evidence_id=payload["evidence_id"],
+        metadata=metadata,
+    )
+
+
+def _metadata_with_intake_id(item: PendingIntake) -> Mapping[str, Any] | None:
+    metadata = dict(item.tick.metadata or {})
+    if item.intake_id is not None:
+        metadata["_nsa_intake_id"] = item.intake_id
+    return metadata or None
+
+
 class ConcurrentTransitionError(RuntimeError):
     """Raised when a second CCE state transition overlaps an active one."""
 
@@ -145,6 +309,7 @@ class CanonicalCCERuntime:
         capability_authority: CapabilityAuthority | None = None,
         capability_tokens: Mapping[str, CapabilityToken] | None = None,
         journal: TrajectoryJournal | None = None,
+        intake_journal: DurableIntakeJournal | None = None,
         interval_seconds: float = 0.1,
         enabled: bool = False,
         fail_closed: bool = True,
@@ -174,15 +339,51 @@ class CanonicalCCERuntime:
             capability_tokens=capability_tokens,
             trajectory=self._transaction_engine.trajectory,
         )
-        self.journal = journal
+        self._journal = journal
+        self._intake_journal = intake_journal
         if max_pending < 1:
             raise ValueError("max_pending must be at least 1")
         self.max_pending = int(max_pending)
-        self._pending: deque[TickInput] = deque()
+        if intake_journal is not None:
+            if journal is None:
+                raise ValueError("durable intake requires a trajectory journal")
+            if not journal.persist_state:
+                raise ValueError("durable intake requires trajectory state snapshots")
+            if not journal.fsync:
+                raise ValueError("durable intake requires an fsync-enabled trajectory journal")
+            if journal.path.resolve() == intake_journal.path.resolve():
+                raise ValueError("intake and trajectory journals must use different files")
+
+        existing_trajectory = bool(journal and journal.records())
+        if intake_journal is not None:
+            durable_pending = intake_journal.pending()
+            has_intake_history = bool(
+                durable_pending
+                or intake_journal.inflight_ids
+                or intake_journal.uncertain_ids
+                or intake_journal.processed_ids
+            )
+            if has_intake_history and not existing_trajectory:
+                raise ValueError("durable intake history requires its matching trajectory journal")
+            if len(durable_pending) > self.max_pending:
+                raise OverflowError("recovered durable intake exceeds max_pending")
+        else:
+            durable_pending = ()
+
+        self._pending: deque[PendingIntake] = deque(
+            PendingIntake(intake_id, _decode_tick_input(payload))
+            for intake_id, payload in durable_pending
+        )
         self._pending_lock = threading.Lock()
         self._operation_lock = threading.Lock()
+        self._recovery_required = bool(intake_journal is not None and existing_trajectory)
+        self._start_after_recovery = bool(enabled and self._recovery_required)
+        if self._recovery_required:
+            enabled = False
         self._tick_input_provider = tick_input_provider
         self._on_state_commit = on_state_commit
+        if journal is not None and not existing_trajectory:
+            journal.append(self._transaction_engine.trajectory.records[0], state=initial_state)
         self._scheduler = ContinuousCognitiveEngine(
             initial_state,
             self._step,
@@ -191,8 +392,6 @@ class CanonicalCCERuntime:
             fail_closed=fail_closed,
         )
         self._scheduler_view = CCESchedulerView(self)
-        if self.journal is not None and not self.journal.records():
-            self.journal.append(self._transaction_engine.trajectory.records[0], state=initial_state)
 
     def _system_one_selector(self, state, candidates):
         if not candidates or self.system_one is None:
@@ -205,13 +404,21 @@ class CanonicalCCERuntime:
             None,
         )
 
-    def _take_pending(self, explicit: TickInput | None) -> TickInput | None:
+    def _take_pending(self, explicit: TickInput | None) -> PendingIntake | None:
         with self._pending_lock:
             if explicit is not None:
                 if self._pending:
                     raise PendingIntakeError("process queued CCE intake before an explicit tick")
-                return explicit
-            return self._pending.popleft() if self._pending else None
+                return PendingIntake(None, explicit)
+            if not self._pending:
+                return None
+            item = self._pending[0]
+            if item.intake_id is not None:
+                if self._intake_journal is None:
+                    raise RuntimeError("durable intake item has no intake journal")
+                # Claim is fsynced before removing the item or invoking any effect.
+                self._intake_journal.claim(item.intake_id)
+            return self._pending.popleft()
 
     def _sync_engine_views(
         self,
@@ -266,6 +473,64 @@ class CanonicalCCERuntime:
             return len(self._pending)
 
     @property
+    def durable_intake_enabled(self) -> bool:
+        return self._intake_journal is not None
+
+    @property
+    def pending_intake_ids(self) -> tuple[str, ...]:
+        if self._intake_journal is None:
+            return ()
+        return tuple(intake_id for intake_id, _payload in self._intake_journal.pending())
+
+    @property
+    def inflight_intake_ids(self) -> tuple[str, ...]:
+        return self._intake_journal.inflight_ids if self._intake_journal is not None else ()
+
+    @property
+    def uncertain_intake_ids(self) -> tuple[str, ...]:
+        return self._intake_journal.uncertain_ids if self._intake_journal is not None else ()
+
+    @property
+    def trajectory_processed_intake_ids(self) -> tuple[str, ...]:
+        return self._intake_journal.trajectory_processed_ids if self._intake_journal is not None else ()
+
+    def intake_status(self, intake_id: str) -> str | None:
+        """Read an intake state without exposing the mutable journal writer."""
+        return self._intake_journal.status(intake_id) if self._intake_journal is not None else None
+
+    @property
+    def recovery_required(self) -> bool:
+        return self._recovery_required
+
+    def resolve_uncertain_intake(self, intake_id: str, *, outcome: str) -> None:
+        """Resolve an ambiguous durable input; retry requires explicit not_applied."""
+        if self._intake_journal is None:
+            raise RuntimeError("durable intake is not configured")
+        if outcome not in {"applied", "not_applied"}:
+            raise ValueError("outcome must be 'applied' or 'not_applied'")
+        with self._pending_lock:
+            if self._recovery_required:
+                raise PendingIntakeError("restore_latest() is required before resolving intake")
+            if self._intake_journal.status(intake_id) != "uncertain":
+                raise ValueError(f"intake {intake_id!r} is not uncertain")
+            if outcome == "not_applied" and len(self._pending) >= self.max_pending:
+                raise OverflowError("CCE intake queue is full")
+            try:
+                self._intake_journal.resolve_uncertain(intake_id, outcome=outcome)
+                if outcome == "not_applied":
+                    recovered = next(
+                        ((key, payload) for key, payload in self._intake_journal.pending() if key == intake_id),
+                        None,
+                    )
+                    if recovered is None:
+                        raise RuntimeError("resolved intake was not returned to the pending journal")
+                    key, payload = recovered
+                    self._pending.append(PendingIntake(key, _decode_tick_input(payload)))
+            except BaseException:
+                self._recovery_required = True
+                raise
+
+    @property
     def transition_in_progress(self) -> bool:
         """Whether a sync, async or scheduler transition currently owns the writer gate."""
         return self._operation_lock.locked()
@@ -276,6 +541,8 @@ class CanonicalCCERuntime:
             raise ConcurrentTransitionError("cannot checkpoint while a CCE transition is active")
         try:
             with self._pending_lock:
+                if self._recovery_required:
+                    raise PendingIntakeError("restore_latest() is required before checkpointing")
                 if self._pending:
                     raise RuntimeError("cannot checkpoint while CCE intake is pending")
                 return self._transaction_engine.state
@@ -290,7 +557,7 @@ class CanonicalCCERuntime:
         """
         if not isinstance(state, CanonicalState):
             raise TypeError("state must be a CanonicalState")
-        if self.journal is not None:
+        if self._journal is not None:
             raise RuntimeError("use restore_latest() for journal-backed runtimes")
         if not self._operation_lock.acquire(blocking=False):
             raise ConcurrentTransitionError("cannot restore while a CCE transition is active")
@@ -313,15 +580,17 @@ class CanonicalCCERuntime:
     def restore_latest(self, *, allow_legacy: bool = False) -> CanonicalState | None:
         """Verify and restore state/trajectory; legacy v2 journals require explicit opt-in."""
 
-        if self.journal is None:
+        if self._journal is None:
             return None
         if not self._operation_lock.acquire(blocking=False):
             raise ConcurrentTransitionError("cannot restore while a CCE transition is active")
         try:
             with self._pending_lock:
-                if self._pending:
-                    raise PendingIntakeError("cannot restore while CCE intake is pending")
-            restored, trajectory = self.journal.restore_snapshot(allow_legacy=allow_legacy)
+                if self._pending and self._intake_journal is None:
+                    raise PendingIntakeError("cannot restore while volatile CCE intake is pending")
+                if self._intake_journal is not None:
+                    self._recovery_required = True
+            restored, trajectory = self._journal.restore_snapshot(allow_legacy=allow_legacy)
             if restored is None or trajectory is None:
                 return None
             if trajectory.latest.step != restored.step or trajectory.latest.state_digest != state_digest(restored):
@@ -339,18 +608,99 @@ class CanonicalCCERuntime:
             self._async_transaction_engine.trajectory = trajectory
             self._async_transaction_engine._event_counter = event_counter
             self._sync_engine_views(restored)
+            if self._intake_journal is not None:
+                processed_ids: set[str] = set()
+                for event in trajectory.events():
+                    if event.kind not in (EventKind.STATE_COMMIT, EventKind.ROLLBACK):
+                        continue
+                    if not isinstance(event.payload, Mapping):
+                        continue
+                    intake_id = event.payload.get("intake_id")
+                    if isinstance(intake_id, str):
+                        if intake_id in processed_ids:
+                            raise ValueError(f"duplicate durable intake ID in CCE trajectory: {intake_id}")
+                        processed_ids.add(intake_id)
+                intake_valid, intake_reason = self._intake_journal.verify()
+                if not intake_valid:
+                    raise ValueError(f"intake journal verification failed: {intake_reason}")
+                retained_intake_ids = set(self._intake_journal.intake_ids)
+                orphaned_receipts = processed_ids - retained_intake_ids
+                if orphaned_receipts:
+                    raise ValueError(
+                        "verified CCE trajectory contains intake IDs missing from the intake journal: "
+                        + ", ".join(sorted(orphaned_receipts))
+                    )
+                missing_receipts = set(self._intake_journal.trajectory_processed_ids) - processed_ids
+                if missing_receipts:
+                    raise ValueError(
+                        "intake journal contains processed IDs missing from the verified CCE trajectory: "
+                        + ", ".join(sorted(missing_receipts))
+                    )
+                self._intake_journal.reconcile(processed_ids)
+                recovered_pending = self._intake_journal.pending()
+                if len(recovered_pending) > self.max_pending:
+                    raise OverflowError("recovered durable intake exceeds max_pending")
+                with self._pending_lock:
+                    self._pending = deque(
+                        PendingIntake(intake_id, _decode_tick_input(payload))
+                        for intake_id, payload in recovered_pending
+                    )
+                    self._recovery_required = False
             return restored
         finally:
             self._operation_lock.release()
+            if self._start_after_recovery and not self._recovery_required:
+                self._start_after_recovery = False
+                self.start()
 
-    def submit(self, tick: TickInput) -> None:
-        """Queue an observation/transition input without waiting for an active effect."""
+    def submit(self, tick: TickInput) -> str | None:
+        """Queue an input; durable mode fsyncs acceptance before returning its ID."""
         if not isinstance(tick, TickInput):
             raise TypeError("tick must be a TickInput")
+        payload = _encode_tick_input(tick) if self._intake_journal is not None else None
         with self._pending_lock:
+            if self._recovery_required:
+                raise PendingIntakeError("restore_latest() is required before accepting new durable intake")
             if len(self._pending) >= self.max_pending:
                 raise OverflowError("CCE intake queue is full")
-            self._pending.append(tick)
+            intake_id = None
+            if self._intake_journal is not None:
+                try:
+                    intake_id = self._intake_journal.accept(payload)
+                except BaseException:
+                    self._recovery_required = True
+                    raise
+            self._pending.append(PendingIntake(intake_id, tick))
+            return intake_id
+
+    def _run_sync_item(
+        self,
+        item: PendingIntake | None,
+        *,
+        update_scheduler: bool,
+    ) -> CognitiveTransaction:
+        if item is None:
+            result = self._transaction_engine.tick()
+        else:
+            tick_input = item.tick
+            result = self._transaction_engine.tick(
+                observation=tick_input.observation,
+                semantic_update=tick_input.semantic_update,
+                soft_updates=tick_input.soft_updates,
+                action_candidates=tick_input.action_candidates,
+                action_id=tick_input.action_id,
+                reason=tick_input.reason,
+                provenance_source=tick_input.provenance_source,
+                evidence_id=tick_input.evidence_id,
+                metadata=_metadata_with_intake_id(item),
+            )
+        state = self._transaction_engine.state
+        self._sync_engine_views(state, update_scheduler=update_scheduler)
+        if result is not None and self._journal is not None:
+            self._journal.append(self._transaction_engine.trajectory.latest, state=state)
+            if item is not None and item.intake_id is not None:
+                self._intake_journal.mark_processed(item.intake_id, detail="CCE trajectory record appended")
+        return result
 
     def _execute_sync_tick(
         self,
@@ -358,33 +708,121 @@ class CanonicalCCERuntime:
         *,
         update_scheduler: bool,
     ) -> CognitiveTransaction:
+        if self._recovery_required:
+            raise PendingIntakeError("restore_latest() is required before CCE transitions")
         if not self._operation_lock.acquire(blocking=False):
             raise ConcurrentTransitionError("a CCE transition is already active")
         try:
             item = self._take_pending(tick)
-            if item is None:
-                result = self._transaction_engine.tick()
-            else:
-                result = self._transaction_engine.tick(
-                    observation=item.observation,
-                    semantic_update=item.semantic_update,
-                    soft_updates=item.soft_updates,
-                    action_candidates=item.action_candidates,
-                    action_id=item.action_id,
-                    reason=item.reason,
-                    provenance_source=item.provenance_source,
-                    evidence_id=item.evidence_id,
-                    metadata=item.metadata,
+            return self._run_sync_item(item, update_scheduler=update_scheduler)
+        except BaseException:
+            if self._intake_journal is not None:
+                self._recovery_required = True
+            raise
+        finally:
+            self._operation_lock.release()
+
+    def submit_and_tick(self, tick: TickInput) -> tuple[str, CognitiveTransaction]:
+        """Accept, claim and execute one durable input atomically against the CCE writer gate."""
+        if self._intake_journal is None:
+            raise RuntimeError("submit_and_tick requires a durable intake journal")
+        if not isinstance(tick, TickInput):
+            raise TypeError("tick must be a TickInput")
+        payload = _encode_tick_input(tick)
+        if self._recovery_required:
+            raise PendingIntakeError("restore_latest() is required before CCE transitions")
+        if not self._operation_lock.acquire(blocking=False):
+            raise ConcurrentTransitionError("a CCE transition is already active")
+        try:
+            with self._pending_lock:
+                if self._recovery_required:
+                    raise PendingIntakeError("restore_latest() is required before CCE transitions")
+                if self._pending or self._intake_journal.pending():
+                    raise PendingIntakeError("strict durable transition requires an empty intake queue")
+                try:
+                    intake_id = self._intake_journal.accept(payload)
+                except BaseException:
+                    self._recovery_required = True
+                    raise
+                try:
+                    self._intake_journal.claim(intake_id)
+                except BaseException:
+                    if self._intake_journal.status(intake_id) == "accepted":
+                        self._pending.append(PendingIntake(intake_id, tick))
+                    self._recovery_required = True
+                    raise
+            try:
+                result = self._run_sync_item(PendingIntake(intake_id, tick), update_scheduler=True)
+            except BaseException:
+                self._recovery_required = True
+                raise
+            return intake_id, result
+        finally:
+            self._operation_lock.release()
+
+    async def submit_and_tick_async(
+        self,
+        tick: TickInput,
+        *,
+        executor=None,
+    ) -> tuple[str, CognitiveTransaction]:
+        """Accept, claim and execute one durable input under the canonical writer gate."""
+        if self._intake_journal is None:
+            raise RuntimeError("submit_and_tick_async requires a durable intake journal")
+        if not isinstance(tick, TickInput):
+            raise TypeError("tick must be a TickInput")
+        payload = _encode_tick_input(tick)
+        if self._recovery_required:
+            raise PendingIntakeError("restore_latest() is required before CCE transitions")
+        if not self._operation_lock.acquire(blocking=False):
+            raise ConcurrentTransitionError("a CCE transition is already active")
+        try:
+            with self._pending_lock:
+                if self._recovery_required:
+                    raise PendingIntakeError("restore_latest() is required before CCE transitions")
+                if self._pending or self._intake_journal.pending():
+                    raise PendingIntakeError("strict durable transition requires an empty intake queue")
+                try:
+                    intake_id = self._intake_journal.accept(payload)
+                except BaseException:
+                    self._recovery_required = True
+                    raise
+                try:
+                    self._intake_journal.claim(intake_id)
+                except BaseException:
+                    if self._intake_journal.status(intake_id) == "accepted":
+                        self._pending.append(PendingIntake(intake_id, tick))
+                    self._recovery_required = True
+                    raise
+            try:
+                result = await self._async_transaction_engine.tick_async(
+                    observation=tick.observation,
+                    semantic_update=tick.semantic_update,
+                    soft_updates=tick.soft_updates,
+                    action_candidates=tick.action_candidates,
+                    action_id=tick.action_id,
+                    reason=tick.reason,
+                    provenance_source=tick.provenance_source,
+                    evidence_id=tick.evidence_id,
+                    metadata=_metadata_with_intake_id(PendingIntake(intake_id, tick)),
+                    executor=executor,
                 )
-            state = self._transaction_engine.state
-            self._sync_engine_views(state, update_scheduler=update_scheduler)
-            if result is not None and self.journal is not None:
-                self.journal.append(self._transaction_engine.trajectory.latest, state=state)
-            return result
+                state = self._async_transaction_engine.state
+                self._transaction_engine.state = state
+                self._sync_engine_views(state, source="async")
+                if self._journal is not None:
+                    self._journal.append(self._transaction_engine.trajectory.latest, state=state)
+                    self._intake_journal.mark_processed(intake_id, detail="CCE trajectory record appended")
+                return intake_id, result
+            except BaseException:
+                self._recovery_required = True
+                raise
         finally:
             self._operation_lock.release()
 
     def tick(self, tick: TickInput | None = None) -> CognitiveTransaction:
+        if tick is not None and self._intake_journal is not None:
+            return self.submit_and_tick(tick)[1]
         return self._execute_sync_tick(tick, update_scheduler=True)
 
     async def tick_async(
@@ -393,28 +831,40 @@ class CanonicalCCERuntime:
         *,
         executor: Callable | None = None,
     ):
+        if tick is not None and self._intake_journal is not None:
+            _intake_id, result = await self.submit_and_tick_async(tick, executor=executor)
+            return result
+        if self._recovery_required:
+            raise PendingIntakeError("restore_latest() is required before CCE transitions")
         if not self._operation_lock.acquire(blocking=False):
             raise ConcurrentTransitionError("a CCE transition is already active")
         try:
-            item = self._take_pending(tick) or TickInput()
+            item = self._take_pending(tick) or PendingIntake(None, TickInput())
+            tick_input = item.tick
             result = await self._async_transaction_engine.tick_async(
-                observation=item.observation,
-                semantic_update=item.semantic_update,
-                soft_updates=item.soft_updates,
-                action_candidates=item.action_candidates,
-                action_id=item.action_id,
-                reason=item.reason,
-                provenance_source=item.provenance_source,
-                evidence_id=item.evidence_id,
-                metadata=item.metadata,
+                observation=tick_input.observation,
+                semantic_update=tick_input.semantic_update,
+                soft_updates=tick_input.soft_updates,
+                action_candidates=tick_input.action_candidates,
+                action_id=tick_input.action_id,
+                reason=tick_input.reason,
+                provenance_source=tick_input.provenance_source,
+                evidence_id=tick_input.evidence_id,
+                metadata=_metadata_with_intake_id(item),
                 executor=executor,
             )
             state = self._async_transaction_engine.state
             self._transaction_engine.state = state
             self._sync_engine_views(state, source="async")
-            if self.journal is not None:
-                self.journal.append(self._transaction_engine.trajectory.latest, state=state)
+            if self._journal is not None:
+                self._journal.append(self._transaction_engine.trajectory.latest, state=state)
+                if item.intake_id is not None:
+                    self._intake_journal.mark_processed(item.intake_id, detail="CCE trajectory record appended")
             return result
+        except BaseException:
+            if self._intake_journal is not None:
+                self._recovery_required = True
+            raise
         finally:
             self._operation_lock.release()
 
@@ -431,6 +881,10 @@ class CanonicalCCERuntime:
                 except OverflowError:
                     # Concurrent intake filled the bounded queue; process queued work.
                     pass
+            if self.pending_count == 0:
+                # An idle heartbeat is not a cognitive transition and must not
+                # append a no-op record to the durable trajectory journal.
+                return self.state
             # Drain one queued input in FIFO order. The enclosing scheduler commits
             # its own snapshot after this callback, so avoid a self-version update.
             self._execute_sync_tick(None, update_scheduler=False)
@@ -441,13 +895,19 @@ class CanonicalCCERuntime:
         return self.state
 
     def start(self):
-        return self._scheduler.start()
+        with self._pending_lock:
+            if self._recovery_required:
+                raise PendingIntakeError("restore_latest() is required before starting the CCE scheduler")
+            return self._scheduler.start()
 
     def stop(self, timeout=None):
         return self._scheduler.stop(timeout=timeout)
 
     def set_enabled(self, enabled):
-        self._scheduler.set_enabled(enabled)
+        with self._pending_lock:
+            if enabled and self._recovery_required:
+                raise PendingIntakeError("restore_latest() is required before enabling the CCE scheduler")
+            self._scheduler.set_enabled(enabled)
 
     def status(self) -> CCEStatus:
         return self._scheduler.status()

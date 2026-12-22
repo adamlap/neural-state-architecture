@@ -79,3 +79,24 @@ Canonical `nsa`, `nsa.core`, `nsa.cce` and `nsa.cognition` imports no longer eag
 The hardening suite covers state codec round-trips, journal reconstruction, typed capability constraints, rejected-policy nonce preservation, two-phase effect ordering and neural import isolation, in addition to the existing adversarial governance suites.
 
 CI remains authoritative for the complete repository verification; this integration environment cannot execute the GitHub checkout locally.
+
+
+## Durable intake profile
+
+The default CCE intake queue remains in-memory. Applications that need restart-safe submission can configure a separate `TrajectoryJournal` and `DurableIntakeJournal`:
+
+```python
+runtime = NSARuntime(
+    backend,
+    journal=TrajectoryJournal("state/trajectory.jsonl"),
+    intake_journal=DurableIntakeJournal("state/intake.jsonl"),
+)
+
+intake_id = runtime.submit_tick(TickInput(observation={"source": "sensor"}))
+```
+
+Submission is acknowledged only after the accepted intake record is fsynced. The runtime returns a stable intake ID, applies queue backpressure before acknowledgement, and records a durable claim before execution. Durable intake requires a stateful, fsync-enabled trajectory journal; both logs fsync their appends and newly created files use POSIX mode 0600 where supported. Sync, async and scheduler drains correlate the ID into committed or rejected CCE trajectory events. Processed status is appended only after the trajectory record is written.
+
+On restart, call `restore_latest()` before submitting or executing work. The runtime restores the verified trajectory, requeues accepted inputs in FIFO order, reconciles claimed IDs found in the trajectory, and quarantines unmatched claims as uncertain. If continuous mode was requested, its scheduler starts only after successful recovery. The public facade exposes `pending_intake_ids`, `uncertain_intake_ids`, `intake_recovery_required` and `resolve_uncertain_intake()`.
+
+An uncertain input is never automatically retried. The caller must explicitly confirm that it was applied or not applied; confirming not-applied requeues it at the tail. This decision can still duplicate an external effect if the assessment is wrong. The intake log and trajectory log are separate files, so they are reconciled rather than atomically committed together. This profile does not provide exactly-once effects, cross-process writers, rollback resistance or protection against whole-file replacement/tail truncation. Without an intake journal, the existing volatile queue behavior remains unchanged.

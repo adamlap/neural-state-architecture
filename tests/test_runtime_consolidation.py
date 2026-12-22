@@ -107,7 +107,7 @@ def test_restore_is_rejected_while_async_effect_is_in_flight():
             return "completed"
 
         runtime = CanonicalCCERuntime(CanonicalState())
-        runtime.journal = type(
+        runtime._journal = type(
             "Journal",
             (),
             {

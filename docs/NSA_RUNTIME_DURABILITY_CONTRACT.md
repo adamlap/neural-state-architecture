@@ -1,6 +1,6 @@
 # CCE durable intake and recovery contract
 
-**Status:** contract and standalone journal primitive implemented; integration with CanonicalCCERuntime is the next increment. This document does not claim that the runtime queue is durable yet.
+**Status:** implemented in `CanonicalCCERuntime` and exposed through `NSARuntime` on the `feat/cce-durable-intake-integration` branch; full CI and merge are pending. The default configuration without an intake journal remains volatile.
 
 ## 1. Why this is separate from the trajectory journal
 
@@ -25,22 +25,24 @@ accepted ──claim──> claimed ──recorded in CCE trajectory──> proc
 - **uncertain:** execution was claimed but no matching transaction result can be established. It is never automatically replayed.
 - **explicit resolution:** an operator may confirm that an uncertain input was applied, or confirm that it was not applied and return it to the accepted queue. This is a deliberate duplicate-effect risk decision, not an automatic retry.
 
-The standalone `DurableIntakeJournal` implements this state machine and strict JSON payload validation. It is not yet wired into `CanonicalCCERuntime.submit()`, scheduler draining or trajectory correlation.
+**Important distinction:** `processed` means the input reached a durable CCE transaction outcome, including a recorded rejection/rollback. It does not mean an external provider effect succeeded, was compensated, or is otherwise final. External effect lifecycle is a separate recovery domain and remains a follow-on increment; the intake journal must not be used as proof of provider-side completion.
+
+The `DurableIntakeJournal` implements the state machine and strict JSON payload validation. `CanonicalCCERuntime.submit()` fsyncs acceptance; explicit sync/async ticks in durable mode are routed through that queue; sync/async/scheduler drains fsync claims; and canonical transaction events carry the intake ID for recovery reconciliation. `NSARuntime` exposes `submit_tick()`, `restore_latest()`, pending/in-flight/uncertain IDs, read-only intake status and explicit uncertain resolution. The canonical runtime keeps both journal writer objects private; callers cannot mutate journal state through runtime attributes. A journal-backed runtime requires stateful trajectory snapshots and must call `restore_latest()` before accepting or executing work after restart; an enabled continuous scheduler is deferred until recovery succeeds.
 
 ## 3. Required runtime integration
 
 The integration must:
 
-1. Accept a stable `intake_id` and fsync an accepted record before acknowledging submission.
-2. Enforce the configured queue bound before persisting/acknowledging a new item.
-3. Restore accepted items in FIFO order. Claimed items must remain blocked until reconciliation.
-4. Fsync a claimed record before invoking any cognitive or external effect.
-5. Propagate `intake_id` into the canonical transaction proposal and a durable CCE trajectory event for both committed and rejected outcomes.
-6. Append processed status only after the corresponding trajectory record has been successfully appended.
-7. On restore, replay and verify the CCE trajectory, reconcile claimed intake IDs against those events, and mark unmatched claims uncertain.
-8. Expose pending and uncertain IDs without exposing mutable journal internals.
-9. Require explicit operator resolution before an uncertain input is retried.
-10. Reject or clearly classify payloads that cannot be represented as deterministic JSON. No silent lossy conversion is allowed.
+1. [x] Accept a stable `intake_id` and fsync an accepted record before acknowledging submission.
+2. [x] Enforce the configured queue bound before persisting/acknowledging a new item.
+3. [x] Restore accepted items in FIFO order. Claimed items remain blocked until reconciliation.
+4. [x] Fsync a claimed record before invoking any cognitive or external effect.
+5. [x] Propagate `intake_id` into the canonical transaction proposal and a durable CCE trajectory event for both committed and rejected outcomes.
+6. [x] Append processed status only after the corresponding trajectory record has been successfully appended.
+7. [x] On restore, replay and verify the CCE trajectory, reconcile claimed intake IDs against those events, and mark unmatched claims uncertain.
+8. [x] Expose pending and uncertain IDs without exposing mutable journal internals.
+9. [x] Require explicit operator resolution before an uncertain input is retried.
+10. [x] Reject payloads that cannot be represented as deterministic JSON before acknowledgement. No silent lossy conversion is allowed.
 
 A crash between the trajectory append and the intake terminal record is recoverable: the matching intake ID in the verified trajectory reconciles the claimed item to processed. A crash before a matching trajectory event leaves the item uncertain.
 
@@ -56,15 +58,32 @@ This contract deliberately does **not** promise exactly-once execution.
 
 A claimed input may have invoked an external effect even when no CCE trajectory record exists. On restart it is uncertain, not safe to retry. Integrations should use idempotency keys and reconciliation APIs where available. If an external provider cannot answer whether an effect occurred, the operator must decide how to resolve the uncertainty.
 
-The intake and trajectory journals are separate files. Hash chains detect edits/reordering in retained files but have no external trusted anchor, so whole-file replacement and tail truncation are not prevented. Their locks are process-local; multiple processes or independent writers sharing a path are unsupported. Fsync protects the accepted/claimed append against ordinary process termination, but it does not create an atomic transaction across the intake log, external provider, canonical state and trajectory log.
+The intake and trajectory journals are separate plaintext JSONL files. Newly created files use POSIX mode 0600 where supported; existing file permissions are not changed, and encryption/retention are the deployment's responsibility. Hash chains detect edits/reordering in retained files but have no external trusted anchor, so whole-file replacement and tail truncation are not prevented. Their locks are process-local; multiple processes or independent writers sharing a path are unsupported. Fsync protects each journal append against ordinary process termination, but it does not create an atomic transaction across the intake log, external provider, canonical state and trajectory log.
 
 ## 6. Acceptance gates before calling the runtime queue durable
 
-- [ ] Runtime submission fsyncs before acknowledgement and enforces backpressure.
-- [ ] Sync, async and scheduler drains claim and process in the same FIFO order.
-- [ ] Intake IDs appear in committed and rejected CCE trajectory records.
-- [ ] Crash injection covers before claim, after claim, during effect, after effect, after state commit, after trajectory append and before terminal intake append.
-- [ ] Recovery automatically requeues accepted entries, reconciles processed entries, and quarantines unmatched claims as uncertain.
-- [ ] Explicit resolution is audited and tested; uncertain entries are never retried by default.
-- [ ] Multi-process writers are rejected or explicitly excluded by deployment contract.
-- [ ] Public API and migration behavior are documented; legacy in-memory queue behavior remains available only as an explicit volatile profile.
+- [x] Runtime submission fsyncs before acknowledgement and enforces backpressure.
+- [x] Sync, async and scheduler drains claim and process in the same FIFO order.
+- [x] Intake IDs appear in committed and rejected CCE trajectory records.
+- [x] Exception-based crash-window injection covers acceptance before claim, after claim, during an external effect, after provider success but before canonical state commit, after in-memory state commit but before trajectory append, and after trajectory append but before terminal intake append. Recovery after a truncated intake tail is also tested across a second restart. These tests exercise failure boundaries, not an actual power-loss/SIGKILL test on every filesystem.
+- [x] Recovery automatically requeues accepted entries, reconciles processed entries, and quarantines unmatched claims as uncertain.
+- [x] Explicit resolution is audited and tested; uncertain entries are never retried by default.
+- [x] Multi-process writers are explicitly excluded by the single-writer deployment contract.
+- [x] Public API and migration behavior are documented; the legacy in-memory queue remains the default volatile profile when no intake journal is configured.
+
+
+## 7. Crash-injection evidence and current API boundary
+
+The integration tests currently exercise these restart windows:
+
+| Failure window | Expected recovery | Test |
+| --- | --- | --- |
+| After accepted+fsync, before claim | Requeue in FIFO order | `test_restart_requires_restore_and_replays_accepted_inputs_in_fifo_order` |
+| After claim, before a matching trajectory event | Quarantine as uncertain; never auto-retry | `test_claimed_input_without_matching_trajectory_becomes_uncertain_not_pending` |
+| After in-memory state commit, before trajectory append | Restore last durable state and quarantine the intake as uncertain | `test_crash_after_state_commit_before_trajectory_append_becomes_uncertain` |
+| After trajectory append, before intake terminal append | Reconcile as processed from the trajectory receipt | `test_restart_reconciles_crash_after_trajectory_append_before_intake_terminal` |
+| Intake journal tail loses claim/terminal records but retains acceptance | Reconcile from trajectory, then survive a second restart | `test_truncated_intake_tail_reconciliation_survives_a_second_restart` |
+
+The matrix now covers all named application-level failure windows using exception-based fault injection. It is not a hardware power-loss test; filesystem/device guarantees still depend on the operating system and storage stack. Provider effects may have occurred even when the runtime cannot prove the outcome, so unmatched claims remain uncertain.
+
+Both journal writer objects are private implementation details of `CanonicalCCERuntime`. Public diagnostics expose pending, in-flight, uncertain and trajectory-correlated processed IDs plus per-ID status; they do not expose append/claim/resolve methods. This is an API boundary, not a Python sandbox or security boundary.

@@ -4,6 +4,8 @@ import inspect
 from dataclasses import dataclass, replace
 from typing import Any, Callable, Mapping, Optional, Protocol, Sequence
 from nsa.cce.engine import CCEStatus
+from nsa.cce.intake import DurableIntakeJournal
+from nsa.cce.persistence import TrajectoryJournal
 from nsa.cce.canonical_runtime import CanonicalCCERuntime, CCESchedulerView, ConcurrentTransitionError, TickInput
 from nsa.cce.lifecycle import CognitiveInputEvent, StateCheckpointStore
 from nsa.cognition.embodied import ActiveCognition, ActiveCognitionState
@@ -112,6 +114,7 @@ class NSARuntime:
     def __init__(self, backend: ModelBackend, *, state: Optional[CanonicalState] = None, initial_state: Optional[Mapping[str, Any]] = None,
                  policy: Optional[NSAPolicy] = None, policy_engine: Optional[PolicyEngine] = None, checkpoint: Optional[StateCheckpointStore] = None,
                  config: Optional[RuntimeConfig] = None, continuous_transition: Optional[Callable[[CanonicalState], CanonicalState]] = None,
+                 journal: Optional[TrajectoryJournal] = None, intake_journal: Optional[DurableIntakeJournal] = None,
                  system_one: Optional[SystemOneController] = None, system_one_backend: Optional[SystemOneBackend] = None,
                  system_one_tools: Optional[ToolRegistry] = None, ingress: Optional[IngressAuthority] = None,
                  extractor: Optional[FactExtractor] = None, novelty_gate: Any = None, stream_learner: Any = None) -> None:
@@ -145,6 +148,8 @@ class NSARuntime:
             enabled=self.config.continuous_enabled,
             fail_closed=self.config.continuous_fail_closed,
             tick_input_provider=self._continuous_tick_input,
+            journal=journal,
+            intake_journal=intake_journal,
         )
         # Compatibility surface: this is the canonical CCE scheduler, not a second engine.
         self._cce = self._canonical_cce.engine
@@ -167,9 +172,36 @@ class NSARuntime:
     def state(self, _value: CanonicalState) -> None:
         raise AttributeError("NSARuntime.state is read-only; use observe(), step(), or canonical_tick(TickInput(...))")
 
+    def restore_latest(self, *, allow_legacy: bool = False) -> Optional[CanonicalState]:
+        """Restore the canonical state and reconcile durable intake before serving work."""
+        return self._canonical_cce.restore_latest(allow_legacy=allow_legacy)
+
+    @property
+    def pending_intake_ids(self) -> tuple[str, ...]:
+        return self._canonical_cce.pending_intake_ids
+
+    @property
+    def inflight_intake_ids(self) -> tuple[str, ...]:
+        return self._canonical_cce.inflight_intake_ids
+
+    @property
+    def uncertain_intake_ids(self) -> tuple[str, ...]:
+        return self._canonical_cce.uncertain_intake_ids
+
+    @property
+    def intake_recovery_required(self) -> bool:
+        return self._canonical_cce.recovery_required
+
+    def resolve_uncertain_intake(self, intake_id: str, *, outcome: str) -> None:
+        self._canonical_cce.resolve_uncertain_intake(intake_id, outcome=outcome)
+
     @property
     def pending_intake_count(self) -> int:
         return self._canonical_cce.pending_count
+
+    def intake_status(self, intake_id: str) -> Optional[str]:
+        """Return a read-only status for a durable intake ID."""
+        return self._canonical_cce.intake_status(intake_id)
 
     @property
     def transition_in_progress(self) -> bool:
@@ -178,7 +210,13 @@ class NSARuntime:
     def _submit_canonical(self, tick: TickInput, *, require_commit: bool = False):
         """Submit a typed transition; strict callers fail without queueing when busy."""
         if require_commit:
-            return self._canonical_cce.tick(tick)
+            if self._canonical_cce.durable_intake_enabled:
+                _intake_id, result = self._canonical_cce.submit_and_tick(tick)
+            else:
+                result = self._canonical_cce.tick(tick)
+            if result is None or not result.receipt.committed:
+                raise RuntimeError("canonical transition did not commit")
+            return result
         self._canonical_cce.submit(tick)
         try:
             return self._canonical_cce.tick()
@@ -651,6 +689,10 @@ class NSARuntime:
     def cognitive_trajectory(self): return self._canonical_cce.trajectory
     def canonical_tick(self, tick: TickInput | None = None):
         return self._canonical_cce.tick(tick)
+
+    def submit_tick(self, tick: TickInput) -> str | None:
+        """Submit an input without waiting for the active writer; durable mode returns its ID."""
+        return self._canonical_cce.submit(tick)
 
     def cognitive_metrics(self) -> Mapping[str, float | int]:
         m=self.cognitive_state.metrics; r={"workspace_ignitions":m.workspace_ignitions,"broadcast_coverage":m.broadcast_coverage,"prediction_error":m.prediction_error,"integration":m.integration,"recurrence":m.recurrence,"self_model_accuracy":m.self_model_accuracy,"cognitive_continuity":m.cognitive_continuity,"information_gain":m.information_gain}

@@ -136,20 +136,24 @@ class DurableIntakeJournal:
                         "status": "accepted",
                         "payload": normalized,
                         "accepted_sequence": expected_sequence,
+                        "resolution": None,
                     }
                 elif status == "claimed":
                     if current is None or current["status"] != "accepted" or "payload" in record:
                         raise ValueError(f"invalid claimed transition at line {line_number}")
                     current["status"] = "claimed"
                 elif status == "processed":
-                    if current is None or current["status"] not in {"claimed", "uncertain"}:
+                    if current is None or current["status"] not in {"accepted", "claimed", "uncertain"}:
                         raise ValueError(f"invalid processed transition at line {line_number}")
                     resolution = record.get("resolution")
                     if current["status"] == "claimed" and resolution is not None:
-                        raise ValueError(f"claimed intake cannot carry an operator resolution at line {line_number}")
-                    if current["status"] == "uncertain" and resolution != "applied":
-                        raise ValueError(f"uncertain intake requires an applied resolution at line {line_number}")
+                        raise ValueError(f"claimed intake cannot carry a resolution at line {line_number}")
+                    if current["status"] == "accepted" and resolution != "trajectory":
+                        raise ValueError(f"accepted intake requires trajectory reconciliation at line {line_number}")
+                    if current["status"] == "uncertain" and resolution not in {"applied", "trajectory"}:
+                        raise ValueError(f"uncertain intake requires an explicit applied or trajectory resolution at line {line_number}")
                     current["status"] = "processed"
+                    current["resolution"] = resolution
                 elif status == "uncertain":
                     if current is None or current["status"] != "claimed":
                         raise ValueError(f"invalid uncertain transition at line {line_number}")
@@ -188,10 +192,18 @@ class DurableIntakeJournal:
             record["detail"] = detail
         record["record_hash"] = _hash_record(record)
         line = _canonical_json(record) + "\n"
-        with self.path.open("a", encoding="utf-8") as handle:
+        created = not self.path.exists()
+        descriptor = os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+        with os.fdopen(descriptor, "a", encoding="utf-8") as handle:
             handle.write(line)
             handle.flush()
             os.fsync(handle.fileno())
+        if created and os.name != "nt":
+            directory_fd = os.open(str(self.path.parent), os.O_RDONLY)
+            try:
+                os.fsync(directory_fd)
+            finally:
+                os.close(directory_fd)
         self._records.append(record)
         self._last_hash = record["record_hash"]
         self._next_sequence += 1
@@ -212,6 +224,7 @@ class DurableIntakeJournal:
                 "status": "accepted",
                 "payload": normalized,
                 "accepted_sequence": self._next_sequence - 1,
+                "resolution": None,
             }
         return identifier
 
@@ -243,17 +256,28 @@ class DurableIntakeJournal:
     def reconcile(self, processed_ids: Iterable[str]) -> tuple[str, ...]:
         """Resolve claimed inputs against intake IDs found in verified CCE replay.
 
-        Claimed entries with a matching trajectory event become processed.
-        Unmatched claimed entries become uncertain and are never auto-replayed.
+        Accepted/uncertain entries with matching trajectory events are reconciled
+        as processed. Unmatched claimed entries become uncertain and are never
+        auto-replayed; accepted entries remain safe to replay.
         """
         processed = set(processed_ids)
         with self._lock:
-            claimed = [key for key, value in self._entries.items() if value["status"] == "claimed"]
             uncertain = []
-            for intake_id in claimed:
+            for intake_id, entry in tuple(self._entries.items()):
+                status = entry["status"]
                 if intake_id in processed:
-                    self.mark_processed(intake_id, detail="reconciled from verified CCE trajectory")
-                else:
+                    if status == "claimed":
+                        self.mark_processed(intake_id, detail="reconciled from verified CCE trajectory")
+                    elif status in {"accepted", "uncertain"}:
+                        self._append(
+                            intake_id,
+                            "processed",
+                            resolution="trajectory",
+                            detail="reconciled from verified CCE trajectory",
+                        )
+                        entry["status"] = "processed"
+                        entry["resolution"] = "trajectory"
+                elif status == "claimed":
                     self.mark_uncertain(intake_id)
                     uncertain.append(intake_id)
             return tuple(uncertain)
@@ -269,6 +293,7 @@ class DurableIntakeJournal:
             if outcome == "applied":
                 self._append(intake_id, "processed", resolution="applied")
                 entry["status"] = "processed"
+                entry["resolution"] = "applied"
             else:
                 self._append(
                     intake_id,
@@ -278,6 +303,7 @@ class DurableIntakeJournal:
                 )
                 entry["status"] = "accepted"
                 entry["accepted_sequence"] = self._next_sequence - 1
+                entry["resolution"] = None
 
     def pending(self) -> tuple[tuple[str, dict[str, Any]], ...]:
         with self._lock:
@@ -292,6 +318,21 @@ class DurableIntakeJournal:
         with self._lock:
             entry = self._entries.get(intake_id)
             return entry["status"] if entry is not None else None
+
+    @property
+    def intake_ids(self) -> tuple[str, ...]:
+        """All stable IDs retained in this intake journal, including terminal entries."""
+        with self._lock:
+            return tuple(self._entries)
+
+    @property
+    def trajectory_processed_ids(self) -> tuple[str, ...]:
+        """Processed IDs whose completion must be evidenced by the CCE trajectory."""
+        with self._lock:
+            return tuple(
+                key for key, value in self._entries.items()
+                if value["status"] == "processed" and value.get("resolution") in (None, "trajectory")
+            )
 
     @property
     def inflight_ids(self) -> tuple[str, ...]:

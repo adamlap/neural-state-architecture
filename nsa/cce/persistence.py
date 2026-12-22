@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import threading
 from collections.abc import Mapping
 from dataclasses import asdict, fields
@@ -78,10 +79,11 @@ class TrajectoryJournal:
     anchor it does not prevent whole-file replacement or tail truncation.
     """
 
-    def __init__(self, path: str | Path, *, persist_state: bool = True) -> None:
+    def __init__(self, path: str | Path, *, persist_state: bool = True, fsync: bool = True) -> None:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.persist_state = persist_state
+        self.fsync = bool(fsync)
         self._lock = threading.RLock()
         self._anchor_loaded = False
         self._last_hash = GENESIS_HASH
@@ -115,9 +117,19 @@ class TrajectoryJournal:
             self._ensure_chain_anchor()
             payload["previous_hash"] = self._last_hash
             payload["record_hash"] = _record_hash(payload)
-            with self.path.open("a", encoding="utf-8") as handle:
+            created = not self.path.exists()
+            descriptor = os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+            with os.fdopen(descriptor, "a", encoding="utf-8") as handle:
                 handle.write(_canonical_json(payload) + "\n")
                 handle.flush()
+                if self.fsync:
+                    os.fsync(handle.fileno())
+            if created and self.fsync and os.name != "nt":
+                directory_fd = os.open(str(self.path.parent), os.O_RDONLY)
+                try:
+                    os.fsync(directory_fd)
+                finally:
+                    os.close(directory_fd)
 
             self._last_hash = payload["record_hash"]
 
