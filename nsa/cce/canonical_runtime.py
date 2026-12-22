@@ -340,7 +340,7 @@ class CanonicalCCERuntime:
             trajectory=self._transaction_engine.trajectory,
         )
         self.journal = journal
-        self.intake_journal = intake_journal
+        self._intake_journal = intake_journal
         if max_pending < 1:
             raise ValueError("max_pending must be at least 1")
         self.max_pending = int(max_pending)
@@ -414,10 +414,10 @@ class CanonicalCCERuntime:
                 return None
             item = self._pending[0]
             if item.intake_id is not None:
-                if self.intake_journal is None:
+                if self._intake_journal is None:
                     raise RuntimeError("durable intake item has no intake journal")
                 # Claim is fsynced before removing the item or invoking any effect.
-                self.intake_journal.claim(item.intake_id)
+                self._intake_journal.claim(item.intake_id)
             return self._pending.popleft()
 
     def _sync_engine_views(
@@ -474,13 +474,25 @@ class CanonicalCCERuntime:
 
     @property
     def pending_intake_ids(self) -> tuple[str, ...]:
-        if self.intake_journal is None:
+        if self._intake_journal is None:
             return ()
-        return tuple(intake_id for intake_id, _payload in self.intake_journal.pending())
+        return tuple(intake_id for intake_id, _payload in self._intake_journal.pending())
+
+    @property
+    def inflight_intake_ids(self) -> tuple[str, ...]:
+        return self._intake_journal.inflight_ids if self._intake_journal is not None else ()
 
     @property
     def uncertain_intake_ids(self) -> tuple[str, ...]:
-        return self.intake_journal.uncertain_ids if self.intake_journal is not None else ()
+        return self._intake_journal.uncertain_ids if self._intake_journal is not None else ()
+
+    @property
+    def trajectory_processed_intake_ids(self) -> tuple[str, ...]:
+        return self._intake_journal.trajectory_processed_ids if self._intake_journal is not None else ()
+
+    def intake_status(self, intake_id: str) -> str | None:
+        """Read an intake state without exposing the mutable journal writer."""
+        return self._intake_journal.status(intake_id) if self._intake_journal is not None else None
 
     @property
     def recovery_required(self) -> bool:
@@ -488,22 +500,22 @@ class CanonicalCCERuntime:
 
     def resolve_uncertain_intake(self, intake_id: str, *, outcome: str) -> None:
         """Resolve an ambiguous durable input; retry requires explicit not_applied."""
-        if self.intake_journal is None:
+        if self._intake_journal is None:
             raise RuntimeError("durable intake is not configured")
         if outcome not in {"applied", "not_applied"}:
             raise ValueError("outcome must be 'applied' or 'not_applied'")
         with self._pending_lock:
             if self._recovery_required:
                 raise PendingIntakeError("restore_latest() is required before resolving intake")
-            if self.intake_journal.status(intake_id) != "uncertain":
+            if self._intake_journal.status(intake_id) != "uncertain":
                 raise ValueError(f"intake {intake_id!r} is not uncertain")
             if outcome == "not_applied" and len(self._pending) >= self.max_pending:
                 raise OverflowError("CCE intake queue is full")
             try:
-                self.intake_journal.resolve_uncertain(intake_id, outcome=outcome)
+                self._intake_journal.resolve_uncertain(intake_id, outcome=outcome)
                 if outcome == "not_applied":
                     recovered = next(
-                        ((key, payload) for key, payload in self.intake_journal.pending() if key == intake_id),
+                        ((key, payload) for key, payload in self._intake_journal.pending() if key == intake_id),
                         None,
                     )
                     if recovered is None:
@@ -570,9 +582,9 @@ class CanonicalCCERuntime:
             raise ConcurrentTransitionError("cannot restore while a CCE transition is active")
         try:
             with self._pending_lock:
-                if self._pending and self.intake_journal is None:
+                if self._pending and self._intake_journal is None:
                     raise PendingIntakeError("cannot restore while volatile CCE intake is pending")
-                if self.intake_journal is not None:
+                if self._intake_journal is not None:
                     self._recovery_required = True
             restored, trajectory = self.journal.restore_snapshot(allow_legacy=allow_legacy)
             if restored is None or trajectory is None:
@@ -592,7 +604,7 @@ class CanonicalCCERuntime:
             self._async_transaction_engine.trajectory = trajectory
             self._async_transaction_engine._event_counter = event_counter
             self._sync_engine_views(restored)
-            if self.intake_journal is not None:
+            if self._intake_journal is not None:
                 processed_ids: set[str] = set()
                 for event in trajectory.events():
                     if event.kind not in (EventKind.STATE_COMMIT, EventKind.ROLLBACK):
@@ -604,24 +616,24 @@ class CanonicalCCERuntime:
                         if intake_id in processed_ids:
                             raise ValueError(f"duplicate durable intake ID in CCE trajectory: {intake_id}")
                         processed_ids.add(intake_id)
-                intake_valid, intake_reason = self.intake_journal.verify()
+                intake_valid, intake_reason = self._intake_journal.verify()
                 if not intake_valid:
                     raise ValueError(f"intake journal verification failed: {intake_reason}")
-                retained_intake_ids = set(self.intake_journal.intake_ids)
+                retained_intake_ids = set(self._intake_journal.intake_ids)
                 orphaned_receipts = processed_ids - retained_intake_ids
                 if orphaned_receipts:
                     raise ValueError(
                         "verified CCE trajectory contains intake IDs missing from the intake journal: "
                         + ", ".join(sorted(orphaned_receipts))
                     )
-                missing_receipts = set(self.intake_journal.trajectory_processed_ids) - processed_ids
+                missing_receipts = set(self._intake_journal.trajectory_processed_ids) - processed_ids
                 if missing_receipts:
                     raise ValueError(
                         "intake journal contains processed IDs missing from the verified CCE trajectory: "
                         + ", ".join(sorted(missing_receipts))
                     )
-                self.intake_journal.reconcile(processed_ids)
-                recovered_pending = self.intake_journal.pending()
+                self._intake_journal.reconcile(processed_ids)
+                recovered_pending = self._intake_journal.pending()
                 if len(recovered_pending) > self.max_pending:
                     raise OverflowError("recovered durable intake exceeds max_pending")
                 with self._pending_lock:
@@ -641,16 +653,16 @@ class CanonicalCCERuntime:
         """Queue an input; durable mode fsyncs acceptance before returning its ID."""
         if not isinstance(tick, TickInput):
             raise TypeError("tick must be a TickInput")
-        payload = _encode_tick_input(tick) if self.intake_journal is not None else None
+        payload = _encode_tick_input(tick) if self._intake_journal is not None else None
         with self._pending_lock:
             if self._recovery_required:
                 raise PendingIntakeError("restore_latest() is required before accepting new durable intake")
             if len(self._pending) >= self.max_pending:
                 raise OverflowError("CCE intake queue is full")
             intake_id = None
-            if self.intake_journal is not None:
+            if self._intake_journal is not None:
                 try:
-                    intake_id = self.intake_journal.accept(payload)
+                    intake_id = self._intake_journal.accept(payload)
                 except BaseException:
                     self._recovery_required = True
                     raise
@@ -683,7 +695,7 @@ class CanonicalCCERuntime:
         if result is not None and self.journal is not None:
             self.journal.append(self._transaction_engine.trajectory.latest, state=state)
             if item is not None and item.intake_id is not None:
-                self.intake_journal.mark_processed(item.intake_id, detail="CCE trajectory record appended")
+                self._intake_journal.mark_processed(item.intake_id, detail="CCE trajectory record appended")
         return result
 
     def _execute_sync_tick(
@@ -700,7 +712,7 @@ class CanonicalCCERuntime:
             item = self._take_pending(tick)
             return self._run_sync_item(item, update_scheduler=update_scheduler)
         except BaseException:
-            if self.intake_journal is not None:
+            if self._intake_journal is not None:
                 self._recovery_required = True
             raise
         finally:
@@ -708,7 +720,7 @@ class CanonicalCCERuntime:
 
     def submit_and_tick(self, tick: TickInput) -> tuple[str, CognitiveTransaction]:
         """Accept, claim and execute one durable input atomically against the CCE writer gate."""
-        if self.intake_journal is None:
+        if self._intake_journal is None:
             raise RuntimeError("submit_and_tick requires a durable intake journal")
         if not isinstance(tick, TickInput):
             raise TypeError("tick must be a TickInput")
@@ -721,17 +733,17 @@ class CanonicalCCERuntime:
             with self._pending_lock:
                 if self._recovery_required:
                     raise PendingIntakeError("restore_latest() is required before CCE transitions")
-                if self._pending or self.intake_journal.pending():
+                if self._pending or self._intake_journal.pending():
                     raise PendingIntakeError("strict durable transition requires an empty intake queue")
                 try:
-                    intake_id = self.intake_journal.accept(payload)
+                    intake_id = self._intake_journal.accept(payload)
                 except BaseException:
                     self._recovery_required = True
                     raise
                 try:
-                    self.intake_journal.claim(intake_id)
+                    self._intake_journal.claim(intake_id)
                 except BaseException:
-                    if self.intake_journal.status(intake_id) == "accepted":
+                    if self._intake_journal.status(intake_id) == "accepted":
                         self._pending.append(PendingIntake(intake_id, tick))
                     self._recovery_required = True
                     raise
@@ -751,7 +763,7 @@ class CanonicalCCERuntime:
         executor=None,
     ) -> tuple[str, CognitiveTransaction]:
         """Accept, claim and execute one durable input under the canonical writer gate."""
-        if self.intake_journal is None:
+        if self._intake_journal is None:
             raise RuntimeError("submit_and_tick_async requires a durable intake journal")
         if not isinstance(tick, TickInput):
             raise TypeError("tick must be a TickInput")
@@ -764,17 +776,17 @@ class CanonicalCCERuntime:
             with self._pending_lock:
                 if self._recovery_required:
                     raise PendingIntakeError("restore_latest() is required before CCE transitions")
-                if self._pending or self.intake_journal.pending():
+                if self._pending or self._intake_journal.pending():
                     raise PendingIntakeError("strict durable transition requires an empty intake queue")
                 try:
-                    intake_id = self.intake_journal.accept(payload)
+                    intake_id = self._intake_journal.accept(payload)
                 except BaseException:
                     self._recovery_required = True
                     raise
                 try:
-                    self.intake_journal.claim(intake_id)
+                    self._intake_journal.claim(intake_id)
                 except BaseException:
-                    if self.intake_journal.status(intake_id) == "accepted":
+                    if self._intake_journal.status(intake_id) == "accepted":
                         self._pending.append(PendingIntake(intake_id, tick))
                     self._recovery_required = True
                     raise
@@ -796,7 +808,7 @@ class CanonicalCCERuntime:
                 self._sync_engine_views(state, source="async")
                 if self.journal is not None:
                     self.journal.append(self._transaction_engine.trajectory.latest, state=state)
-                    self.intake_journal.mark_processed(intake_id, detail="CCE trajectory record appended")
+                    self._intake_journal.mark_processed(intake_id, detail="CCE trajectory record appended")
                 return intake_id, result
             except BaseException:
                 self._recovery_required = True
@@ -805,7 +817,7 @@ class CanonicalCCERuntime:
             self._operation_lock.release()
 
     def tick(self, tick: TickInput | None = None) -> CognitiveTransaction:
-        if tick is not None and self.intake_journal is not None:
+        if tick is not None and self._intake_journal is not None:
             return self.submit_and_tick(tick)[1]
         return self._execute_sync_tick(tick, update_scheduler=True)
 
@@ -815,7 +827,7 @@ class CanonicalCCERuntime:
         *,
         executor: Callable | None = None,
     ):
-        if tick is not None and self.intake_journal is not None:
+        if tick is not None and self._intake_journal is not None:
             _intake_id, result = await self.submit_and_tick_async(tick, executor=executor)
             return result
         if self._recovery_required:
@@ -843,10 +855,10 @@ class CanonicalCCERuntime:
             if self.journal is not None:
                 self.journal.append(self._transaction_engine.trajectory.latest, state=state)
                 if item.intake_id is not None:
-                    self.intake_journal.mark_processed(item.intake_id, detail="CCE trajectory record appended")
+                    self._intake_journal.mark_processed(item.intake_id, detail="CCE trajectory record appended")
             return result
         except BaseException:
-            if self.intake_journal is not None:
+            if self._intake_journal is not None:
                 self._recovery_required = True
             raise
         finally:
