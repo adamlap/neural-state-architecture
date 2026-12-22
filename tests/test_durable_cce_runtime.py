@@ -331,3 +331,38 @@ def test_strict_durable_submit_and_tick_fails_without_queueing_when_busy(tmp_pat
     assert result.receipt.committed
     assert intake.status(strict_id) == "processed"
     assert runtime.pending_count == 0
+
+
+
+def test_restore_fails_if_intake_says_processed_but_trajectory_receipt_is_missing(tmp_path):
+    runtime, trajectory, intake = _runtime(tmp_path)
+    intake_id = runtime.submit(TickInput(observation={"durable": "receipt"}))
+    runtime.tick()
+    assert intake.status(intake_id) == "processed"
+
+    records = trajectory.path.read_text(encoding="utf-8").splitlines()
+    assert len(records) >= 2
+    trajectory.path.write_text(records[0] + "\n", encoding="utf-8")
+
+    recovered = _restart(tmp_path)
+    with pytest.raises(ValueError, match="processed IDs missing"):
+        recovered.restore_latest()
+    assert recovered.recovery_required
+
+
+def test_operator_confirmed_applied_resolution_does_not_require_trajectory_event(tmp_path):
+    runtime, _trajectory, _intake = _runtime(tmp_path)
+    intake_id = runtime.submit(TickInput(observation={"effect": "ambiguous"}))
+    runtime._take_pending(None)
+
+    recovered = _restart(tmp_path)
+    recovered.restore_latest()
+    assert recovered.uncertain_intake_ids == (intake_id,)
+
+    recovered.resolve_uncertain_intake(intake_id, outcome="applied")
+    assert recovered.intake_journal.status(intake_id) == "processed"
+
+    restarted_again = _restart(tmp_path)
+    restarted_again.restore_latest()
+    assert restarted_again.intake_journal.status(intake_id) == "processed"
+    assert restarted_again.uncertain_intake_ids == ()
