@@ -6,7 +6,7 @@ from typing import Any, Callable, Mapping, Optional, Protocol, Sequence
 from nsa.cce.engine import CCEStatus
 from nsa.cce.intake import DurableIntakeJournal
 from nsa.cce.persistence import TrajectoryJournal
-from nsa.cce.canonical_runtime import CanonicalCCERuntime, CCESchedulerView, ConcurrentTransitionError, TickInput
+from nsa.cce.canonical_runtime import CanonicalCCERuntime, CCESchedulerView, ConcurrentTransitionError, PendingIntakeError, TickInput
 from nsa.cce.lifecycle import CognitiveInputEvent, StateCheckpointStore
 from nsa.cognition.embodied import ActiveCognition, ActiveCognitionState
 from nsa.cognition.substrate import CognitiveState, CognitiveSubstrate, CognitiveSwitches
@@ -200,9 +200,20 @@ class NSARuntime:
         return self._canonical_cce.transition_in_progress
 
     def _submit_canonical(self, tick: TickInput, *, require_commit: bool = False):
-        """Submit a typed transition; strict callers fail without queueing when busy."""
+        """Submit a typed transition; strict callers verify their own durable intake committed."""
         if require_commit:
-            return self._canonical_cce.tick(tick)
+            if self._canonical_cce.intake_journal is not None:
+                if self._canonical_cce.pending_count or self._canonical_cce.transition_in_progress:
+                    raise PendingIntakeError("strict canonical transition requires an idle durable intake queue")
+                intake_id = self._canonical_cce.submit(tick)
+                result = self._canonical_cce.tick()
+                if self._canonical_cce.intake_journal.status(intake_id) != "processed":
+                    raise PendingIntakeError("strict canonical transition remains queued behind earlier intake")
+            else:
+                result = self._canonical_cce.tick(tick)
+            if result is None or not result.receipt.committed:
+                raise RuntimeError("canonical transition did not commit")
+            return result
         self._canonical_cce.submit(tick)
         try:
             return self._canonical_cce.tick()
