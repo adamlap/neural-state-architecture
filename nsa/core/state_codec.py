@@ -101,6 +101,14 @@ def decode_state(payload: Mapping[str, Any]) -> CanonicalState:
             active_goal=raw["goals"].get("active_goal"),
             priority=float(raw["goals"].get("priority", 1.0)),
         ),
+        cognitive=CognitiveChannels(
+            working=tuple(float(v) for v in raw.get("cognitive", {}).get("working", [])),
+            self_state=tuple(float(v) for v in raw.get("cognitive", {}).get("self_state", [])),
+            goal=tuple(float(v) for v in raw.get("cognitive", {}).get("goal", [])),
+            uncertainty=float(raw.get("cognitive", {}).get("uncertainty", 1.0)),
+            elapsed_seconds=float(raw.get("cognitive", {}).get("elapsed_seconds", 0.0)),
+            update_count=int(raw.get("cognitive", {}).get("update_count", 0)),
+        ),
         step=int(raw["step"]),
     )
     expected = payload.get("state_digest")
