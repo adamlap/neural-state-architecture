@@ -142,6 +142,8 @@ class TransitionValidator:
         if proposal.cognitive_update is not None:
             if not isinstance(proposal.cognitive_update, CognitiveStateUpdate):
                 return False, "cognitive_update must be CognitiveStateUpdate"
+            if not proposal.provenance_source and not proposal.evidence_id:
+                return False, "cognitive updates require provenance_source or evidence_id"
             current_dimension = state.cognitive.dimension
             if proposal.cognitive_update.expected_step is not None and proposal.cognitive_update.expected_step != state.step:
                 return False, "stale cognitive update: canonical state revision changed"
