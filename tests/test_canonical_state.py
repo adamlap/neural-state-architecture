@@ -230,3 +230,17 @@ def test_stale_cognitive_update_is_rejected_by_canonical_validator():
     assert not receipt.committed
     assert "stale cognitive update" in receipt.reason
     assert unchanged == state
+
+
+def test_canonical_state_and_transition_keep_legacy_positional_field_order():
+    state = CanonicalState(
+        SemanticState("legacy"), HardState(), SoftState(), ProvenanceState(),
+        GoalState(), 7,
+    )
+    assert state.step == 7
+    assert state.cognitive.dimension == 0
+
+    from nsa.core import TransitionProposal
+    proposal = TransitionProposal("legacy", "reason", "semantic", {"confidence": 0.5})
+    assert proposal.soft_updates == {"confidence": 0.5}
+    assert proposal.cognitive_update is None
