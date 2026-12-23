@@ -117,14 +117,14 @@ This milestone does not establish AGI, consciousness, general causal reasoning, 
 The canonical state foundation now has a typed, non-authoritative cognitive channel bundle:
 working, self, goal, uncertainty, elapsed time and update count. Updates are typed
 proposals committed through the existing canonical transaction validator and writer.
-They cannot modify hard authority. Optimistic `expected_step` guards reject stale
-updates instead of silently rebasing them.
+They cannot modify hard authority. Optimistic `expected_step` guards reject stale replacement
+updates; explicitly typed delta updates can be safely rebased inside the canonical writer.
 
 Canonical state schema v3 persists the channels and includes non-default channel
 values in the canonical digest. The digest representation for states with default
 channels is intentionally unchanged so existing journal records remain verifiable.
 The decoder accepts v1/v2 and v3; explicit migration adds empty cognitive channels.
-Durable TickInput has a versioned v3 representation while retaining v1/v2 decoding.
+Durable TickInput has a versioned v4 representation for replacement and rebasable delta updates while retaining v1/v2/v3 decoding.
 
 The sensory operating runtime can now be configured without a
 `PersistentCognitiveState` owner. In that mode, bounded selected sensory feedback
