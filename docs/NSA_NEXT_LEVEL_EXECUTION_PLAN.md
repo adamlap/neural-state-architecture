@@ -292,3 +292,12 @@ The next implementation slice is defined in [NSA Unified Runtime Milestone](NSA_
 - [ ] Scientific gate: reproduce the Qwen held-out comparison, repair two-hop regressions, and run the frozen factorial benchmark before claiming improved reasoning.
 
 These tasks remain unchecked until implementation, tests, CI and evidence are merged on main.
+
+
+### 2026-12-23 — integrated runtime lifecycle increment
+
+- Merged PR #137: milestone and benchmark acceptance contracts.
+- Merged PR #138: versioned integrated-runtime snapshot with explicit sensory/cognitive revision vector; legacy snapshot API preserved.
+- PR #139 implements operation admission and graceful shutdown for the integrated sensory/cognitive runtime. Shutdown rejects new operations, asks an active persistent goal to stop after its current cycle, waits for admitted work to finish, and closes sensory intake. Concurrent close calls are serialized.
+- Added tests for terminal/idempotent close and for shutdown waiting on blocked cognition while rejecting new work.
+- This is not M3 completion: NSARuntime's CanonicalCCERuntime and NSAOperatingRuntime's PersistentCognitiveState are still distinct state owners. A safe writer/revision adapter and cross-domain failure semantics remain required before claiming unified canonical ownership.
