@@ -21,6 +21,7 @@ from nsa.core.state import CanonicalState
 from nsa.cognition.model import CognitiveProposal
 from nsa.runtime.governed_cognitive import GovernedCognitiveRuntime
 from nsa.runtime.integrated_runtime import IntegratedCognitiveRuntime
+from nsa.runtime.retrieval import MemoryRetriever
 from nsa.sensory.percepts import PerceptLibrary
 from nsa.server.context import BASELINE, TimescaleContext
 from nsa.server.expectations import ExpectationBook
@@ -135,7 +136,10 @@ class SensoryAssistant:
         self.recent_seconds, self.recent_max, self.retrieve, self._clock = recent_seconds, recent_max, retrieve, clock
         self.canonical_cce = CanonicalCCERuntime(CanonicalState())
         self.cognition = GovernedCognitiveRuntime.local(
-            _BackendCognitiveModel(backend), max_observations=8192,
+            _BackendCognitiveModel(backend),
+            max_observations=8192,
+            max_memory=2048,
+            retriever=MemoryRetriever(max_records=max(1, retrieve)),
         )
         self.runtime = IntegratedCognitiveRuntime.from_canonical_cce(
             self.canonical_cce, self.cognition, cognitive_dimension=8,
