@@ -6,7 +6,7 @@ a proposal computed from a stale snapshot from overwriting a newer transition.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import isfinite, sqrt
 from typing import Any, Sequence
 
@@ -111,27 +111,15 @@ class CanonicalCognitiveFeedback:
         channels = current.cognitive
         if channels.dimension not in (0, self.dimension):
             raise ValueError("canonical cognitive dimension does not match proposal")
-        zeros = tuple(0.0 for _ in range(self.dimension))
-        working = channels.working or zeros
-        self_state = channels.self_state or zeros
-        goal = channels.goal or zeros
-        alpha = min(1.0, self.learning_rate * float(dt))
-        decay = min(1.0, self.decay * float(dt))
-        observation = tuple(working[i] + bounded[i] for i in range(self.dimension))
-        next_working = tuple(working[i] + (observation[i] - working[i]) * alpha for i in range(self.dimension))
-        goal_target = tuple(goal[i] + bounded[self.dimension + i] for i in range(self.dimension))
-        next_goal = tuple(goal[i] + (goal_target[i] - goal[i]) * alpha for i in range(self.dimension))
-        next_self = tuple(self_state[i] * (1.0 - decay) + next_working[i] * decay for i in range(self.dimension))
-        mismatch = sqrt(sum((observation[i] - next_working[i]) ** 2 for i in range(self.dimension)))
-        uncertainty = min(1.0, max(0.0, (1.0 - alpha) * channels.uncertainty + alpha * min(1.0, mismatch)))
         update = CognitiveStateUpdate(
-            working=next_working,
-            self_state=next_self,
-            goal=next_goal,
-            uncertainty=uncertainty,
+            mode="delta",
+            working_delta=bounded[:self.dimension],
+            goal_delta=bounded[self.dimension:],
             elapsed_seconds=float(dt),
             source=proposal.source,
             expected_step=current.step,
+            learning_rate=self.learning_rate,
+            decay=self.decay,
         )
         tick = TickInput(
             cognitive_update=update,
@@ -142,10 +130,13 @@ class CanonicalCognitiveFeedback:
         try:
             tx = self.runtime.tick(tick)
         except ConcurrentTransitionError:
-            # Intake is independent of the writer gate: preserve the proposal
-            # in FIFO order and let the canonical writer drain it after the
-            # active transaction completes.
-            intake_id = self.runtime.submit(tick)
+            # Delta semantics make rebasing explicit and safe: the canonical
+            # writer applies the bounded delta to the then-current channels.
+            queued_tick = replace(
+                tick,
+                cognitive_update=replace(update, expected_step=None),
+            )
+            intake_id = self.runtime.submit(queued_tick)
             return CanonicalFeedbackResult(
                 accepted=False,
                 clipped_norm=clipped_norm,
