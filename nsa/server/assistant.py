@@ -249,11 +249,11 @@ class SensoryAssistant:
         try:
             if loop.is_running():
                 future = asyncio.run_coroutine_threadsafe(self.runtime.close(), loop)
-                future.result(timeout=10)
+                future.result()
         finally:
             if loop.is_running():
                 loop.call_soon_threadsafe(loop.stop)
-            thread.join(timeout=10)
+            thread.join()
             loop.close()
 
     # ---- ingest (cheap, never blocks on a model call) ----
