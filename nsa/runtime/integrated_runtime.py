@@ -58,6 +58,30 @@ class IntegratedObservation:
 
 
 @dataclass(frozen=True, slots=True)
+class IntegratedRuntimeRevision:
+    """Revision vector for the independently-owned integrated state domains.
+
+    These counters are intentionally not collapsed into one integer: sensory
+    intake and cognitive transitions have different writers and advance at
+    different rates. A future atomic checkpoint must bind this pair explicitly.
+    """
+
+    sensory: int
+    cognitive: int
+
+
+@dataclass(frozen=True, slots=True)
+class IntegratedRuntimeSnapshot:
+    """Versioned, detached snapshot of integrated runtime state."""
+
+    schema: str
+    revision: IntegratedRuntimeRevision
+    cognitive: object
+    continuous: object
+    regions: tuple[object, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class IntegratedCognitiveStep:
     """Result of one complete sensation -> state -> cognition cycle."""
 
@@ -163,16 +187,37 @@ class IntegratedCognitiveRuntime:
         )
 
     def snapshot(self):
-        """Return detached snapshots from both state owners."""
+        """Return detached snapshots from both state owners (legacy shape)."""
         return {
             "cognitive": self.cognition.state,
             "continuous": self.sensory.snapshot(),
             "regions": self.sensory.region_snapshots(),
         }
 
+    def versioned_snapshot(self) -> IntegratedRuntimeSnapshot:
+        """Return a versioned snapshot with an explicit two-domain revision.
+
+        The revision is a vector, not a synthetic global counter. Consumers
+        must compare both components and must not infer atomicity between them.
+        """
+        cognitive = self.cognition.state
+        continuous = self.sensory.snapshot()
+        return IntegratedRuntimeSnapshot(
+            schema="nsa.integrated-runtime.snapshot.v1",
+            revision=IntegratedRuntimeRevision(
+                sensory=int(continuous.update_count),
+                cognitive=int(cognitive.revision),
+            ),
+            cognitive=cognitive,
+            continuous=continuous,
+            regions=self.sensory.region_snapshots(),
+        )
+
 
 __all__ = [
     "IntegratedCognitiveRuntime",
     "IntegratedCognitiveStep",
     "IntegratedObservation",
+    "IntegratedRuntimeRevision",
+    "IntegratedRuntimeSnapshot",
 ]
