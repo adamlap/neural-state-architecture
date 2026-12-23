@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import asyncio
 import re
+from hashlib import sha256
+from time import monotonic
 from contextlib import asynccontextmanager
 from collections.abc import Sequence
 from copy import deepcopy
@@ -465,6 +467,29 @@ class IntegratedCognitiveRuntime:
             raise ValueError("observation source must be a non-empty string")
         async with self._operation():
             async with self._lock:
+                dimension = (
+                    self.sensory.canonical_feedback.dimension
+                    if self.sensory.canonical_feedback is not None
+                    else self.sensory.state.dimension
+                )
+                features = [0.0] * dimension
+                tokens = re.findall(r"[a-z0-9]+", observation.lower()) or [observation.lower()]
+                for token in tokens:
+                    digest = sha256(token.encode("utf-8")).digest()
+                    index = int.from_bytes(digest[:4], "big") % dimension
+                    features[index] += 1.0 if digest[4] & 1 else -1.0
+                norm = sum(value * value for value in features) ** 0.5
+                if norm > 1e-12:
+                    features = [value / norm for value in features]
+                signal = NeuralSignal(
+                    source=source,
+                    modality=__import__("nsa.sensory.signals", fromlist=["Modality"]).Modality.TEXT,
+                    values=tuple(features),
+                    timestamp=monotonic(),
+                    confidence=0.5,
+                    salience=0.5,
+                )
+                integrated_observation = self._observe((signal,), None)
                 canonical = self.canonical_cce
                 if canonical is not None:
                     from nsa.cce import ConcurrentTransitionError, TickInput
@@ -478,8 +503,10 @@ class IntegratedCognitiveRuntime:
                     except ConcurrentTransitionError:
                         canonical.submit(tick)
                 if isinstance(self.cognition, GovernedCognitiveRuntime):
+                    await self.cognition.add_observation(integrated_observation, kind="original")
                     await self.cognition.add_observation(observation, kind=kind or source)
                 else:
+                    await self.cognition.add_observation(integrated_observation)
                     await self.cognition.add_observation(observation)
 
     def lines_for(self, query: str, limit: int = 6) -> list[str]:
