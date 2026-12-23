@@ -226,8 +226,8 @@ class CanonicalState:
     soft: SoftState = field(default_factory=SoftState)
     provenance: ProvenanceState = field(default_factory=ProvenanceState)
     goals: GoalState = field(default_factory=GoalState)
-    cognitive: CognitiveChannels = field(default_factory=CognitiveChannels)
     step: int = 0
+    cognitive: CognitiveChannels = field(default_factory=CognitiveChannels)
 
     def __post_init__(self) -> None:
         if self.step < 0:
