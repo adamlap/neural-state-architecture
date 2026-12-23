@@ -136,3 +136,10 @@ This is a real canonical-writer path for sensory continuous state, not completio
 M3: governed cognitive workspace, persistent-goal lifecycle, governance/audit state,
 NSARuntime and whole-runtime checkpointing still have distinct owners and recovery
 boundaries. The remaining M3/M4/M5 exit criteria above remain open.
+
+
+The integrated observation now records the exact canonical CCE revision at which its
+sensory evidence was captured. Canonical-mode checkpoint evidence uses
+`nsa.sensory-evidence.v2` and includes that revision; legacy observations retain
+the v1 evidence shape. The transaction validator also rejects cognitive channel
+updates that have neither a provenance source nor an evidence identifier.
