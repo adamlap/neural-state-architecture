@@ -141,6 +141,7 @@ class SensoryAssistant:
         self._runtime_loop: asyncio.AbstractEventLoop | None = None
         self._runtime_thread: threading.Thread | None = None
         self._runtime_loop_lock = threading.Lock()
+        self._assistant_closed = False
         self.episodes: deque[dict[str, Any]] = deque(maxlen=2000)     # finished episodes, oldest first
         self._open: Optional[dict[str, Any]] = None
         self._pending: deque[dict[str, Any]] = deque(maxlen=20000)    # events waiting for the lock (a question may be in progress)
@@ -200,6 +201,8 @@ class SensoryAssistant:
 
     def _ensure_runtime_loop(self) -> asyncio.AbstractEventLoop:
         with self._runtime_loop_lock:
+            if self._assistant_closed:
+                raise RuntimeError("sensory assistant is closed")
             if self._runtime_loop is not None and self._runtime_loop.is_running():
                 return self._runtime_loop
             loop = asyncio.new_event_loop()
@@ -231,15 +234,21 @@ class SensoryAssistant:
     def close(self) -> None:
         """Stop the integrated runtime and its dedicated event-loop thread."""
         with self._runtime_loop_lock:
+            if self._assistant_closed:
+                return
+            self._assistant_closed = True
             loop, thread = self._runtime_loop, self._runtime_thread
             self._runtime_loop = None
             self._runtime_thread = None
         if loop is None or thread is None:
             return
-        if loop.is_running():
-            future = asyncio.run_coroutine_threadsafe(self.runtime.close(), loop)
-            future.result(timeout=10)
-            loop.call_soon_threadsafe(loop.stop)
+        try:
+            if loop.is_running():
+                future = asyncio.run_coroutine_threadsafe(self.runtime.close(), loop)
+                future.result(timeout=10)
+        finally:
+            if loop.is_running():
+                loop.call_soon_threadsafe(loop.stop)
             thread.join(timeout=10)
             loop.close()
 
