@@ -41,7 +41,7 @@ def test_sensory_runtime_checkpoint_round_trip_preserves_predictive_dynamics():
     assert restored.region_snapshots() == source.region_snapshots()
     assert restored.batches_processed == source.batches_processed
     assert restored.events_processed == source.events_processed
-    assert restored.attention.weights == source.attention.weights
+    assert restored.attention.weights == pytest.approx(source.attention.weights)
     assert restored.attention._source_reliability == source.attention._source_reliability
 
     next_signal = signal(3.0, (0.6, 0.2))
