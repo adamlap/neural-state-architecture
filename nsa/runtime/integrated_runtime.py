@@ -329,11 +329,11 @@ class IntegratedCognitiveRuntime:
         if canonical is None:
             raise RuntimeError("coordinated checkpoints require the canonical CCE writer")
 
+        lease = {}
+
         def extension(checkpoint, state) -> dict:
-            if canonical.pending_count or canonical.recovery_required or canonical.uncertain_intake_ids:
-                raise RuntimeError("cannot checkpoint with pending or uncertain canonical CCE intake")
-            canonical_before = canonical.state
-            trajectory = canonical.trajectory
+            canonical_before = lease["state"]
+            trajectory = lease["trajectory"]
             sensory_runtime = self.sensory.sensory
             sensory_events = sensory_runtime.events_processed
             sensory_batches = sensory_runtime.batches_processed
@@ -341,7 +341,7 @@ class IntegratedCognitiveRuntime:
             sensory_snapshot = self.sensory.snapshot()
             canonical_after = canonical.state
             if (
-                canonical.pending_count or canonical.recovery_required or canonical.uncertain_intake_ids
+                canonical.recovery_required or canonical.uncertain_intake_ids
                 or canonical_before.step != canonical_after.step
             ):
                 raise RuntimeError("canonical CCE changed or requires recovery during coordinated checkpoint")
@@ -369,7 +369,15 @@ class IntegratedCognitiveRuntime:
                 "cognitive_revision": int(state.revision),
             }
 
-        return self.cognition.checkpoint_writer(path, extension=extension)
+        base_writer = self.cognition.checkpoint_writer(path, extension=extension)
+
+        def write(checkpoint, state) -> None:
+            with canonical.checkpoint_guard() as (canonical_state, trajectory):
+                lease["state"] = canonical_state
+                lease["trajectory"] = trajectory
+                base_writer(checkpoint, state)
+
+        return write
 
     def create_persistent_runner(
         self,
