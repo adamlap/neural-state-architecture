@@ -330,7 +330,7 @@ def test_versioned_snapshot_exposes_independent_monotonic_revision_domains():
     assert initial.schema == "nsa.integrated-runtime.snapshot.v1"
     assert (initial.revision.sensory, initial.revision.cognitive) == (0, 0)
 
-    intake = asyncio.run(runtime.step([signal("camera", [0.2], 1.0)]))
+    intake = asyncio.run(runtime.step([signal("camera", [0.2], 1.0)], task="inspect"))
     after_intake = runtime.versioned_snapshot()
     assert intake.cognition is not None
     assert after_intake.revision.sensory == 1
