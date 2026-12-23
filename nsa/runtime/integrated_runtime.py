@@ -110,6 +110,53 @@ class IntegratedCognitiveRuntime:
     only an explicit run_persistent call starts or resumes the operator goal.
     """
 
+    @classmethod
+    def from_canonical_cce(
+        cls,
+        canonical_cce,
+        cognition: UnifiedCognitiveRuntime | GovernedCognitiveRuntime,
+        *,
+        cognitive_dimension: int,
+        operating_options: dict | None = None,
+        **integrated_options,
+    ) -> "IntegratedCognitiveRuntime":
+        """Build the integrated runtime around an existing canonical CCE owner.
+
+        This is the preferred constructor for a unified application. It creates
+        no PersistentCognitiveState shadow writer: selected sensory feedback
+        is committed through the supplied CanonicalCCERuntime.
+        """
+        from nsa.runtime.canonical_feedback import CanonicalCognitiveFeedback
+
+        options = dict(operating_options or {})
+        if "state" in options or "canonical_feedback" in options:
+            raise ValueError("operating_options cannot override the canonical state owner")
+        writer = CanonicalCognitiveFeedback(canonical_cce, dimension=cognitive_dimension)
+        sensory = NSAOperatingRuntime(canonical_feedback=writer, **options)
+        return cls(sensory, cognition, **integrated_options)
+
+    @classmethod
+    def from_agent(
+        cls,
+        agent: object,
+        cognition: UnifiedCognitiveRuntime | GovernedCognitiveRuntime,
+        *,
+        cognitive_dimension: int,
+        operating_options: dict | None = None,
+        **integrated_options,
+    ) -> "IntegratedCognitiveRuntime":
+        """Reuse an existing NSARuntime-like agent's canonical CCE owner."""
+        canonical_cce = getattr(agent, "canonical_cce", None)
+        if canonical_cce is None:
+            raise TypeError("agent must expose a canonical_cce runtime")
+        return cls.from_canonical_cce(
+            canonical_cce,
+            cognition,
+            cognitive_dimension=cognitive_dimension,
+            operating_options=operating_options,
+            **integrated_options,
+        )
+
     def __init__(
         self,
         sensory: NSAOperatingRuntime,
@@ -141,6 +188,12 @@ class IntegratedCognitiveRuntime:
     def closed(self) -> bool:
         """Whether graceful shutdown has completed."""
         return self._closed
+
+    @property
+    def canonical_cce(self):
+        """The shared canonical CCE owner, or None for legacy sensory mode."""
+        writer = self.sensory.canonical_feedback
+        return writer.runtime if writer is not None else None
 
     @asynccontextmanager
     async def _operation(self):
