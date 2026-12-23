@@ -136,7 +136,17 @@ class CanonicalCognitiveFeedback:
                 tick,
                 cognitive_update=replace(update, expected_step=None),
             )
-            intake_id = self.runtime.submit(queued_tick)
+            try:
+                intake_id = self.runtime.submit(queued_tick)
+            except OverflowError:
+                return CanonicalFeedbackResult(
+                    accepted=False,
+                    clipped_norm=clipped_norm,
+                    revision_before=current.step,
+                    revision_after=current.step,
+                    receipt=None,
+                    reason="rejected: canonical CCE intake queue is full",
+                )
             return CanonicalFeedbackResult(
                 accepted=False,
                 clipped_norm=clipped_norm,
