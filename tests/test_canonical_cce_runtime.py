@@ -33,6 +33,7 @@ def test_canonical_runtime_commits_typed_cognitive_update():
             working=(0.2, 0.4), uncertainty=0.25,
             elapsed_seconds=0.5, source="sensory:camera",
         ),
+        provenance_source="sensory:camera",
     ))
     assert tx.receipt.committed
     assert runtime.state.cognitive.working == (0.2, 0.4)
@@ -65,6 +66,7 @@ def test_async_canonical_runtime_commits_typed_cognitive_update():
         cognitive_update=CognitiveStateUpdate(
             working=(0.3, 0.6), source="async-sensory",
         ),
+        provenance_source="async-sensory",
     )))
     assert tx.receipt.committed
     assert runtime.state.cognitive.working == (0.3, 0.6)
