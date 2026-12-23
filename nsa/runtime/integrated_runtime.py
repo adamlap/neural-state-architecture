@@ -213,6 +213,11 @@ class IntegratedCognitiveRuntime:
         **integrated_options,
     ) -> tuple["IntegratedCognitiveRuntime", PersistentGoalCheckpoint]:
         """Restore a coordinated local checkpoint or fail closed on partial state."""
+        if "persistent_runner" in integrated_options:
+            raise ValueError("restore constructs the persistent runner from the checkpoint")
+        runner_options = dict(runner_options or {})
+        if {"checkpoint", "checkpoint_writer", "is_complete", "goal"} & set(runner_options):
+            raise ValueError("runner_options cannot override checkpoint-owned runner fields")
         cognition, checkpoint = GovernedCognitiveRuntime.restore_local(
             path,
             model,
@@ -304,7 +309,7 @@ class IntegratedCognitiveRuntime:
             is_complete=is_complete,
             checkpoint_path=path,
             checkpoint=checkpoint,
-            **dict(runner_options or {}),
+            **runner_options,
         )
         return runtime, checkpoint
 
