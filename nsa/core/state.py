@@ -166,9 +166,9 @@ class CognitiveStateUpdate:
             raise ValueError("cognitive update expected_step must be a non-negative integer")
         if self.mode not in {"replace", "delta"}:
             raise ValueError("cognitive update mode must be 'replace' or 'delta'")
-        if isinstance(self.learning_rate, bool) or not isfinite(self.learning_rate) or self.learning_rate < 0.0:
+        if isinstance(self.learning_rate, bool) or not isinstance(self.learning_rate, (int, float)) or not isfinite(self.learning_rate) or self.learning_rate < 0.0:
             raise ValueError("cognitive update learning_rate must be finite and >= 0")
-        if isinstance(self.decay, bool) or not isfinite(self.decay) or not 0.0 <= self.decay <= 1.0:
+        if isinstance(self.decay, bool) or not isinstance(self.decay, (int, float)) or not isfinite(self.decay) or not 0.0 <= self.decay <= 1.0:
             raise ValueError("cognitive update decay must be finite and in [0, 1]")
         if self.mode == "delta":
             if self.working is not None or self.self_state is not None or self.goal is not None or self.uncertainty is not None:
