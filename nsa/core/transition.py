@@ -101,12 +101,12 @@ class TransitionProposal:
     action_id: str
     reason: str = ""
     semantic: Any = None
-    cognitive_update: Optional[CognitiveStateUpdate] = None
     soft_updates: Mapping[str, float] = None  # type: ignore[assignment]
     hard_transition: Optional[StateTransition] = None
     provenance_source: Optional[str] = None
     evidence_id: Optional[str] = None
     metadata: Mapping[str, Any] = None  # type: ignore[assignment]
+    cognitive_update: Optional[CognitiveStateUpdate] = None
 
     def __post_init__(self) -> None:
         if not self.action_id:
