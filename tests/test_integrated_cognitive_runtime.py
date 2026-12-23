@@ -418,4 +418,9 @@ async def test_integrated_versioned_snapshot_tracks_canonical_cce_revision():
     assert snapshot.revision.canonical_cce == canonical.state.step == 1
     assert snapshot.canonical_state.cognitive.update_count == 1
     assert snapshot.continuous.update_count == 1
+    observation = cognition.state.observations[-1]
+    assert observation.canonical_revision == canonical.state.step
+    evidence = observation.checkpoint_evidence()
+    assert evidence["schema"] == "nsa.sensory-evidence.v2"
+    assert evidence["canonical_revision"] == canonical.state.step
     await runtime.close()
