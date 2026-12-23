@@ -1,4 +1,5 @@
 import asyncio
+from dataclasses import replace
 
 import pytest
 import torch
@@ -555,9 +556,7 @@ def test_integrated_restore_requires_canonical_history_and_rejects_running_goal(
     )
     asyncio.run(restored.close())
 
-    running_path = str(tmp_path / "running.json")
-    running_runner = runtime.create_persistent_runner if False else None
-    running_checkpoint = __import__("dataclasses").replace(runner.checkpoint, status="running")
+    running_checkpoint = replace(runner.checkpoint, status="running")
     runner.checkpoint_writer(running_checkpoint, cognition.state)
     with pytest.raises(ValueError, match="running checkpoint"):
         IntegratedCognitiveRuntime.restore_local(
