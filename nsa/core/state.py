@@ -98,6 +98,8 @@ class CognitiveChannels:
     update_count: int = 0
 
     def __post_init__(self) -> None:
+        for name in ("working", "self_state", "goal"):
+            object.__setattr__(self, name, tuple(float(value) for value in getattr(self, name)))
         vectors = (self.working, self.self_state, self.goal)
         dimensions = {len(vector) for vector in vectors if vector}
         if len(dimensions) > 1:
@@ -109,8 +111,8 @@ class CognitiveChannels:
             raise ValueError("cognitive uncertainty must be finite and in [0, 1]")
         if not isfinite(self.elapsed_seconds) or self.elapsed_seconds < 0.0:
             raise ValueError("cognitive elapsed_seconds must be finite and >= 0")
-        if self.update_count < 0:
-            raise ValueError("cognitive update_count must be non-negative")
+        if isinstance(self.update_count, bool) or self.update_count < 0:
+            raise ValueError("cognitive update_count must be a non-negative integer")
 
     @property
     def dimension(self) -> int:
@@ -128,8 +130,14 @@ class CognitiveStateUpdate:
     source: str = "runtime"
 
     def __post_init__(self) -> None:
+        for name in ("working", "self_state", "goal"):
+            vector = getattr(self, name)
+            if vector is not None:
+                object.__setattr__(self, name, tuple(float(value) for value in vector))
         supplied = [v for v in (self.working, self.self_state, self.goal) if v is not None]
         dimensions = {len(v) for v in supplied}
+        if 0 in dimensions:
+            raise ValueError("cognitive update vectors must not be empty")
         if len(dimensions) > 1:
             raise ValueError("cognitive update vectors must have matching dimensions")
         for vector in supplied:
