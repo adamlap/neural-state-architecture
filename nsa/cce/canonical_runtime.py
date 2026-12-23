@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import math
 import threading
+from contextlib import contextmanager
 from collections import deque
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -542,6 +543,29 @@ class CanonicalCCERuntime:
             raise ValueError("provenance window must be non-negative")
         self._transaction_engine.validator.provenance_window = int(window)
         self._async_transaction_engine.validator.provenance_window = int(window)
+
+    @contextmanager
+    def checkpoint_guard(self):
+        """Hold the canonical commit and intake gates for one coordinated checkpoint."""
+        if not self._operation_lock.acquire(blocking=False):
+            raise RuntimeError("canonical CCE writer is active; checkpoint must wait")
+        try:
+            if not self._pending_lock.acquire(blocking=False):
+                raise RuntimeError("canonical CCE intake is active; checkpoint must wait")
+            try:
+                if (
+                    self._pending
+                    or self._recovery_required
+                    or self.pending_intake_ids
+                    or self.uncertain_intake_ids
+                    or self.inflight_intake_ids
+                ):
+                    raise RuntimeError("canonical CCE has pending or uncertain intake")
+                yield self._transaction_engine.state, self.trajectory
+            finally:
+                self._pending_lock.release()
+        finally:
+            self._operation_lock.release()
 
     @property
     def pending_count(self) -> int:

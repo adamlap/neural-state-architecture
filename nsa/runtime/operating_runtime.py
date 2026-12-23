@@ -11,6 +11,7 @@ import asyncio
 import inspect
 from dataclasses import dataclass
 from enum import Enum
+from math import isfinite
 from time import monotonic
 from typing import Callable, Sequence
 
@@ -201,6 +202,78 @@ class NSAOperatingRuntime:
         finally:
             self.bus.close()
             self.lifecycle = RuntimeLifecycle.STOPPED
+
+    def checkpoint(self) -> dict:
+        """Checkpoint a quiescent canonical sensory runtime without queued signals."""
+        if self.lifecycle is not RuntimeLifecycle.READY:
+            raise RuntimeError("operating runtime must be READY to checkpoint")
+        if self.canonical_feedback is None:
+            raise RuntimeError("coordinated checkpoints require the canonical CCE writer")
+        if not self.subscription._state.queue.empty():
+            raise RuntimeError("cannot checkpoint with pending sensory signals")
+        return {
+            "schema": "nsa.operating-runtime.checkpoint.v1",
+            "sensory": self.sensory.checkpoint(),
+            "batch_size": self.batch_size,
+            "max_wait": self.max_wait,
+            "feedback_dt": self.feedback_dt,
+            "queue_capacity": self.subscription._state.queue.maxsize,
+            "backpressure_policy": self.subscription._state.policy.value,
+            "dropped_events": self.subscription.dropped_count,
+            "accepted_publications": self._accepted_publications,
+            "selected_events": self._selected_events,
+            "proposals_applied": self._proposals_applied,
+            "bus_published": self.bus.published,
+            "bus_rejected": self.bus.rejected,
+        }
+
+    def restore_checkpoint(self, checkpoint: dict) -> None:
+        """Restore operating and sensory counters after validating writer identity."""
+        if self.lifecycle is not RuntimeLifecycle.READY:
+            raise RuntimeError("operating runtime must be READY to restore")
+        if self.canonical_feedback is None:
+            raise RuntimeError("coordinated restore requires the canonical CCE writer")
+        required = {
+            "schema", "sensory", "batch_size", "max_wait", "feedback_dt",
+            "queue_capacity", "backpressure_policy", "dropped_events",
+            "accepted_publications", "selected_events", "proposals_applied",
+            "bus_published", "bus_rejected",
+        }
+        if type(checkpoint) is not dict or set(checkpoint) != required:
+            raise ValueError("invalid operating runtime checkpoint fields")
+        if checkpoint["schema"] != "nsa.operating-runtime.checkpoint.v1":
+            raise ValueError("unsupported operating runtime checkpoint schema")
+        if type(checkpoint["batch_size"]) is not int or checkpoint["batch_size"] < 1:
+            raise ValueError("invalid operating runtime batch_size")
+        for name in ("max_wait", "feedback_dt"):
+            value = checkpoint[name]
+            if type(value) not in (int, float) or not isfinite(value) or value < 0.0:
+                raise ValueError(f"invalid operating runtime {name}")
+        for name in (
+            "queue_capacity", "dropped_events", "accepted_publications",
+            "selected_events", "proposals_applied", "bus_published", "bus_rejected",
+        ):
+            if type(checkpoint[name]) is not int or checkpoint[name] < 0:
+                raise ValueError(f"invalid operating runtime {name}")
+        if checkpoint["queue_capacity"] != self.subscription._state.queue.maxsize:
+            raise ValueError("operating runtime queue capacity mismatch")
+        if checkpoint["backpressure_policy"] != self.subscription._state.policy.value:
+            raise ValueError("operating runtime backpressure policy mismatch")
+        bridge = checkpoint["sensory"].get("bridge") if type(checkpoint["sensory"]) is dict else None
+        if type(bridge) is not dict or bridge.get("dimension") != self.canonical_feedback.dimension:
+            raise ValueError("canonical cognitive dimension does not match sensory checkpoint")
+        # SensoryRuntime validates into temporary state before replacing its live regions.
+        self.sensory.restore_checkpoint(checkpoint["sensory"])
+        self.bridge = self.sensory.cce_bridge
+        self.batch_size = checkpoint["batch_size"]
+        self.max_wait = float(checkpoint["max_wait"])
+        self.feedback_dt = float(checkpoint["feedback_dt"])
+        self.subscription._state.dropped = checkpoint["dropped_events"]
+        self._accepted_publications = checkpoint["accepted_publications"]
+        self._selected_events = checkpoint["selected_events"]
+        self._proposals_applied = checkpoint["proposals_applied"]
+        self.bus.published = checkpoint["bus_published"]
+        self.bus.rejected = checkpoint["bus_rejected"]
 
     def region_snapshots(self):
         """Return detached telemetry for each active source/modality region."""

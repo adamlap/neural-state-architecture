@@ -106,3 +106,17 @@ def test_durable_tick_input_v4_round_trips_delta_mode_and_v2_remains_readable():
     legacy_v1["schema"] = "nsa.tick-input.v1"
     legacy_v1.pop("cognitive_update")
     assert _decode_tick_input(legacy_v1).cognitive_update is None
+
+
+def test_canonical_checkpoint_guard_excludes_writer_and_releases_cleanly():
+    import pytest
+    from nsa.cce import ConcurrentTransitionError
+
+    runtime = CanonicalCCERuntime(CanonicalState())
+    with runtime.checkpoint_guard() as (state, trajectory):
+        assert state == runtime.state
+        assert trajectory.latest.state_digest == runtime.trajectory.latest.state_digest
+        with pytest.raises(ConcurrentTransitionError):
+            runtime.tick(TickInput(observation={"racing": True}))
+    committed = runtime.tick(TickInput(observation={"after": True}))
+    assert committed.receipt.committed

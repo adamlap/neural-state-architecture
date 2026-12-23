@@ -154,3 +154,32 @@ CCE. `from_agent(...)` accepts an NSARuntime-like owner exposing
 `canonical_cce`. The integrated runtime also exposes that shared owner through
 a read-only property. This makes the shared-writer topology the default for new
 integrations while preserving the legacy constructor for compatibility.
+
+
+## Coordinated checkpoint implementation slice (2026-12-23)
+
+The sensory substrate and operating runtime now expose versioned local checkpoint
+and restore operations. They retain per-region trailing fields, predictor state,
+timestamps, attention weights/reliability, bridge configuration and processing
+counters. Checkpointing fails while the consumer is running or when its bounded
+subscription queue contains unprocessed signals. Restore validates all content
+before replacing live sensory dynamics.
+
+GovernedCognitiveRuntime checkpoint writers accept an optional manifest extension.
+IntegratedCognitiveRuntime now provides a coordinated writer that stores the
+governed workspace, persistent-goal checkpoint, governance snapshot, canonical
+state/digest/revision and sensory checkpoint in one atomic GoalStore replacement.
+CanonicalCCERuntime exposes a checkpoint guard that holds the commit and intake
+gates across that write. Pending, inflight or uncertain CCE intake aborts the
+checkpoint.
+
+Integrated restore verifies state digests, revision counters, sensory dynamics
+and trajectory head. It refuses to reconstruct multi-step canonical history
+without a matching externally restored CCE/journal. It also refuses to restore
+hard-state authorizations or license tier from the checkpoint; those must be
+re-established by an independently supplied canonical CCE. Running goal
+checkpoints are rejected, and actions are never replayed.
+
+This is a coordinated local-checkpoint foundation, not a claim of distributed
+atomicity or exactly-once effects. Full crash-injection coverage and external
+effect reconciliation remain explicit exit gates.
