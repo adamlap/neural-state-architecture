@@ -190,7 +190,7 @@ def _encode_tick_input(tick: TickInput) -> dict[str, Any]:
             }
         )
     return {
-        "schema": "nsa.tick-input.v3",
+        "schema": "nsa.tick-input.v4",
         "observation": _json_safe(tick.observation, path="observation"),
         "semantic_update": _json_safe(tick.semantic_update, path="semantic_update"),
         "soft_updates": _json_safe(tick.soft_updates, path="soft_updates"),
@@ -202,6 +202,11 @@ def _encode_tick_input(tick: TickInput) -> dict[str, Any]:
             "elapsed_seconds": tick.cognitive_update.elapsed_seconds,
             "source": tick.cognitive_update.source,
             "expected_step": tick.cognitive_update.expected_step,
+            "mode": tick.cognitive_update.mode,
+            "working_delta": _json_safe(tick.cognitive_update.working_delta, path="cognitive_update.working_delta"),
+            "goal_delta": _json_safe(tick.cognitive_update.goal_delta, path="cognitive_update.goal_delta"),
+            "learning_rate": tick.cognitive_update.learning_rate,
+            "decay": tick.cognitive_update.decay,
         }),
         "action_candidates": encoded_candidates,
         "action_id": tick.action_id,
@@ -219,7 +224,7 @@ def _decode_tick_input(payload: Mapping[str, Any]) -> TickInput:
     schema = payload.get("schema")
     if schema == "nsa.tick-input.v1":
         expected = common
-    elif schema in {"nsa.tick-input.v2", "nsa.tick-input.v3"}:
+    elif schema in {"nsa.tick-input.v2", "nsa.tick-input.v3", "nsa.tick-input.v4"}:
         expected = common | {"cognitive_update"}
     else:
         raise ValueError("unsupported durable TickInput schema")
@@ -239,12 +244,17 @@ def _decode_tick_input(payload: Mapping[str, Any]) -> TickInput:
     cognitive_update = None
     if raw_cognitive is not None:
         expected_cognitive = {"working", "self_state", "goal", "uncertainty", "elapsed_seconds", "source"}
-        if schema == "nsa.tick-input.v3":
+        if schema in {"nsa.tick-input.v3", "nsa.tick-input.v4"}:
             expected_cognitive = expected_cognitive | {"expected_step"}
+        if schema == "nsa.tick-input.v4":
+            expected_cognitive = expected_cognitive | {"mode", "working_delta", "goal_delta", "learning_rate", "decay"}
         if not isinstance(raw_cognitive, Mapping) or set(raw_cognitive) != expected_cognitive:
             raise ValueError("invalid durable cognitive_update")
         vectors = {}
-        for name in ("working", "self_state", "goal"):
+        vector_names = ["working", "self_state", "goal"]
+        if schema == "nsa.tick-input.v4":
+            vector_names.extend(["working_delta", "goal_delta"])
+        for name in vector_names:
             values = raw_cognitive[name]
             if values is not None and (not isinstance(values, list) or any(type(v) not in (int, float) or not math.isfinite(v) for v in values)):
                 raise ValueError(f"invalid durable cognitive_update.{name}")
@@ -259,7 +269,21 @@ def _decode_tick_input(payload: Mapping[str, Any]) -> TickInput:
         expected_step = raw_cognitive.get("expected_step")
         if expected_step is not None and (type(expected_step) is not int or expected_step < 0):
             raise ValueError("invalid durable cognitive_update.expected_step")
-        cognitive_update = CognitiveStateUpdate(**vectors, uncertainty=None if uncertainty is None else float(uncertainty), elapsed_seconds=float(elapsed), source=source, expected_step=expected_step)
+        mode = raw_cognitive.get("mode", "replace")
+        learning_rate = raw_cognitive.get("learning_rate", 0.5)
+        decay = raw_cognitive.get("decay", 0.15)
+        if not isinstance(mode, str) or type(learning_rate) not in (int, float) or not math.isfinite(learning_rate) or type(decay) not in (int, float) or not math.isfinite(decay):
+            raise ValueError("invalid durable cognitive_update dynamics")
+        cognitive_update = CognitiveStateUpdate(
+            **vectors,
+            uncertainty=None if uncertainty is None else float(uncertainty),
+            elapsed_seconds=float(elapsed),
+            source=source,
+            expected_step=expected_step,
+            mode=mode,
+            learning_rate=float(learning_rate),
+            decay=float(decay),
+        )
     metadata = payload["metadata"]
     if metadata is not None and not isinstance(metadata, Mapping):
         raise ValueError("durable metadata must be a mapping or null")
