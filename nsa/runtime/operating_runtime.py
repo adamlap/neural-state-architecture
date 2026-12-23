@@ -1,9 +1,9 @@
 """Composable operating runtime for NSA's continuous sensory substrate.
 
 This is a lifecycle and integration boundary, not a second cognitive scheduler.
-It composes the canonical sensory event bus/runtime with the existing governed
-CCE soft-state feedback path. The model remains optional and is never invoked
-by this runtime.
+It composes the canonical sensory event bus/runtime with either the legacy
+PersistentCognitiveState adapter or a canonical CCE feedback writer. The model
+remains optional and is never invoked by this runtime.
 """
 from __future__ import annotations
 
@@ -65,8 +65,9 @@ class NSAOperatingRuntime:
     - NeuralEventBus supplies bounded event fan-out and backpressure.
     - SensoryRuntime performs local prediction, trailing-field updates and
       attention selection for every incoming event.
-    - GovernedCognitiveFeedback is the only path that can update persistent
-      CCE soft state from sensory proposals.
+    - GovernedCognitiveFeedback preserves the legacy persistent-state path.
+    - CanonicalCognitiveFeedback commits selected proposals through the
+      CanonicalCCERuntime writer when configured.
 
     `step` provides deterministic manual execution for tests and experiments.
     `start`/ `publish` provide continuous asynchronous execution. An instance
