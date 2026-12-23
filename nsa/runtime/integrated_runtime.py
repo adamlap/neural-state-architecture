@@ -13,7 +13,8 @@ from __future__ import annotations
 import asyncio
 import re
 from hashlib import sha256
-from time import monotonic
+from time import monotonic, time
+from uuid import uuid4
 from contextlib import asynccontextmanager
 from collections.abc import Sequence
 from copy import deepcopy
@@ -26,6 +27,8 @@ from nsa.runtime.operating_runtime import (
     OperatingRuntimeStep,
 )
 from nsa.runtime.persistent_cognition import PersistentCognitionRunner, PersistentRunResult, PersistentGoal, PersistentGoalCheckpoint
+from nsa.runtime.retrieval import MemoryRetriever
+from nsa.runtime.state_contracts import MemoryKind, MemoryRecord, MemoryValidation
 from nsa.core.state_codec import decode_state, encode_state
 from nsa.core.transition import state_digest
 from nsa.runtime.unified_runtime import (
@@ -505,46 +508,34 @@ class IntegratedCognitiveRuntime:
                         canonical.submit(tick)
                 if isinstance(self.cognition, GovernedCognitiveRuntime):
                     await self.cognition.add_observation(integrated_observation.checkpoint_evidence(), kind="original")
-                    await self.cognition.add_observation(observation, kind=kind or "original")
+                    evidence = await self.cognition.add_observation(observation, kind=kind or "original")
                 else:
                     await self.cognition.add_observation(integrated_observation.checkpoint_evidence())
-                    await self.cognition.add_observation(observation)
+                    evidence = await self.cognition.add_observation(observation)
+                evidence_id = evidence if isinstance(evidence, str) else None
+                await self.cognition.add_memory(MemoryRecord(
+                    record_id=f"episodic:{evidence_id or uuid4().hex}",
+                    kind=MemoryKind.EPISODIC,
+                    content=observation,
+                    source=source,
+                    confidence=0.5,
+                    validation=MemoryValidation.PROVISIONAL,
+                    created_at=time(),
+                    evidence_ids=(evidence_id,) if evidence_id else (),
+                ))
 
     def lines_for(self, query: str, limit: int = 6) -> list[str]:
-        """Retrieve relevant textual observations from the governed workspace."""
+        """Retrieve relevant provisional or verified episodic memories."""
         if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
             raise ValueError("limit must be a non-negative integer")
         if limit == 0:
             return []
-        observations = self.cognition.state.observations
-        stop = {
-            "a", "an", "and", "are", "as", "at", "be", "been", "but", "by",
-            "did", "do", "for", "from", "had", "has", "have", "he", "her",
-            "here", "how", "i", "in", "is", "it", "its", "of", "on", "or",
-            "our", "she", "that", "the", "their", "there", "they", "this",
-            "to", "was", "were", "what", "when", "where", "which", "who",
-            "why", "with", "you", "your",
-        }
-
-        def terms(value: str) -> set[str]:
-            return {
-                token for token in re.findall(r"[a-z0-9]+", value.lower())
-                if len(token) > 2 and token not in stop
-            }
-
-        query_terms = terms(query)
-        ranked: list[tuple[float, int, str]] = []
-        for index, item in enumerate(observations):
-            if not isinstance(item, str) or not item.strip():
-                continue
-            item_terms = terms(item)
-            overlap = len(query_terms & item_terms)
-            if overlap:
-                score = overlap / max(1.0, (len(query_terms) * len(item_terms)) ** 0.5)
-                ranked.append((score, index, item))
-        ranked.sort(key=lambda row: (-row[0], -row[1]))
-        selected = sorted(ranked[:limit], key=lambda row: row[1])
-        return [row[2] for row in selected]
+        records = MemoryRetriever(max_records=limit).retrieve(
+            self.cognition.state.memory,
+            [query],
+            now=time(),
+        )
+        return [record.content for record in records]
 
     async def run_persistent(
         self, *, max_cycles: int, max_duration_seconds: float,
