@@ -69,3 +69,25 @@ def test_async_canonical_runtime_commits_typed_cognitive_update():
     assert tx.receipt.committed
     assert runtime.state.cognitive.working == (0.3, 0.6)
     assert runtime.state.cognitive.update_count == 1
+
+
+def test_durable_tick_input_v4_round_trips_delta_mode_and_v2_remains_readable():
+    from nsa.cce.canonical_runtime import _decode_tick_input, _encode_tick_input
+
+    delta = CognitiveStateUpdate(
+        mode="delta",
+        working_delta=(0.1, 0.2),
+        goal_delta=(0.0, 0.1),
+        elapsed_seconds=0.5,
+        learning_rate=0.4,
+        decay=0.2,
+        source="delta-test",
+    )
+    restored = _decode_tick_input(_encode_tick_input(TickInput(cognitive_update=delta)))
+    assert restored.cognitive_update == delta
+
+    legacy = _encode_tick_input(TickInput())
+    legacy["schema"] = "nsa.tick-input.v2"
+    legacy.pop("cognitive_update")
+    restored_legacy = _decode_tick_input(legacy)
+    assert restored_legacy.cognitive_update is None
