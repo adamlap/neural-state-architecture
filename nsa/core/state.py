@@ -114,7 +114,7 @@ class CognitiveChannels:
 
     @property
     def dimension(self) -> int:
-        return len(self.working)
+        return len(self.working or self.self_state or self.goal)
 
 
 @dataclass(frozen=True)
@@ -242,10 +242,12 @@ class CanonicalState:
             raise ValueError("cognitive update dimension does not match canonical state")
         if supplied and not current.dimension and len(supplied[0]) < 1:
             raise ValueError("cognitive update vectors must not be empty")
+        dimension = current.dimension or (len(supplied[0]) if supplied else 0)
+        zeros = tuple(0.0 for _ in range(dimension))
         target = CognitiveChannels(
-            working=tuple(update.working if update.working is not None else current.working),
-            self_state=tuple(update.self_state if update.self_state is not None else current.self_state),
-            goal=tuple(update.goal if update.goal is not None else current.goal),
+            working=tuple(update.working if update.working is not None else (current.working or zeros)),
+            self_state=tuple(update.self_state if update.self_state is not None else (current.self_state or zeros)),
+            goal=tuple(update.goal if update.goal is not None else (current.goal or zeros)),
             uncertainty=current.uncertainty if update.uncertainty is None else update.uncertainty,
             elapsed_seconds=current.elapsed_seconds + update.elapsed_seconds,
             update_count=current.update_count + 1,
