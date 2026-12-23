@@ -238,7 +238,9 @@ def _decode_tick_input(payload: Mapping[str, Any]) -> TickInput:
     raw_cognitive = payload.get("cognitive_update")
     cognitive_update = None
     if raw_cognitive is not None:
-        expected_cognitive = {"working", "self_state", "goal", "uncertainty", "elapsed_seconds", "source", "expected_step"}
+        expected_cognitive = {"working", "self_state", "goal", "uncertainty", "elapsed_seconds", "source"}
+        if schema == "nsa.tick-input.v3":
+            expected_cognitive = expected_cognitive | {"expected_step"}
         if not isinstance(raw_cognitive, Mapping) or set(raw_cognitive) != expected_cognitive:
             raise ValueError("invalid durable cognitive_update")
         vectors = {}
