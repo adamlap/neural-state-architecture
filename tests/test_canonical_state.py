@@ -11,6 +11,9 @@ from nsa.core import (
     SemanticState,
     SoftState,
     StateTransition,
+    encode_state,
+    decode_state,
+    migrate_state_payload,
 )
 from nsa.algebra import ConfidentialityLabel, IntegrityLabel
 
@@ -187,3 +190,25 @@ def test_cognitive_state_update_is_a_validated_canonical_transaction():
     assert updated.cognitive.goal == (0.0, 0.0)
     assert updated.cognitive.update_count == 1
     assert updated.hard == state.hard
+
+
+def test_cognitive_channels_round_trip_and_legacy_schema_migration():
+    from nsa.core.state import CognitiveStateUpdate
+    from nsa.core.state_codec import PREVIOUS_SCHEMA_VERSION, SCHEMA_VERSION
+
+    state = CanonicalState().with_cognitive(CognitiveStateUpdate(
+        working=(0.2, 0.4), self_state=(0.1, 0.3), goal=(0.5, 0.7),
+        uncertainty=0.35, elapsed_seconds=1.25, source="codec-test",
+    ))
+    encoded = encode_state(state)
+    assert encoded["schema_version"] == SCHEMA_VERSION
+    restored = decode_state(encoded)
+    assert restored == state
+
+    legacy = encode_state(CanonicalState())
+    legacy["schema_version"] = PREVIOUS_SCHEMA_VERSION
+    legacy["format_revision"] = 2
+    legacy["state"].pop("cognitive")
+    migrated = migrate_state_payload(legacy)
+    assert migrated["schema_version"] == SCHEMA_VERSION
+    assert decode_state(migrated).cognitive.update_count == 0
