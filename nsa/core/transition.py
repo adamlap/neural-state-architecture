@@ -142,9 +142,12 @@ class TransitionValidator:
             if not isinstance(proposal.cognitive_update, CognitiveStateUpdate):
                 return False, "cognitive_update must be CognitiveStateUpdate"
             current_dimension = state.cognitive.dimension
-            supplied = [v for v in (proposal.cognitive_update.working, proposal.cognitive_update.self_state, proposal.cognitive_update.goal) if v is not None]
             if proposal.cognitive_update.expected_step is not None and proposal.cognitive_update.expected_step != state.step:
                 return False, "stale cognitive update: canonical state revision changed"
+            if proposal.cognitive_update.mode == "delta":
+                supplied = [v for v in (proposal.cognitive_update.working_delta, proposal.cognitive_update.goal_delta) if v is not None]
+            else:
+                supplied = [v for v in (proposal.cognitive_update.working, proposal.cognitive_update.self_state, proposal.cognitive_update.goal) if v is not None]
             if supplied and current_dimension and len(supplied[0]) != current_dimension:
                 return False, "cognitive update dimension does not match canonical state"
         if proposal.hard_transition is not None:
