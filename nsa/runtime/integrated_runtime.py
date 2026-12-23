@@ -505,7 +505,7 @@ class IntegratedCognitiveRuntime:
                         canonical.submit(tick)
                 if isinstance(self.cognition, GovernedCognitiveRuntime):
                     await self.cognition.add_observation(integrated_observation.checkpoint_evidence(), kind="original")
-                    await self.cognition.add_observation(observation, kind=kind or source)
+                    await self.cognition.add_observation(observation, kind=kind or "original")
                 else:
                     await self.cognition.add_observation(integrated_observation.checkpoint_evidence())
                     await self.cognition.add_observation(observation)
