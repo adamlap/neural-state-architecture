@@ -506,9 +506,10 @@ class IntegratedCognitiveRuntime:
                         canonical.tick(tick)
                     except ConcurrentTransitionError:
                         canonical.submit(tick)
+                evidence_kind = kind or ("inferred" if source == "thought" else "original")
                 if isinstance(self.cognition, GovernedCognitiveRuntime):
-                    await self.cognition.add_observation(integrated_observation.checkpoint_evidence(), kind="original")
-                    evidence = await self.cognition.add_observation(observation, kind=kind or "original")
+                    await self.cognition.add_observation(integrated_observation.checkpoint_evidence(), kind=evidence_kind)
+                    evidence = await self.cognition.add_observation(observation, kind=evidence_kind)
                 else:
                     await self.cognition.add_observation(integrated_observation.checkpoint_evidence())
                     evidence = await self.cognition.add_observation(observation)
