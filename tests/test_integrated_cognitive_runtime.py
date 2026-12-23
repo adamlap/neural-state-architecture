@@ -321,7 +321,8 @@ def test_prediction_failures_reallocate_integrated_attention_to_that_source():
 
 
 
-def test_versioned_snapshot_exposes_independent_monotonic_revision_domains():
+@pytest.mark.asyncio
+async def test_versioned_snapshot_exposes_independent_monotonic_revision_domains():
     cognition = UnifiedCognitiveRuntime(InspectingModel())
     sensory = NSAOperatingRuntime(PersistentCognitiveState(4))
     runtime = IntegratedCognitiveRuntime(sensory, cognition)
@@ -330,15 +331,21 @@ def test_versioned_snapshot_exposes_independent_monotonic_revision_domains():
     assert initial.schema == "nsa.integrated-runtime.snapshot.v1"
     assert (initial.revision.sensory, initial.revision.cognitive) == (0, 0)
 
-    intake = asyncio.run(runtime.step([signal("camera", [0.2], 1.0)], task="inspect"))
+    # A cognitive-only update advances no sensory state.
+    await cognition.add_observation({"source": "external", "value": "context"})
+    after_cognitive_only = runtime.versioned_snapshot()
+    assert after_cognitive_only.revision.sensory == 0
+    assert after_cognitive_only.revision.cognitive == 1
+
+    intake = await runtime.step([signal("camera", [0.2], 1.0)], task="inspect")
     after_intake = runtime.versioned_snapshot()
     assert intake.cognition is not None
     assert after_intake.revision.sensory == 1
-    assert after_intake.revision.cognitive == 1
+    assert after_intake.revision.cognitive == 2
 
-    asyncio.run(runtime.step([signal("camera", [0.4], 2.0)]))
+    await runtime.step([signal("camera", [0.4], 2.0)])
     after_second = runtime.versioned_snapshot()
     assert after_second.revision.sensory == 2
-    assert after_second.revision.cognitive == 2
+    assert after_second.revision.cognitive == 3
     assert after_second.revision.sensory > after_intake.revision.sensory
     assert after_second.revision.cognitive > after_intake.revision.cognitive
