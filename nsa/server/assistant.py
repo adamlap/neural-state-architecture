@@ -117,6 +117,7 @@ class _BackendCognitiveModel:
 
     def __init__(self, backend: Any) -> None:
         self.backend = backend
+        self.model_id = str(getattr(backend, "model", getattr(backend, "model_name", "unknown")))
 
     async def propose(self, context) -> CognitiveProposal:
         reply = await asyncio.to_thread(self.backend.generate, str(context.task or ""))
@@ -241,6 +242,7 @@ class SensoryAssistant:
             self._runtime_loop = None
             self._runtime_thread = None
         if loop is None or thread is None:
+            asyncio.run(self.runtime.close())
             return
         try:
             if loop.is_running():
