@@ -4,6 +4,7 @@ import asyncio
 import pytest
 
 from nsa.server.assistant import SensoryAssistant
+from nsa.runtime.integrated_runtime import IntegratedCognitiveRuntime
 
 
 class FakeBackend:
