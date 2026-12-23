@@ -323,3 +323,14 @@ These tasks remain unchecked until implementation, tests, CI and evidence are me
 - Added a factory that constructs IntegratedCognitiveRuntime around an existing CanonicalCCERuntime, including an NSARuntime-like agent's canonical_cce property.
 - The factory explicitly forbids injecting a second PersistentCognitiveState or alternate canonical feedback writer through operating options.
 - Factory tests verify shared identity and the absence of a sensory shadow state. This is still an implementation branch pending CI; it does not close M3-M5.
+
+
+### 2026-12-23 — coordinated checkpoint implementation
+
+- Added sensory-region checkpoint/restore for trailing fields, predictive velocity/error state, timestamps, attention reliability and counters; pending bus events and active consumers fail closed.
+- Added operating-runtime checkpoint/restore in canonical mode, including queue/backpressure configuration and runtime counters.
+- Extended governed GoalStore writes with a typed manifest extension so integrated state can be saved in the same atomic replacement as cognitive workspace, goal and governance state.
+- Added a canonical CCE checkpoint guard holding commit and intake locks through the integrated GoalStore write.
+- Integrated manifest binds canonical state digest/revision and trajectory head to sensory and cognitive revisions. Restore verifies all of them.
+- Restore refuses running goals, pending/uncertain CCE intake, missing multi-step canonical journal history and checkpointed hard-state authority. Credentials/tool grants are not restored and external actions are not replayed.
+- New round-trip, tamper, pending-intake, authority and guard tests are in progress. M4 remains open until full CI and crash-injection evidence pass.
