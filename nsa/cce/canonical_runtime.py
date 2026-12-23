@@ -109,13 +109,13 @@ class TickInput:
     observation: Any = None
     semantic_update: Any = None
     soft_updates: Mapping[str, float] | None = None
-    cognitive_update: CognitiveStateUpdate | None = None
     action_candidates: tuple[ActionCandidate, ...] = ()
     action_id: str = "cognitive_tick"
     reason: str = "CCE state transition"
     provenance_source: str | None = None
     evidence_id: str | None = None
     metadata: Mapping[str, Any] | None = None
+    cognitive_update: CognitiveStateUpdate | None = None
 
 
 
