@@ -316,3 +316,10 @@ These tasks remain unchecked until implementation, tests, CI and evidence are me
 
 
 - Follow-up hardening: each integrated sensory observation carries the canonical CCE revision it observed; checkpoint evidence v2 records that revision. Canonical cognitive updates require provenance or an evidence ID at the transaction boundary.
+
+
+### 2026-12-23 — canonical application construction path
+
+- Added a factory that constructs IntegratedCognitiveRuntime around an existing CanonicalCCERuntime, including an NSARuntime-like agent's canonical_cce property.
+- The factory explicitly forbids injecting a second PersistentCognitiveState or alternate canonical feedback writer through operating options.
+- Factory tests verify shared identity and the absence of a sensory shadow state. This is still an implementation branch pending CI; it does not close M3-M5.
