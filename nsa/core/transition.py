@@ -85,13 +85,14 @@ def proposal_digest(proposal: "TransitionProposal") -> str:
         "action_id": proposal.action_id,
         "reason": proposal.reason,
         "semantic": proposal.semantic,
-        "cognitive": proposal.cognitive_update,
         "soft": proposal.soft_updates,
         "hard": proposal.hard_transition,
         "source": proposal.provenance_source,
         "evidence": proposal.evidence_id,
         "metadata": proposal.metadata,
     }
+    if proposal.cognitive_update is not None:
+        payload["cognitive"] = proposal.cognitive_update
     return sha256(_stable(payload).encode("utf-8")).hexdigest()
 
 
