@@ -216,6 +216,9 @@ class IntegratedCognitiveRuntime:
         if "persistent_runner" in integrated_options:
             raise ValueError("restore constructs the persistent runner from the checkpoint")
         runner_options = dict(runner_options or {})
+        cognition_options = dict(cognition_options or {})
+        if "allow_integrated_checkpoint" in cognition_options:
+            raise ValueError("integrated checkpoint restore is controlled by this runtime")
         if {"checkpoint", "checkpoint_writer", "is_complete", "goal"} & set(runner_options):
             raise ValueError("runner_options cannot override checkpoint-owned runner fields")
         cognition, checkpoint = GovernedCognitiveRuntime.restore_local(
@@ -224,7 +227,7 @@ class IntegratedCognitiveRuntime:
             principal=principal,
             policy=policy,
             allow_integrated_checkpoint=True,
-            **dict(cognition_options or {}),
+            **cognition_options,
         )
         manifest = getattr(cognition, "_integrated_checkpoint_metadata", None)
         required = {
