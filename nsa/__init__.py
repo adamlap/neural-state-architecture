@@ -111,6 +111,9 @@ _LAZY = {
     "GeometricPoint": ("nsa.cognition.geometry", "GeometricPoint"),
     "GeometricTrajectory": ("nsa.cognition.geometry", "GeometricTrajectory"),
     "IntegratedObservation": ("nsa.runtime.integrated_runtime", "IntegratedObservation"),
+    "CanonicalCognitiveFeedback": ("nsa.runtime.canonical_feedback", "CanonicalCognitiveFeedback"),
+    "CanonicalCognitiveSnapshot": ("nsa.runtime.canonical_feedback", "CanonicalCognitiveSnapshot"),
+    "CanonicalFeedbackResult": ("nsa.runtime.canonical_feedback", "CanonicalFeedbackResult"),
 }
 
 
@@ -124,6 +127,7 @@ def __getattr__(name: str):
 
 __all__ = sorted(set([
     "GovernedCognitiveRuntime", "PersistentCognitionRunner", "PersistentGoal",
+    "CanonicalCognitiveFeedback", "CanonicalCognitiveSnapshot", "CanonicalFeedbackResult",
     "ActionChoiceModel",
     "NSA", "NSARuntime", "AgentResult", "RuntimeConfig", "ModelBackend",
     "DecisionQuestion", "SystemOneDecision", "SystemOneTick", "SystemOneController",
