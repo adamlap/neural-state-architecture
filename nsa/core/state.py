@@ -107,11 +107,11 @@ class CognitiveChannels:
         for vector in vectors:
             if any(not isfinite(float(value)) for value in vector):
                 raise ValueError("cognitive channel vectors must be finite")
-        if not isfinite(self.uncertainty) or not 0.0 <= self.uncertainty <= 1.0:
+        if isinstance(self.uncertainty, bool) or not isinstance(self.uncertainty, (int, float)) or not isfinite(self.uncertainty) or not 0.0 <= self.uncertainty <= 1.0:
             raise ValueError("cognitive uncertainty must be finite and in [0, 1]")
-        if not isfinite(self.elapsed_seconds) or self.elapsed_seconds < 0.0:
+        if isinstance(self.elapsed_seconds, bool) or not isinstance(self.elapsed_seconds, (int, float)) or not isfinite(self.elapsed_seconds) or self.elapsed_seconds < 0.0:
             raise ValueError("cognitive elapsed_seconds must be finite and >= 0")
-        if isinstance(self.update_count, bool) or self.update_count < 0:
+        if type(self.update_count) is not int or self.update_count < 0:
             raise ValueError("cognitive update_count must be a non-negative integer")
 
     @property
@@ -145,14 +145,15 @@ class CognitiveStateUpdate:
             if any(not isfinite(float(value)) for value in vector):
                 raise ValueError("cognitive update vectors must be finite")
         if self.uncertainty is not None and (
-            not isfinite(self.uncertainty) or not 0.0 <= self.uncertainty <= 1.0
+            isinstance(self.uncertainty, bool) or not isinstance(self.uncertainty, (int, float))
+            or not isfinite(self.uncertainty) or not 0.0 <= self.uncertainty <= 1.0
         ):
             raise ValueError("cognitive update uncertainty must be finite and in [0, 1]")
-        if not isfinite(self.elapsed_seconds) or self.elapsed_seconds < 0.0:
+        if isinstance(self.elapsed_seconds, bool) or not isinstance(self.elapsed_seconds, (int, float)) or not isfinite(self.elapsed_seconds) or self.elapsed_seconds < 0.0:
             raise ValueError("cognitive update elapsed_seconds must be finite and >= 0")
         if not isinstance(self.source, str) or not self.source.strip():
             raise ValueError("cognitive update source must be non-empty")
-        if self.expected_step is not None and (isinstance(self.expected_step, bool) or self.expected_step < 0):
+        if self.expected_step is not None and (type(self.expected_step) is not int or self.expected_step < 0):
             raise ValueError("cognitive update expected_step must be a non-negative integer")
 
 
