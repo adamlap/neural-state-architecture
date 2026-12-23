@@ -154,6 +154,8 @@ def _encode_tick_input(tick: TickInput) -> dict[str, Any]:
         raise TypeError("TickInput evidence_id must be a string or null")
     if tick.metadata is not None and not isinstance(tick.metadata, Mapping):
         raise TypeError("TickInput metadata must be a mapping or null")
+    if tick.cognitive_update is not None and not isinstance(tick.cognitive_update, CognitiveStateUpdate):
+        raise TypeError("TickInput cognitive_update must be CognitiveStateUpdate or null")
     if tick.soft_updates is not None:
         if not isinstance(tick.soft_updates, Mapping):
             raise TypeError("TickInput soft_updates must be a mapping or null")
