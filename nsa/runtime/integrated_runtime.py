@@ -22,7 +22,9 @@ from nsa.runtime.operating_runtime import (
     NSAOperatingRuntime,
     OperatingRuntimeStep,
 )
-from nsa.runtime.persistent_cognition import PersistentCognitionRunner, PersistentRunResult
+from nsa.runtime.persistent_cognition import PersistentCognitionRunner, PersistentRunResult, PersistentGoal
+from nsa.core.state_codec import encode_state
+from nsa.core.transition import state_digest
 from nsa.runtime.unified_runtime import (
     CognitiveRuntimeStep,
     UnifiedCognitiveRuntime,
@@ -194,6 +196,82 @@ class IntegratedCognitiveRuntime:
         """The shared canonical CCE owner, or None for legacy sensory mode."""
         writer = self.sensory.canonical_feedback
         return writer.runtime if writer is not None else None
+
+    def checkpoint_writer(self, path: str):
+        """Create one atomic GoalStore writer containing all integrated domains.
+
+        Canonical CCE state, its trajectory head, sensory dynamics, and the
+        governed cognitive/goal state are written in one GoalStore replacement.
+        Pending CCE intake or concurrent state changes abort the checkpoint.
+        """
+        if not isinstance(self.cognition, GovernedCognitiveRuntime):
+            raise TypeError("coordinated checkpoints require governed cognition")
+        canonical = self.canonical_cce
+        if canonical is None:
+            raise RuntimeError("coordinated checkpoints require the canonical CCE writer")
+
+        def extension(checkpoint, state) -> dict:
+            if canonical.pending_count:
+                raise RuntimeError("cannot checkpoint with pending canonical CCE intake")
+            canonical_before = canonical.state
+            trajectory = canonical.trajectory
+            sensory_runtime = self.sensory.sensory
+            sensory_events = sensory_runtime.events_processed
+            sensory_batches = sensory_runtime.batches_processed
+            sensory_checkpoint = self.sensory.checkpoint()
+            sensory_snapshot = self.sensory.snapshot()
+            canonical_after = canonical.state
+            if canonical.pending_count or canonical_before.step != canonical_after.step:
+                raise RuntimeError("canonical CCE changed during coordinated checkpoint")
+            if (
+                sensory_runtime.events_processed != sensory_events
+                or sensory_runtime.batches_processed != sensory_batches
+            ):
+                raise RuntimeError("sensory state changed during coordinated checkpoint")
+            if self.cognition.state.revision != state.revision:
+                raise RuntimeError("cognitive workspace changed during coordinated checkpoint")
+            digest = state_digest(canonical_before)
+            if trajectory.latest.state_digest != digest:
+                raise RuntimeError("canonical trajectory head does not match checkpoint state")
+            return {
+                "schema": "nsa.integrated-runtime.checkpoint.v1",
+                "canonical_state": encode_state(canonical_before),
+                "canonical_digest": digest,
+                "canonical_revision": canonical_before.step,
+                "trajectory_length": len(trajectory.records),
+                "trajectory_head_digest": trajectory.latest.state_digest,
+                "sensory": sensory_checkpoint,
+                "sensory_update_count": int(sensory_snapshot.update_count),
+                "sensory_events_processed": sensory_events,
+                "sensory_batches_processed": sensory_batches,
+                "cognitive_revision": int(state.revision),
+            }
+
+        return self.cognition.checkpoint_writer(path, extension=extension)
+
+    def create_persistent_runner(
+        self,
+        goal: PersistentGoal,
+        *,
+        is_complete,
+        checkpoint_path: str,
+        **runner_options,
+    ) -> PersistentCognitionRunner:
+        """Attach a persistent goal runner using the coordinated checkpoint writer."""
+        if not isinstance(self.cognition, GovernedCognitiveRuntime):
+            raise TypeError("persistent cognition requires governed cognition")
+        if self._persistent_runner is not None:
+            raise RuntimeError("persistent runner is already configured")
+        writer = self.checkpoint_writer(checkpoint_path)
+        runner = PersistentCognitionRunner(
+            self.cognition,
+            goal,
+            is_complete=is_complete,
+            checkpoint_writer=writer,
+            **runner_options,
+        )
+        self._persistent_runner = runner
+        return runner
 
     @asynccontextmanager
     async def _operation(self):
