@@ -103,6 +103,8 @@ _LAZY = {
     "DenyActions": ("nsa.runtime.unified_runtime", "DenyActions"),
     "RuntimeSelfModel": ("nsa.runtime.unified_runtime", "RuntimeSelfModel"),
     "IntegratedCognitiveRuntime": ("nsa.runtime.integrated_runtime", "IntegratedCognitiveRuntime"),
+    "IntegratedRuntimeRevision": ("nsa.runtime.integrated_runtime", "IntegratedRuntimeRevision"),
+    "IntegratedRuntimeSnapshot": ("nsa.runtime.integrated_runtime", "IntegratedRuntimeSnapshot"),
     "IntegratedCognitiveStep": ("nsa.runtime.integrated_runtime", "IntegratedCognitiveStep"),
     "GeometricCognitiveSubstrate": ("nsa.cognition.geometry", "GeometricCognitiveSubstrate"),
     "GeometricMatch": ("nsa.cognition.geometry", "GeometricMatch"),
