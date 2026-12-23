@@ -116,9 +116,15 @@ def migrate_state_payload(payload: Mapping[str, Any], *, target_schema: str = SC
     if source == target_schema:
         decode_state(document)
         return document
-    if source == LEGACY_SCHEMA_VERSION and target_schema == SCHEMA_VERSION:
+    if source in {LEGACY_SCHEMA_VERSION, PREVIOUS_SCHEMA_VERSION} and target_schema == SCHEMA_VERSION:
         document["schema_version"] = SCHEMA_VERSION
-        document["format_revision"] = 2
+        document["format_revision"] = 3
+        raw = dict(document["state"])
+        raw.setdefault("cognitive", {
+            "working": [], "self_state": [], "goal": [], "uncertainty": 1.0,
+            "elapsed_seconds": 0.0, "update_count": 0,
+        })
+        document["state"] = raw
         decode_state(document)
         return document
     raise ValueError(f"no registered canonical state migration: {source!r} -> {target_schema!r}")
