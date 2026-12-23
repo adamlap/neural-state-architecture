@@ -22,8 +22,8 @@ from nsa.runtime.operating_runtime import (
     NSAOperatingRuntime,
     OperatingRuntimeStep,
 )
-from nsa.runtime.persistent_cognition import PersistentCognitionRunner, PersistentRunResult, PersistentGoal
-from nsa.core.state_codec import encode_state
+from nsa.runtime.persistent_cognition import PersistentCognitionRunner, PersistentRunResult, PersistentGoal, PersistentGoalCheckpoint
+from nsa.core.state_codec import decode_state, encode_state
 from nsa.core.transition import state_digest
 from nsa.runtime.unified_runtime import (
     CognitiveRuntimeStep,
@@ -197,6 +197,112 @@ class IntegratedCognitiveRuntime:
         writer = self.sensory.canonical_feedback
         return writer.runtime if writer is not None else None
 
+    @classmethod
+    def restore_local(
+        cls,
+        path: str,
+        model,
+        *,
+        is_complete,
+        principal: str = "local",
+        policy=None,
+        canonical_cce=None,
+        operating_options: dict | None = None,
+        runner_options: dict | None = None,
+        cognition_options: dict | None = None,
+        **integrated_options,
+    ) -> tuple["IntegratedCognitiveRuntime", PersistentGoalCheckpoint]:
+        """Restore a coordinated local checkpoint or fail closed on partial state."""
+        cognition, checkpoint = GovernedCognitiveRuntime.restore_local(
+            path,
+            model,
+            principal=principal,
+            policy=policy,
+            allow_integrated_checkpoint=True,
+            **dict(cognition_options or {}),
+        )
+        manifest = getattr(cognition, "_integrated_checkpoint_metadata", None)
+        required = {
+            "schema", "canonical_state", "canonical_digest", "canonical_revision",
+            "trajectory_length", "trajectory_head_digest", "sensory",
+            "sensory_update_count", "sensory_events_processed",
+            "sensory_batches_processed", "cognitive_revision",
+        }
+        if type(manifest) is not dict or set(manifest) != required:
+            raise ValueError("invalid integrated checkpoint manifest")
+        if manifest["schema"] != "nsa.integrated-runtime.checkpoint.v1":
+            raise ValueError("unsupported integrated checkpoint manifest schema")
+
+        canonical_state = decode_state(manifest["canonical_state"])
+        digest = state_digest(canonical_state)
+        if digest != manifest["canonical_digest"] or canonical_state.step != manifest["canonical_revision"]:
+            raise ValueError("integrated checkpoint canonical state digest or revision mismatch")
+        if type(manifest["trajectory_length"]) is not int or manifest["trajectory_length"] < 1:
+            raise ValueError("invalid integrated checkpoint trajectory length")
+        if not isinstance(manifest["trajectory_head_digest"], str):
+            raise ValueError("invalid integrated checkpoint trajectory head")
+        for name in (
+            "sensory_update_count", "sensory_events_processed",
+            "sensory_batches_processed", "cognitive_revision",
+        ):
+            if type(manifest[name]) is not int or manifest[name] < 0:
+                raise ValueError(f"invalid integrated checkpoint {name}")
+        if cognition.state.revision != manifest["cognitive_revision"]:
+            raise ValueError("integrated checkpoint cognitive revision mismatch")
+
+        if canonical_cce is None:
+            if manifest["trajectory_length"] != 1:
+                raise ValueError(
+                    "canonical CCE trajectory journal is required to restore multi-step history"
+                )
+            from nsa.cce import CanonicalCCERuntime
+            canonical_cce = CanonicalCCERuntime(canonical_state)
+        else:
+            if canonical_cce.pending_count:
+                raise RuntimeError("cannot restore with pending canonical CCE intake")
+            if (
+                canonical_cce.state.step != manifest["canonical_revision"]
+                or state_digest(canonical_cce.state) != digest
+            ):
+                raise ValueError("provided canonical CCE does not match integrated checkpoint")
+            trajectory = canonical_cce.trajectory
+            if (
+                len(trajectory.records) != manifest["trajectory_length"]
+                or trajectory.latest.state_digest != manifest["trajectory_head_digest"]
+            ):
+                raise ValueError("provided canonical CCE trajectory does not match checkpoint")
+
+        sensory_manifest = manifest["sensory"]
+        if type(sensory_manifest) is not dict or type(sensory_manifest.get("sensory")) is not dict:
+            raise ValueError("invalid integrated sensory checkpoint")
+        bridge = sensory_manifest["sensory"].get("bridge")
+        if type(bridge) is not dict or type(bridge.get("dimension")) is not int:
+            raise ValueError("integrated checkpoint is missing sensory cognitive dimension")
+        runtime = cls.from_canonical_cce(
+            canonical_cce,
+            cognition,
+            cognitive_dimension=bridge["dimension"],
+            operating_options=operating_options,
+            **integrated_options,
+        )
+        runtime.sensory.restore_checkpoint(sensory_manifest)
+        restored_sensory = runtime.sensory.snapshot()
+        if restored_sensory.update_count != manifest["sensory_update_count"]:
+            raise ValueError("integrated checkpoint sensory revision mismatch")
+        if runtime.sensory.sensory.events_processed != manifest["sensory_events_processed"]:
+            raise ValueError("integrated checkpoint sensory event count mismatch")
+        if runtime.sensory.sensory.batches_processed != manifest["sensory_batches_processed"]:
+            raise ValueError("integrated checkpoint sensory batch count mismatch")
+
+        runtime.create_persistent_runner(
+            checkpoint.goal,
+            is_complete=is_complete,
+            checkpoint_path=path,
+            checkpoint=checkpoint,
+            **dict(runner_options or {}),
+        )
+        return runtime, checkpoint
+
     def checkpoint_writer(self, path: str):
         """Create one atomic GoalStore writer containing all integrated domains.
 
@@ -255,6 +361,7 @@ class IntegratedCognitiveRuntime:
         *,
         is_complete,
         checkpoint_path: str,
+        checkpoint: PersistentGoalCheckpoint | None = None,
         **runner_options,
     ) -> PersistentCognitionRunner:
         """Attach a persistent goal runner using the coordinated checkpoint writer."""
@@ -268,6 +375,7 @@ class IntegratedCognitiveRuntime:
             goal,
             is_complete=is_complete,
             checkpoint_writer=writer,
+            checkpoint=checkpoint,
             **runner_options,
         )
         self._persistent_runner = runner
