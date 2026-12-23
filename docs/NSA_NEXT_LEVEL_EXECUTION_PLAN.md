@@ -4,7 +4,7 @@
 
 **Relationship to the roadmap:** this is an execution tracker for the accepted full-architecture direction in [`PLAN.md`](../PLAN.md). It does not replace the roadmap, architecture specification, or ADR register. Foundational decisions remain subject to [`docs/adr/ADR-REGISTER.md`](adr/ADR-REGISTER.md); do not implement against a Proposed ADR.
 
-**Baseline refreshed:** `main` at `5e7bb06bfde8e6bddc4bd5448f05fd7dc9497298` (2026-12-22). PRs #130–#134 are merged; no PRs are currently open. See [the Phase 0 baseline report](NSA_BASELINE_2026-12-22.md).
+**Baseline refreshed:** `main` at `e8b267c8ddab0791c8d506f3c4d50f01f9ec29a9` (2026-12-22). PRs #125 and #130–#136 are merged. The held-out Qwen comparison is recorded at this baseline; see [the verified persistent reasoning milestone](NSA_UNIFIED_RUNTIME_MILESTONE.md) and [flagship benchmark specification](NSA_FLAGSHIP_BENCHMARK_SPEC.md).
 
 **Status convention**
 - `[ ]` not started
@@ -280,3 +280,15 @@ Append a dated entry whenever work is started, completed, blocked or materially 
 - Journal v3 now verifies a canonical JSON hash chain and reconstructs the full CCE trajectory, typed events, receipts and event counter. Legacy v2 history requires explicit allow_legacy=True.
 - Integrity boundaries remain: no external trusted hash anchor (so no rollback/tail-truncation protection), process-local journal locking, no atomic transaction spanning external effects/state/journal, and no durable intake queue. No exactly-once claim is made.
 - Next implementation increment: specify durable intake and uncertain-effect recovery, including operation IDs, queue lifecycle states, safe replay rules and explicit reconciliation for ambiguous effects.
+
+
+## Active milestone — unified runtime and verified persistent reasoning
+
+The next implementation slice is defined in [NSA Unified Runtime Milestone](NSA_UNIFIED_RUNTIME_MILESTONE.md). It deliberately separates runtime integration acceptance from scientific capability claims. The benchmark protocol is frozen in [NSA Flagship Benchmark Specification](NSA_FLAGSHIP_BENCHMARK_SPEC.md).
+
+- [ ] M3: compose governed cognition and canonical CCE behind one application lifecycle, with one writer and explicit state-revision mapping.
+- [ ] M4: integrate sensory ingress and persistent goals with paired, versioned checkpoint manifests and fail-closed partial restore.
+- [ ] M5: migrate the sensory assistant to the integrated runtime after parity tests; remove duplicate loops only after usage and compatibility evidence.
+- [ ] Scientific gate: reproduce the Qwen held-out comparison, repair two-hop regressions, and run the frozen factorial benchmark before claiming improved reasoning.
+
+These tasks remain unchecked until implementation, tests, CI and evidence are merged on main.
