@@ -16,7 +16,7 @@ import inspect
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, replace
 from os import PathLike
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Callable
 
 from nsa.cognition.geometry import GeometricCognitiveSubstrate, GeometricMatch
 from nsa.cognition.interfaces import ActionCandidate, Prediction
