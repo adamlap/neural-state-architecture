@@ -120,7 +120,7 @@ class _BackendCognitiveModel:
 
     async def propose(self, context) -> CognitiveProposal:
         reply = await asyncio.to_thread(self.backend.generate, str(context.task or ""))
-        return CognitiveProposal(rationale=str(reply), confidence=0.5)
+        return CognitiveProposal(rationale=str(getattr(reply, "text", reply)), confidence=0.5)
 
 
 class SensoryAssistant:
