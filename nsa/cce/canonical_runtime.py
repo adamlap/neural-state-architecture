@@ -561,7 +561,7 @@ class CanonicalCCERuntime:
                     or self.inflight_intake_ids
                 ):
                     raise RuntimeError("canonical CCE has pending or uncertain intake")
-                yield self._transaction_engine.state, self._transaction_engine.trajectory.snapshot()
+                yield self._transaction_engine.state, self.trajectory
             finally:
                 self._pending_lock.release()
         finally:
