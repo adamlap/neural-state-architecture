@@ -282,7 +282,7 @@ class IntegratedCognitiveRuntime:
         canonical_writer = self.sensory.canonical_feedback
         canonical_state = canonical_writer.runtime.state if canonical_writer is not None else None
         return IntegratedRuntimeSnapshot(
-            schema="nsa.integrated-runtime.snapshot.v2",
+            schema=("nsa.integrated-runtime.snapshot.v2" if canonical_state is not None else "nsa.integrated-runtime.snapshot.v1"),
             revision=IntegratedRuntimeRevision(
                 sensory=int(continuous.update_count),
                 cognitive=int(cognitive.revision),
