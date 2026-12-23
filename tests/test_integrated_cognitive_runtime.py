@@ -364,3 +364,36 @@ async def test_integrated_runtime_close_is_graceful_idempotent_and_terminal():
     assert sensory.lifecycle.value == "stopped"
     with pytest.raises(RuntimeError, match="closing or closed"):
         await runtime.step([signal("camera", [0.2], 1.0)])
+
+
+@pytest.mark.asyncio
+async def test_close_waits_for_inflight_cognition_and_rejects_new_operations():
+    entered = asyncio.Event()
+    release = asyncio.Event()
+
+    class BlockingModel:
+        async def propose(self, context):
+            entered.set()
+            await release.wait()
+            return CognitiveProposal(confidence=0.7)
+
+    sensory = NSAOperatingRuntime(PersistentCognitiveState(4))
+    cognition = GovernedCognitiveRuntime.local(BlockingModel())
+    runtime = IntegratedCognitiveRuntime(sensory, cognition)
+
+    in_flight = asyncio.create_task(runtime.step(
+        [signal("camera", [0.2], 1.0)], task="inspect",
+    ))
+    await asyncio.wait_for(entered.wait(), timeout=2)
+
+    closing = asyncio.create_task(runtime.close())
+    await asyncio.sleep(0)
+    assert not closing.done()
+    with pytest.raises(RuntimeError, match="closing or closed"):
+        await runtime.step([signal("camera", [0.4], 2.0)])
+
+    release.set()
+    await in_flight
+    await closing
+    assert runtime.closed is True
+    assert sensory.lifecycle.value == "stopped"
