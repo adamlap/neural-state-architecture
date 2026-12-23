@@ -1,3 +1,5 @@
+import asyncio
+
 from nsa.cce import CanonicalCCERuntime, TickInput
 from nsa.cognition.interfaces import ActionCandidate
 from nsa.core.state import CanonicalState, CognitiveStateUpdate
@@ -55,3 +57,15 @@ def test_tick_input_preserves_legacy_positional_constructor_order():
     assert tick.action_id == "legacy"
     assert tick.metadata is None
     assert tick.cognitive_update is None
+
+
+def test_async_canonical_runtime_commits_typed_cognitive_update():
+    runtime = CanonicalCCERuntime(CanonicalState())
+    tx = asyncio.run(runtime.tick_async(TickInput(
+        cognitive_update=CognitiveStateUpdate(
+            working=(0.3, 0.6), source="async-sensory",
+        ),
+    )))
+    assert tx.receipt.committed
+    assert runtime.state.cognitive.working == (0.3, 0.6)
+    assert runtime.state.cognitive.update_count == 1
