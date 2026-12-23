@@ -503,10 +503,10 @@ class IntegratedCognitiveRuntime:
                     except ConcurrentTransitionError:
                         canonical.submit(tick)
                 if isinstance(self.cognition, GovernedCognitiveRuntime):
-                    await self.cognition.add_observation(integrated_observation, kind="original")
+                    await self.cognition.add_observation(integrated_observation.checkpoint_evidence(), kind="original")
                     await self.cognition.add_observation(observation, kind=kind or source)
                 else:
-                    await self.cognition.add_observation(integrated_observation)
+                    await self.cognition.add_observation(integrated_observation.checkpoint_evidence())
                     await self.cognition.add_observation(observation)
 
     def lines_for(self, query: str, limit: int = 6) -> list[str]:
