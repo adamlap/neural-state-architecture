@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 from enum import Enum
-from math import isfinite
+from math import isfinite, sqrt
 from typing import Any, FrozenSet, Mapping, Optional, Tuple
 
 from nsa.algebra import ConfidentialityLabel, IntegrityLabel
@@ -129,13 +129,22 @@ class CognitiveStateUpdate:
     elapsed_seconds: float = 0.0
     source: str = "runtime"
     expected_step: int | None = None
+    mode: str = "replace"
+    working_delta: Tuple[float, ...] | None = None
+    goal_delta: Tuple[float, ...] | None = None
+    learning_rate: float = 0.5
+    decay: float = 0.15
 
     def __post_init__(self) -> None:
         for name in ("working", "self_state", "goal"):
             vector = getattr(self, name)
             if vector is not None:
                 object.__setattr__(self, name, tuple(float(value) for value in vector))
-        supplied = [v for v in (self.working, self.self_state, self.goal) if v is not None]
+        for name in ("working_delta", "goal_delta"):
+            vector = getattr(self, name)
+            if vector is not None:
+                object.__setattr__(self, name, tuple(float(value) for value in vector))
+        supplied = [v for v in (self.working, self.self_state, self.goal, self.working_delta, self.goal_delta) if v is not None]
         dimensions = {len(v) for v in supplied}
         if 0 in dimensions:
             raise ValueError("cognitive update vectors must not be empty")
@@ -155,6 +164,19 @@ class CognitiveStateUpdate:
             raise ValueError("cognitive update source must be non-empty")
         if self.expected_step is not None and (type(self.expected_step) is not int or self.expected_step < 0):
             raise ValueError("cognitive update expected_step must be a non-negative integer")
+        if self.mode not in {"replace", "delta"}:
+            raise ValueError("cognitive update mode must be 'replace' or 'delta'")
+        if isinstance(self.learning_rate, bool) or not isfinite(self.learning_rate) or self.learning_rate < 0.0:
+            raise ValueError("cognitive update learning_rate must be finite and >= 0")
+        if isinstance(self.decay, bool) or not isfinite(self.decay) or not 0.0 <= self.decay <= 1.0:
+            raise ValueError("cognitive update decay must be finite and in [0, 1]")
+        if self.mode == "delta":
+            if self.working is not None or self.self_state is not None or self.goal is not None or self.uncertainty is not None:
+                raise ValueError("delta cognitive updates cannot contain replacement channels")
+            if self.working_delta is None:
+                raise ValueError("delta cognitive updates require working_delta")
+        elif self.working_delta is not None or self.goal_delta is not None:
+            raise ValueError("replacement cognitive updates cannot contain delta channels")
 
 
 @dataclass(frozen=True)
@@ -251,21 +273,46 @@ class CanonicalState:
         current = self.cognitive
         if update.expected_step is not None and update.expected_step != self.step:
             raise ValueError("stale cognitive update: canonical state revision changed")
-        supplied = [v for v in (update.working, update.self_state, update.goal) if v is not None]
-        if supplied and current.dimension and len(supplied[0]) != current.dimension:
-            raise ValueError("cognitive update dimension does not match canonical state")
-        if supplied and not current.dimension and len(supplied[0]) < 1:
-            raise ValueError("cognitive update vectors must not be empty")
-        dimension = current.dimension or (len(supplied[0]) if supplied else 0)
-        zeros = tuple(0.0 for _ in range(dimension))
-        target = CognitiveChannels(
-            working=tuple(update.working if update.working is not None else (current.working or zeros)),
-            self_state=tuple(update.self_state if update.self_state is not None else (current.self_state or zeros)),
-            goal=tuple(update.goal if update.goal is not None else (current.goal or zeros)),
-            uncertainty=current.uncertainty if update.uncertainty is None else update.uncertainty,
-            elapsed_seconds=current.elapsed_seconds + update.elapsed_seconds,
-            update_count=current.update_count + 1,
-        )
+        if update.mode == "delta":
+            dimension = current.dimension or len(update.working_delta or ())
+            if current.dimension and len(update.working_delta or ()) != current.dimension:
+                raise ValueError("cognitive update dimension does not match canonical state")
+            goal_delta = update.goal_delta or tuple(0.0 for _ in range(dimension))
+            if len(goal_delta) != dimension:
+                raise ValueError("cognitive update goal_delta dimension does not match canonical state")
+            zeros = tuple(0.0 for _ in range(dimension))
+            working = current.working or zeros
+            self_state = current.self_state or zeros
+            goal = current.goal or zeros
+            alpha = min(1.0, update.learning_rate * update.elapsed_seconds)
+            decay = min(1.0, update.decay * update.elapsed_seconds)
+            observation = tuple(working[i] + update.working_delta[i] for i in range(dimension))
+            next_working = tuple(working[i] + (observation[i] - working[i]) * alpha for i in range(dimension))
+            goal_target = tuple(goal[i] + goal_delta[i] for i in range(dimension))
+            next_goal = tuple(goal[i] + (goal_target[i] - goal[i]) * alpha for i in range(dimension))
+            next_self = tuple(self_state[i] * (1.0 - decay) + next_working[i] * decay for i in range(dimension))
+            mismatch = sqrt(sum((observation[i] - next_working[i]) ** 2 for i in range(dimension)))
+            uncertainty = min(1.0, max(0.0, (1.0 - alpha) * current.uncertainty + alpha * min(1.0, mismatch)))
+            target = CognitiveChannels(
+                working=next_working, self_state=next_self, goal=next_goal,
+                uncertainty=uncertainty,
+                elapsed_seconds=current.elapsed_seconds + update.elapsed_seconds,
+                update_count=current.update_count + 1,
+            )
+        else:
+            supplied = [v for v in (update.working, update.self_state, update.goal) if v is not None]
+            if supplied and current.dimension and len(supplied[0]) != current.dimension:
+                raise ValueError("cognitive update dimension does not match canonical state")
+            dimension = current.dimension or (len(supplied[0]) if supplied else 0)
+            zeros = tuple(0.0 for _ in range(dimension))
+            target = CognitiveChannels(
+                working=tuple(update.working if update.working is not None else (current.working or zeros)),
+                self_state=tuple(update.self_state if update.self_state is not None else (current.self_state or zeros)),
+                goal=tuple(update.goal if update.goal is not None else (current.goal or zeros)),
+                uncertainty=current.uncertainty if update.uncertainty is None else update.uncertainty,
+                elapsed_seconds=current.elapsed_seconds + update.elapsed_seconds,
+                update_count=current.update_count + 1,
+            )
         return replace(self, cognitive=target, step=self.step + 1)
 
     def with_semantic(self, value: Any) -> "CanonicalState":
