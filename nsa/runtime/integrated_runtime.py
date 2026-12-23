@@ -11,6 +11,7 @@ governance. The integration does not turn model output into authority.
 from __future__ import annotations
 
 import asyncio
+import re
 from contextlib import asynccontextmanager
 from collections.abc import Sequence
 from copy import deepcopy
@@ -449,6 +450,73 @@ class IntegratedCognitiveRuntime:
                     self._lifecycle_condition.notify_all()
 
     aclose = close
+
+    async def observe_text(
+        self,
+        observation: str,
+        *,
+        source: str = "sensor",
+        kind: str | None = None,
+    ) -> None:
+        """Admit textual evidence through the shared canonical and governed owners."""
+        if not isinstance(observation, str) or not observation.strip():
+            raise ValueError("text observation must be a non-empty string")
+        if not isinstance(source, str) or not source.strip():
+            raise ValueError("observation source must be a non-empty string")
+        async with self._operation():
+            async with self._lock:
+                canonical = self.canonical_cce
+                if canonical is not None:
+                    from nsa.cce import ConcurrentTransitionError, TickInput
+
+                    tick = TickInput(
+                        observation={"source": source, "content": observation},
+                        provenance_source=source,
+                    )
+                    try:
+                        canonical.tick(tick)
+                    except ConcurrentTransitionError:
+                        canonical.submit(tick)
+                if isinstance(self.cognition, GovernedCognitiveRuntime):
+                    await self.cognition.add_observation(observation, kind=kind or source)
+                else:
+                    await self.cognition.add_observation(observation)
+
+    def lines_for(self, query: str, limit: int = 6) -> list[str]:
+        """Retrieve relevant textual observations from the governed workspace."""
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
+            raise ValueError("limit must be a non-negative integer")
+        if limit == 0:
+            return []
+        observations = self.cognition.state.observations
+        stop = {
+            "a", "an", "and", "are", "as", "at", "be", "been", "but", "by",
+            "did", "do", "for", "from", "had", "has", "have", "he", "her",
+            "here", "how", "i", "in", "is", "it", "its", "of", "on", "or",
+            "our", "she", "that", "the", "their", "there", "they", "this",
+            "to", "was", "were", "what", "when", "where", "which", "who",
+            "why", "with", "you", "your",
+        }
+
+        def terms(value: str) -> set[str]:
+            return {
+                token for token in re.findall(r"[a-z0-9]+", value.lower())
+                if len(token) > 2 and token not in stop
+            }
+
+        query_terms = terms(query)
+        ranked: list[tuple[float, int, str]] = []
+        for index, item in enumerate(observations):
+            if not isinstance(item, str) or not item.strip():
+                continue
+            item_terms = terms(item)
+            overlap = len(query_terms & item_terms)
+            if overlap:
+                score = overlap / max(1.0, (len(query_terms) * len(item_terms)) ** 0.5)
+                ranked.append((score, index, item))
+        ranked.sort(key=lambda row: (-row[0], -row[1]))
+        selected = sorted(ranked[:limit], key=lambda row: row[1])
+        return [row[2] for row in selected]
 
     async def run_persistent(
         self, *, max_cycles: int, max_duration_seconds: float,
