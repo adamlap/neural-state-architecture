@@ -52,6 +52,7 @@ def test_canonical_feedback_rejects_stale_revision_without_overwriting_state():
         cognitive_update=CognitiveStateUpdate(
             working=(9.0, 9.0), source="stale", expected_step=0,
         ),
+        provenance_source="stale",
     ))
     assert not stale.receipt.committed
     assert canonical.state.cognitive.working != (9.0, 9.0)
