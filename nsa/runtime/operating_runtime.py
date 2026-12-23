@@ -14,7 +14,7 @@ from enum import Enum
 from time import monotonic
 from typing import Callable, Sequence
 
-from nsa.runtime.cce_governed_feedback import FeedbackResult, GovernedCognitiveFeedback
+from nsa.runtime.cce_governed_feedback import GovernedCognitiveFeedback
 from nsa.runtime.cce_persistent_state import CognitiveStateSnapshot, PersistentCognitiveState
 from nsa.runtime.canonical_feedback import CanonicalCognitiveFeedback, CanonicalCognitiveSnapshot
 from nsa.sensory.attention import SalienceCompetition
