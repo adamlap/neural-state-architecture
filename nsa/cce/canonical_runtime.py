@@ -201,6 +201,7 @@ def _encode_tick_input(tick: TickInput) -> dict[str, Any]:
             "uncertainty": tick.cognitive_update.uncertainty,
             "elapsed_seconds": tick.cognitive_update.elapsed_seconds,
             "source": tick.cognitive_update.source,
+            "expected_step": tick.cognitive_update.expected_step,
         }),
         "action_candidates": encoded_candidates,
         "action_id": tick.action_id,
@@ -232,7 +233,7 @@ def _decode_tick_input(payload: Mapping[str, Any]) -> TickInput:
     raw_cognitive = payload.get("cognitive_update")
     cognitive_update = None
     if raw_cognitive is not None:
-        expected_cognitive = {"working", "self_state", "goal", "uncertainty", "elapsed_seconds", "source"}
+        expected_cognitive = {"working", "self_state", "goal", "uncertainty", "elapsed_seconds", "source", "expected_step"}
         if not isinstance(raw_cognitive, Mapping) or set(raw_cognitive) != expected_cognitive:
             raise ValueError("invalid durable cognitive_update")
         vectors = {}
@@ -248,7 +249,10 @@ def _decode_tick_input(payload: Mapping[str, Any]) -> TickInput:
             raise ValueError("invalid durable cognitive_update.uncertainty")
         if type(elapsed) not in (int, float) or not math.isfinite(elapsed) or not isinstance(source, str):
             raise ValueError("invalid durable cognitive_update metadata")
-        cognitive_update = CognitiveStateUpdate(**vectors, uncertainty=None if uncertainty is None else float(uncertainty), elapsed_seconds=float(elapsed), source=source)
+        expected_step = raw_cognitive["expected_step"]
+        if expected_step is not None and (type(expected_step) is not int or expected_step < 0):
+            raise ValueError("invalid durable cognitive_update.expected_step")
+        cognitive_update = CognitiveStateUpdate(**vectors, uncertainty=None if uncertainty is None else float(uncertainty), elapsed_seconds=float(elapsed), source=source, expected_step=expected_step)
     metadata = payload["metadata"]
     if metadata is not None and not isinstance(metadata, Mapping):
         raise ValueError("durable metadata must be a mapping or null")
