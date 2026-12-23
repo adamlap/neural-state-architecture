@@ -181,7 +181,7 @@ class NSAOperatingRuntime:
             )
         elapsed = monotonic() - started
         self._selected_events += sum(item.selected for item in result.attention)
-        self._proposals_applied += len(feedback_results)
+        self._proposals_applied += sum(bool(getattr(item, "accepted", False)) for item in feedback_results)
         self._last_batch_seconds = elapsed
         return OperatingRuntimeStep(result, feedback_results, elapsed)
 
