@@ -1,11 +1,12 @@
-"""Language layer for the sensory core: turns labelled sensor events into NSA memory and answers questions about them.
+"""Language layer for the sensory core, backed by the integrated governed runtime.
 
 The sensory core (always on, no model) decides which signals matter. Browser-side perception attaches a short
-human-readable ``label`` to each signal (e.g. "movement in the upper-left"). This module compresses runs of identical
-labels into *episodes*, writes each finished episode into an ordinary ``NSARuntime`` as an untrusted ``sensor`` observation,
-and, only when a question is asked, calls the language model with (a) the most recent episodes and (b) older lines NSA
-retrieves for the question. The model never sees raw frames and is never called per signal.
+human-readable label to each signal (e.g. "movement in the upper-left"). This module compresses runs of identical
+labels into episodes, admits finished episodes as untrusted evidence through the shared canonical CCE and governed
+cognitive workspace, and routes questions and autonomous thoughts through one model-proposal path. The model never
+sees raw frames and is never called per signal.
 """
+
 from __future__ import annotations
 
 import asyncio
