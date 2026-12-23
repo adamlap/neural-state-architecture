@@ -486,6 +486,7 @@ class IntegratedCognitiveRuntime:
                     modality=Modality.TEXT,
                     values=tuple(features),
                     timestamp=monotonic(),
+                    sequence=self.sensory.sensory.events_processed + 1,
                     confidence=0.5,
                     salience=0.5,
                 )
