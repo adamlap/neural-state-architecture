@@ -14,6 +14,7 @@ from nsa.runtime.canonical_feedback import CanonicalCognitiveFeedback
 from nsa.runtime.integrated_runtime import IntegratedCognitiveRuntime, IntegratedObservation
 from nsa.runtime.operating_runtime import NSAOperatingRuntime
 from nsa.runtime.persistent_cognition import PersistentCognitionRunner, PersistentGoal
+from nsa.runtime.goal_store import GoalStore
 from nsa.runtime.state_contracts import PredictionOutcome
 from nsa.runtime.unified_runtime import UnifiedCognitiveRuntime
 from nsa.sensory.signals import Modality, NeuralSignal
@@ -452,3 +453,49 @@ def test_integrated_factory_reuses_existing_canonical_cce_without_shadow_state()
         )
     with pytest.raises(TypeError, match="canonical_cce"):
         IntegratedCognitiveRuntime.from_agent(object(), cognition, cognitive_dimension=4)
+
+
+def test_integrated_checkpoint_writer_atomically_binds_canonical_sensory_and_goal_state(tmp_path):
+    canonical = CanonicalCCERuntime(CanonicalState())
+    cognition = GovernedCognitiveRuntime.local(InspectingModel())
+    runtime = IntegratedCognitiveRuntime.from_canonical_cce(
+        canonical, cognition, cognitive_dimension=4,
+    )
+    runner = runtime.create_persistent_runner(
+        PersistentGoal("inspect", "inspect"),
+        is_complete=lambda *_: False,
+        checkpoint_path=str(tmp_path / "integrated-goal.json"),
+    )
+
+    runner.checkpoint_writer(runner.checkpoint, cognition.state)
+    checkpoint, state, governance = GoalStore(tmp_path / "integrated-goal.json").load()
+    manifest = governance["integrated"]
+
+    assert checkpoint == runner.checkpoint
+    assert state == cognition.state
+    assert manifest["schema"] == "nsa.integrated-runtime.checkpoint.v1"
+    assert manifest["canonical_revision"] == canonical.state.step == 0
+    assert manifest["canonical_digest"] == manifest["trajectory_head_digest"]
+    assert manifest["trajectory_length"] == 1
+    assert manifest["sensory_update_count"] == 0
+    assert manifest["cognitive_revision"] == cognition.state.revision
+    assert manifest["sensory"]["schema"] == "nsa.operating-runtime.checkpoint.v1"
+
+
+def test_integrated_checkpoint_fails_closed_with_pending_canonical_intake(tmp_path):
+    canonical = CanonicalCCERuntime(CanonicalState())
+    cognition = GovernedCognitiveRuntime.local(InspectingModel())
+    runtime = IntegratedCognitiveRuntime.from_canonical_cce(
+        canonical, cognition, cognitive_dimension=4,
+    )
+    runner = runtime.create_persistent_runner(
+        PersistentGoal("inspect", "inspect"),
+        is_complete=lambda *_: False,
+        checkpoint_path=str(tmp_path / "pending.json"),
+    )
+    canonical.submit(__import__("nsa.cce", fromlist=["TickInput"]).TickInput(
+        observation={"pending": True},
+    ))
+
+    with pytest.raises(RuntimeError, match="pending canonical CCE intake"):
+        runner.checkpoint_writer(runner.checkpoint, cognition.state)
