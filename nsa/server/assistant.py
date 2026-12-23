@@ -380,7 +380,7 @@ class SensoryAssistant:
             thought = {"id": self._thought_id, "t": now, "reason": "periodic summary", "text": facts, "seconds": 0.0, "system": 1, "class": "summary"}
             self.thoughts.append(thought)
             self._log("thought", **{k: v for k, v in thought.items() if k != "t"})
-            self.runtime.observe(f"[{_clock(now)}] summary: {facts}", source="thought", extract=False, index_lines=True)
+            self._observe_runtime(f"[{_clock(now)}] summary: {facts}", source="thought", extract=False, index_lines=True)
         finally:
             self._lock.release()
 
@@ -403,7 +403,7 @@ class SensoryAssistant:
             thought = {"id": self._thought_id, "t": now, "reason": "presence", "text": text, "seconds": 0.0, "system": 1, "class": "presence", "confidence": 1.0, "latency": 0.0}
             self.thoughts.append(thought)
             self._log("thought", **{k: v for k, v in thought.items() if k != "t"})
-            self.runtime.observe(f"[{_clock(now)}] thought (system 1, presence): {text}", source="thought", extract=False, index_lines=True)
+            self._observe_runtime(f"[{_clock(now)}] thought (system 1, presence): {text}", source="thought", extract=False, index_lines=True)
         finally:
             self._lock.release()
 
@@ -509,7 +509,7 @@ class SensoryAssistant:
                        "confidence": dec.confidence, "latency": round(now - (due[0] - self.settle_seconds), 2)}
             self.thoughts.append(thought)
             self._log("thought", **{k: v for k, v in thought.items() if k != "t"})
-            self.runtime.observe(f"[{_clock(now)}] thought (system 1, {dec.proto.name}): {dec.text}", source="thought", extract=False, index_lines=True)
+            self._observe_runtime(f"[{_clock(now)}] thought (system 1, {dec.proto.name}): {dec.text}", source="thought", extract=False, index_lines=True)
             self._thinking = False
             return True
         finally:
@@ -712,7 +712,7 @@ class SensoryAssistant:
                     self._thought_id += 1
                     thought = {"id": self._thought_id, "t": now, "reason": reason, "text": seen.name, "seconds": 0.0, "familiar": True, "percept": seen.id, "seen": seen.count, "similarity": round(sim, 2)}
                     self.thoughts.append(thought)
-                    self.runtime.observe(f"[{_clock(now)}] thought (familiar): {seen.name}", source="thought", extract=False, index_lines=True)
+                    self._observe_runtime(f"[{_clock(now)}] thought (familiar): {seen.name}", source="thought", extract=False, index_lines=True)
                     return thought
                 recent = self.digest(30.0)
                 mine = [t["text"] for t in list(self.thoughts)[-3:]]
@@ -793,7 +793,7 @@ class SensoryAssistant:
                     if any(s1f[k] for k in s1f if k != "local") and self.system1.match(s1f) is None:       # a situation System 1 did not know: it learns the model's answer
                         thought["learned_by_system1"] = self.system1.learn(s1f, text, "model").name
                 self._log("thought", **{k: v for k, v in thought.items() if k != "t"})
-                self.runtime.observe(f"[{_clock(now)}] thought: {text}", source="thought", extract=False, index_lines=True)
+                self._observe_runtime(f"[{_clock(now)}] thought: {text}", source="thought", extract=False, index_lines=True)
                 self.thinking_error = ""
                 return thought
         except Exception as exc:  # model server down or missing: stay quiet for a minute instead of retrying on every spike
@@ -810,7 +810,7 @@ class SensoryAssistant:
 
     def _flush(self) -> None:
         while self._notes:
-            self.runtime.observe(self._notes.popleft(), source="thought", extract=False, index_lines=True)
+            self._observe_runtime(self._notes.popleft(), source="thought", extract=False, index_lines=True)
         while self._pending:
             e = self._pending.popleft()
             key = (e["source"], e["label"])
@@ -836,7 +836,7 @@ class SensoryAssistant:
         ep, self._open = self._open, None
         ep["line"] = self._line(ep)
         self.episodes.append(ep)
-        self.runtime.observe(ep["line"], source="sensor", extract=False, index_lines=True)
+        self._observe_runtime(ep["line"], source="sensor", extract=False, index_lines=True)
 
     @staticmethod
     def _line(ep: dict[str, Any]) -> str:
