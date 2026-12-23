@@ -11,6 +11,10 @@ governance. The integration does not turn model output into authority.
 from __future__ import annotations
 
 import asyncio
+import re
+from hashlib import sha256
+from time import monotonic, time
+from uuid import uuid4
 from contextlib import asynccontextmanager
 from collections.abc import Sequence
 from copy import deepcopy
@@ -23,13 +27,15 @@ from nsa.runtime.operating_runtime import (
     OperatingRuntimeStep,
 )
 from nsa.runtime.persistent_cognition import PersistentCognitionRunner, PersistentRunResult, PersistentGoal, PersistentGoalCheckpoint
+from nsa.runtime.retrieval import MemoryRetriever
+from nsa.runtime.state_contracts import MemoryKind, MemoryRecord, MemoryValidation
 from nsa.core.state_codec import decode_state, encode_state
 from nsa.core.transition import state_digest
 from nsa.runtime.unified_runtime import (
     CognitiveRuntimeStep,
     UnifiedCognitiveRuntime,
 )
-from nsa.sensory.signals import NeuralSignal
+from nsa.sensory.signals import Modality, NeuralSignal
 
 
 @dataclass(frozen=True, slots=True)
@@ -449,6 +455,88 @@ class IntegratedCognitiveRuntime:
                     self._lifecycle_condition.notify_all()
 
     aclose = close
+
+    async def observe_text(
+        self,
+        observation: str,
+        *,
+        source: str = "sensor",
+        kind: str | None = None,
+    ) -> None:
+        """Admit textual evidence through the shared canonical and governed owners."""
+        if not isinstance(observation, str) or not observation.strip():
+            raise ValueError("text observation must be a non-empty string")
+        if not isinstance(source, str) or not source.strip():
+            raise ValueError("observation source must be a non-empty string")
+        async with self._operation():
+            async with self._lock:
+                dimension = (
+                    self.sensory.canonical_feedback.dimension
+                    if self.sensory.canonical_feedback is not None
+                    else self.sensory.state.dimension
+                )
+                features = [0.0] * dimension
+                tokens = re.findall(r"[a-z0-9]+", observation.lower()) or [observation.lower()]
+                for token in tokens:
+                    digest = sha256(token.encode("utf-8")).digest()
+                    index = int.from_bytes(digest[:4], "big") % dimension
+                    features[index] += 1.0 if digest[4] & 1 else -1.0
+                norm = sum(value * value for value in features) ** 0.5
+                if norm > 1e-12:
+                    features = [value / norm for value in features]
+                signal = NeuralSignal(
+                    source=source,
+                    modality=Modality.TEXT,
+                    values=tuple(features),
+                    timestamp=monotonic(),
+                    sequence=self.sensory.sensory.events_processed + 1,
+                    confidence=0.5,
+                    salience=0.5,
+                )
+                integrated_observation = self._observe((signal,), None)
+                canonical = self.canonical_cce
+                if canonical is not None:
+                    from nsa.cce import ConcurrentTransitionError, TickInput
+
+                    tick = TickInput(
+                        observation={"source": source, "content": observation},
+                        provenance_source=source,
+                    )
+                    try:
+                        canonical.tick(tick)
+                    except ConcurrentTransitionError:
+                        canonical.submit(tick)
+                evidence_kind = kind or ("inferred" if source == "thought" else "original")
+                if isinstance(self.cognition, GovernedCognitiveRuntime):
+                    await self.cognition.add_observation(integrated_observation.checkpoint_evidence(), kind=evidence_kind)
+                    evidence = await self.cognition.add_observation(observation, kind=evidence_kind)
+                else:
+                    await self.cognition.add_observation(integrated_observation.checkpoint_evidence())
+                    evidence = await self.cognition.add_observation(observation)
+                evidence_id = evidence if isinstance(evidence, str) else None
+                await self.cognition.add_memory(MemoryRecord(
+                    record_id=f"episodic:{evidence_id or uuid4().hex}",
+                    kind=MemoryKind.EPISODIC,
+                    content=observation,
+                    source=source,
+                    confidence=0.5,
+                    validation=MemoryValidation.PROVISIONAL,
+                    created_at=time(),
+                    evidence_ids=(evidence_id,) if evidence_id else (),
+                ))
+
+    def lines_for(self, query: str, limit: int = 6) -> list[str]:
+        """Retrieve relevant provisional or verified episodic memories."""
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
+            raise ValueError("limit must be a non-negative integer")
+        if limit == 0:
+            return []
+        records = MemoryRetriever(max_records=limit).retrieve(
+            self.cognition.state.memory,
+            [query],
+            now=time(),
+        )
+        return [record.content for record in records]
 
     async def run_persistent(
         self, *, max_cycles: int, max_duration_seconds: float,

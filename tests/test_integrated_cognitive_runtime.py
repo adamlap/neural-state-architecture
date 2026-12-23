@@ -593,3 +593,21 @@ def test_integrated_restore_never_rehydrates_hard_authority_from_checkpoint(tmp_
     )
     assert restored.canonical_cce.state.hard.authorizations == frozenset({"read"})
     asyncio.run(restored.close())
+
+
+@pytest.mark.asyncio
+async def test_text_observation_uses_sensory_substrate_and_governed_workspace():
+    canonical = CanonicalCCERuntime(CanonicalState())
+    cognition = GovernedCognitiveRuntime.local(InspectingModel())
+    runtime = IntegratedCognitiveRuntime.from_canonical_cce(
+        canonical, cognition, cognitive_dimension=8,
+    )
+
+    await runtime.observe_text("voice-like sound in the upper room", source="sensor")
+
+    assert runtime.sensory.sensory.events_processed == 1
+    assert runtime.sensory.sensory.region_snapshots()[0].modality == "text"
+    assert "sensor" in canonical.state.provenance.sources
+    assert "voice-like sound in the upper room" in cognition.state.observations
+    assert runtime.lines_for("was there a voice?", 3) == ["voice-like sound in the upper room"]
+    await runtime.close()
