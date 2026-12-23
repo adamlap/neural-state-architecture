@@ -125,6 +125,7 @@ class IntegratedCognitiveRuntime:
         self.sensory.sensory.attention.reliability_weight = self.predictive_attention_weight
         self._lock = asyncio.Lock()
         self._lifecycle_condition = asyncio.Condition()
+        self._close_lock = asyncio.Lock()
         self._active_operations = 0
         self._closing = False
         self._closed = False
@@ -156,25 +157,26 @@ class IntegratedCognitiveRuntime:
         asked to stop after its current cycle, then shutdown waits for all
         admitted operations before closing the sensory event bus.
         """
-        async with self._lifecycle_condition:
-            if self._closed:
-                return
-            self._closing = True
-
-        if self._persistent_runner is not None:
-            self._persistent_runner.request_stop()
-
-        async with self._lifecycle_condition:
-            await self._lifecycle_condition.wait_for(
-                lambda: self._active_operations == 0
-            )
-
-        try:
-            await self.sensory.stop()
-        finally:
+        async with self._close_lock:
             async with self._lifecycle_condition:
-                self._closed = True
-                self._lifecycle_condition.notify_all()
+                if self._closed:
+                    return
+                self._closing = True
+
+            if self._persistent_runner is not None:
+                self._persistent_runner.request_stop()
+
+            async with self._lifecycle_condition:
+                await self._lifecycle_condition.wait_for(
+                    lambda: self._active_operations == 0
+                )
+
+            try:
+                await self.sensory.stop()
+            finally:
+                async with self._lifecycle_condition:
+                    self._closed = True
+                    self._lifecycle_condition.notify_all()
 
     aclose = close
 
