@@ -183,3 +183,21 @@ checkpoints are rejected, and actions are never replayed.
 This is a coordinated local-checkpoint foundation, not a claim of distributed
 atomicity or exactly-once effects. Full crash-injection coverage and external
 effect reconciliation remain explicit exit gates.
+
+
+## Sensory assistant migration slice (2026-12-23)
+
+The local SensoryAssistant now uses IntegratedCognitiveRuntime rather than
+constructing a private NSARuntime. Finished episode text is admitted as
+untrusted evidence into the governed cognitive workspace and the canonical CCE.
+A deterministic signed-hash text feature is also passed through the shared
+sensory substrate; the original text remains separately available as evidence.
+Questions and autonomous thoughts both use one backend-to-CognitiveProposal
+adapter and the governed cognitive loop. A dedicated event-loop thread preserves
+the assistant's synchronous API while allowing graceful shutdown.
+
+The assistant's application-level episode segmentation, presence, expectation,
+watch and narrative structures remain in the server layer. They are not yet
+part of the integrated checkpoint manifest. M5 therefore remains open until
+parity tests cover all assistant behaviors and those application-level state
+domains have an explicit persistence/restore boundary.
