@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from math import isfinite, sqrt
 from typing import Any, Sequence
 
-from nsa.cce.canonical_runtime import CanonicalCCERuntime, TickInput
+from nsa.cce.canonical_runtime import CanonicalCCERuntime, ConcurrentTransitionError, TickInput
 from nsa.core.state import CognitiveStateUpdate
 from nsa.runtime.cce_governed_feedback import CognitiveFeedbackProposal
 
@@ -23,6 +23,8 @@ class CanonicalFeedbackResult:
     revision_after: int
     receipt: Any
     reason: str
+    queued: bool = False
+    intake_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -131,12 +133,29 @@ class CanonicalCognitiveFeedback:
             source=proposal.source,
             expected_step=current.step,
         )
-        tx = self.runtime.tick(TickInput(
+        tick = TickInput(
             cognitive_update=update,
             action_id="sensory_feedback",
             reason="bounded selected sensory feedback",
             provenance_source=proposal.source,
-        ))
+        )
+        try:
+            tx = self.runtime.tick(tick)
+        except ConcurrentTransitionError:
+            # Intake is independent of the writer gate: preserve the proposal
+            # in FIFO order and let the canonical writer drain it after the
+            # active transaction completes.
+            intake_id = self.runtime.submit(tick)
+            return CanonicalFeedbackResult(
+                accepted=False,
+                clipped_norm=clipped_norm,
+                revision_before=current.step,
+                revision_after=current.step,
+                receipt=None,
+                reason="queued: canonical CCE writer is busy",
+                queued=True,
+                intake_id=intake_id,
+            )
         return CanonicalFeedbackResult(
             accepted=bool(tx.receipt.committed),
             clipped_norm=clipped_norm,
