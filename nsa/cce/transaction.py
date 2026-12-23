@@ -135,14 +135,14 @@ class CognitiveTransactionEngine:
         events.append(self._event(EventKind.ROLLBACK, payload)); self.trajectory.append(self.state, receipt=receipt, events=events)
         return CognitiveTransaction(self.state, proposal, selected, policy_allowed, reason, executed, execution_result, receipt, tuple(events), effect_receipt)
 
-    def tick(self, *, action_candidates=(), observation=None, semantic_update=None, soft_updates=None, hard_transition=None,
+    def tick(self, *, action_candidates=(), observation=None, semantic_update=None, soft_updates=None, cognitive_update=None, hard_transition=None,
              action_id="cognitive_tick", reason="CCE state transition", provenance_source=None, evidence_id=None, metadata=None,
              cognitive_events: Sequence[CognitiveEvent] = ()):
         events = list(cognitive_events)
         if observation is not None: events.append(self._event(EventKind.OBSERVATION, {"observation": observation}))
         selected = self.selector(self.state, action_candidates)
         if selected is not None: events.append(self._event(EventKind.ACTION_PROPOSAL, {"action_id": selected.action_id, "risk": selected.risk, "expected_utility": selected.expected_utility}))
-        proposal = TransitionProposal(action_id=selected.action_id if selected else action_id, reason=reason, semantic=semantic_update, soft_updates=soft_updates,
+        proposal = TransitionProposal(action_id=selected.action_id if selected else action_id, reason=reason, semantic=semantic_update, soft_updates=soft_updates, cognitive_update=cognitive_update,
             hard_transition=hard_transition, provenance_source=provenance_source, evidence_id=evidence_id, metadata=metadata)
         allowed, policy_reason = True, "no policy hook"
         if selected is not None and self.policy is not None:
