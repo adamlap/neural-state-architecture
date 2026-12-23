@@ -32,7 +32,7 @@ from nsa.runtime.unified_runtime import (
     CognitiveRuntimeStep,
     UnifiedCognitiveRuntime,
 )
-from nsa.sensory.signals import NeuralSignal
+from nsa.sensory.signals import Modality, NeuralSignal
 
 
 @dataclass(frozen=True, slots=True)
@@ -483,7 +483,7 @@ class IntegratedCognitiveRuntime:
                     features = [value / norm for value in features]
                 signal = NeuralSignal(
                     source=source,
-                    modality=__import__("nsa.sensory.signals", fromlist=["Modality"]).Modality.TEXT,
+                    modality=Modality.TEXT,
                     values=tuple(features),
                     timestamp=monotonic(),
                     confidence=0.5,
