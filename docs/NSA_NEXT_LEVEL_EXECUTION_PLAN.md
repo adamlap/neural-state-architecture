@@ -301,3 +301,15 @@ These tasks remain unchecked until implementation, tests, CI and evidence are me
 - PR #139 implements operation admission and graceful shutdown for the integrated sensory/cognitive runtime. Shutdown rejects new operations, asks an active persistent goal to stop after its current cycle, waits for admitted work to finish, and closes sensory intake. Concurrent close calls are serialized.
 - Added tests for terminal/idempotent close and for shutdown waiting on blocked cognition while rejecting new work.
 - This is not M3 completion: NSARuntime's CanonicalCCERuntime and NSAOperatingRuntime's PersistentCognitiveState are still distinct state owners. A safe writer/revision adapter and cross-domain failure semantics remain required before claiming unified canonical ownership.
+
+
+### 2026-12-23 — canonical cognitive channels and sensory writer adapter
+
+- Main now includes PR #139 graceful integrated-runtime shutdown; its post-merge NSA test workflow passed.
+- Added canonical typed working/self/goal/uncertainty channels to `CanonicalState`, with finite-value/dimension validation and no hard-authority mutation path.
+- Added `CognitiveStateUpdate` to sync/async CCE transactions and durable TickInput v3. Optimistic expected-step checks reject stale proposals.
+- Canonical state checkpoint schema v3 persists these channels; v1/v2 payloads remain readable and migratable. Default-channel canonical digests preserve the legacy digest representation.
+- Added `CanonicalCognitiveFeedback` and a canonical-writer mode for `NSAOperatingRuntime`; the sensory path no longer needs a second `PersistentCognitiveState` writer.
+- Integrated versioned snapshots now expose a third revision component for canonical CCE state.
+- New tests cover state validation, digest coverage, codec migration, durable intake, stale updates, sensory writer ownership and integrated revision visibility.
+- This increment is not yet merged and CI is pending. M3 remains open because governed cognitive workspace and persistent-goal state still need explicit revision/recovery contracts; M4/M5 and the scientific gate remain open.
