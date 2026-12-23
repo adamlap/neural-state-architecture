@@ -307,8 +307,8 @@ These tasks remain unchecked until implementation, tests, CI and evidence are me
 
 - Main now includes PR #139 graceful integrated-runtime shutdown; its post-merge NSA test workflow passed.
 - Added canonical typed working/self/goal/uncertainty channels to `CanonicalState`, with finite-value/dimension validation and no hard-authority mutation path.
-- Added `CognitiveStateUpdate` to sync/async CCE transactions and durable TickInput v3. Optimistic expected-step checks reject stale proposals.
-- Canonical state checkpoint schema v3 persists these channels; v1/v2 payloads remain readable and migratable. Default-channel canonical digests preserve the legacy digest representation.
+- Added `CognitiveStateUpdate` to sync/async CCE transactions and durable TickInput v4. Optimistic expected-step checks reject stale replacement proposals; typed delta updates are rebased inside the canonical writer.
+- Canonical state checkpoint schema v3 persists these channels; v1/v2 payloads remain readable and migratable. Durable intake v1/v2/v3 remains readable. Default-channel canonical digests preserve the legacy digest representation.
 - Added `CanonicalCognitiveFeedback` and a canonical-writer mode for `NSAOperatingRuntime`; the sensory path no longer needs a second `PersistentCognitiveState` writer.
 - Integrated versioned snapshots now expose a third revision component for canonical CCE state.
 - New tests cover state validation, digest coverage, codec migration, durable intake, stale updates, sensory writer ownership and integrated revision visibility.
