@@ -498,7 +498,7 @@ def test_integrated_checkpoint_fails_closed_with_pending_canonical_intake(tmp_pa
         observation={"pending": True},
     ))
 
-    with pytest.raises(RuntimeError, match="pending or uncertain canonical CCE intake"):
+    with pytest.raises(RuntimeError, match="canonical CCE has pending or uncertain intake"):
         runner.checkpoint_writer(runner.checkpoint, cognition.state)
 
 
