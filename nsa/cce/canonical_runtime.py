@@ -190,7 +190,7 @@ def _encode_tick_input(tick: TickInput) -> dict[str, Any]:
             }
         )
     return {
-        "schema": "nsa.tick-input.v1",
+        "schema": "nsa.tick-input.v2",
         "observation": _json_safe(tick.observation, path="observation"),
         "semantic_update": _json_safe(tick.semantic_update, path="semantic_update"),
         "soft_updates": _json_safe(tick.soft_updates, path="soft_updates"),
@@ -211,11 +211,13 @@ def _encode_tick_input(tick: TickInput) -> dict[str, Any]:
     }
 
 def _decode_tick_input(payload: Mapping[str, Any]) -> TickInput:
-    expected = {
-        "schema", "observation", "semantic_update", "soft_updates", "cognitive_update", "action_candidates",
+    common = {
+        "schema", "observation", "semantic_update", "soft_updates", "action_candidates",
         "action_id", "reason", "provenance_source", "evidence_id", "metadata",
     }
-    if set(payload) != expected or payload.get("schema") != "nsa.tick-input.v1":
+    schema = payload.get("schema")
+    expected = common if schema == "nsa.tick-input.v1" else common | {"cognitive_update"}
+    if set(payload) != expected or schema not in {"nsa.tick-input.v1", "nsa.tick-input.v2"}:
         raise ValueError("unsupported durable TickInput schema")
     soft_updates = payload["soft_updates"]
     if soft_updates is not None:
@@ -227,7 +229,7 @@ def _decode_tick_input(payload: Mapping[str, Any]) -> TickInput:
                 raise ValueError("durable soft_updates must contain finite numeric values with string keys")
             normalized_soft_updates[key] = float(value)
         soft_updates = normalized_soft_updates
-    raw_cognitive = payload["cognitive_update"]
+    raw_cognitive = payload.get("cognitive_update")
     cognitive_update = None
     if raw_cognitive is not None:
         expected_cognitive = {"working", "self_state", "goal", "uncertainty", "elapsed_seconds", "source"}
