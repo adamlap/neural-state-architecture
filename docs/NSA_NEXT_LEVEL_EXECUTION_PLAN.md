@@ -313,3 +313,6 @@ These tasks remain unchecked until implementation, tests, CI and evidence are me
 - Integrated versioned snapshots now expose a third revision component for canonical CCE state.
 - New tests cover state validation, digest coverage, codec migration, durable intake, stale updates, sensory writer ownership and integrated revision visibility.
 - This increment is not yet merged and CI is pending. M3 remains open because governed cognitive workspace and persistent-goal state still need explicit revision/recovery contracts; M4/M5 and the scientific gate remain open.
+
+
+- Follow-up hardening: each integrated sensory observation carries the canonical CCE revision it observed; checkpoint evidence v2 records that revision. Canonical cognitive updates require provenance or an evidence ID at the transaction boundary.
