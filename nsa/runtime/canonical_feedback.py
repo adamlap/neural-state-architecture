@@ -97,7 +97,7 @@ class CanonicalCognitiveFeedback:
         goal_values = proposal.goal_delta or tuple(0.0 for _ in range(self.dimension))
         if len(goal_values) != self.dimension:
             raise ValueError("goal_delta dimension does not match canonical cognitive state")
-        requested = tuple(float(v) * float(proposal.confidence) for v in proposal.working_delta + tuple(goal_values))
+        requested = tuple(float(v) * float(proposal.confidence) for v in tuple(proposal.working_delta) + tuple(goal_values))
         if any(not isfinite(v) for v in requested):
             raise ValueError("cognitive feedback values must be finite")
         norm = sqrt(sum(value * value for value in requested))
