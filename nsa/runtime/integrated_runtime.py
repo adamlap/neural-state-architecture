@@ -69,6 +69,7 @@ class IntegratedRuntimeRevision:
 
     sensory: int
     cognitive: int
+    canonical_cce: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,6 +81,7 @@ class IntegratedRuntimeSnapshot:
     cognitive: object
     continuous: object
     regions: tuple[object, ...]
+    canonical_state: object | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -277,15 +279,19 @@ class IntegratedCognitiveRuntime:
         """
         cognitive = self.cognition.state
         continuous = self.sensory.snapshot()
+        canonical_writer = self.sensory.canonical_feedback
+        canonical_state = canonical_writer.runtime.state if canonical_writer is not None else None
         return IntegratedRuntimeSnapshot(
-            schema="nsa.integrated-runtime.snapshot.v1",
+            schema="nsa.integrated-runtime.snapshot.v2",
             revision=IntegratedRuntimeRevision(
                 sensory=int(continuous.update_count),
                 cognitive=int(cognitive.revision),
+                canonical_cce=int(canonical_state.step) if canonical_state is not None else 0,
             ),
             cognitive=cognitive,
             continuous=continuous,
             regions=self.sensory.region_snapshots(),
+            canonical_state=canonical_state,
         )
 
 
