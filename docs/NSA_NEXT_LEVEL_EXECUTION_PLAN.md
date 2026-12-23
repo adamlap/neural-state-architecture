@@ -334,3 +334,12 @@ These tasks remain unchecked until implementation, tests, CI and evidence are me
 - Integrated manifest binds canonical state digest/revision and trajectory head to sensory and cognitive revisions. Restore verifies all of them.
 - Restore refuses running goals, pending/uncertain CCE intake, missing multi-step canonical journal history and checkpointed hard-state authority. Credentials/tool grants are not restored and external actions are not replayed.
 - New round-trip, tamper, pending-intake, authority and guard tests are in progress. M4 remains open until full CI and crash-injection evidence pass.
+
+
+### 2026-12-23 — sensory assistant migration slice
+
+- Replaced the assistant's private NSARuntime with IntegratedCognitiveRuntime backed by CanonicalCCERuntime and GovernedCognitiveRuntime.
+- Finished episode text now enters the canonical CCE with source provenance and the governed workspace as untrusted evidence. Text features also pass through the shared sensory substrate using a deterministic signed-hash projection; this is not a learned semantic embedding.
+- Questions and autonomous thoughts now route through the same CognitiveModel adapter and governed proposal path. No assistant code calls the backend directly outside that adapter.
+- Added a dedicated event-loop bridge for the existing synchronous assistant API and a graceful close hook on API shutdown.
+- M5 remains open: episode segmentation, presence, expectation, watch and narrative state are still application-owned and need explicit checkpoint/restore semantics plus full behavior-parity tests.
