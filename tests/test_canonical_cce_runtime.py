@@ -86,8 +86,21 @@ def test_durable_tick_input_v4_round_trips_delta_mode_and_v2_remains_readable():
     restored = _decode_tick_input(_encode_tick_input(TickInput(cognitive_update=delta)))
     assert restored.cognitive_update == delta
 
-    legacy = _encode_tick_input(TickInput())
-    legacy["schema"] = "nsa.tick-input.v2"
-    legacy.pop("cognitive_update")
-    restored_legacy = _decode_tick_input(legacy)
-    assert restored_legacy.cognitive_update is None
+    legacy_v2 = _encode_tick_input(TickInput(cognitive_update=CognitiveStateUpdate(
+        working=(0.2, 0.3), uncertainty=0.4, elapsed_seconds=0.5,
+        source="legacy-v2",
+    )))
+    legacy_v2["schema"] = "nsa.tick-input.v2"
+    legacy_cognitive = legacy_v2["cognitive_update"]
+    for key in ("expected_step", "mode", "working_delta", "goal_delta", "learning_rate", "decay"):
+        legacy_cognitive.pop(key)
+    restored_v2 = _decode_tick_input(legacy_v2)
+    assert restored_v2.cognitive_update == CognitiveStateUpdate(
+        working=(0.2, 0.3), uncertainty=0.4, elapsed_seconds=0.5,
+        source="legacy-v2",
+    )
+
+    legacy_v1 = _encode_tick_input(TickInput())
+    legacy_v1["schema"] = "nsa.tick-input.v1"
+    legacy_v1.pop("cognitive_update")
+    assert _decode_tick_input(legacy_v1).cognitive_update is None
