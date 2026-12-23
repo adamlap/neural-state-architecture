@@ -1,6 +1,6 @@
 from nsa.cce import CanonicalCCERuntime, TickInput
 from nsa.cognition.interfaces import ActionCandidate
-from nsa.core.state import CanonicalState
+from nsa.core.state import CanonicalState, CognitiveStateUpdate
 
 
 def test_runtime_routes_tick_through_transaction_engine():
@@ -22,3 +22,29 @@ def test_runtime_scheduler_is_opt_in():
     runtime = CanonicalCCERuntime(CanonicalState(), enabled=False)
     assert not runtime.start()
     assert runtime.status().running is False
+
+
+def test_canonical_runtime_commits_typed_cognitive_update():
+    runtime = CanonicalCCERuntime(CanonicalState())
+    tx = runtime.tick(TickInput(
+        cognitive_update=CognitiveStateUpdate(
+            working=(0.2, 0.4), uncertainty=0.25,
+            elapsed_seconds=0.5, source="sensory:camera",
+        ),
+    ))
+    assert tx.receipt.committed
+    assert runtime.state.cognitive.working == (0.2, 0.4)
+    assert runtime.state.cognitive.update_count == 1
+    assert runtime.state.step == 1
+    assert runtime.trajectory.latest.state_digest == tx.receipt.target_digest
+
+
+def test_canonical_runtime_durable_tick_input_round_trips_cognitive_update():
+    from nsa.cce.canonical_runtime import _decode_tick_input, _encode_tick_input
+
+    original = TickInput(cognitive_update=CognitiveStateUpdate(
+        working=(0.1, 0.2), self_state=(0.3, 0.4), goal=(0.5, 0.6),
+        uncertainty=0.7, elapsed_seconds=0.8, source="sensor",
+    ))
+    restored = _decode_tick_input(_encode_tick_input(original))
+    assert restored.cognitive_update == original.cognitive_update
