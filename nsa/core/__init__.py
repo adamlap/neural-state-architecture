@@ -8,7 +8,7 @@ from nsa.core.heterogeneous_algebra import (
     BooleanDomain, CapabilityDomain, ConstraintSetDomain, EnumDomain, HeterogeneousState,
     NumericRangeDomain, ProbabilityInterval, ProbabilityIntervalDomain, TemporalWindow, TemporalWindowDomain,
 )
-from nsa.core.state import CanonicalState, GoalState, HardState, ProvenanceState, SemanticState, SoftState, StateKind, StateTransition
+from nsa.core.state import CanonicalState, CognitiveChannels, CognitiveStateUpdate, GoalState, HardState, ProvenanceState, SemanticState, SoftState, StateKind, StateTransition
 from nsa.core.substrate_governance import GovernedSubstrateGovernor, SubstrateState
 from nsa.core.substrate_coordinator import NeuralSubstrateCoordinator, ComputationCandidate, ResourceAllocation, SubstrateTransition, TokenEnvelope
 from nsa.core.transition import TransitionProposal, TransitionReceipt, TransitionValidator, state_digest
@@ -22,7 +22,7 @@ __all__ = [
     "AuditEntry", "AuditIntegrityError", "AuditLog",
     "BooleanDomain", "CapabilityDomain", "ConstraintSetDomain", "EnumDomain", "HeterogeneousState", "NumericRangeDomain",
     "ProbabilityInterval", "ProbabilityIntervalDomain", "TemporalWindow", "TemporalWindowDomain", "TransitionCone",
-    "TransitionDirection", "CanonicalState", "SubstrateState", "GovernedSubstrateGovernor", "NeuralSubstrateCoordinator", "ComputationCandidate", "ResourceAllocation", "SubstrateTransition", "TokenEnvelope", "GoalState", "HardState", "ProvenanceState", "SemanticState", "SoftState",
+    "TransitionDirection", "CanonicalState", "CognitiveChannels", "CognitiveStateUpdate", "SubstrateState", "GovernedSubstrateGovernor", "NeuralSubstrateCoordinator", "ComputationCandidate", "ResourceAllocation", "SubstrateTransition", "TokenEnvelope", "GoalState", "HardState", "ProvenanceState", "SemanticState", "SoftState",
     "StateKind", "StateTransition", "TransitionProposal", "TransitionReceipt", "TransitionValidator", "state_digest",
     "CapabilityAuthority", "CapabilityToken", "TrustThermodynamicsVector", "TrustTier",
     "CapabilityConstraintEvaluator", "ConstraintContext", "ConstraintDecision",
