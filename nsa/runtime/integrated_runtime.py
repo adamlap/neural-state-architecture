@@ -11,6 +11,7 @@ governance. The integration does not turn model output into authority.
 from __future__ import annotations
 
 import asyncio
+from contextlib import asynccontextmanager
 from collections.abc import Sequence
 from copy import deepcopy
 from dataclasses import dataclass
@@ -123,11 +124,72 @@ class IntegratedCognitiveRuntime:
         self.predictive_attention_weight = float(predictive_attention_weight)
         self.sensory.sensory.attention.reliability_weight = self.predictive_attention_weight
         self._lock = asyncio.Lock()
+        self._lifecycle_condition = asyncio.Condition()
+        self._active_operations = 0
+        self._closing = False
+        self._closed = False
+
+    @property
+    def closed(self) -> bool:
+        """Whether graceful shutdown has completed."""
+        return self._closed
+
+    @asynccontextmanager
+    async def _operation(self):
+        """Keep shutdown from closing sensory resources during an active call."""
+        async with self._lifecycle_condition:
+            if self._closing or self._closed:
+                raise RuntimeError("integrated runtime is closing or closed")
+            self._active_operations += 1
+        try:
+            yield
+        finally:
+            async with self._lifecycle_condition:
+                self._active_operations -= 1
+                if self._active_operations == 0:
+                    self._lifecycle_condition.notify_all()
+
+    async def close(self) -> None:
+        """Gracefully stop goal execution and sensory intake; safe to call twice.
+
+        New operations are rejected immediately. An active persistent goal is
+        asked to stop after its current cycle, then shutdown waits for all
+        admitted operations before closing the sensory event bus.
+        """
+        async with self._lifecycle_condition:
+            if self._closed:
+                return
+            self._closing = True
+
+        if self._persistent_runner is not None:
+            self._persistent_runner.request_stop()
+
+        async with self._lifecycle_condition:
+            await self._lifecycle_condition.wait_for(
+                lambda: self._active_operations == 0
+            )
+
+        try:
+            await self.sensory.stop()
+        finally:
+            async with self._lifecycle_condition:
+                self._closed = True
+                self._lifecycle_condition.notify_all()
+
+    aclose = close
 
     async def run_persistent(
         self, *, max_cycles: int, max_duration_seconds: float,
     ) -> PersistentRunResult:
         """Run the configured operator goal within the runner's cooperative budgets."""
+        async with self._operation():
+            return await self._run_persistent(
+                max_cycles=max_cycles, max_duration_seconds=max_duration_seconds,
+            )
+
+    async def _run_persistent(
+        self, *, max_cycles: int, max_duration_seconds: float,
+    ) -> PersistentRunResult:
         runner = self._persistent_runner
         if runner is None:
             raise RuntimeError("no persistent runner configured")
@@ -146,6 +208,17 @@ class IntegratedCognitiveRuntime:
         system: str | None = None,
     ) -> IntegratedCognitiveStep:
         """Process one batch. Pass only operator-supplied instructions as task."""
+        async with self._operation():
+            return await self._step(signals, task=task, dt=dt, system=system)
+
+    async def _step(
+        self,
+        signals: Sequence[NeuralSignal],
+        *,
+        task: str | None = None,
+        dt: float | None = None,
+        system: str | None = None,
+    ) -> IntegratedCognitiveStep:
         if isinstance(self.cognition, GovernedCognitiveRuntime):
             if system is not None:
                 raise ValueError("governed cognition does not accept system overrides")
