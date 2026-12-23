@@ -1,9 +1,9 @@
 """Composable operating runtime for NSA's continuous sensory substrate.
 
 This is a lifecycle and integration boundary, not a second cognitive scheduler.
-It composes the canonical sensory event bus/runtime with the existing governed
-CCE soft-state feedback path. The model remains optional and is never invoked
-by this runtime.
+It composes the canonical sensory event bus/runtime with either the legacy
+PersistentCognitiveState adapter or a canonical CCE feedback writer. The model
+remains optional and is never invoked by this runtime.
 """
 from __future__ import annotations
 
@@ -14,8 +14,9 @@ from enum import Enum
 from time import monotonic
 from typing import Callable, Sequence
 
-from nsa.runtime.cce_governed_feedback import FeedbackResult, GovernedCognitiveFeedback
+from nsa.runtime.cce_governed_feedback import GovernedCognitiveFeedback
 from nsa.runtime.cce_persistent_state import CognitiveStateSnapshot, PersistentCognitiveState
+from nsa.runtime.canonical_feedback import CanonicalCognitiveFeedback, CanonicalCognitiveSnapshot
 from nsa.sensory.attention import SalienceCompetition
 from nsa.sensory.bus import BackpressurePolicy, NeuralEventBus
 from nsa.sensory.cce_bridge import SensoryCCEProposalBridge
@@ -36,7 +37,7 @@ class OperatingRuntimeStep:
     """Observable result of one deterministic or asynchronous runtime batch."""
 
     sensory: SensoryBatchResult
-    feedback: tuple[FeedbackResult, ...]
+    feedback: tuple[object, ...]
     elapsed_seconds: float
 
 
@@ -64,8 +65,9 @@ class NSAOperatingRuntime:
     - NeuralEventBus supplies bounded event fan-out and backpressure.
     - SensoryRuntime performs local prediction, trailing-field updates and
       attention selection for every incoming event.
-    - GovernedCognitiveFeedback is the only path that can update persistent
-      CCE soft state from sensory proposals.
+    - GovernedCognitiveFeedback preserves the legacy persistent-state path.
+    - CanonicalCognitiveFeedback commits selected proposals through the
+      CanonicalCCERuntime writer when configured.
 
     `step` provides deterministic manual execution for tests and experiments.
     `start`/ `publish` provide continuous asynchronous execution. An instance
@@ -75,8 +77,9 @@ class NSAOperatingRuntime:
 
     def __init__(
         self,
-        state: PersistentCognitiveState,
+        state: PersistentCognitiveState | None = None,
         *,
+        canonical_feedback: CanonicalCognitiveFeedback | None = None,
         queue_capacity: int = 256,
         backpressure: BackpressurePolicy = BackpressurePolicy.DROP_OLDEST,
         attention_capacity: int = 8,
@@ -93,13 +96,17 @@ class NSAOperatingRuntime:
             raise ValueError("attention_capacity must be >= 1")
         if max_wait < 0.0 or feedback_dt < 0.0:
             raise ValueError("max_wait and feedback_dt must be >= 0")
+        if (state is None) == (canonical_feedback is None):
+            raise ValueError("provide exactly one of PersistentCognitiveState or canonical_feedback")
         self.state = state
+        self.canonical_feedback = canonical_feedback
+        dimension = state.dimension if state is not None else canonical_feedback.dimension
         self.bus = NeuralEventBus(default_capacity=queue_capacity)
         self.subscription = self.bus.subscribe(
             capacity=queue_capacity, policy=backpressure
         )
-        self.bridge = SensoryCCEProposalBridge(state.dimension)
-        self.feedback = GovernedCognitiveFeedback(state, max_norm=feedback_max_norm)
+        self.bridge = SensoryCCEProposalBridge(dimension)
+        self.feedback = GovernedCognitiveFeedback(state, max_norm=feedback_max_norm) if state is not None else None
         self.sensory = SensoryRuntime(
             self.subscription,
             attention=SalienceCompetition(capacity=attention_capacity),
@@ -167,12 +174,15 @@ class NSAOperatingRuntime:
         if dt < 0.0:
             raise ValueError("dt must be >= 0")
         started = monotonic()
-        feedback_results = tuple(
-            self.feedback.apply(proposal, dt=dt) for proposal in result.proposals
-        )
+        if self.canonical_feedback is not None:
+            feedback_results = self.canonical_feedback.apply_many(result.proposals, dt=dt)
+        else:
+            feedback_results = tuple(
+                self.feedback.apply(proposal, dt=dt) for proposal in result.proposals
+            )
         elapsed = monotonic() - started
         self._selected_events += sum(item.selected for item in result.attention)
-        self._proposals_applied += len(feedback_results)
+        self._proposals_applied += sum(bool(getattr(item, "accepted", False)) for item in feedback_results)
         self._last_batch_seconds = elapsed
         return OperatingRuntimeStep(result, feedback_results, elapsed)
 
@@ -196,8 +206,10 @@ class NSAOperatingRuntime:
         """Return detached telemetry for each active source/modality region."""
         return self.sensory.region_snapshots()
 
-    def snapshot(self) -> CognitiveStateSnapshot:
-        """Return a detached snapshot of the persistent soft cognitive state."""
+    def snapshot(self) -> CognitiveStateSnapshot | CanonicalCognitiveSnapshot:
+        """Return a detached snapshot from the active canonical cognitive-state owner."""
+        if self.canonical_feedback is not None:
+            return self.canonical_feedback.snapshot()
         return self.state.snapshot()
 
     def metrics(self) -> OperatingRuntimeMetrics:

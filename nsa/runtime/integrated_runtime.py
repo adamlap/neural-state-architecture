@@ -2,8 +2,8 @@
 
 This is the application-facing NSA runtime: every signal is processed by its
 local sensory region, bounded attention selects global broadcasts, selected
-events pass through governed CCE feedback, and the cognitive model receives the
-full sensory evidence plus a detached persistent-state snapshot.
+events pass through a single configured cognitive-state writer, and the
+cognitive model receives full sensory evidence plus a detached state snapshot.
 
 The neural model proposes cognition. NSA owns state transitions and action
 governance. The integration does not turn model output into authority.
@@ -37,10 +37,11 @@ class IntegratedObservation:
     sensory: OperatingRuntimeStep
     cce_state: object
     regions: tuple[object, ...]
+    canonical_revision: int | None = None
 
     def checkpoint_evidence(self) -> dict:
-        """Retain sensory evidence, not live region tensors or arbitrary source metadata."""
-        return {
+        """Retain sensory evidence and the canonical state revision it observed."""
+        evidence = {
             "schema": "nsa.sensory-evidence.v1",
             "signals": tuple({
                 "source": item.signal.source,
@@ -56,6 +57,10 @@ class IntegratedObservation:
                 for item in self.sensory.sensory.attention if item.selected
             ),
         }
+        if self.canonical_revision is not None:
+            evidence["schema"] = "nsa.sensory-evidence.v2"
+            evidence["canonical_revision"] = int(self.canonical_revision)
+        return evidence
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,6 +74,7 @@ class IntegratedRuntimeRevision:
 
     sensory: int
     cognitive: int
+    canonical_cce: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,6 +86,7 @@ class IntegratedRuntimeSnapshot:
     cognitive: object
     continuous: object
     regions: tuple[object, ...]
+    canonical_state: object | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -255,10 +262,13 @@ class IntegratedCognitiveRuntime:
         self.sensory.sensory.attention.set_source_reliability(
             dict(self.cognition.state.self_model.regional_predictive_reliability)
         )
+        sensory_step = self.sensory.step(signals, dt=dt)
+        canonical_writer = self.sensory.canonical_feedback
         return IntegratedObservation(
-            sensory=self.sensory.step(signals, dt=dt),
+            sensory=sensory_step,
             cce_state=self.sensory.snapshot(),
             regions=self.sensory.region_snapshots(),
+            canonical_revision=canonical_writer.revision if canonical_writer is not None else None,
         )
 
     def snapshot(self):
@@ -277,15 +287,19 @@ class IntegratedCognitiveRuntime:
         """
         cognitive = self.cognition.state
         continuous = self.sensory.snapshot()
+        canonical_writer = self.sensory.canonical_feedback
+        canonical_state = canonical_writer.runtime.state if canonical_writer is not None else None
         return IntegratedRuntimeSnapshot(
-            schema="nsa.integrated-runtime.snapshot.v1",
+            schema=("nsa.integrated-runtime.snapshot.v2" if canonical_state is not None else "nsa.integrated-runtime.snapshot.v1"),
             revision=IntegratedRuntimeRevision(
                 sensory=int(continuous.update_count),
                 cognitive=int(cognitive.revision),
+                canonical_cce=int(canonical_state.step) if canonical_state is not None else 0,
             ),
             cognitive=cognitive,
             continuous=continuous,
             regions=self.sensory.region_snapshots(),
+            canonical_state=canonical_state,
         )
 
 

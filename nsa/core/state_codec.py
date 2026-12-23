@@ -5,10 +5,11 @@ import json
 from typing import Any, Mapping
 
 from nsa.algebra import ConfidentialityLabel, IntegrityLabel
-from nsa.core.state import CanonicalState, GoalState, HardState, ProvenanceState, SemanticState, SoftState
+from nsa.core.state import CanonicalState, CognitiveChannels, GoalState, HardState, ProvenanceState, SemanticState, SoftState
 from nsa.core.transition import state_digest
 
-SCHEMA_VERSION = "nsa.canonical-state.v2"
+SCHEMA_VERSION = "nsa.canonical-state.v3"
+PREVIOUS_SCHEMA_VERSION = "nsa.canonical-state.v2"
 LEGACY_SCHEMA_VERSION = "nsa.canonical-state.v1"
 
 
@@ -32,7 +33,7 @@ def encode_state(state: CanonicalState) -> dict[str, Any]:
     semantic = _jsonable(state.semantic.value)
     payload = {
         "schema_version": SCHEMA_VERSION,
-        "format_revision": 2,
+        "format_revision": 3,
         "state": {
             "semantic": semantic,
             "hard": {
@@ -54,6 +55,14 @@ def encode_state(state: CanonicalState) -> dict[str, Any]:
             "goals": {
                 "goals": list(state.goals.goals), "active_goal": state.goals.active_goal, "priority": state.goals.priority,
             },
+            "cognitive": {
+                "working": list(state.cognitive.working),
+                "self_state": list(state.cognitive.self_state),
+                "goal": list(state.cognitive.goal),
+                "uncertainty": state.cognitive.uncertainty,
+                "elapsed_seconds": state.cognitive.elapsed_seconds,
+                "update_count": state.cognitive.update_count,
+            },
             "step": state.step,
         },
     }
@@ -66,7 +75,7 @@ def dumps_state(state: CanonicalState) -> str:
 
 
 def decode_state(payload: Mapping[str, Any]) -> CanonicalState:
-    if payload.get("schema_version") not in {SCHEMA_VERSION, LEGACY_SCHEMA_VERSION}:
+    if payload.get("schema_version") not in {SCHEMA_VERSION, PREVIOUS_SCHEMA_VERSION, LEGACY_SCHEMA_VERSION}:
         raise ValueError(f"unsupported canonical state schema: {payload.get('schema_version')!r}")
     raw = payload["state"]
     state = CanonicalState(
@@ -92,6 +101,14 @@ def decode_state(payload: Mapping[str, Any]) -> CanonicalState:
             active_goal=raw["goals"].get("active_goal"),
             priority=float(raw["goals"].get("priority", 1.0)),
         ),
+        cognitive=CognitiveChannels(
+            working=tuple(float(v) for v in raw.get("cognitive", {}).get("working", [])),
+            self_state=tuple(float(v) for v in raw.get("cognitive", {}).get("self_state", [])),
+            goal=tuple(float(v) for v in raw.get("cognitive", {}).get("goal", [])),
+            uncertainty=float(raw.get("cognitive", {}).get("uncertainty", 1.0)),
+            elapsed_seconds=float(raw.get("cognitive", {}).get("elapsed_seconds", 0.0)),
+            update_count=int(raw.get("cognitive", {}).get("update_count", 0)),
+        ),
         step=int(raw["step"]),
     )
     expected = payload.get("state_digest")
@@ -107,9 +124,15 @@ def migrate_state_payload(payload: Mapping[str, Any], *, target_schema: str = SC
     if source == target_schema:
         decode_state(document)
         return document
-    if source == LEGACY_SCHEMA_VERSION and target_schema == SCHEMA_VERSION:
+    if source in {LEGACY_SCHEMA_VERSION, PREVIOUS_SCHEMA_VERSION} and target_schema == SCHEMA_VERSION:
         document["schema_version"] = SCHEMA_VERSION
-        document["format_revision"] = 2
+        document["format_revision"] = 3
+        raw = dict(document["state"])
+        raw.setdefault("cognitive", {
+            "working": [], "self_state": [], "goal": [], "uncertainty": 1.0,
+            "elapsed_seconds": 0.0, "update_count": 0,
+        })
+        document["state"] = raw
         decode_state(document)
         return document
     raise ValueError(f"no registered canonical state migration: {source!r} -> {target_schema!r}")
@@ -120,6 +143,6 @@ def round_trip(state: CanonicalState) -> CanonicalState:
 
 
 __all__ = [
-    "LEGACY_SCHEMA_VERSION", "SCHEMA_VERSION", "decode_state", "dumps_state",
+    "LEGACY_SCHEMA_VERSION", "PREVIOUS_SCHEMA_VERSION", "SCHEMA_VERSION", "decode_state", "dumps_state",
     "encode_state", "migrate_state_payload", "round_trip",
 ]

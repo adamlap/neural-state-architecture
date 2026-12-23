@@ -8,7 +8,7 @@ from nsa.core.heterogeneous_algebra import (
     BooleanDomain, CapabilityDomain, ConstraintSetDomain, EnumDomain, HeterogeneousState,
     NumericRangeDomain, ProbabilityInterval, ProbabilityIntervalDomain, TemporalWindow, TemporalWindowDomain,
 )
-from nsa.core.state import CanonicalState, GoalState, HardState, ProvenanceState, SemanticState, SoftState, StateKind, StateTransition
+from nsa.core.state import CanonicalState, CognitiveChannels, CognitiveStateUpdate, GoalState, HardState, ProvenanceState, SemanticState, SoftState, StateKind, StateTransition
 from nsa.core.substrate_governance import GovernedSubstrateGovernor, SubstrateState
 from nsa.core.substrate_coordinator import NeuralSubstrateCoordinator, ComputationCandidate, ResourceAllocation, SubstrateTransition, TokenEnvelope
 from nsa.core.transition import TransitionProposal, TransitionReceipt, TransitionValidator, state_digest
@@ -16,17 +16,17 @@ from nsa.core.transition_cone import TransitionCone, TransitionDirection
 from nsa.core.capabilities import CapabilityAuthority, CapabilityToken, TrustThermodynamicsVector, TrustTier
 from nsa.core.capability_constraints import CapabilityConstraintEvaluator, ConstraintContext, ConstraintDecision
 from nsa.core.audit import AuditEntry, AuditIntegrityError, AuditLog
-from nsa.core.state_codec import SCHEMA_VERSION, decode_state, dumps_state, encode_state, round_trip
+from nsa.core.state_codec import PREVIOUS_SCHEMA_VERSION, SCHEMA_VERSION, decode_state, dumps_state, encode_state, migrate_state_payload, round_trip
 
 __all__ = [
     "AuditEntry", "AuditIntegrityError", "AuditLog",
     "BooleanDomain", "CapabilityDomain", "ConstraintSetDomain", "EnumDomain", "HeterogeneousState", "NumericRangeDomain",
     "ProbabilityInterval", "ProbabilityIntervalDomain", "TemporalWindow", "TemporalWindowDomain", "TransitionCone",
-    "TransitionDirection", "CanonicalState", "SubstrateState", "GovernedSubstrateGovernor", "NeuralSubstrateCoordinator", "ComputationCandidate", "ResourceAllocation", "SubstrateTransition", "TokenEnvelope", "GoalState", "HardState", "ProvenanceState", "SemanticState", "SoftState",
+    "TransitionDirection", "CanonicalState", "CognitiveChannels", "CognitiveStateUpdate", "SubstrateState", "GovernedSubstrateGovernor", "NeuralSubstrateCoordinator", "ComputationCandidate", "ResourceAllocation", "SubstrateTransition", "TokenEnvelope", "GoalState", "HardState", "ProvenanceState", "SemanticState", "SoftState",
     "StateKind", "StateTransition", "TransitionProposal", "TransitionReceipt", "TransitionValidator", "state_digest",
     "CapabilityAuthority", "CapabilityToken", "TrustThermodynamicsVector", "TrustTier",
     "CapabilityConstraintEvaluator", "ConstraintContext", "ConstraintDecision",
-    "SCHEMA_VERSION", "decode_state", "dumps_state", "encode_state", "round_trip",
+    "PREVIOUS_SCHEMA_VERSION", "SCHEMA_VERSION", "decode_state", "dumps_state", "encode_state", "migrate_state_payload", "round_trip",
     "ImmutableSafetyKernel", "InvariantResult", "KernelEvaluationResult", "KernelVerdict",
 ]
 

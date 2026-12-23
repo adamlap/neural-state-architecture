@@ -23,7 +23,7 @@ from nsa.cce import (
     CognitiveOrchestrator, AsyncCognitiveCycleResult, AsyncCognitiveOrchestrator, AsyncEffect,
     TrajectoryJournal, record_to_dict, CallableEffect, EffectReceipt, TwoPhaseExecutor, ConcurrentTransitionError, PendingIntakeError,
 )
-from nsa.core.state import CanonicalState, GoalState, HardState, ProvenanceState, SemanticState, SoftState, StateKind, StateTransition
+from nsa.core.state import CanonicalState, CognitiveChannels, CognitiveStateUpdate, GoalState, HardState, ProvenanceState, SemanticState, SoftState, StateKind, StateTransition
 from nsa.core.transition import TransitionProposal, TransitionReceipt, TransitionValidator, state_digest, proposal_digest
 from nsa.core.capabilities import CapabilityAuthority, CapabilityToken, TrustThermodynamicsVector, TrustTier
 from nsa.core.capability_constraints import CapabilityConstraintEvaluator, ConstraintContext, ConstraintDecision
@@ -111,6 +111,9 @@ _LAZY = {
     "GeometricPoint": ("nsa.cognition.geometry", "GeometricPoint"),
     "GeometricTrajectory": ("nsa.cognition.geometry", "GeometricTrajectory"),
     "IntegratedObservation": ("nsa.runtime.integrated_runtime", "IntegratedObservation"),
+    "CanonicalCognitiveFeedback": ("nsa.runtime.canonical_feedback", "CanonicalCognitiveFeedback"),
+    "CanonicalCognitiveSnapshot": ("nsa.runtime.canonical_feedback", "CanonicalCognitiveSnapshot"),
+    "CanonicalFeedbackResult": ("nsa.runtime.canonical_feedback", "CanonicalFeedbackResult"),
 }
 
 
@@ -124,6 +127,7 @@ def __getattr__(name: str):
 
 __all__ = sorted(set([
     "GovernedCognitiveRuntime", "PersistentCognitionRunner", "PersistentGoal",
+    "CanonicalCognitiveFeedback", "CanonicalCognitiveSnapshot", "CanonicalFeedbackResult",
     "ActionChoiceModel",
     "NSA", "NSARuntime", "AgentResult", "RuntimeConfig", "ModelBackend",
     "DecisionQuestion", "SystemOneDecision", "SystemOneTick", "SystemOneController",
@@ -134,7 +138,7 @@ __all__ = sorted(set([
     "CognitiveTransaction", "CognitiveTransactionEngine", "AsyncCognitiveTransactionEngine", "AsyncExecutionHook", "CanonicalCCERuntime", "ConcurrentTransitionError", "PendingIntakeError", "TickInput",
     "CognitiveCycle", "CognitiveLoop", "default_prediction_error", "AsyncCognitiveCycle", "AsyncCognitiveLoop", "CognitiveCycleResult", "CognitiveOrchestrator",
     "AsyncCognitiveCycleResult", "AsyncCognitiveOrchestrator", "AsyncEffect", "TrajectoryJournal", "record_to_dict", "CallableEffect", "EffectReceipt", "TwoPhaseExecutor",
-    "CanonicalState", "SemanticState", "HardState", "SoftState", "ProvenanceState", "GoalState", "StateTransition", "StateKind",
+    "CanonicalState", "CognitiveChannels", "CognitiveStateUpdate", "SemanticState", "HardState", "SoftState", "ProvenanceState", "GoalState", "StateTransition", "StateKind",
     "TransitionProposal", "TransitionReceipt", "TransitionValidator", "state_digest", "proposal_digest", "CapabilityAuthority", "CapabilityToken",
     "TrustThermodynamicsVector", "TrustTier", "CapabilityConstraintEvaluator", "ConstraintContext", "ConstraintDecision", "SCHEMA_VERSION", "decode_state",
     "dumps_state", "encode_state", "round_trip", "ActionCandidate", "ActionSelector", "BeliefUpdater", "InformationGainModel", "PredictionError", "Predictor",
