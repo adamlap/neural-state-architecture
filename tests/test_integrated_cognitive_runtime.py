@@ -4,7 +4,7 @@ import pytest
 import torch
 
 from nsa.cognition.interfaces import ActionCandidate, Prediction
-from nsa.cce import CanonicalCCERuntime
+from nsa.cce import CanonicalCCERuntime, TickInput
 from nsa.core.state import CanonicalState
 from nsa.cognition.model import CognitiveProposal
 from nsa.cognition.tools import ToolRegistry, ToolSpec
@@ -493,7 +493,7 @@ def test_integrated_checkpoint_fails_closed_with_pending_canonical_intake(tmp_pa
         is_complete=lambda *_: False,
         checkpoint_path=str(tmp_path / "pending.json"),
     )
-    canonical.submit(__import__("nsa.cce", fromlist=["TickInput"]).TickInput(
+    canonical.submit(TickInput(
         observation={"pending": True},
     ))
 
