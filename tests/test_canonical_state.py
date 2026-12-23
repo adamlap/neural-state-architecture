@@ -16,6 +16,7 @@ from nsa.core import (
     migrate_state_payload,
 )
 from nsa.algebra import ConfidentialityLabel, IntegrityLabel
+from nsa.core.transition import state_digest
 
 
 def make_state() -> CanonicalState:
@@ -156,6 +157,7 @@ def test_cognitive_channels_are_canonical_soft_state_and_preserve_authority():
     assert updated.cognitive.elapsed_seconds == 0.25
     assert updated.hard == state.hard
     assert updated.soft == state.soft
+    assert state_digest(updated) != state_digest(state)
 
 
 def test_cognitive_channels_initialize_missing_vectors_and_validate_dimensions():
@@ -212,3 +214,19 @@ def test_cognitive_channels_round_trip_and_legacy_schema_migration():
     migrated = migrate_state_payload(legacy)
     assert migrated["schema_version"] == SCHEMA_VERSION
     assert decode_state(migrated).cognitive.update_count == 0
+
+
+def test_stale_cognitive_update_is_rejected_by_canonical_validator():
+    from nsa.core import TransitionProposal, TransitionValidator
+
+    state = CanonicalState().with_cognitive(CognitiveStateUpdate(
+        working=(0.1, 0.2), expected_step=0,
+    ))
+    stale = TransitionProposal(
+        action_id="stale",
+        cognitive_update=CognitiveStateUpdate(working=(0.9, 0.9), expected_step=0),
+    )
+    unchanged, receipt = TransitionValidator().apply(state, stale)
+    assert not receipt.committed
+    assert "stale cognitive update" in receipt.reason
+    assert unchanged == state
