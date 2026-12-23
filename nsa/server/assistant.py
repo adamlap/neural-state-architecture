@@ -124,7 +124,7 @@ class _BackendCognitiveModel:
 
 
 class SensoryAssistant:
-    """Compresses sensor events into episodes, stores them in NSA memory, and answers questions about them."""
+    """Compresses sensor events into episodes and routes evidence and cognition through the integrated runtime."""
 
     def __init__(self, backend: Any, *, recent_seconds: float = 120.0, recent_max: int = 15, retrieve: int = 6, clock: Callable[[], float] = time.time,
                  autonomous: bool = True, model_requests: Optional[bool] = None, think_min_interval: float = 20.0, habituate: bool = True, habituation_threshold: float = 0.8, verify_every: int = 6, settle_seconds: float = 0.0, system1: bool = False, expectation_confirm: float = 2.0, summary_every: float = 0.0, spawn: Optional[Callable[[Callable[[], None]], None]] = None) -> None:
@@ -726,18 +726,21 @@ class SensoryAssistant:
                                     *(["Longer context:", *(f"- {c}" for c in ctx)] if ctx else []), *(["Predictions still open:", *(f"- {x}" for x in open_x)] if open_x else []),
                                     *(["Just resolved:", *(f"- {d}" for d in done)] if done else []), *(["Earlier thoughts (do not repeat):", *(f"- {m}" for m in mine)] if mine else []),
                                     f"Just now: {reason}", "Your one sentence:"])
-                # Thoughts are text-only and untrusted, so they go straight to the model with a constant system prompt; the NSA runtime wrapper (state dump, action protocol) made small models echo it.
+                # Thoughts are untrusted evidence. Route the model proposal through
+                # the same governed cognitive loop as user questions.
                 system = THINK_SYSTEM + (" " + THINK_EXTRAS if self.model_requests else "")
-                out = self.backend.generate(prompt, system=system, temperature=0.3, max_tokens=100)
-                text = str(getattr(out, "text", out))
+                out = self._run_async(self.runtime.step([], task=system + "\n\n" + prompt))
+                cognitive = out.cognition
+                text = cognitive.proposal.rationale if cognitive is not None else ""
                 self.model_calls += 1
                 self._feel_load(time.perf_counter() - started)
                 body = re.split(r"\b(?:WATCH|EXPECT):", text, flags=re.I)[0]                    # the sentence only: WATCH/EXPECT lines are validated separately
                 invented = sorted({w.lower() for w in _INVENTED.findall(body) if w.lower() not in prompt.lower()})
                 if invented:                                              # grounding check: it named a kind of thing the log never mentioned; ask once more, firmly
-                    out = self.backend.generate(prompt + f"\nYour answer mentioned {', '.join(invented)}, which the sensors never reported. Say 'something' or 'someone' instead and answer again.\nYour one sentence:",
-                                                system=system, temperature=0.2, max_tokens=100)
-                    text = str(getattr(out, "text", out))
+                    retry_prompt = prompt + f"\nYour answer mentioned {', '.join(invented)}, which the sensors never reported. Say 'something' or 'someone' instead and answer again.\nYour one sentence:"
+                    out = self._run_async(self.runtime.step([], task=system + "\n\n" + retry_prompt))
+                    cognitive = out.cognition
+                    text = cognitive.proposal.rationale if cognitive is not None else ""
                     self.model_calls += 1
                     self._log("regenerated", invented=invented)
                 for marker in ("Your one sentence:", "Your thought:"):
