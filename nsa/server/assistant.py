@@ -8,13 +8,18 @@ retrieves for the question. The model never sees raw frames and is never called 
 """
 from __future__ import annotations
 
+import asyncio
 import re
 import threading
 import time
 from collections import deque
 from typing import Any, Callable, Optional
 
-from nsa.agent import NSARuntime, RuntimeConfig
+from nsa.cce import CanonicalCCERuntime
+from nsa.core.state import CanonicalState
+from nsa.cognition.model import CognitiveProposal
+from nsa.runtime.governed_cognitive import GovernedCognitiveRuntime
+from nsa.runtime.integrated_runtime import IntegratedCognitiveRuntime
 from nsa.sensory.percepts import PerceptLibrary
 from nsa.server.context import BASELINE, TimescaleContext
 from nsa.server.expectations import ExpectationBook
@@ -107,6 +112,17 @@ def sanitize_label(text: Any, limit: int = 80) -> str:
     return "[text withheld: reads like an instruction]" if _INJECTION.search(t) else t
 
 
+class _BackendCognitiveModel:
+    """Adapt the assistant's text backend to the governed proposal contract."""
+
+    def __init__(self, backend: Any) -> None:
+        self.backend = backend
+
+    async def propose(self, context) -> CognitiveProposal:
+        reply = await asyncio.to_thread(self.backend.generate, str(context.task or ""))
+        return CognitiveProposal(rationale=str(reply), confidence=0.5)
+
+
 class SensoryAssistant:
     """Compresses sensor events into episodes, stores them in NSA memory, and answers questions about them."""
 
@@ -115,7 +131,16 @@ class SensoryAssistant:
         self.backend = backend
         self.model = str(getattr(backend, "model", getattr(backend, "model_name", "unknown")))
         self.recent_seconds, self.recent_max, self.retrieve, self._clock = recent_seconds, recent_max, retrieve, clock
-        self.runtime = NSARuntime(backend, config=RuntimeConfig(auto_tune=True, retrieve_lines=retrieve, untrusted_sources=("sensor", "thought")))
+        self.canonical_cce = CanonicalCCERuntime(CanonicalState())
+        self.cognition = GovernedCognitiveRuntime.local(
+            _BackendCognitiveModel(backend), max_observations=4096,
+        )
+        self.runtime = IntegratedCognitiveRuntime.from_canonical_cce(
+            self.canonical_cce, self.cognition, cognitive_dimension=8,
+        )
+        self._runtime_loop: asyncio.AbstractEventLoop | None = None
+        self._runtime_thread: threading.Thread | None = None
+        self._runtime_loop_lock = threading.Lock()
         self.episodes: deque[dict[str, Any]] = deque(maxlen=2000)     # finished episodes, oldest first
         self._open: Optional[dict[str, Any]] = None
         self._pending: deque[dict[str, Any]] = deque(maxlen=20000)    # events waiting for the lock (a question may be in progress)
@@ -172,6 +197,51 @@ class SensoryAssistant:
         self.summaries: deque[str] = deque(maxlen=50)
         self._last_consolidated = 0.0
         self._spawn = spawn or (lambda fn: threading.Thread(target=fn, daemon=True, name="nsa-thought").start())
+
+    def _ensure_runtime_loop(self) -> asyncio.AbstractEventLoop:
+        with self._runtime_loop_lock:
+            if self._runtime_loop is not None and self._runtime_loop.is_running():
+                return self._runtime_loop
+            loop = asyncio.new_event_loop()
+            ready = threading.Event()
+
+            def serve() -> None:
+                asyncio.set_event_loop(loop)
+                ready.set()
+                loop.run_forever()
+
+            thread = threading.Thread(target=serve, daemon=True, name="nsa-assistant-runtime")
+            thread.start()
+            ready.wait()
+            self._runtime_loop, self._runtime_thread = loop, thread
+            return loop
+
+    def _run_async(self, coroutine):
+        loop = self._ensure_runtime_loop()
+        return asyncio.run_coroutine_threadsafe(coroutine, loop).result()
+
+    def _observe_runtime(
+        self, text: str, *, source: str, extract: bool = False, index_lines: bool = True,
+    ) -> None:
+        # extract/index_lines remain accepted for call-site compatibility; the
+        # governed runtime stores original evidence rather than a second
+        # NSARuntime extraction/indexing pipeline.
+        self._run_async(self.runtime.observe_text(text, source=source))
+
+    def close(self) -> None:
+        """Stop the integrated runtime and its dedicated event-loop thread."""
+        with self._runtime_loop_lock:
+            loop, thread = self._runtime_loop, self._runtime_thread
+            self._runtime_loop = None
+            self._runtime_thread = None
+        if loop is None or thread is None:
+            return
+        if loop.is_running():
+            future = asyncio.run_coroutine_threadsafe(self.runtime.close(), loop)
+            future.result(timeout=10)
+            loop.call_soon_threadsafe(loop.stop)
+            thread.join(timeout=10)
+            loop.close()
 
     # ---- ingest (cheap, never blocks on a model call) ----
     def record(self, entry: dict[str, Any]) -> None:
@@ -282,7 +352,7 @@ class SensoryAssistant:
                        "confidence": dec.confidence, "latency": round(now - group[-1]["t"], 2)}
             self.thoughts.append(thought)
             self._log("thought", **{k: v for k, v in thought.items() if k != "t"})
-            self.runtime.observe(f"[{_clock(now)}] thought (system 1, {dec.proto.name}): {text}", source="thought", extract=False, index_lines=True)
+            self._observe_runtime(f"[{_clock(now)}] thought (system 1, {dec.proto.name}): {text}", source="thought", extract=False, index_lines=True)
         finally:
             self._lock.release()
 
@@ -842,11 +912,14 @@ class SensoryAssistant:
                 *(["Older log lines related to the question:", *retrieved] if retrieved else []),
                 f"Question: {question}",
             ])
-            result = self.runtime.step(prompt, auto_memory=False, remember_prompt=False)
+            result = self._run_async(self.runtime.step([], task=prompt))
+            cognitive = result.cognition
+            answer = cognitive.proposal.rationale.strip() if cognitive is not None else ""
+            blocked = bool(cognitive is not None and cognitive.supported is False)
             self.questions_answered += 1
-        self._log("ask", question=question, answer=result.text.strip()[:500], seconds=round(time.perf_counter() - started, 2), recent=recent[-5:], retrieved=retrieved[:3])
-        return {"answer": result.text.strip(), "model": self.model, "seconds": round(time.perf_counter() - started, 2), "recent_log": recent, "retrieved": retrieved,
-                "blocked": bool(result.blocked)}
+        self._log("ask", question=question, answer=answer[:500], seconds=round(time.perf_counter() - started, 2), recent=recent[-5:], retrieved=retrieved[:3])
+        return {"answer": answer, "model": self.model, "seconds": round(time.perf_counter() - started, 2), "recent_log": recent, "retrieved": retrieved,
+                "blocked": blocked}
 
 
 class LazyOllamaBackend:
