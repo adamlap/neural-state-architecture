@@ -183,6 +183,7 @@ def test_cognitive_state_update_is_a_validated_canonical_transaction():
             working=(0.2, 0.4), uncertainty=0.3, elapsed_seconds=0.1,
             source="sensory:camera",
         ),
+        provenance_source="sensory:camera",
     )
     updated, receipt = TransitionValidator().apply(state, proposal)
     assert receipt.committed
@@ -225,6 +226,7 @@ def test_stale_cognitive_update_is_rejected_by_canonical_validator():
     stale = TransitionProposal(
         action_id="stale",
         cognitive_update=CognitiveStateUpdate(working=(0.9, 0.9), expected_step=0),
+        provenance_source="runtime",
     )
     unchanged, receipt = TransitionValidator().apply(state, stale)
     assert not receipt.committed
