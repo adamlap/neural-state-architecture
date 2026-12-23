@@ -135,7 +135,7 @@ class SensoryAssistant:
         self.recent_seconds, self.recent_max, self.retrieve, self._clock = recent_seconds, recent_max, retrieve, clock
         self.canonical_cce = CanonicalCCERuntime(CanonicalState())
         self.cognition = GovernedCognitiveRuntime.local(
-            _BackendCognitiveModel(backend), max_observations=4096,
+            _BackendCognitiveModel(backend), max_observations=8192,
         )
         self.runtime = IntegratedCognitiveRuntime.from_canonical_cce(
             self.canonical_cce, self.cognition, cognitive_dimension=8,
