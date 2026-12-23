@@ -2,8 +2,8 @@
 
 This is the application-facing NSA runtime: every signal is processed by its
 local sensory region, bounded attention selects global broadcasts, selected
-events pass through governed CCE feedback, and the cognitive model receives the
-full sensory evidence plus a detached persistent-state snapshot.
+events pass through a single configured cognitive-state writer, and the
+cognitive model receives full sensory evidence plus a detached state snapshot.
 
 The neural model proposes cognition. NSA owns state transitions and action
 governance. The integration does not turn model output into authority.
