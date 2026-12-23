@@ -81,6 +81,8 @@ _EXPORTS = {
     "StrategySelectorSnapshot": ("nsa.runtime.persistent_strategy", "StrategySelectorSnapshot"),
     "encode_runtime_context": ("nsa.runtime.persistent_strategy", "encode_runtime_context"),
     "IntegratedCognitiveRuntime": ("nsa.runtime.integrated_runtime", "IntegratedCognitiveRuntime"),
+    "IntegratedRuntimeRevision": ("nsa.runtime.integrated_runtime", "IntegratedRuntimeRevision"),
+    "IntegratedRuntimeSnapshot": ("nsa.runtime.integrated_runtime", "IntegratedRuntimeSnapshot"),
     "IntegratedCognitiveStep": ("nsa.runtime.integrated_runtime", "IntegratedCognitiveStep"),
     "IntegratedObservation": ("nsa.runtime.integrated_runtime", "IntegratedObservation"),
     "GeometricCognitiveSubstrate": ("nsa.cognition.geometry", "GeometricCognitiveSubstrate"),
