@@ -48,3 +48,10 @@ def test_canonical_runtime_durable_tick_input_round_trips_cognitive_update():
     ))
     restored = _decode_tick_input(_encode_tick_input(original))
     assert restored.cognitive_update == original.cognitive_update
+
+
+def test_tick_input_preserves_legacy_positional_constructor_order():
+    tick = TickInput(None, None, None, (), "legacy", "reason", None, None, None)
+    assert tick.action_id == "legacy"
+    assert tick.metadata is None
+    assert tick.cognitive_update is None
