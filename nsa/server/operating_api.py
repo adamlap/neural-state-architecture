@@ -169,7 +169,7 @@ def create_app(runtime: NSAOperatingRuntime, *, api_token: str | None = None, as
         assistant.debug = debug
         close_assistant = getattr(assistant, "close", None)
         if callable(close_assistant):
-            app.add_event_handler("shutdown", close_assistant)
+            app.router.add_event_handler("shutdown", close_assistant)
 
     def authorize(authorization: str | None) -> None:
         if api_token is None:
