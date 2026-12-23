@@ -16,7 +16,7 @@ from nsa.core.transition_cone import TransitionCone, TransitionDirection
 from nsa.core.capabilities import CapabilityAuthority, CapabilityToken, TrustThermodynamicsVector, TrustTier
 from nsa.core.capability_constraints import CapabilityConstraintEvaluator, ConstraintContext, ConstraintDecision
 from nsa.core.audit import AuditEntry, AuditIntegrityError, AuditLog
-from nsa.core.state_codec import SCHEMA_VERSION, decode_state, dumps_state, encode_state, round_trip
+from nsa.core.state_codec import PREVIOUS_SCHEMA_VERSION, SCHEMA_VERSION, decode_state, dumps_state, encode_state, migrate_state_payload, round_trip
 
 __all__ = [
     "AuditEntry", "AuditIntegrityError", "AuditLog",
@@ -26,7 +26,7 @@ __all__ = [
     "StateKind", "StateTransition", "TransitionProposal", "TransitionReceipt", "TransitionValidator", "state_digest",
     "CapabilityAuthority", "CapabilityToken", "TrustThermodynamicsVector", "TrustTier",
     "CapabilityConstraintEvaluator", "ConstraintContext", "ConstraintDecision",
-    "SCHEMA_VERSION", "decode_state", "dumps_state", "encode_state", "round_trip",
+    "PREVIOUS_SCHEMA_VERSION", "SCHEMA_VERSION", "decode_state", "dumps_state", "encode_state", "migrate_state_payload", "round_trip",
     "ImmutableSafetyKernel", "InvariantResult", "KernelEvaluationResult", "KernelVerdict",
 ]
 
