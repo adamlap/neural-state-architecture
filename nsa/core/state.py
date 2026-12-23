@@ -128,6 +128,7 @@ class CognitiveStateUpdate:
     uncertainty: float | None = None
     elapsed_seconds: float = 0.0
     source: str = "runtime"
+    expected_step: int | None = None
 
     def __post_init__(self) -> None:
         for name in ("working", "self_state", "goal"):
@@ -151,6 +152,8 @@ class CognitiveStateUpdate:
             raise ValueError("cognitive update elapsed_seconds must be finite and >= 0")
         if not isinstance(self.source, str) or not self.source.strip():
             raise ValueError("cognitive update source must be non-empty")
+        if self.expected_step is not None and (isinstance(self.expected_step, bool) or self.expected_step < 0):
+            raise ValueError("cognitive update expected_step must be a non-negative integer")
 
 
 @dataclass(frozen=True)
@@ -245,6 +248,8 @@ class CanonicalState:
         if not isinstance(update, CognitiveStateUpdate):
             raise TypeError("update must be CognitiveStateUpdate")
         current = self.cognitive
+        if update.expected_step is not None and update.expected_step != self.step:
+            raise ValueError("stale cognitive update: canonical state revision changed")
         supplied = [v for v in (update.working, update.self_state, update.goal) if v is not None]
         if supplied and current.dimension and len(supplied[0]) != current.dimension:
             raise ValueError("cognitive update dimension does not match canonical state")
