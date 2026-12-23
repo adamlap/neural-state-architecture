@@ -1,16 +1,21 @@
 import asyncio
+from dataclasses import replace
 
 import pytest
 import torch
 
 from nsa.cognition.interfaces import ActionCandidate, Prediction
+from nsa.cce import CanonicalCCERuntime, TickInput
+from nsa.core.state import CanonicalState, HardState
 from nsa.cognition.model import CognitiveProposal
 from nsa.cognition.tools import ToolRegistry, ToolSpec
 from nsa.runtime.cce_persistent_state import PersistentCognitiveState
 from nsa.runtime.governed_cognitive import GovernedCognitiveRuntime
+from nsa.runtime.canonical_feedback import CanonicalCognitiveFeedback
 from nsa.runtime.integrated_runtime import IntegratedCognitiveRuntime, IntegratedObservation
 from nsa.runtime.operating_runtime import NSAOperatingRuntime
 from nsa.runtime.persistent_cognition import PersistentCognitionRunner, PersistentGoal
+from nsa.runtime.goal_store import GoalStore
 from nsa.runtime.state_contracts import PredictionOutcome
 from nsa.runtime.unified_runtime import UnifiedCognitiveRuntime
 from nsa.sensory.signals import Modality, NeuralSignal
@@ -318,3 +323,291 @@ def test_prediction_failures_reallocate_integrated_attention_to_that_source():
     ]
     assert selected == ["camera"]
     assert cognition.state.self_model.regional_predictive_reliability == calibrated.self_model.regional_predictive_reliability
+
+
+
+@pytest.mark.asyncio
+async def test_versioned_snapshot_exposes_independent_monotonic_revision_domains():
+    cognition = UnifiedCognitiveRuntime(InspectingModel())
+    sensory = NSAOperatingRuntime(PersistentCognitiveState(4))
+    runtime = IntegratedCognitiveRuntime(sensory, cognition)
+
+    initial = runtime.versioned_snapshot()
+    assert initial.schema == "nsa.integrated-runtime.snapshot.v1"
+    assert (initial.revision.sensory, initial.revision.cognitive) == (0, 0)
+
+    # A cognitive-only update advances no sensory state.
+    await cognition.add_observation({"source": "external", "value": "context"})
+    after_cognitive_only = runtime.versioned_snapshot()
+    assert after_cognitive_only.revision.sensory == 0
+    assert after_cognitive_only.revision.cognitive == 1
+
+    intake = await runtime.step([signal("camera", [0.2], 1.0)], task="inspect")
+    after_intake = runtime.versioned_snapshot()
+    assert intake.cognition is not None
+    assert after_intake.revision.sensory == 1
+    assert after_intake.revision.cognitive == 2
+
+    await runtime.step([signal("camera", [0.4], 2.0)])
+    after_second = runtime.versioned_snapshot()
+    assert after_second.revision.sensory == 2
+    assert after_second.revision.cognitive == 3
+    assert after_second.revision.sensory > after_intake.revision.sensory
+    assert after_second.revision.cognitive > after_intake.revision.cognitive
+
+
+@pytest.mark.asyncio
+async def test_integrated_runtime_close_is_graceful_idempotent_and_terminal():
+    sensory = NSAOperatingRuntime(PersistentCognitiveState(4))
+    cognition = UnifiedCognitiveRuntime(InspectingModel())
+    runtime = IntegratedCognitiveRuntime(sensory, cognition)
+
+    await runtime.close()
+    await runtime.close()
+
+    assert runtime.closed is True
+    assert sensory.lifecycle.value == "stopped"
+    with pytest.raises(RuntimeError, match="closing or closed"):
+        await runtime.step([signal("camera", [0.2], 1.0)])
+
+
+@pytest.mark.asyncio
+async def test_close_waits_for_inflight_cognition_and_rejects_new_operations():
+    entered = asyncio.Event()
+    release = asyncio.Event()
+
+    class BlockingModel:
+        async def propose(self, context):
+            entered.set()
+            await release.wait()
+            return CognitiveProposal(confidence=0.7)
+
+    sensory = NSAOperatingRuntime(PersistentCognitiveState(4))
+    cognition = GovernedCognitiveRuntime.local(BlockingModel())
+    runtime = IntegratedCognitiveRuntime(sensory, cognition)
+
+    in_flight = asyncio.create_task(runtime.step(
+        [signal("camera", [0.2], 1.0)], task="inspect",
+    ))
+    await asyncio.wait_for(entered.wait(), timeout=2)
+
+    closing = asyncio.create_task(runtime.close())
+    await asyncio.sleep(0)
+    assert not closing.done()
+    with pytest.raises(RuntimeError, match="closing or closed"):
+        await runtime.step([signal("camera", [0.4], 2.0)])
+
+    release.set()
+    await in_flight
+    await closing
+    assert runtime.closed is True
+    assert sensory.lifecycle.value == "stopped"
+
+
+@pytest.mark.asyncio
+async def test_integrated_versioned_snapshot_tracks_canonical_cce_revision():
+    canonical = CanonicalCCERuntime(CanonicalState())
+    writer = CanonicalCognitiveFeedback(canonical, dimension=4)
+    sensory = NSAOperatingRuntime(None, canonical_feedback=writer)
+    cognition = UnifiedCognitiveRuntime(InspectingModel())
+    runtime = IntegratedCognitiveRuntime(sensory, cognition)
+
+    await runtime.step([signal("camera", [0.2, 0.4], 1.0)], task="inspect")
+    snapshot = runtime.versioned_snapshot()
+
+    assert snapshot.schema == "nsa.integrated-runtime.snapshot.v2"
+    assert snapshot.revision.sensory == 1
+    assert snapshot.revision.canonical_cce == canonical.state.step == 1
+    assert snapshot.canonical_state.cognitive.update_count == 1
+    assert snapshot.continuous.update_count == 1
+    observation = cognition.state.observations[-1]
+    assert observation.canonical_revision == canonical.state.step
+    evidence = observation.checkpoint_evidence()
+    assert evidence["schema"] == "nsa.sensory-evidence.v2"
+    assert evidence["canonical_revision"] == canonical.state.step
+    await runtime.close()
+
+
+def test_integrated_factory_reuses_existing_canonical_cce_without_shadow_state():
+    canonical = CanonicalCCERuntime(CanonicalState())
+    cognition = UnifiedCognitiveRuntime(InspectingModel())
+    runtime = IntegratedCognitiveRuntime.from_canonical_cce(
+        canonical, cognition, cognitive_dimension=4,
+    )
+    assert runtime.canonical_cce is canonical
+    assert runtime.sensory.state is None
+    assert runtime.sensory.canonical_feedback.runtime is canonical
+
+    class Agent:
+        canonical_cce = canonical
+
+    from_agent = IntegratedCognitiveRuntime.from_agent(
+        Agent(), cognition, cognitive_dimension=4,
+    )
+    assert from_agent.canonical_cce is canonical
+    assert from_agent.sensory.state is None
+
+    with pytest.raises(ValueError, match="cannot override"):
+        IntegratedCognitiveRuntime.from_canonical_cce(
+            canonical, cognition, cognitive_dimension=4,
+            operating_options={"state": PersistentCognitiveState(4)},
+        )
+    with pytest.raises(TypeError, match="canonical_cce"):
+        IntegratedCognitiveRuntime.from_agent(object(), cognition, cognitive_dimension=4)
+
+
+def test_integrated_checkpoint_writer_atomically_binds_canonical_sensory_and_goal_state(tmp_path):
+    canonical = CanonicalCCERuntime(CanonicalState())
+    cognition = GovernedCognitiveRuntime.local(InspectingModel())
+    runtime = IntegratedCognitiveRuntime.from_canonical_cce(
+        canonical, cognition, cognitive_dimension=4,
+    )
+    runner = runtime.create_persistent_runner(
+        PersistentGoal("inspect", "inspect"),
+        is_complete=lambda *_: False,
+        checkpoint_path=str(tmp_path / "integrated-goal.json"),
+    )
+
+    runner.checkpoint_writer(runner.checkpoint, cognition.state)
+    checkpoint, state, governance = GoalStore(tmp_path / "integrated-goal.json").load()
+    manifest = governance["integrated"]
+
+    assert checkpoint == runner.checkpoint
+    assert state == cognition.state
+    assert manifest["schema"] == "nsa.integrated-runtime.checkpoint.v1"
+    assert manifest["canonical_revision"] == canonical.state.step == 0
+    assert manifest["canonical_digest"] == manifest["trajectory_head_digest"]
+    assert manifest["trajectory_length"] == 1
+    assert manifest["sensory_update_count"] == 0
+    assert manifest["cognitive_revision"] == cognition.state.revision
+    assert manifest["sensory"]["schema"] == "nsa.operating-runtime.checkpoint.v1"
+
+
+def test_integrated_checkpoint_fails_closed_with_pending_canonical_intake(tmp_path):
+    canonical = CanonicalCCERuntime(CanonicalState())
+    cognition = GovernedCognitiveRuntime.local(InspectingModel())
+    runtime = IntegratedCognitiveRuntime.from_canonical_cce(
+        canonical, cognition, cognitive_dimension=4,
+    )
+    runner = runtime.create_persistent_runner(
+        PersistentGoal("inspect", "inspect"),
+        is_complete=lambda *_: False,
+        checkpoint_path=str(tmp_path / "pending.json"),
+    )
+    canonical.submit(TickInput(
+        observation={"pending": True},
+    ))
+
+    with pytest.raises(RuntimeError, match="canonical CCE has pending or uncertain intake"):
+        runner.checkpoint_writer(runner.checkpoint, cognition.state)
+
+
+def test_integrated_checkpoint_restore_reconstructs_all_quiescent_domains(tmp_path):
+    canonical = CanonicalCCERuntime(CanonicalState())
+    cognition = GovernedCognitiveRuntime.local(InspectingModel())
+    path = str(tmp_path / "restore.json")
+    runtime = IntegratedCognitiveRuntime.from_canonical_cce(
+        canonical, cognition, cognitive_dimension=4,
+    )
+    runner = runtime.create_persistent_runner(
+        PersistentGoal("inspect", "inspect"),
+        is_complete=lambda *_: False,
+        checkpoint_path=path,
+    )
+    runner.checkpoint_writer(runner.checkpoint, cognition.state)
+
+    restored, checkpoint = IntegratedCognitiveRuntime.restore_local(
+        path,
+        InspectingModel(),
+        is_complete=lambda *_: False,
+    )
+    assert checkpoint == runner.checkpoint
+    assert restored.canonical_cce.state == canonical.state
+    assert restored.sensory.state is None
+    assert restored.sensory.snapshot().update_count == 0
+    assert restored._persistent_runner.checkpoint == checkpoint
+    asyncio.run(restored.close())
+
+
+def test_integrated_restore_requires_canonical_history_and_rejects_running_goal(tmp_path):
+    canonical = CanonicalCCERuntime(CanonicalState())
+    cognition = GovernedCognitiveRuntime.local(InspectingModel())
+    path = str(tmp_path / "history.json")
+    runtime = IntegratedCognitiveRuntime.from_canonical_cce(
+        canonical, cognition, cognitive_dimension=4,
+    )
+    runner = runtime.create_persistent_runner(
+        PersistentGoal("inspect", "inspect"),
+        is_complete=lambda *_: False,
+        checkpoint_path=path,
+    )
+    canonical.tick(TickInput(observation={"committed": True}))
+    runner.checkpoint_writer(runner.checkpoint, cognition.state)
+
+    with pytest.raises(ValueError, match="trajectory journal is required"):
+        IntegratedCognitiveRuntime.restore_local(
+            path, InspectingModel(), is_complete=lambda *_: False,
+        )
+    restored, _ = IntegratedCognitiveRuntime.restore_local(
+        path,
+        InspectingModel(),
+        is_complete=lambda *_: False,
+        canonical_cce=canonical,
+    )
+    asyncio.run(restored.close())
+
+    running_checkpoint = replace(runner.checkpoint, status="running")
+    runner.checkpoint_writer(running_checkpoint, cognition.state)
+    with pytest.raises(ValueError, match="running checkpoint"):
+        IntegratedCognitiveRuntime.restore_local(
+            path, InspectingModel(), is_complete=lambda *_: False,
+            canonical_cce=canonical,
+        )
+
+
+def test_integrated_restore_never_rehydrates_hard_authority_from_checkpoint(tmp_path):
+    canonical = CanonicalCCERuntime(CanonicalState(
+        hard=HardState(authorizations=frozenset({"read"}), license_tier=1),
+    ))
+    cognition = GovernedCognitiveRuntime.local(InspectingModel())
+    path = str(tmp_path / "authority.json")
+    runtime = IntegratedCognitiveRuntime.from_canonical_cce(
+        canonical, cognition, cognitive_dimension=4,
+    )
+    runner = runtime.create_persistent_runner(
+        PersistentGoal("inspect", "inspect"),
+        is_complete=lambda *_: False,
+        checkpoint_path=path,
+    )
+    runner.checkpoint_writer(runner.checkpoint, cognition.state)
+
+    with pytest.raises(ValueError, match="hard-state authority is not restored"):
+        IntegratedCognitiveRuntime.restore_local(
+            path, InspectingModel(), is_complete=lambda *_: False,
+        )
+    restored, _ = IntegratedCognitiveRuntime.restore_local(
+        path,
+        InspectingModel(),
+        is_complete=lambda *_: False,
+        canonical_cce=canonical,
+    )
+    assert restored.canonical_cce.state.hard.authorizations == frozenset({"read"})
+    asyncio.run(restored.close())
+
+
+@pytest.mark.asyncio
+async def test_text_observation_uses_sensory_substrate_and_governed_workspace():
+    canonical = CanonicalCCERuntime(CanonicalState())
+    cognition = GovernedCognitiveRuntime.local(InspectingModel())
+    runtime = IntegratedCognitiveRuntime.from_canonical_cce(
+        canonical, cognition, cognitive_dimension=8,
+    )
+
+    await runtime.observe_text("voice-like sound in the upper room", source="sensor")
+
+    assert runtime.sensory.sensory.events_processed == 1
+    assert runtime.sensory.sensory.region_snapshots()[0].modality == "text"
+    assert "sensor" in canonical.state.provenance.sources
+    assert "voice-like sound in the upper room" in cognition.state.observations
+    assert runtime.lines_for("was there a voice?", 3) == ["voice-like sound in the upper room"]
+    await runtime.close()

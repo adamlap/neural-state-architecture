@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import math
 import threading
+from contextlib import contextmanager
 from collections import deque
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -20,7 +21,7 @@ from nsa.cce.trajectory import CognitiveTrajectory, TrajectoryRecord
 from nsa.cce.transaction import CognitiveTransaction, CognitiveTransactionEngine
 from nsa.cognition.interfaces import ActionCandidate
 from nsa.core.capabilities import CapabilityAuthority, CapabilityToken
-from nsa.core.state import CanonicalState
+from nsa.core.state import CanonicalState, CognitiveStateUpdate
 from nsa.core.transition import state_digest
 from nsa.cognition.system_one_runtime import SystemOneController
 
@@ -115,6 +116,7 @@ class TickInput:
     provenance_source: str | None = None
     evidence_id: str | None = None
     metadata: Mapping[str, Any] | None = None
+    cognitive_update: CognitiveStateUpdate | None = None
 
 
 
@@ -153,6 +155,8 @@ def _encode_tick_input(tick: TickInput) -> dict[str, Any]:
         raise TypeError("TickInput evidence_id must be a string or null")
     if tick.metadata is not None and not isinstance(tick.metadata, Mapping):
         raise TypeError("TickInput metadata must be a mapping or null")
+    if tick.cognitive_update is not None and not isinstance(tick.cognitive_update, CognitiveStateUpdate):
+        raise TypeError("TickInput cognitive_update must be CognitiveStateUpdate or null")
     if tick.soft_updates is not None:
         if not isinstance(tick.soft_updates, Mapping):
             raise TypeError("TickInput soft_updates must be a mapping or null")
@@ -189,10 +193,24 @@ def _encode_tick_input(tick: TickInput) -> dict[str, Any]:
             }
         )
     return {
-        "schema": "nsa.tick-input.v1",
+        "schema": "nsa.tick-input.v4",
         "observation": _json_safe(tick.observation, path="observation"),
         "semantic_update": _json_safe(tick.semantic_update, path="semantic_update"),
         "soft_updates": _json_safe(tick.soft_updates, path="soft_updates"),
+        "cognitive_update": (None if tick.cognitive_update is None else {
+            "working": _json_safe(tick.cognitive_update.working, path="cognitive_update.working"),
+            "self_state": _json_safe(tick.cognitive_update.self_state, path="cognitive_update.self_state"),
+            "goal": _json_safe(tick.cognitive_update.goal, path="cognitive_update.goal"),
+            "uncertainty": tick.cognitive_update.uncertainty,
+            "elapsed_seconds": tick.cognitive_update.elapsed_seconds,
+            "source": tick.cognitive_update.source,
+            "expected_step": tick.cognitive_update.expected_step,
+            "mode": tick.cognitive_update.mode,
+            "working_delta": _json_safe(tick.cognitive_update.working_delta, path="cognitive_update.working_delta"),
+            "goal_delta": _json_safe(tick.cognitive_update.goal_delta, path="cognitive_update.goal_delta"),
+            "learning_rate": tick.cognitive_update.learning_rate,
+            "decay": tick.cognitive_update.decay,
+        }),
         "action_candidates": encoded_candidates,
         "action_id": tick.action_id,
         "reason": tick.reason,
@@ -202,11 +220,18 @@ def _encode_tick_input(tick: TickInput) -> dict[str, Any]:
     }
 
 def _decode_tick_input(payload: Mapping[str, Any]) -> TickInput:
-    expected = {
+    common = {
         "schema", "observation", "semantic_update", "soft_updates", "action_candidates",
         "action_id", "reason", "provenance_source", "evidence_id", "metadata",
     }
-    if set(payload) != expected or payload.get("schema") != "nsa.tick-input.v1":
+    schema = payload.get("schema")
+    if schema == "nsa.tick-input.v1":
+        expected = common
+    elif schema in {"nsa.tick-input.v2", "nsa.tick-input.v3", "nsa.tick-input.v4"}:
+        expected = common | {"cognitive_update"}
+    else:
+        raise ValueError("unsupported durable TickInput schema")
+    if set(payload) != expected:
         raise ValueError("unsupported durable TickInput schema")
     soft_updates = payload["soft_updates"]
     if soft_updates is not None:
@@ -218,6 +243,50 @@ def _decode_tick_input(payload: Mapping[str, Any]) -> TickInput:
                 raise ValueError("durable soft_updates must contain finite numeric values with string keys")
             normalized_soft_updates[key] = float(value)
         soft_updates = normalized_soft_updates
+    raw_cognitive = payload.get("cognitive_update")
+    cognitive_update = None
+    if raw_cognitive is not None:
+        expected_cognitive = {"working", "self_state", "goal", "uncertainty", "elapsed_seconds", "source"}
+        if schema in {"nsa.tick-input.v3", "nsa.tick-input.v4"}:
+            expected_cognitive = expected_cognitive | {"expected_step"}
+        if schema == "nsa.tick-input.v4":
+            expected_cognitive = expected_cognitive | {"mode", "working_delta", "goal_delta", "learning_rate", "decay"}
+        if not isinstance(raw_cognitive, Mapping) or set(raw_cognitive) != expected_cognitive:
+            raise ValueError("invalid durable cognitive_update")
+        vectors = {}
+        vector_names = ["working", "self_state", "goal"]
+        if schema == "nsa.tick-input.v4":
+            vector_names.extend(["working_delta", "goal_delta"])
+        for name in vector_names:
+            values = raw_cognitive[name]
+            if values is not None and (not isinstance(values, list) or any(type(v) not in (int, float) or not math.isfinite(v) for v in values)):
+                raise ValueError(f"invalid durable cognitive_update.{name}")
+            vectors[name] = None if values is None else tuple(float(v) for v in values)
+        uncertainty = raw_cognitive["uncertainty"]
+        elapsed = raw_cognitive["elapsed_seconds"]
+        source = raw_cognitive["source"]
+        if uncertainty is not None and (type(uncertainty) not in (int, float) or not math.isfinite(uncertainty)):
+            raise ValueError("invalid durable cognitive_update.uncertainty")
+        if type(elapsed) not in (int, float) or not math.isfinite(elapsed) or not isinstance(source, str):
+            raise ValueError("invalid durable cognitive_update metadata")
+        expected_step = raw_cognitive.get("expected_step")
+        if expected_step is not None and (type(expected_step) is not int or expected_step < 0):
+            raise ValueError("invalid durable cognitive_update.expected_step")
+        mode = raw_cognitive.get("mode", "replace")
+        learning_rate = raw_cognitive.get("learning_rate", 0.5)
+        decay = raw_cognitive.get("decay", 0.15)
+        if not isinstance(mode, str) or type(learning_rate) not in (int, float) or not math.isfinite(learning_rate) or type(decay) not in (int, float) or not math.isfinite(decay):
+            raise ValueError("invalid durable cognitive_update dynamics")
+        cognitive_update = CognitiveStateUpdate(
+            **vectors,
+            uncertainty=None if uncertainty is None else float(uncertainty),
+            elapsed_seconds=float(elapsed),
+            source=source,
+            expected_step=expected_step,
+            mode=mode,
+            learning_rate=float(learning_rate),
+            decay=float(decay),
+        )
     metadata = payload["metadata"]
     if metadata is not None and not isinstance(metadata, Mapping):
         raise ValueError("durable metadata must be a mapping or null")
@@ -265,6 +334,7 @@ def _decode_tick_input(payload: Mapping[str, Any]) -> TickInput:
         observation=payload["observation"],
         semantic_update=payload["semantic_update"],
         soft_updates=soft_updates,
+        cognitive_update=cognitive_update,
         action_candidates=tuple(decoded_candidates),
         action_id=payload["action_id"],
         reason=payload["reason"],
@@ -473,6 +543,29 @@ class CanonicalCCERuntime:
             raise ValueError("provenance window must be non-negative")
         self._transaction_engine.validator.provenance_window = int(window)
         self._async_transaction_engine.validator.provenance_window = int(window)
+
+    @contextmanager
+    def checkpoint_guard(self):
+        """Hold the canonical commit and intake gates for one coordinated checkpoint."""
+        if not self._operation_lock.acquire(blocking=False):
+            raise RuntimeError("canonical CCE writer is active; checkpoint must wait")
+        try:
+            if not self._pending_lock.acquire(blocking=False):
+                raise RuntimeError("canonical CCE intake is active; checkpoint must wait")
+            try:
+                if (
+                    self._pending
+                    or self._recovery_required
+                    or self.pending_intake_ids
+                    or self.uncertain_intake_ids
+                    or self.inflight_intake_ids
+                ):
+                    raise RuntimeError("canonical CCE has pending or uncertain intake")
+                yield self._transaction_engine.state, self.trajectory
+            finally:
+                self._pending_lock.release()
+        finally:
+            self._operation_lock.release()
 
     @property
     def pending_count(self) -> int:
@@ -705,6 +798,7 @@ class CanonicalCCERuntime:
                 observation=tick_input.observation,
                 semantic_update=tick_input.semantic_update,
                 soft_updates=tick_input.soft_updates,
+                cognitive_update=tick_input.cognitive_update,
                 action_candidates=tick_input.action_candidates,
                 action_id=tick_input.action_id,
                 reason=tick_input.reason,
@@ -821,6 +915,7 @@ class CanonicalCCERuntime:
                     observation=tick.observation,
                     semantic_update=tick.semantic_update,
                     soft_updates=tick.soft_updates,
+                    cognitive_update=tick.cognitive_update,
                     action_candidates=tick.action_candidates,
                     action_id=tick.action_id,
                     reason=tick.reason,
@@ -869,6 +964,7 @@ class CanonicalCCERuntime:
                 observation=tick_input.observation,
                 semantic_update=tick_input.semantic_update,
                 soft_updates=tick_input.soft_updates,
+                cognitive_update=tick_input.cognitive_update,
                 action_candidates=tick_input.action_candidates,
                 action_id=tick_input.action_id,
                 reason=tick_input.reason,

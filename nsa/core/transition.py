@@ -7,7 +7,7 @@ import json
 from time import time
 from typing import Any, Mapping, Optional
 
-from nsa.core.state import CanonicalState, StateTransition
+from nsa.core.state import CanonicalState, CognitiveStateUpdate, StateTransition
 
 
 def _canonical_default(value: Any) -> Any:
@@ -64,6 +64,13 @@ def _canonical_payload(state: CanonicalState) -> dict[str, Any]:
     }
     if state.provenance.folded_count:                       # absent for never-folded states, keeping their digest byte-identical to the original format
         payload["provenance"]["folded"] = {"count": state.provenance.folded_count, "chain": state.provenance.folded_chain}
+    cognitive = state.cognitive
+    if cognitive.working or cognitive.self_state or cognitive.goal or cognitive.update_count or cognitive.elapsed_seconds or cognitive.uncertainty != 1.0:
+        payload["cognitive"] = {
+            "working": list(cognitive.working), "self_state": list(cognitive.self_state),
+            "goal": list(cognitive.goal), "uncertainty": cognitive.uncertainty,
+            "elapsed_seconds": cognitive.elapsed_seconds, "update_count": cognitive.update_count,
+        }
     return payload
 
 
@@ -84,6 +91,8 @@ def proposal_digest(proposal: "TransitionProposal") -> str:
         "evidence": proposal.evidence_id,
         "metadata": proposal.metadata,
     }
+    if proposal.cognitive_update is not None:
+        payload["cognitive"] = proposal.cognitive_update
     return sha256(_stable(payload).encode("utf-8")).hexdigest()
 
 
@@ -98,6 +107,7 @@ class TransitionProposal:
     provenance_source: Optional[str] = None
     evidence_id: Optional[str] = None
     metadata: Mapping[str, Any] = None  # type: ignore[assignment]
+    cognitive_update: Optional[CognitiveStateUpdate] = None
 
     def __post_init__(self) -> None:
         if not self.action_id:
@@ -129,6 +139,20 @@ class TransitionValidator:
         unknown = set(proposal.soft_updates) - self.ALLOWED_SOFT
         if unknown:
             return False, f"unknown soft-state fields: {sorted(unknown)}"
+        if proposal.cognitive_update is not None:
+            if not isinstance(proposal.cognitive_update, CognitiveStateUpdate):
+                return False, "cognitive_update must be CognitiveStateUpdate"
+            if not proposal.provenance_source and not proposal.evidence_id:
+                return False, "cognitive updates require provenance_source or evidence_id"
+            current_dimension = state.cognitive.dimension
+            if proposal.cognitive_update.expected_step is not None and proposal.cognitive_update.expected_step != state.step:
+                return False, "stale cognitive update: canonical state revision changed"
+            if proposal.cognitive_update.mode == "delta":
+                supplied = [v for v in (proposal.cognitive_update.working_delta, proposal.cognitive_update.goal_delta) if v is not None]
+            else:
+                supplied = [v for v in (proposal.cognitive_update.working, proposal.cognitive_update.self_state, proposal.cognitive_update.goal) if v is not None]
+            if supplied and current_dimension and len(supplied[0]) != current_dimension:
+                return False, "cognitive update dimension does not match canonical state"
         if proposal.hard_transition is not None:
             if proposal.hard_transition.source != state.hard:
                 return False, "hard transition source does not match current state"
@@ -148,6 +172,10 @@ class TransitionValidator:
             target = replace(target, semantic=replace(target.semantic, value=proposal.semantic))
         if proposal.soft_updates:
             target = replace(target, soft=replace(target.soft, **proposal.soft_updates))
+        if proposal.cognitive_update is not None:
+            target = target.with_cognitive(proposal.cognitive_update)
+            # The transaction is one canonical step even when several channels update.
+            target = replace(target, step=state.step + 1)
         if proposal.provenance_source or proposal.evidence_id:
             target = replace(
                 target,

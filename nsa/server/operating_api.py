@@ -167,6 +167,9 @@ def create_app(runtime: NSAOperatingRuntime, *, api_token: str | None = None, as
     activity_log = _install_activity_log(runtime, assistant=assistant, debug=debug)
     if assistant is not None:
         assistant.debug = debug
+        close_assistant = getattr(assistant, "close", None)
+        if callable(close_assistant):
+            app.router.add_event_handler("shutdown", close_assistant)
 
     def authorize(authorization: str | None) -> None:
         if api_token is None:

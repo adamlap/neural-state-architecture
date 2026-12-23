@@ -16,7 +16,7 @@ import inspect
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, replace
 from os import PathLike
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Callable
 
 from nsa.cognition.geometry import GeometricCognitiveSubstrate, GeometricMatch
 from nsa.cognition.interfaces import ActionCandidate, Prediction
@@ -124,7 +124,12 @@ class GovernedCognitiveRuntime:
         self._context: dict[str, tuple[str, Any]] = {}
         self._shared: dict[str, str] = {}  # kernel record -> memory id
 
-    def checkpoint_writer(self, path: str | PathLike[str]) -> CheckpointWriter:
+    def checkpoint_writer(
+        self,
+        path: str | PathLike[str],
+        *,
+        extension: Callable[[PersistentGoalCheckpoint, CognitiveRuntimeState], dict] | None = None,
+    ) -> CheckpointWriter:
         """Return a synchronous writer for a serialized, private local runner."""
         from nsa.runtime.goal_store import GoalStore
 
@@ -139,18 +144,25 @@ class GovernedCognitiveRuntime:
             if checkpoint.principal_id != snapshot["owner"]:
                 raise ValueError("checkpoint principal does not match owner")
             _validate_records(snapshot, self.record_ids, self._context, state, self._controls)
-            store.save(checkpoint, state, governance={
+            governance = {
                 "monitor": snapshot, "owner": snapshot["owner"], "revision": state.revision,
                 "goal": checkpoint.goal, "record_ids": self.record_ids, "context": self._context,
                 **({"working_memory_controls": True} if self._controls else {}),
-            })
+            }
+            if extension is not None:
+                integrated = extension(checkpoint, state)
+                if type(integrated) is not dict:
+                    raise ValueError("checkpoint extension must return a dictionary")
+                governance["integrated"] = integrated
+            store.save(checkpoint, state, governance=governance)
 
         return write
 
     @classmethod
     def restore_local(
         cls, path: str | PathLike[str], model: CognitiveModel, *, principal: str = "local",
-        policy: NSAPolicy | None = None, **options: Any,
+        policy: NSAPolicy | None = None, allow_integrated_checkpoint: bool = False,
+        **options: Any,
     ) -> tuple[GovernedCognitiveRuntime, PersistentGoalCheckpoint]:
         """Restore trusted local data without replaying actions or restoring authority."""
         from nsa.runtime.goal_store import GoalStore
@@ -165,6 +177,11 @@ class GovernedCognitiveRuntime:
         controlled = data is not None and data.get("working_memory_controls") is True
         if controlled:
             data.pop("working_memory_controls")
+        integrated = data.pop("integrated", None) if data is not None else None
+        if integrated is not None and (not allow_integrated_checkpoint or type(integrated) is not dict):
+            raise ValueError("integrated checkpoint requires IntegratedCognitiveRuntime.restore_local")
+        if allow_integrated_checkpoint and integrated is None:
+            raise ValueError("checkpoint does not contain an integrated runtime manifest")
         if data is None or data.keys() != {"monitor", "owner", "revision", "goal", "record_ids", "context"}:
             raise ValueError("invalid governance checkpoint")
         if options.setdefault("working_memory_controls", controlled) is not controlled:
@@ -182,6 +199,7 @@ class GovernedCognitiveRuntime:
         runtime._initialize(monitor, session, model, dict(options, initial_state=state))
         runtime.record_ids = data["record_ids"]
         runtime._context = data["context"]
+        runtime._integrated_checkpoint_metadata = integrated
         return runtime, checkpoint
 
     @property
