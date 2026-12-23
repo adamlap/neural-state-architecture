@@ -556,6 +556,7 @@ class CanonicalCCERuntime:
                 if (
                     self._pending
                     or self._recovery_required
+                    or self.pending_intake_ids
                     or self.uncertain_intake_ids
                     or self.inflight_intake_ids
                 ):
