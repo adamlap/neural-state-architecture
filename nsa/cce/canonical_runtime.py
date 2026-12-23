@@ -190,7 +190,7 @@ def _encode_tick_input(tick: TickInput) -> dict[str, Any]:
             }
         )
     return {
-        "schema": "nsa.tick-input.v2",
+        "schema": "nsa.tick-input.v3",
         "observation": _json_safe(tick.observation, path="observation"),
         "semantic_update": _json_safe(tick.semantic_update, path="semantic_update"),
         "soft_updates": _json_safe(tick.soft_updates, path="soft_updates"),
@@ -217,8 +217,13 @@ def _decode_tick_input(payload: Mapping[str, Any]) -> TickInput:
         "action_id", "reason", "provenance_source", "evidence_id", "metadata",
     }
     schema = payload.get("schema")
-    expected = common if schema == "nsa.tick-input.v1" else common | {"cognitive_update"}
-    if set(payload) != expected or schema not in {"nsa.tick-input.v1", "nsa.tick-input.v2"}:
+    if schema == "nsa.tick-input.v1":
+        expected = common
+    elif schema in {"nsa.tick-input.v2", "nsa.tick-input.v3"}:
+        expected = common | {"cognitive_update"}
+    else:
+        raise ValueError("unsupported durable TickInput schema")
+    if set(payload) != expected:
         raise ValueError("unsupported durable TickInput schema")
     soft_updates = payload["soft_updates"]
     if soft_updates is not None:
@@ -249,7 +254,7 @@ def _decode_tick_input(payload: Mapping[str, Any]) -> TickInput:
             raise ValueError("invalid durable cognitive_update.uncertainty")
         if type(elapsed) not in (int, float) or not math.isfinite(elapsed) or not isinstance(source, str):
             raise ValueError("invalid durable cognitive_update metadata")
-        expected_step = raw_cognitive["expected_step"]
+        expected_step = raw_cognitive.get("expected_step")
         if expected_step is not None and (type(expected_step) is not int or expected_step < 0):
             raise ValueError("invalid durable cognitive_update.expected_step")
         cognitive_update = CognitiveStateUpdate(**vectors, uncertainty=None if uncertainty is None else float(uncertainty), elapsed_seconds=float(elapsed), source=source, expected_step=expected_step)
