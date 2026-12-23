@@ -127,9 +127,7 @@ class CanonicalCognitiveFeedback:
             reason="bounded selected sensory feedback",
             provenance_source=proposal.source,
         )
-        try:
-            tx = self.runtime.tick(tick)
-        except ConcurrentTransitionError:
+        def enqueue_delta() -> CanonicalFeedbackResult:
             # Delta semantics make rebasing explicit and safe: the canonical
             # writer applies the bounded delta to the then-current channels.
             queued_tick = replace(
@@ -153,10 +151,17 @@ class CanonicalCognitiveFeedback:
                 revision_before=current.step,
                 revision_after=current.step,
                 receipt=None,
-                reason="queued: canonical CCE writer is busy",
+                reason="queued: canonical CCE writer is busy or has pending intake",
                 queued=True,
                 intake_id=intake_id,
             )
+
+        if self.runtime.pending_count:
+            return enqueue_delta()
+        try:
+            tx = self.runtime.tick(tick)
+        except ConcurrentTransitionError:
+            return enqueue_delta()
         return CanonicalFeedbackResult(
             accepted=bool(tx.receipt.committed),
             clipped_norm=clipped_norm,
