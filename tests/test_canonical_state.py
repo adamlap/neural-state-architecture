@@ -4,6 +4,7 @@ import pytest
 
 from nsa.core import (
     CanonicalState,
+    CognitiveStateUpdate,
     GoalState,
     HardState,
     ProvenanceState,
@@ -134,3 +135,55 @@ def test_join_is_conservative_for_hard_state():
     assert joined.integrity is IntegrityLabel.UNTRUSTED
     assert joined.authorizations == frozenset({"a", "b"})
     assert joined.license_tier == 3
+
+
+def test_cognitive_channels_are_canonical_soft_state_and_preserve_authority():
+    state = make_state()
+    updated = state.with_cognitive(CognitiveStateUpdate(
+        working=(0.1, 0.2, 0.3),
+        self_state=(0.0, 0.1, 0.2),
+        goal=(0.3, 0.2, 0.1),
+        uncertainty=0.4,
+        elapsed_seconds=0.25,
+        source="unit-test",
+    ))
+    assert updated.step == state.step + 1
+    assert updated.cognitive.working == (0.1, 0.2, 0.3)
+    assert updated.cognitive.update_count == 1
+    assert updated.cognitive.elapsed_seconds == 0.25
+    assert updated.hard == state.hard
+    assert updated.soft == state.soft
+
+
+def test_cognitive_channels_initialize_missing_vectors_and_validate_dimensions():
+    state = CanonicalState().with_cognitive(CognitiveStateUpdate(working=(1.0, 2.0)))
+    assert state.cognitive.working == (1.0, 2.0)
+    assert state.cognitive.self_state == (0.0, 0.0)
+    assert state.cognitive.goal == (0.0, 0.0)
+    with pytest.raises(ValueError, match="dimension"):
+        state.with_cognitive(CognitiveStateUpdate(goal=(1.0,)))
+    with pytest.raises(ValueError, match="finite"):
+        CognitiveStateUpdate(working=(float("nan"),))
+    with pytest.raises(ValueError, match="uncertainty"):
+        CognitiveStateUpdate(uncertainty=1.1)
+
+
+def test_cognitive_state_update_is_a_validated_canonical_transaction():
+    from nsa.core import TransitionProposal, TransitionValidator
+
+    state = CanonicalState()
+    proposal = TransitionProposal(
+        action_id="sensory-feedback",
+        cognitive_update=CognitiveStateUpdate(
+            working=(0.2, 0.4), uncertainty=0.3, elapsed_seconds=0.1,
+            source="sensory:camera",
+        ),
+    )
+    updated, receipt = TransitionValidator().apply(state, proposal)
+    assert receipt.committed
+    assert updated.step == 1
+    assert updated.cognitive.working == (0.2, 0.4)
+    assert updated.cognitive.self_state == (0.0, 0.0)
+    assert updated.cognitive.goal == (0.0, 0.0)
+    assert updated.cognitive.update_count == 1
+    assert updated.hard == state.hard
