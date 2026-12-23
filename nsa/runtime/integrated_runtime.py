@@ -251,6 +251,11 @@ class IntegratedCognitiveRuntime:
             raise ValueError("integrated checkpoint cognitive revision mismatch")
 
         if canonical_cce is None:
+            if canonical_state.hard.authorizations or canonical_state.hard.license_tier:
+                raise ValueError(
+                    "canonical hard-state authority is not restored from checkpoints; "
+                    "supply an independently re-authorized canonical CCE"
+                )
             if manifest["trajectory_length"] != 1:
                 raise ValueError(
                     "canonical CCE trajectory journal is required to restore multi-step history"
@@ -258,8 +263,8 @@ class IntegratedCognitiveRuntime:
             from nsa.cce import CanonicalCCERuntime
             canonical_cce = CanonicalCCERuntime(canonical_state)
         else:
-            if canonical_cce.pending_count:
-                raise RuntimeError("cannot restore with pending canonical CCE intake")
+            if canonical_cce.pending_count or canonical_cce.recovery_required or canonical_cce.uncertain_intake_ids:
+                raise RuntimeError("cannot restore with pending or uncertain canonical CCE intake")
             if (
                 canonical_cce.state.step != manifest["canonical_revision"]
                 or state_digest(canonical_cce.state) != digest
@@ -317,8 +322,8 @@ class IntegratedCognitiveRuntime:
             raise RuntimeError("coordinated checkpoints require the canonical CCE writer")
 
         def extension(checkpoint, state) -> dict:
-            if canonical.pending_count:
-                raise RuntimeError("cannot checkpoint with pending canonical CCE intake")
+            if canonical.pending_count or canonical.recovery_required or canonical.uncertain_intake_ids:
+                raise RuntimeError("cannot checkpoint with pending or uncertain canonical CCE intake")
             canonical_before = canonical.state
             trajectory = canonical.trajectory
             sensory_runtime = self.sensory.sensory
@@ -327,8 +332,11 @@ class IntegratedCognitiveRuntime:
             sensory_checkpoint = self.sensory.checkpoint()
             sensory_snapshot = self.sensory.snapshot()
             canonical_after = canonical.state
-            if canonical.pending_count or canonical_before.step != canonical_after.step:
-                raise RuntimeError("canonical CCE changed during coordinated checkpoint")
+            if (
+                canonical.pending_count or canonical.recovery_required or canonical.uncertain_intake_ids
+                or canonical_before.step != canonical_after.step
+            ):
+                raise RuntimeError("canonical CCE changed or requires recovery during coordinated checkpoint")
             if (
                 sensory_runtime.events_processed != sensory_events
                 or sensory_runtime.batches_processed != sensory_batches
