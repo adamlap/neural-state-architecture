@@ -499,3 +499,68 @@ def test_integrated_checkpoint_fails_closed_with_pending_canonical_intake(tmp_pa
 
     with pytest.raises(RuntimeError, match="pending canonical CCE intake"):
         runner.checkpoint_writer(runner.checkpoint, cognition.state)
+
+
+def test_integrated_checkpoint_restore_reconstructs_all_quiescent_domains(tmp_path):
+    canonical = CanonicalCCERuntime(CanonicalState())
+    cognition = GovernedCognitiveRuntime.local(InspectingModel())
+    path = str(tmp_path / "restore.json")
+    runtime = IntegratedCognitiveRuntime.from_canonical_cce(
+        canonical, cognition, cognitive_dimension=4,
+    )
+    runner = runtime.create_persistent_runner(
+        PersistentGoal("inspect", "inspect"),
+        is_complete=lambda *_: False,
+        checkpoint_path=path,
+    )
+    runner.checkpoint_writer(runner.checkpoint, cognition.state)
+
+    restored, checkpoint = IntegratedCognitiveRuntime.restore_local(
+        path,
+        InspectingModel(),
+        is_complete=lambda *_: False,
+    )
+    assert checkpoint == runner.checkpoint
+    assert restored.canonical_cce.state == canonical.state
+    assert restored.sensory.state is None
+    assert restored.sensory.snapshot().update_count == 0
+    assert restored._persistent_runner.checkpoint == checkpoint
+    asyncio.run(restored.close())
+
+
+def test_integrated_restore_requires_canonical_history_and_rejects_running_goal(tmp_path):
+    canonical = CanonicalCCERuntime(CanonicalState())
+    cognition = GovernedCognitiveRuntime.local(InspectingModel())
+    path = str(tmp_path / "history.json")
+    runtime = IntegratedCognitiveRuntime.from_canonical_cce(
+        canonical, cognition, cognitive_dimension=4,
+    )
+    runner = runtime.create_persistent_runner(
+        PersistentGoal("inspect", "inspect"),
+        is_complete=lambda *_: False,
+        checkpoint_path=path,
+    )
+    canonical.tick(TickInput(observation={"committed": True}))
+    runner.checkpoint_writer(runner.checkpoint, cognition.state)
+
+    with pytest.raises(ValueError, match="trajectory journal is required"):
+        IntegratedCognitiveRuntime.restore_local(
+            path, InspectingModel(), is_complete=lambda *_: False,
+        )
+    restored, _ = IntegratedCognitiveRuntime.restore_local(
+        path,
+        InspectingModel(),
+        is_complete=lambda *_: False,
+        canonical_cce=canonical,
+    )
+    asyncio.run(restored.close())
+
+    running_path = str(tmp_path / "running.json")
+    running_runner = runtime.create_persistent_runner if False else None
+    running_checkpoint = __import__("dataclasses").replace(runner.checkpoint, status="running")
+    runner.checkpoint_writer(running_checkpoint, cognition.state)
+    with pytest.raises(ValueError, match="running checkpoint"):
+        IntegratedCognitiveRuntime.restore_local(
+            path, InspectingModel(), is_complete=lambda *_: False,
+            canonical_cce=canonical,
+        )
