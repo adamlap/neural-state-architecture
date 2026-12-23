@@ -243,7 +243,8 @@ class SensoryAssistant:
             self._runtime_loop = None
             self._runtime_thread = None
         if loop is None or thread is None:
-            asyncio.run(self.runtime.close())
+            # The runtime has never been used, so no loop-bound work or consumer
+            # exists to drain. Marking the assistant closed is sufficient.
             return
         try:
             if loop.is_running():
