@@ -349,3 +349,18 @@ async def test_versioned_snapshot_exposes_independent_monotonic_revision_domains
     assert after_second.revision.cognitive == 3
     assert after_second.revision.sensory > after_intake.revision.sensory
     assert after_second.revision.cognitive > after_intake.revision.cognitive
+
+
+@pytest.mark.asyncio
+async def test_integrated_runtime_close_is_graceful_idempotent_and_terminal():
+    sensory = NSAOperatingRuntime(PersistentCognitiveState(4))
+    cognition = UnifiedCognitiveRuntime(InspectingModel())
+    runtime = IntegratedCognitiveRuntime(sensory, cognition)
+
+    await runtime.close()
+    await runtime.close()
+
+    assert runtime.closed is True
+    assert sensory.lifecycle.value == "stopped"
+    with pytest.raises(RuntimeError, match="closing or closed"):
+        await runtime.step([signal("camera", [0.2], 1.0)])
