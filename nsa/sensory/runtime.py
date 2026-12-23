@@ -249,6 +249,9 @@ class SensoryRuntime:
             novelty_weight=weights[3],
             reliability_weight=float(reliability_weight),
         )
+        # The checkpoint stores already-normalized weights. Preserve their exact
+        # floating-point representation instead of normalizing a second time.
+        attention.weights = tuple(float(value) for value in weights)
         attention.set_source_reliability(source_reliability)
 
         raw_bridge = checkpoint["bridge"]
