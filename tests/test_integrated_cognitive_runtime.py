@@ -6,7 +6,7 @@ import torch
 
 from nsa.cognition.interfaces import ActionCandidate, Prediction
 from nsa.cce import CanonicalCCERuntime, TickInput
-from nsa.core.state import CanonicalState
+from nsa.core.state import CanonicalState, HardState
 from nsa.cognition.model import CognitiveProposal
 from nsa.cognition.tools import ToolRegistry, ToolSpec
 from nsa.runtime.cce_persistent_state import PersistentCognitiveState
@@ -498,7 +498,7 @@ def test_integrated_checkpoint_fails_closed_with_pending_canonical_intake(tmp_pa
         observation={"pending": True},
     ))
 
-    with pytest.raises(RuntimeError, match="pending canonical CCE intake"):
+    with pytest.raises(RuntimeError, match="pending or uncertain canonical CCE intake"):
         runner.checkpoint_writer(runner.checkpoint, cognition.state)
 
 
@@ -563,3 +563,33 @@ def test_integrated_restore_requires_canonical_history_and_rejects_running_goal(
             path, InspectingModel(), is_complete=lambda *_: False,
             canonical_cce=canonical,
         )
+
+
+def test_integrated_restore_never_rehydrates_hard_authority_from_checkpoint(tmp_path):
+    canonical = CanonicalCCERuntime(CanonicalState(
+        hard=HardState(authorizations=frozenset({"read"}), license_tier=1),
+    ))
+    cognition = GovernedCognitiveRuntime.local(InspectingModel())
+    path = str(tmp_path / "authority.json")
+    runtime = IntegratedCognitiveRuntime.from_canonical_cce(
+        canonical, cognition, cognitive_dimension=4,
+    )
+    runner = runtime.create_persistent_runner(
+        PersistentGoal("inspect", "inspect"),
+        is_complete=lambda *_: False,
+        checkpoint_path=path,
+    )
+    runner.checkpoint_writer(runner.checkpoint, cognition.state)
+
+    with pytest.raises(ValueError, match="hard-state authority is not restored"):
+        IntegratedCognitiveRuntime.restore_local(
+            path, InspectingModel(), is_complete=lambda *_: False,
+        )
+    restored, _ = IntegratedCognitiveRuntime.restore_local(
+        path,
+        InspectingModel(),
+        is_complete=lambda *_: False,
+        canonical_cce=canonical,
+    )
+    assert restored.canonical_cce.state.hard.authorizations == frozenset({"read"})
+    asyncio.run(restored.close())
