@@ -64,6 +64,13 @@ def _canonical_payload(state: CanonicalState) -> dict[str, Any]:
     }
     if state.provenance.folded_count:                       # absent for never-folded states, keeping their digest byte-identical to the original format
         payload["provenance"]["folded"] = {"count": state.provenance.folded_count, "chain": state.provenance.folded_chain}
+    cognitive = state.cognitive
+    if cognitive.working or cognitive.self_state or cognitive.goal or cognitive.update_count or cognitive.elapsed_seconds or cognitive.uncertainty != 1.0:
+        payload["cognitive"] = {
+            "working": list(cognitive.working), "self_state": list(cognitive.self_state),
+            "goal": list(cognitive.goal), "uncertainty": cognitive.uncertainty,
+            "elapsed_seconds": cognitive.elapsed_seconds, "update_count": cognitive.update_count,
+        }
     return payload
 
 
