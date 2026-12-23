@@ -424,3 +424,31 @@ async def test_integrated_versioned_snapshot_tracks_canonical_cce_revision():
     assert evidence["schema"] == "nsa.sensory-evidence.v2"
     assert evidence["canonical_revision"] == canonical.state.step
     await runtime.close()
+
+
+def test_integrated_factory_reuses_existing_canonical_cce_without_shadow_state():
+    canonical = CanonicalCCERuntime(CanonicalState())
+    cognition = UnifiedCognitiveRuntime(InspectingModel())
+    runtime = IntegratedCognitiveRuntime.from_canonical_cce(
+        canonical, cognition, cognitive_dimension=4,
+    )
+    assert runtime.canonical_cce is canonical
+    assert runtime.sensory.state is None
+    assert runtime.sensory.canonical_feedback.runtime is canonical
+
+    class Agent:
+        canonical_cce = canonical
+
+    from_agent = IntegratedCognitiveRuntime.from_agent(
+        Agent(), cognition, cognitive_dimension=4,
+    )
+    assert from_agent.canonical_cce is canonical
+    assert from_agent.sensory.state is None
+
+    with pytest.raises(ValueError, match="cannot override"):
+        IntegratedCognitiveRuntime.from_canonical_cce(
+            canonical, cognition, cognitive_dimension=4,
+            operating_options={"state": PersistentCognitiveState(4)},
+        )
+    with pytest.raises(TypeError, match="canonical_cce"):
+        IntegratedCognitiveRuntime.from_agent(object(), cognition, cognitive_dimension=4)

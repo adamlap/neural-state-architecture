@@ -143,3 +143,14 @@ sensory evidence was captured. Canonical-mode checkpoint evidence uses
 `nsa.sensory-evidence.v2` and includes that revision; legacy observations retain
 the v1 evidence shape. The transaction validator also rejects cognitive channel
 updates that have neither a provenance source nor an evidence identifier.
+
+
+## Follow-on integration factory (2026-12-23)
+
+A canonical application-construction path is now in progress:
+`IntegratedCognitiveRuntime.from_canonical_cce(...)` builds sensory processing
+with no PersistentCognitiveState shadow owner and reuses the supplied canonical
+CCE. `from_agent(...)` accepts an NSARuntime-like owner exposing
+`canonical_cce`. The integrated runtime also exposes that shared owner through
+a read-only property. This makes the shared-writer topology the default for new
+integrations while preserving the legacy constructor for compatibility.
