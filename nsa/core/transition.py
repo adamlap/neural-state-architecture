@@ -7,7 +7,7 @@ import json
 from time import time
 from typing import Any, Mapping, Optional
 
-from nsa.core.state import CanonicalState, StateTransition
+from nsa.core.state import CanonicalState, CognitiveStateUpdate, StateTransition
 
 
 def _canonical_default(value: Any) -> Any:
@@ -78,6 +78,7 @@ def proposal_digest(proposal: "TransitionProposal") -> str:
         "action_id": proposal.action_id,
         "reason": proposal.reason,
         "semantic": proposal.semantic,
+        "cognitive": proposal.cognitive_update,
         "soft": proposal.soft_updates,
         "hard": proposal.hard_transition,
         "source": proposal.provenance_source,
@@ -93,6 +94,7 @@ class TransitionProposal:
     action_id: str
     reason: str = ""
     semantic: Any = None
+    cognitive_update: Optional[CognitiveStateUpdate] = None
     soft_updates: Mapping[str, float] = None  # type: ignore[assignment]
     hard_transition: Optional[StateTransition] = None
     provenance_source: Optional[str] = None
@@ -129,6 +131,13 @@ class TransitionValidator:
         unknown = set(proposal.soft_updates) - self.ALLOWED_SOFT
         if unknown:
             return False, f"unknown soft-state fields: {sorted(unknown)}"
+        if proposal.cognitive_update is not None:
+            if not isinstance(proposal.cognitive_update, CognitiveStateUpdate):
+                return False, "cognitive_update must be CognitiveStateUpdate"
+            current_dimension = state.cognitive.dimension
+            supplied = [v for v in (proposal.cognitive_update.working, proposal.cognitive_update.self_state, proposal.cognitive_update.goal) if v is not None]
+            if supplied and current_dimension and len(supplied[0]) != current_dimension:
+                return False, "cognitive update dimension does not match canonical state"
         if proposal.hard_transition is not None:
             if proposal.hard_transition.source != state.hard:
                 return False, "hard transition source does not match current state"
@@ -148,6 +157,10 @@ class TransitionValidator:
             target = replace(target, semantic=replace(target.semantic, value=proposal.semantic))
         if proposal.soft_updates:
             target = replace(target, soft=replace(target.soft, **proposal.soft_updates))
+        if proposal.cognitive_update is not None:
+            target = target.with_cognitive(proposal.cognitive_update)
+            # The transaction is one canonical step even when several channels update.
+            target = replace(target, step=state.step + 1)
         if proposal.provenance_source or proposal.evidence_id:
             target = replace(
                 target,
