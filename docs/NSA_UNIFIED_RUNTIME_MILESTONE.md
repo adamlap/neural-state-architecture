@@ -1,7 +1,7 @@
 # NSA unified runtime and verified persistent reasoning milestone
 
 **Status:** implementation target and acceptance contract. This document does not claim that M3–M5 are complete.
-**Baseline:** main at `e8b267c8ddab0791c8d506f3c4d50f01f9ec29a9` (2026-12-22).
+**Baseline:** main at `d12d18056ba97a7ce88766917cef0995e05ba9f4` (2026-12-23).
 **Related:** [runtime consolidation target](NSA_RUNTIME_CONSOLIDATION_TARGET.md), [execution plan](NSA_NEXT_LEVEL_EXECUTION_PLAN.md), [evidence map](NSA_EVIDENCE_MAP.md), [flagship benchmark](NSA_FLAGSHIP_BENCHMARK_SPEC.md).
 
 ## Objective
@@ -110,3 +110,29 @@ Before claiming improved persistent reasoning:
 ## Explicit non-claims
 
 This milestone does not establish AGI, consciousness, general causal reasoning, universal model independence, distributed multi-writer correctness, malicious rollback resistance or exactly-once external effects. A green CI run validates only the checks actually executed.
+
+
+## Implementation progress — canonical cognitive state slice (2026-12-23)
+
+The canonical state foundation now has a typed, non-authoritative cognitive channel bundle:
+working, self, goal, uncertainty, elapsed time and update count. Updates are typed
+proposals committed through the existing canonical transaction validator and writer.
+They cannot modify hard authority. Optimistic `expected_step` guards reject stale
+updates instead of silently rebasing them.
+
+Canonical state schema v3 persists the channels and includes non-default channel
+values in the canonical digest. The digest representation for states with default
+channels is intentionally unchanged so existing journal records remain verifiable.
+The decoder accepts v1/v2 and v3; explicit migration adds empty cognitive channels.
+Durable TickInput has a versioned v3 representation while retaining v1/v2 decoding.
+
+The sensory operating runtime can now be configured without a
+`PersistentCognitiveState` owner. In that mode, bounded selected sensory feedback
+is projected through `CanonicalCognitiveFeedback` and committed as a canonical CCE
+transaction. The integrated snapshot exposes a separate canonical CCE revision and
+state alongside sensory and governed-cognition revisions.
+
+This is a real canonical-writer path for sensory continuous state, not completion of
+M3: governed cognitive workspace, persistent-goal lifecycle, governance/audit state,
+NSARuntime and whole-runtime checkpointing still have distinct owners and recovery
+boundaries. The remaining M3/M4/M5 exit criteria above remain open.
