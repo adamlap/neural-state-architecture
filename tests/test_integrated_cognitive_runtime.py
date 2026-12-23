@@ -4,10 +4,13 @@ import pytest
 import torch
 
 from nsa.cognition.interfaces import ActionCandidate, Prediction
+from nsa.cce import CanonicalCCERuntime
+from nsa.core.state import CanonicalState
 from nsa.cognition.model import CognitiveProposal
 from nsa.cognition.tools import ToolRegistry, ToolSpec
 from nsa.runtime.cce_persistent_state import PersistentCognitiveState
 from nsa.runtime.governed_cognitive import GovernedCognitiveRuntime
+from nsa.runtime.canonical_feedback import CanonicalCognitiveFeedback
 from nsa.runtime.integrated_runtime import IntegratedCognitiveRuntime, IntegratedObservation
 from nsa.runtime.operating_runtime import NSAOperatingRuntime
 from nsa.runtime.persistent_cognition import PersistentCognitionRunner, PersistentGoal
@@ -397,3 +400,22 @@ async def test_close_waits_for_inflight_cognition_and_rejects_new_operations():
     await closing
     assert runtime.closed is True
     assert sensory.lifecycle.value == "stopped"
+
+
+@pytest.mark.asyncio
+async def test_integrated_versioned_snapshot_tracks_canonical_cce_revision():
+    canonical = CanonicalCCERuntime(CanonicalState())
+    writer = CanonicalCognitiveFeedback(canonical, dimension=4)
+    sensory = NSAOperatingRuntime(None, canonical_feedback=writer)
+    cognition = UnifiedCognitiveRuntime(InspectingModel())
+    runtime = IntegratedCognitiveRuntime(sensory, cognition)
+
+    await runtime.step([signal("camera", [0.2, 0.4], 1.0)], task="inspect")
+    snapshot = runtime.versioned_snapshot()
+
+    assert snapshot.schema == "nsa.integrated-runtime.snapshot.v2"
+    assert snapshot.revision.sensory == 1
+    assert snapshot.revision.canonical_cce == canonical.state.step == 1
+    assert snapshot.canonical_state.cognitive.update_count == 1
+    assert snapshot.continuous.update_count == 1
+    await runtime.close()
