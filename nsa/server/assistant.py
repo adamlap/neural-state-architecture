@@ -738,12 +738,24 @@ class SensoryAssistant:
         with self._checkpoint_quiescence():
             runner = self.runtime._persistent_runner
             created_for_checkpoint = runner is None
+            checkpoint_seed = self._assistant_goal_checkpoint
             if runner is None:
+                if checkpoint_seed is not None:
+                    from dataclasses import replace
+                    if checkpoint_seed.status == "running":
+                        raise RuntimeError("cannot checkpoint a running assistant goal")
+                    if self.cognition.state.revision < checkpoint_seed.last_revision:
+                        raise ValueError("assistant runtime revision precedes its saved goal checkpoint")
+                    checkpoint_seed = replace(
+                        checkpoint_seed,
+                        last_revision=self.cognition.state.revision,
+                        updated_at=float(self._clock()),
+                    )
                 runner = self.runtime.create_persistent_runner(
                     PersistentGoal("sensory-assistant", "resume sensory assistant"),
                     is_complete=lambda *_: False,
                     checkpoint_path=path,
-                    checkpoint=self._assistant_goal_checkpoint,
+                    checkpoint=checkpoint_seed,
                 )
             try:
                 checkpoint = runner.synchronize_checkpoint_revision(self.cognition.state)
