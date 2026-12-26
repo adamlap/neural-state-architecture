@@ -535,9 +535,9 @@ def test_sensory_assistant_restore_fails_closed_on_corrupt_application_state(tmp
     assistant.checkpoint_local(path)
 
     document = json.loads(open(path, encoding="utf-8").read())
-    document["governance"]["data"]["integrated"]["data"]["application"]["data"]["state"]["episodes"] = []
+    document["governance"]["data"]["integrated"]["data"]["application"]["data"]["state"]["data"]["episodes"] = []
     # Keep the encoded payload structurally valid but break its schema.
-    document["governance"]["data"]["integrated"]["data"]["application"]["data"]["state"]["unexpected"] = True
+    document["governance"]["data"]["integrated"]["data"]["application"]["data"]["state"]["data"]["unexpected"] = True
     open(path, "w", encoding="utf-8").write(json.dumps(document))
 
     with pytest.raises(ValueError, match="state snapshot fields"):
