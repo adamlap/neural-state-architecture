@@ -213,6 +213,10 @@ def test_partial_temporary_write_preserves_previous_generation(tmp_path, checkpo
         def __init__(self, *args, **kwargs):
             self._stream = real_named_temporary_file(*args, **kwargs)
 
+        @property
+        def name(self):
+            return self._stream.name
+
         def __enter__(self):
             self._stream.__enter__()
             return self
