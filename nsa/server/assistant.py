@@ -427,6 +427,11 @@ class SensoryAssistant:
             raise ValueError("sensory assistant application state is not finite JSON data") from exc
 
     def restore_application_snapshot(self, snapshot: dict[str, Any]) -> None:
+        """Restore application state while excluding concurrent assistant operations."""
+        with self._checkpoint_quiescence():
+            self._restore_application_snapshot_quiescent(snapshot)
+
+    def _restore_application_snapshot_quiescent(self, snapshot: dict[str, Any]) -> None:
         """Validate all application domains before atomically replacing live assistant state."""
         import json
         import math
@@ -442,11 +447,6 @@ class SensoryAssistant:
         ):
             raise ValueError("invalid sensory assistant application snapshot schema")
         config, state = snapshot["config"], snapshot["state"]
-        expected_config = {
-            "recent_seconds", "recent_max", "retrieve", "autonomous", "model_requests",
-            "think_min_interval", "habituate", "verify_every", "settle_seconds",
-            "habituation_threshold", "expectation_confirm", "summary_every", "system1",
-        }
         self._validate_application_config(config)
         if config != self._application_config():
             raise ValueError("sensory assistant configuration does not match checkpoint")
