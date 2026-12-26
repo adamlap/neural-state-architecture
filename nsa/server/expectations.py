@@ -95,5 +95,78 @@ class ExpectationBook:
             del self.items[i]                                    # keep the book small
         return out
 
+    def snapshot(self) -> dict:
+        """Return expectations including tentative evidence and resolution state."""
+        items = []
+        for item in self.items.values():
+            record = {
+                "id": item["id"],
+                "phrase": item["phrase"],
+                "words": sorted(item["words"]),
+                "negative": item["negative"],
+                "created": item["created"],
+                "deadline": item["deadline"],
+                "by": item["by"],
+                "status": item["status"],
+                "resolved": item["resolved"],
+                "tentative": None if item.get("tentative") is None else list(item["tentative"]),
+            }
+            items.append(record)
+        return {
+            "schema": "nsa.expectation-book.v1",
+            "confirm": self.confirm,
+            "next_id": self._next,
+            "items": items,
+        }
+
+    def restore(self, snapshot: dict) -> None:
+        """Validate all expectation records before replacing the live book."""
+        import math
+
+        if type(snapshot) is not dict or set(snapshot) != {"schema", "confirm", "next_id", "items"} or snapshot.get("schema") != "nsa.expectation-book.v1":
+            raise ValueError("invalid expectation snapshot schema")
+        confirm, next_id, items = snapshot["confirm"], snapshot["next_id"], snapshot["items"]
+        if type(confirm) not in (int, float) or not math.isfinite(confirm) or confirm < 0:
+            raise ValueError("invalid expectation confirmation interval")
+        if type(next_id) is not int or next_id < 0 or type(items) is not list:
+            raise ValueError("invalid expectation snapshot counters")
+        restored = {}
+        fields = {"id", "phrase", "words", "negative", "created", "deadline", "by", "status", "resolved", "tentative"}
+        for record in items:
+            if type(record) is not dict or set(record) != fields:
+                raise ValueError("invalid expectation record fields")
+            ident = record["id"]
+            if type(ident) is not int or ident < 1 or ident in restored:
+                raise ValueError("invalid or duplicate expectation id")
+            if type(record["phrase"]) is not str or type(record["by"]) is not str:
+                raise ValueError("invalid expectation text metadata")
+            words = record["words"]
+            if type(words) is not list or any(type(word) is not str for word in words) or len(set(words)) != len(words):
+                raise ValueError("invalid expectation words")
+            if type(record["negative"]) is not bool or record["status"] not in {"pending", "met", "violated"}:
+                raise ValueError("invalid expectation status")
+            for name in ("created", "deadline"):
+                value = record[name]
+                if type(value) not in (int, float) or not math.isfinite(value):
+                    raise ValueError("invalid expectation timestamp")
+            resolved = record["resolved"]
+            if resolved is not None and (type(resolved) not in (int, float) or not math.isfinite(resolved)):
+                raise ValueError("invalid expectation resolution timestamp")
+            tentative = record["tentative"]
+            if tentative is not None:
+                if type(tentative) is not list or len(tentative) != 2 or type(tentative[0]) not in (int, float) or not math.isfinite(tentative[0]) or type(tentative[1]) is not str:
+                    raise ValueError("invalid tentative expectation evidence")
+                tentative = (float(tentative[0]), tentative[1])
+            restored[ident] = {
+                "id": ident, "phrase": record["phrase"], "words": set(words),
+                "negative": record["negative"], "created": float(record["created"]),
+                "deadline": float(record["deadline"]), "by": record["by"],
+                "status": record["status"], "resolved": None if resolved is None else float(resolved),
+                "tentative": tentative,
+            }
+        if next_id < max(restored, default=0) or sum(item["status"] == "pending" for item in restored.values()) > MAX_PENDING:
+            raise ValueError("expectation snapshot counters or pending limit are inconsistent")
+        self.confirm, self._next, self.items = float(confirm), next_id, restored
+
     def listing(self) -> list[dict[str, Any]]:
         return [self.public(x) for x in self.items.values()]
