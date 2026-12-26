@@ -252,6 +252,7 @@ class SensoryAssistant:
         self._operation_local = threading.local()
         self._active_operations = 0
         self._checkpointing = False
+        self._operations_closed = False
 
     @contextmanager
     def _operation(self):
@@ -267,8 +268,8 @@ class SensoryAssistant:
         with self._operation_condition:
             while self._checkpointing:
                 self._operation_condition.wait()
-            if self._assistant_closed:
-                raise RuntimeError("sensory assistant is closed")
+            if self._operations_closed or self._assistant_closed:
+                raise RuntimeError("sensory assistant is closing or closed")
             self._active_operations += 1
         self._operation_local.depth = 1
         try:
@@ -285,8 +286,8 @@ class SensoryAssistant:
         if getattr(self._operation_local, "depth", 0):
             raise RuntimeError("assistant checkpoints cannot start inside an application operation")
         with self._operation_condition:
-            if self._assistant_closed:
-                raise RuntimeError("sensory assistant is closed")
+            if self._operations_closed or self._assistant_closed:
+                raise RuntimeError("sensory assistant is closing or closed")
             if self._checkpointing:
                 raise RuntimeError("an assistant checkpoint is already in progress")
             self._checkpointing = True
@@ -339,7 +340,17 @@ class SensoryAssistant:
         self._run_async(self.runtime.observe_text(text, source=source))
 
     def close(self) -> None:
-        """Stop the integrated runtime and its dedicated event-loop thread."""
+        """Stop the assistant after admitted operations and checkpoints have drained."""
+        with self._operation_condition:
+            while self._checkpointing:
+                self._operation_condition.wait()
+            if self._operations_closed:
+                while not self._assistant_closed:
+                    self._operation_condition.wait()
+                return
+            self._operations_closed = True
+            while self._active_operations:
+                self._operation_condition.wait()
         with self._runtime_loop_lock:
             if self._assistant_closed:
                 return
@@ -347,6 +358,8 @@ class SensoryAssistant:
             loop, thread = self._runtime_loop, self._runtime_thread
             self._runtime_loop = None
             self._runtime_thread = None
+        with self._operation_condition:
+            self._operation_condition.notify_all()
         if loop is None or thread is None:
             # The runtime has never been used, so no loop-bound work or consumer
             # exists to drain. Marking the assistant closed is sufficient.
