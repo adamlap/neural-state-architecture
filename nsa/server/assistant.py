@@ -97,6 +97,40 @@ class ThoughtTrigger:
             return True
         return False
 
+    def snapshot(self) -> dict:
+        """Return the leaky-integrator and refractory state."""
+        return {
+            "schema": "nsa.thought-trigger.v1",
+            "threshold": self.threshold,
+            "half_life": self.half_life,
+            "min_interval": self.min_interval,
+            "potential": self.potential,
+            "last": self._last,
+            "blocked_until": self.blocked_until,
+        }
+
+    def restore(self, snapshot: dict) -> None:
+        """Validate and restore trigger dynamics without replaying a firing."""
+        import math
+
+        expected = {"schema", "threshold", "half_life", "min_interval", "potential", "last", "blocked_until"}
+        if type(snapshot) is not dict or set(snapshot) != expected or snapshot.get("schema") != "nsa.thought-trigger.v1":
+            raise ValueError("invalid thought trigger snapshot schema")
+        threshold, half_life, interval, potential, last, blocked = (
+            snapshot[name] for name in ("threshold", "half_life", "min_interval", "potential", "last", "blocked_until")
+        )
+        numeric = (threshold, half_life, interval, potential, blocked)
+        if any(type(value) not in (int, float) or not math.isfinite(value) for value in numeric):
+            raise ValueError("invalid thought trigger numeric state")
+        if threshold <= 0 or half_life <= 0 or interval < 0 or not 0 <= potential <= 2 * threshold:
+            raise ValueError("thought trigger state is outside its configured bounds")
+        if last is not None and (type(last) not in (int, float) or not math.isfinite(last)):
+            raise ValueError("invalid thought trigger timestamp")
+        self.threshold, self.half_life, self.min_interval = float(threshold), float(half_life), float(interval)
+        self.potential = float(potential)
+        self._last = None if last is None else float(last)
+        self.blocked_until = float(blocked)
+
     def hold(self, until: float) -> None:
         self.blocked_until = max(self.blocked_until, until)
 
