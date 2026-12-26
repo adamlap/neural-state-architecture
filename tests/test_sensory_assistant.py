@@ -417,3 +417,36 @@ def test_assistant_checkpoint_quiescence_fails_closed_for_live_or_queued_thought
         with assistant._checkpoint_quiescence():
             pytest.fail("checkpoint must not enter with queued thought work")
     assert assistant._checkpointing is False
+
+
+def test_assistant_close_rejects_new_operations_and_waits_for_admitted_work():
+    assistant = SensoryAssistant(FakeBackend(), autonomous=False)
+    entered = threading.Event()
+    release = threading.Event()
+    closed = threading.Event()
+
+    def active():
+        with assistant._operation():
+            entered.set()
+            assert release.wait(3)
+
+    def shutdown():
+        assistant.close()
+        closed.set()
+
+    worker = threading.Thread(target=active)
+    closer = threading.Thread(target=shutdown)
+    worker.start()
+    assert entered.wait(2)
+    closer.start()
+    with assistant._operation_condition:
+        assert assistant._operation_condition.wait_for(lambda: assistant._operations_closed, timeout=2)
+    assert not closed.is_set()
+    with pytest.raises(RuntimeError, match="closing or closed"):
+        with assistant._operation():
+            pytest.fail("new work must be rejected during shutdown")
+    release.set()
+    worker.join(2)
+    closer.join(2)
+    assert not worker.is_alive() and not closer.is_alive()
+    assert closed.is_set() and assistant._assistant_closed
