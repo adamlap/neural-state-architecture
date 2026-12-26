@@ -658,7 +658,7 @@ class SensoryAssistant:
         for item in pending_events:
             if (
                 type(item) is not dict or type(item.get("label")) is not str
-                or item.get("kind") not in self._FAMILY
+                or type(item.get("kind")) is not str or item["kind"] not in self._FAMILY
             ):
                 raise ValueError("invalid pending important event")
             finite(item.get("t"), "pending important event timestamp")
