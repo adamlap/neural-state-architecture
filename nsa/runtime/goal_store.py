@@ -209,6 +209,23 @@ class GoalStore:
     ) -> None:
         if type(checkpoint) is not PersistentGoalCheckpoint or type(checkpoint.goal) is not PersistentGoal:
             raise ValueError("invalid goal checkpoint")
+        # A serialized writer lock prevents concurrent replacement, while this
+        # monotonicity check prevents a caller holding an older in-memory copy
+        # from replacing a newer committed revision or controller cycle.
+        if self.path.is_file():
+            try:
+                previous_checkpoint, previous_state, _ = self.load()
+            except (OSError, ValueError):
+                previous_checkpoint = previous_state = None
+            if (
+                previous_checkpoint is not None
+                and previous_checkpoint.goal.goal_id == checkpoint.goal.goal_id
+                and (
+                    state.revision < previous_state.revision
+                    or checkpoint.total_cycles < previous_checkpoint.total_cycles
+                )
+            ):
+                raise ValueError("stale checkpoint generation")
         try:
             document = {
                 "version": 1, "goal_id": checkpoint.goal.goal_id,
