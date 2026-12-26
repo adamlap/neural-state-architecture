@@ -844,6 +844,15 @@ class SensoryAssistant:
             self._owed.clear()
             while self._active_operations or self._thinking:
                 self._operation_condition.wait()
+        # Flush queued observations and close the final episode before the
+        # integrated runtime is marked closed. This also starts its loop when
+        # a never-queried assistant still has buffered sensor state.
+        try:
+            with self._lock:
+                self._flush()
+                self._close_open()
+        except Exception as exc:
+            self._log("close_flush_error", error=str(exc))
         with self._runtime_loop_lock:
             if self._assistant_closed:
                 return
