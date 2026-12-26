@@ -13,15 +13,16 @@ def test_presence_snapshot_round_trips_confirmed_and_tentative_state():
     source = Presence(appear_after=4.0, leave_after=8.0, veto_limit=30.0)
     source.observe("person appeared", 10.0)
     assert source.poll(12.0) == []
-    source.observe("cat appeared", 11.0)
+    source.observe("cat appeared", 15.0)
     source.poll(16.0)
     snapshot = source.snapshot()
 
     restored = Presence()
     restored.restore(snapshot)
     assert restored.snapshot() == snapshot
-    assert restored.poll(14.0) == [("person", "appeared", 10.0)]
-    assert restored.present(20.0) == [("person", 10.0)]
+    assert restored.poll(18.0) == []
+    assert restored.poll(19.0) == [("cat", "appeared", 15.0)]
+    assert restored.present(20.0) == [("person", 10.0), ("cat", 5.0)]
 
 
 def test_timescale_snapshot_round_trips_bounded_activity_history():
