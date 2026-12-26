@@ -24,6 +24,7 @@ from nsa.cognition.model import CognitiveProposal
 from nsa.runtime.governed_cognitive import GovernedCognitiveRuntime
 from nsa.runtime.integrated_runtime import IntegratedCognitiveRuntime
 from nsa.runtime.retrieval import MemoryRetriever
+from nsa.runtime.persistent_cognition import PersistentGoal
 from nsa.sensory.percepts import PerceptLibrary
 from nsa.server.context import BASELINE, TimescaleContext
 from nsa.server.expectations import ExpectationBook
@@ -174,20 +175,27 @@ class SensoryAssistant:
     """Compresses sensor events into episodes and routes evidence and cognition through the integrated runtime."""
 
     def __init__(self, backend: Any, *, recent_seconds: float = 120.0, recent_max: int = 15, retrieve: int = 6, clock: Callable[[], float] = time.time,
-                 autonomous: bool = True, model_requests: Optional[bool] = None, think_min_interval: float = 20.0, habituate: bool = True, habituation_threshold: float = 0.8, verify_every: int = 6, settle_seconds: float = 0.0, system1: bool = False, expectation_confirm: float = 2.0, summary_every: float = 0.0, spawn: Optional[Callable[[Callable[[], None]], None]] = None) -> None:
+                 autonomous: bool = True, model_requests: Optional[bool] = None, think_min_interval: float = 20.0, habituate: bool = True, habituation_threshold: float = 0.8, verify_every: int = 6, settle_seconds: float = 0.0, system1: bool = False, expectation_confirm: float = 2.0, summary_every: float = 0.0, spawn: Optional[Callable[[Callable[[], None]], None]] = None, _runtime: Optional[IntegratedCognitiveRuntime] = None) -> None:
         self.backend = backend
         self.model = str(getattr(backend, "model", getattr(backend, "model_name", "unknown")))
         self.recent_seconds, self.recent_max, self.retrieve, self._clock = recent_seconds, recent_max, retrieve, clock
-        self.canonical_cce = CanonicalCCERuntime(CanonicalState())
-        self.cognition = GovernedCognitiveRuntime.local(
-            _BackendCognitiveModel(backend),
-            max_observations=8192,
-            max_memory=2048,
-            retriever=MemoryRetriever(max_records=max(1, retrieve)),
-        )
-        self.runtime = IntegratedCognitiveRuntime.from_canonical_cce(
-            self.canonical_cce, self.cognition, cognitive_dimension=8,
-        )
+        if _runtime is None:
+            self.canonical_cce = CanonicalCCERuntime(CanonicalState())
+            self.cognition = GovernedCognitiveRuntime.local(
+                _BackendCognitiveModel(backend),
+                max_observations=8192,
+                max_memory=2048,
+                retriever=MemoryRetriever(max_records=max(1, retrieve)),
+            )
+            self.runtime = IntegratedCognitiveRuntime.from_canonical_cce(
+                self.canonical_cce, self.cognition, cognitive_dimension=8,
+            )
+        else:
+            if _runtime.canonical_cce is None or not isinstance(_runtime.cognition, GovernedCognitiveRuntime):
+                raise ValueError("restored assistant requires a canonical governed integrated runtime")
+            self.runtime = _runtime
+            self.canonical_cce = _runtime.canonical_cce
+            self.cognition = _runtime.cognition
         self._runtime_loop: asyncio.AbstractEventLoop | None = None
         self._runtime_thread: threading.Thread | None = None
         self._runtime_loop_lock = threading.Lock()
@@ -306,6 +314,485 @@ class SensoryAssistant:
             with self._operation_condition:
                 self._checkpointing = False
                 self._operation_condition.notify_all()
+
+    def _application_config(self) -> dict[str, Any]:
+        return {
+            "recent_seconds": self.recent_seconds,
+            "recent_max": self.recent_max,
+            "retrieve": self.retrieve,
+            "autonomous": self.autonomous,
+            "model_requests": self.model_requests,
+            "think_min_interval": self._base_interval,
+            "habituate": self.habituate,
+            "verify_every": self.verify_every,
+            "settle_seconds": self.settle_seconds,
+            "habituation_threshold": self.percepts.threshold,
+            "expectation_confirm": self.expectations.confirm,
+            "summary_every": self.summary_every,
+            "system1": self.system1 is not None,
+        }
+
+    @staticmethod
+    def _validate_application_config(config: dict[str, Any]) -> dict[str, Any]:
+        import math
+
+        expected = {
+            "recent_seconds", "recent_max", "retrieve", "autonomous", "model_requests",
+            "think_min_interval", "habituate", "verify_every", "settle_seconds",
+            "habituation_threshold", "expectation_confirm", "summary_every", "system1",
+        }
+        if type(config) is not dict or set(config) != expected:
+            raise ValueError("invalid sensory assistant configuration snapshot")
+        for name in ("autonomous", "model_requests", "habituate", "system1"):
+            if type(config[name]) is not bool:
+                raise ValueError(f"invalid sensory assistant {name} configuration")
+        for name, minimum in (("recent_max", 1), ("retrieve", 1), ("verify_every", 1)):
+            if type(config[name]) is not int or config[name] < minimum:
+                raise ValueError(f"invalid sensory assistant {name} configuration")
+        for name in ("recent_seconds", "think_min_interval", "settle_seconds", "expectation_confirm", "summary_every"):
+            value = config[name]
+            if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
+                raise ValueError(f"invalid sensory assistant {name} configuration")
+        threshold = config["habituation_threshold"]
+        if type(threshold) not in (int, float) or not math.isfinite(threshold) or not 0 < threshold <= 1:
+            raise ValueError("invalid sensory assistant habituation threshold")
+        return dict(config)
+
+    def application_snapshot(self) -> dict[str, Any]:
+        """Return the complete, versioned application-owned assistant state."""
+        import json
+
+        if (self._thinking and self._due is None) or self._owed:
+            raise RuntimeError("cannot snapshot assistant with in-flight or queued thought work")
+        def episode(value):
+            if value is None:
+                return None
+            result = dict(value)
+            result["key"] = list(result["key"])
+            return result
+
+        state = {
+            "episodes": [episode(item) for item in self.episodes],
+            "open": episode(self._open),
+            "pending": list(self._pending),
+            "questions_answered": self.questions_answered,
+            "trigger": self.trigger.snapshot(),
+            "thoughts": list(self.thoughts),
+            "thinking_error": self.thinking_error,
+            "thought_id": self._thought_id,
+            "last_label": dict(self._last_label),
+            "seen": {source: dict(items) for source, items in self._seen.items()},
+            "act": {source: list(value) for source, value in self._act.items()},
+            "watches": [{
+                "id": item["id"], "phrase": item["phrase"], "words": sorted(item["words"]),
+                "by": item["by"], "created": item["created"], "expires": item["expires"],
+                "hits": item["hits"],
+            } for item in self.watches.values()],
+            "watch_id": self._watch_id,
+            "due": None if self._due is None else list(self._due),
+            "percepts": self.percepts.snapshot(),
+            "expectations": self.expectations.snapshot(),
+            "context": self.context.snapshot(),
+            "model_calls": self.model_calls,
+            "rejected": self.rejected,
+            "vocab": sorted(self._vocab),
+            "familiar_reuses": self.familiar_reuses,
+            "notes": list(self._notes),
+            "resolved": [list(item) for item in self._resolved],
+            "system1": None if self.system1 is None else self.system1.snapshot(),
+            "s1_streak": list(self._s1_streak),
+            "confirmed": list(self._confirmed),
+            "presence": self.presence.snapshot(),
+            "presence_src": self._presence_src,
+            "presence_discrete": self._presence_discrete,
+            "last_presence_thought": self._last_presence_thought,
+            "last_summary": self._last_summary,
+            "last_seen": self._last_seen,
+            "history": [list(item) for item in self._history],
+            "moving": list(self._moving),
+            "pending_events": list(self._pending_events),
+            "repeat": {label: list(value) for label, value in self._repeat.items()},
+            "latency_ema": self.latency_ema,
+            "summaries": list(self.summaries),
+            "last_consolidated": self._last_consolidated,
+        }
+        snapshot = {
+            "schema": "nsa.sensory-assistant.application.v1",
+            "config": self._application_config(),
+            "state": state,
+        }
+        try:
+            return json.loads(json.dumps(snapshot, allow_nan=False))
+        except (TypeError, ValueError, RecursionError) as exc:
+            raise ValueError("sensory assistant application state is not finite JSON data") from exc
+
+    def restore_application_snapshot(self, snapshot: dict[str, Any]) -> None:
+        """Restore application state while excluding concurrent assistant operations."""
+        with self._checkpoint_quiescence():
+            self._restore_application_snapshot_quiescent(snapshot)
+
+    def _restore_application_snapshot_quiescent(self, snapshot: dict[str, Any]) -> None:
+        """Validate all application domains before atomically replacing live assistant state."""
+        import json
+        import math
+
+        try:
+            snapshot = json.loads(json.dumps(snapshot, allow_nan=False))
+        except (TypeError, ValueError, RecursionError) as exc:
+            raise ValueError("sensory assistant application snapshot is not finite JSON data") from exc
+        if (
+            type(snapshot) is not dict
+            or set(snapshot) != {"schema", "config", "state"}
+            or snapshot.get("schema") != "nsa.sensory-assistant.application.v1"
+        ):
+            raise ValueError("invalid sensory assistant application snapshot schema")
+        config, state = snapshot["config"], snapshot["state"]
+        self._validate_application_config(config)
+        if config != self._application_config():
+            raise ValueError("sensory assistant configuration does not match checkpoint")
+        expected_state = {
+            "episodes", "open", "pending", "questions_answered", "trigger", "thoughts",
+            "thinking_error", "thought_id", "last_label", "seen", "act", "watches",
+            "watch_id", "due", "percepts", "expectations", "context", "model_calls",
+            "rejected", "vocab", "familiar_reuses", "notes", "resolved", "system1",
+            "s1_streak", "confirmed", "presence", "presence_src", "presence_discrete",
+            "last_presence_thought", "last_summary", "last_seen", "history", "moving",
+            "pending_events", "repeat", "latency_ema", "summaries", "last_consolidated",
+        }
+        if type(state) is not dict or set(state) != expected_state:
+            raise ValueError("invalid sensory assistant state snapshot fields")
+
+        def finite(value, name):
+            if type(value) not in (int, float) or not math.isfinite(value):
+                raise ValueError(f"invalid {name} numeric value")
+            return float(value)
+
+        def counter(value, name, minimum=0):
+            if type(value) is not int or value < minimum:
+                raise ValueError(f"invalid {name} counter")
+            return value
+
+        def strings(value, name, maximum):
+            if type(value) is not list or len(value) > maximum or any(type(item) is not str for item in value):
+                raise ValueError(f"invalid {name} list")
+            return list(value)
+
+        def pairs(value, name, maximum):
+            if type(value) is not list or len(value) > maximum:
+                raise ValueError(f"invalid {name} history")
+            result = []
+            for item in value:
+                if type(item) is not list or len(item) != 2 or type(item[1]) is not str:
+                    raise ValueError(f"invalid {name} entry")
+                result.append((finite(item[0], name + " timestamp"), item[1]))
+            return result
+
+        def episode(value, *, opened=False):
+            if value is None and opened:
+                return None
+            required = {
+                "key", "source", "label", "detail", "amount", "start", "end",
+                "count", "attended", "surprise", "discrete",
+            }
+            if not opened:
+                required.add("line")
+            if type(value) is not dict or set(value) != required:
+                raise ValueError("invalid sensory episode fields")
+            key = value["key"]
+            if (
+                type(key) is not list or len(key) != 2
+                or type(key[0]) is not str or type(key[1]) is not str
+                or type(value["source"]) is not str or type(value["label"]) is not str
+                or key != [value["source"], value["label"]]
+                or type(value["detail"]) is not str or type(value["discrete"]) is not bool
+            ):
+                raise ValueError("invalid sensory episode metadata")
+            start, end = finite(value["start"], "episode start"), finite(value["end"], "episode end")
+            if start > end:
+                raise ValueError("sensory episode starts after it ends")
+            count = counter(value["count"], "episode count", 1)
+            attended = counter(value["attended"], "episode attended")
+            if attended > count:
+                raise ValueError("episode attended count exceeds frame count")
+            result = dict(value)
+            result["key"] = tuple(key)
+            result["amount"] = finite(value["amount"], "episode amount")
+            result["surprise"] = finite(value["surprise"], "episode surprise")
+            if not opened and type(value["line"]) is not str:
+                raise ValueError("invalid closed episode line")
+            return result
+
+        episodes_raw = state["episodes"]
+        if type(episodes_raw) is not list or len(episodes_raw) > 2000:
+            raise ValueError("invalid episode history")
+        episodes = [episode(item) for item in episodes_raw]
+        opened = episode(state["open"], opened=True)
+
+        pending = state["pending"]
+        if type(pending) is not list or len(pending) > 20000:
+            raise ValueError("invalid pending sensor queue")
+        for item in pending:
+            if (
+                type(item) is not dict or type(item.get("source")) is not str
+                or type(item.get("label")) is not str or not item["label"]
+                or type(item.get("t")) not in (int, float) or not math.isfinite(item["t"])
+            ):
+                raise ValueError("invalid pending sensor event")
+
+        questions_answered = counter(state["questions_answered"], "questions answered")
+        model_calls = counter(state["model_calls"], "model calls")
+        rejected = counter(state["rejected"], "rejected thoughts")
+        familiar_reuses = counter(state["familiar_reuses"], "familiar reuse")
+        thought_id = counter(state["thought_id"], "thought ID")
+        watch_id = counter(state["watch_id"], "watch ID")
+        thinking_error = state["thinking_error"]
+        if type(thinking_error) is not str:
+            raise ValueError("invalid thinking error")
+        thoughts = state["thoughts"]
+        if type(thoughts) is not list or len(thoughts) > 200:
+            raise ValueError("invalid thought history")
+        max_thought_id = 0
+        for item in thoughts:
+            if (
+                type(item) is not dict or type(item.get("id")) is not int
+                or item["id"] < 1 or type(item.get("text")) is not str
+                or type(item.get("reason")) is not str
+            ):
+                raise ValueError("invalid thought record")
+            finite(item.get("t"), "thought timestamp")
+            max_thought_id = max(max_thought_id, item["id"])
+        if thought_id < max_thought_id:
+            raise ValueError("thought ID counter precedes retained thought history")
+
+        last_label = state["last_label"]
+        if type(last_label) is not dict or any(type(k) is not str or type(v) is not str for k, v in last_label.items()):
+            raise ValueError("invalid last-label map")
+        seen = state["seen"]
+        if type(seen) is not dict:
+            raise ValueError("invalid seen-label map")
+        restored_seen = {}
+        for source, labels in seen.items():
+            if type(source) is not str or type(labels) is not dict:
+                raise ValueError("invalid seen-label source")
+            restored_seen[source] = {label: finite(ts, "seen timestamp") for label, ts in labels.items() if type(label) is str}
+            if len(restored_seen[source]) != len(labels):
+                raise ValueError("invalid seen-label key")
+        act = state["act"]
+        if type(act) is not dict:
+            raise ValueError("invalid activity map")
+        restored_act = {}
+        for source, value in act.items():
+            if type(source) is not str or type(value) is not list or len(value) != 2:
+                raise ValueError("invalid activity run")
+            restored_act[source] = (finite(value[0], "activity start"), finite(value[1], "activity end"))
+
+        watches_raw = state["watches"]
+        if type(watches_raw) is not list or len(watches_raw) > MAX_WATCHES:
+            raise ValueError("invalid watch list")
+        watches = {}
+        for item in watches_raw:
+            fields = {"id", "phrase", "words", "by", "created", "expires", "hits"}
+            if type(item) is not dict or set(item) != fields:
+                raise ValueError("invalid watch record")
+            ident = counter(item["id"], "watch ID", 1)
+            words = item["words"]
+            if (
+                ident in watches or type(item["phrase"]) is not str or type(item["by"]) is not str
+                or type(words) is not list or any(type(word) is not str for word in words)
+                or len(set(words)) != len(words)
+            ):
+                raise ValueError("invalid watch metadata")
+            created = finite(item["created"], "watch creation")
+            expires = None if item["expires"] is None else finite(item["expires"], "watch expiry")
+            hits = counter(item["hits"], "watch hits")
+            watches[ident] = {
+                "id": ident, "phrase": item["phrase"], "words": set(words),
+                "by": item["by"], "created": created, "expires": expires, "hits": hits,
+            }
+        if watch_id < max(watches, default=0):
+            raise ValueError("watch ID counter precedes retained watches")
+
+        due = state["due"]
+        if due is not None:
+            if type(due) is not list or len(due) != 3 or type(due[1]) is not str or type(due[2]) is not bool:
+                raise ValueError("invalid scheduled thought")
+            due = (finite(due[0], "scheduled thought deadline"), due[1], due[2])
+
+        trigger = ThoughtTrigger()
+        trigger.restore(state["trigger"])
+        percepts = PerceptLibrary()
+        percepts.restore(state["percepts"])
+        expectations = ExpectationBook(self._clock)
+        expectations.restore(state["expectations"])
+        context = TimescaleContext()
+        context.restore(state["context"])
+        presence = Presence()
+        presence.restore(state["presence"])
+        system1_snapshot = state["system1"]
+        if (system1_snapshot is None) != (self.system1 is None):
+            raise ValueError("System 1 configuration does not match checkpoint")
+        system1 = None
+        if system1_snapshot is not None:
+            system1 = System1()
+            system1.restore(system1_snapshot)
+
+        vocab = strings(state["vocab"], "vocabulary", 100000)
+        if len(set(vocab)) != len(vocab):
+            raise ValueError("duplicate vocabulary entry")
+        notes = strings(state["notes"], "notes", 200)
+        resolved = pairs(state["resolved"], "resolved expectations", 20)
+        history = pairs(state["history"], "important event", 500)
+        moving = state["moving"]
+        if type(moving) is not list or len(moving) > 900 or any(type(value) is not int for value in moving):
+            raise ValueError("invalid movement history")
+        confirmed = state["confirmed"]
+        if type(confirmed) is not list or len(confirmed) > 50:
+            raise ValueError("invalid confirmed event history")
+        for item in confirmed:
+            if type(item) is not dict or type(item.get("label")) is not str:
+                raise ValueError("invalid confirmed event")
+            finite(item.get("end"), "confirmed event timestamp")
+        pending_events = state["pending_events"]
+        if type(pending_events) is not list or len(pending_events) > 20000:
+            raise ValueError("invalid pending important events")
+        for item in pending_events:
+            if (
+                type(item) is not dict or type(item.get("label")) is not str
+                or type(item.get("kind")) is not str or item["kind"] not in self._FAMILY
+            ):
+                raise ValueError("invalid pending important event")
+            finite(item.get("t"), "pending important event timestamp")
+        repeat = state["repeat"]
+        if type(repeat) is not dict:
+            raise ValueError("invalid repeated-label map")
+        restored_repeat = {}
+        for label, value in repeat.items():
+            if type(label) is not str or type(value) is not list or len(value) != 3:
+                raise ValueError("invalid repeated-label run")
+            restored_repeat[label] = (
+                finite(value[0], "repeat start"), finite(value[1], "repeat end"),
+                counter(value[2], "repeat count"),
+            )
+        streak = state["s1_streak"]
+        if type(streak) is not list or len(streak) != 2 or type(streak[0]) is not str:
+            raise ValueError("invalid System 1 streak")
+        streak = (streak[0], counter(streak[1], "System 1 streak"))
+        if type(state["presence_src"]) is not str or type(state["presence_discrete"]) is not bool:
+            raise ValueError("invalid presence source metadata")
+        last_summary = None if state["last_summary"] is None else finite(state["last_summary"], "last summary")
+        last_presence_thought = finite(state["last_presence_thought"], "last presence thought")
+        last_seen = finite(state["last_seen"], "last seen")
+        latency_ema = finite(state["latency_ema"], "latency EMA")
+        if latency_ema < 0:
+            raise ValueError("latency EMA cannot be negative")
+        last_consolidated = finite(state["last_consolidated"], "last consolidated")
+        summaries = strings(state["summaries"], "summaries", 50)
+
+        # All nested components and application records are now validated. Replace
+        # the live references only after every field has passed validation.
+        self.episodes = deque(episodes, maxlen=2000)
+        self._open = opened
+        self._pending = deque(pending, maxlen=20000)
+        self.questions_answered = questions_answered
+        self.trigger = trigger
+        self.thoughts = deque(thoughts, maxlen=200)
+        self.thinking_error = thinking_error
+        self._thought_id = thought_id
+        self._last_label = dict(last_label)
+        self._seen = restored_seen
+        self._act = restored_act
+        self.watches = watches
+        self._watch_id = watch_id
+        self._due = due
+        self._thinking = due is not None
+        self._owed.clear()
+        self.percepts = percepts
+        self.expectations = expectations
+        self.context = context
+        self.model_calls = model_calls
+        self.rejected = rejected
+        self._vocab = set(vocab)
+        self.familiar_reuses = familiar_reuses
+        self._notes = deque(notes, maxlen=200)
+        self._resolved = deque(resolved, maxlen=20)
+        self.system1 = system1
+        self._s1_streak = streak
+        self._confirmed = deque(confirmed, maxlen=50)
+        self.presence = presence
+        self._presence_src = state["presence_src"]
+        self._presence_discrete = state["presence_discrete"]
+        self._last_presence_thought = last_presence_thought
+        self._last_summary = last_summary
+        self._last_seen = last_seen
+        self._history = deque(history, maxlen=500)
+        self._moving = deque(moving, maxlen=900)
+        self._pending_events = list(pending_events)
+        self._repeat = restored_repeat
+        self.latency_ema = latency_ema
+        self.summaries = deque(summaries, maxlen=50)
+        self._last_consolidated = last_consolidated
+
+    def checkpoint_local(self, path: str) -> Any:
+        """Atomically persist the integrated runtime and all assistant-owned state."""
+        with self._checkpoint_quiescence():
+            runner = self.runtime._persistent_runner
+            if runner is None:
+                runner = self.runtime.create_persistent_runner(
+                    PersistentGoal("sensory-assistant", "resume sensory assistant"),
+                    is_complete=lambda *_: False,
+                    checkpoint_path=path,
+                )
+            checkpoint = runner.synchronize_checkpoint_revision(self.cognition.state)
+            writer = self.runtime.checkpoint_writer(
+                path, application_snapshot=self.application_snapshot,
+            )
+            writer(checkpoint, self.cognition.state)
+            return checkpoint
+
+    @classmethod
+    def restore_local(
+        cls,
+        backend: Any,
+        path: str,
+        *,
+        clock: Callable[[], float] = time.time,
+        spawn: Optional[Callable[[Callable[[], None]], None]] = None,
+        principal: str = "local",
+        policy=None,
+        canonical_cce=None,
+        operating_options: dict | None = None,
+        runner_options: dict | None = None,
+        cognition_options: dict | None = None,
+        **integrated_options,
+    ):
+        """Restore a complete local assistant checkpoint, or fail closed."""
+        runtime, checkpoint = IntegratedCognitiveRuntime.restore_local(
+            path,
+            _BackendCognitiveModel(backend),
+            is_complete=lambda *_: False,
+            principal=principal,
+            policy=policy,
+            canonical_cce=canonical_cce,
+            operating_options=operating_options,
+            runner_options=runner_options,
+            cognition_options=cognition_options,
+            **integrated_options,
+        )
+        snapshot = runtime.application_checkpoint_state
+        if snapshot is None:
+            asyncio.run(runtime.close())
+            raise ValueError("checkpoint does not contain sensory assistant application state")
+        config = snapshot.get("config") if type(snapshot) is dict else None
+        try:
+            config = cls._validate_application_config(config)
+            assistant = cls(
+                backend, clock=clock, spawn=spawn, _runtime=runtime, **config,
+            )
+            assistant.restore_application_snapshot(snapshot)
+        except Exception:
+            asyncio.run(runtime.close())
+            raise
+        return assistant, checkpoint
 
     def _ensure_runtime_loop(self) -> asyncio.AbstractEventLoop:
         with self._runtime_loop_lock:

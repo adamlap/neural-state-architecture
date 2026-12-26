@@ -212,6 +212,28 @@ class PersistentCognitionRunner:
     def checkpoint(self) -> PersistentGoalCheckpoint:
         return self._checkpoint
 
+    def synchronize_checkpoint_revision(
+        self, state: CognitiveRuntimeState,
+    ) -> PersistentGoalCheckpoint:
+        """Rebase an idle controller checkpoint onto externally advanced runtime state.
+
+        This is for application facades that admit evidence between persistent-goal
+        runs. It updates only the paired revision and timestamp; controller progress,
+        goal identity and status remain unchanged.
+        """
+        if not isinstance(state, CognitiveRuntimeState):
+            raise TypeError("state must be CognitiveRuntimeState")
+        if self._run_lock.locked() or self._checkpoint.status == "running":
+            raise RuntimeError("cannot synchronize a running persistent goal checkpoint")
+        if state.revision < self._checkpoint.last_revision:
+            raise ValueError("runtime revision cannot move behind the goal checkpoint")
+        self._checkpoint = replace(
+            self._checkpoint,
+            last_revision=state.revision,
+            updated_at=float(self._clock()),
+        )
+        return self._checkpoint
+
     def request_pause(self) -> None:
         """Pause after the current cognitive cycle and checkpoint the result."""
         self._pause_requested.set()
