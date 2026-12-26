@@ -24,6 +24,7 @@ from nsa.cognition.model import CognitiveProposal
 from nsa.runtime.governed_cognitive import GovernedCognitiveRuntime
 from nsa.runtime.integrated_runtime import IntegratedCognitiveRuntime
 from nsa.runtime.retrieval import MemoryRetriever
+from nsa.runtime.persistent_cognition import PersistentGoal
 from nsa.sensory.percepts import PerceptLibrary
 from nsa.server.context import BASELINE, TimescaleContext
 from nsa.server.expectations import ExpectationBook
@@ -174,20 +175,27 @@ class SensoryAssistant:
     """Compresses sensor events into episodes and routes evidence and cognition through the integrated runtime."""
 
     def __init__(self, backend: Any, *, recent_seconds: float = 120.0, recent_max: int = 15, retrieve: int = 6, clock: Callable[[], float] = time.time,
-                 autonomous: bool = True, model_requests: Optional[bool] = None, think_min_interval: float = 20.0, habituate: bool = True, habituation_threshold: float = 0.8, verify_every: int = 6, settle_seconds: float = 0.0, system1: bool = False, expectation_confirm: float = 2.0, summary_every: float = 0.0, spawn: Optional[Callable[[Callable[[], None]], None]] = None) -> None:
+                 autonomous: bool = True, model_requests: Optional[bool] = None, think_min_interval: float = 20.0, habituate: bool = True, habituation_threshold: float = 0.8, verify_every: int = 6, settle_seconds: float = 0.0, system1: bool = False, expectation_confirm: float = 2.0, summary_every: float = 0.0, spawn: Optional[Callable[[Callable[[], None]], None]] = None, _runtime: Optional[IntegratedCognitiveRuntime] = None) -> None:
         self.backend = backend
         self.model = str(getattr(backend, "model", getattr(backend, "model_name", "unknown")))
         self.recent_seconds, self.recent_max, self.retrieve, self._clock = recent_seconds, recent_max, retrieve, clock
-        self.canonical_cce = CanonicalCCERuntime(CanonicalState())
-        self.cognition = GovernedCognitiveRuntime.local(
-            _BackendCognitiveModel(backend),
-            max_observations=8192,
-            max_memory=2048,
-            retriever=MemoryRetriever(max_records=max(1, retrieve)),
-        )
-        self.runtime = IntegratedCognitiveRuntime.from_canonical_cce(
-            self.canonical_cce, self.cognition, cognitive_dimension=8,
-        )
+        if _runtime is None:
+            self.canonical_cce = CanonicalCCERuntime(CanonicalState())
+            self.cognition = GovernedCognitiveRuntime.local(
+                _BackendCognitiveModel(backend),
+                max_observations=8192,
+                max_memory=2048,
+                retriever=MemoryRetriever(max_records=max(1, retrieve)),
+            )
+            self.runtime = IntegratedCognitiveRuntime.from_canonical_cce(
+                self.canonical_cce, self.cognition, cognitive_dimension=8,
+            )
+        else:
+            if _runtime.canonical_cce is None or not isinstance(_runtime.cognition, GovernedCognitiveRuntime):
+                raise ValueError("restored assistant requires a canonical governed integrated runtime")
+            self.runtime = _runtime
+            self.canonical_cce = _runtime.canonical_cce
+            self.cognition = _runtime.cognition
         self._runtime_loop: asyncio.AbstractEventLoop | None = None
         self._runtime_thread: threading.Thread | None = None
         self._runtime_loop_lock = threading.Lock()
