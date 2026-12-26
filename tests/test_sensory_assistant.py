@@ -641,3 +641,11 @@ def test_assistant_close_without_started_loop_flushes_state_and_stops_integrated
     assert assistant.runtime.canonical_cce.state.step >= 1
     assert assistant.runtime.closed is True
     assert assistant.runtime.sensory.lifecycle.value == "stopped"
+
+
+def test_assistant_close_without_any_loop_stops_integrated_runtime():
+    assistant = SensoryAssistant(FakeBackend(), autonomous=False)
+    assert assistant._runtime_loop is None
+    assistant.close()
+    assert assistant.runtime.closed is True
+    assert assistant.runtime.sensory.lifecycle.value == "stopped"
