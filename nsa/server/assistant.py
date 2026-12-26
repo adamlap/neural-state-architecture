@@ -742,13 +742,12 @@ class SensoryAssistant:
                     is_complete=lambda *_: False,
                     checkpoint_path=path,
                 )
-            if runner.checkpoint.status == "running":
-                raise RuntimeError("cannot checkpoint a running assistant goal")
+            checkpoint = runner.synchronize_checkpoint_revision(self.cognition.state)
             writer = self.runtime.checkpoint_writer(
                 path, application_snapshot=self.application_snapshot,
             )
-            writer(runner.checkpoint, self.cognition.state)
-            return runner.checkpoint
+            writer(checkpoint, self.cognition.state)
+            return checkpoint
 
     @classmethod
     def restore_local(
