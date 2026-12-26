@@ -218,6 +218,7 @@ class IntegratedCognitiveRuntime:
         operating_options: dict | None = None,
         runner_options: dict | None = None,
         cognition_options: dict | None = None,
+        attach_persistent_runner: bool = True,
         **integrated_options,
     ) -> tuple["IntegratedCognitiveRuntime", PersistentGoalCheckpoint]:
         """Restore a coordinated local checkpoint or fail closed on partial state."""
@@ -339,13 +340,16 @@ class IntegratedCognitiveRuntime:
                 raise ValueError("integrated application checkpoint is not finite JSON data") from exc
         runtime.application_checkpoint_state = application_state
 
-        runtime.create_persistent_runner(
-            checkpoint.goal,
-            is_complete=is_complete,
-            checkpoint_path=path,
-            checkpoint=checkpoint,
-            **runner_options,
-        )
+        if attach_persistent_runner:
+            runtime.create_persistent_runner(
+                checkpoint.goal,
+                is_complete=is_complete,
+                checkpoint_path=path,
+                checkpoint=checkpoint,
+                **runner_options,
+            )
+        elif runner_options:
+            raise ValueError("runner_options require attach_persistent_runner=True")
         return runtime, checkpoint
 
     def checkpoint_writer(self, path: str, *, application_snapshot=None):
