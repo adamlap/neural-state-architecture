@@ -256,6 +256,7 @@ class SensoryAssistant:
         self.summaries: deque[str] = deque(maxlen=50)
         self._last_consolidated = 0.0
         self._spawn = spawn or (lambda fn: threading.Thread(target=fn, daemon=True, name="nsa-thought").start())
+        self._assistant_goal_checkpoint = None
         self._operation_condition = threading.Condition()
         self._operation_local = threading.local()
         self._active_operations = 0
@@ -736,18 +737,27 @@ class SensoryAssistant:
         """Atomically persist the integrated runtime and all assistant-owned state."""
         with self._checkpoint_quiescence():
             runner = self.runtime._persistent_runner
+            created_for_checkpoint = runner is None
             if runner is None:
                 runner = self.runtime.create_persistent_runner(
                     PersistentGoal("sensory-assistant", "resume sensory assistant"),
                     is_complete=lambda *_: False,
                     checkpoint_path=path,
+                    checkpoint=self._assistant_goal_checkpoint,
                 )
-            checkpoint = runner.synchronize_checkpoint_revision(self.cognition.state)
-            writer = self.runtime.checkpoint_writer(
-                path, application_snapshot=self.application_snapshot,
-            )
-            writer(checkpoint, self.cognition.state)
-            return checkpoint
+            try:
+                checkpoint = runner.synchronize_checkpoint_revision(self.cognition.state)
+                writer = self.runtime.checkpoint_writer(
+                    path, application_snapshot=self.application_snapshot,
+                )
+                writer(checkpoint, self.cognition.state)
+                self._assistant_goal_checkpoint = checkpoint
+                return checkpoint
+            finally:
+                # The assistant uses one-shot governed tasks for questions; the
+                # checkpoint-only goal must not turn those into persistent runs.
+                if created_for_checkpoint and self.runtime._persistent_runner is runner:
+                    self.runtime._persistent_runner = None
 
     @classmethod
     def restore_local(
@@ -776,6 +786,7 @@ class SensoryAssistant:
             operating_options=operating_options,
             runner_options=runner_options,
             cognition_options=cognition_options,
+            attach_persistent_runner=False,
             **integrated_options,
         )
         snapshot = runtime.application_checkpoint_state
@@ -789,6 +800,7 @@ class SensoryAssistant:
                 backend, clock=clock, spawn=spawn, _runtime=runtime, **config,
             )
             assistant.restore_application_snapshot(snapshot)
+            assistant._assistant_goal_checkpoint = checkpoint
         except Exception:
             asyncio.run(runtime.close())
             raise
