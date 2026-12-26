@@ -154,3 +154,103 @@ def test_atomic_private_replace(tmp_path, checkpoint, monkeypatch, operation):
         store.save(checkpoint, state, governance={"new": True})
     assert list(tmp_path.iterdir()) == [file]
     assert store.load() == (checkpoint, state, None)
+
+def test_process_crash_before_replace_keeps_previous_generation_and_ignores_orphan(tmp_path, checkpoint):
+    file = tmp_path / "goal.json"
+    store = GoalStore(file)
+    state = CognitiveRuntimeState()
+    previous = {"generation": "previous"}
+    store.save(checkpoint, state, governance=previous)
+
+    script = """
+import os, sys
+from nsa.runtime.goal_store import GoalStore
+path = sys.argv[1]
+checkpoint, state, _ = GoalStore(path).load()
+os.replace = lambda *_: os._exit(73)
+GoalStore(path).save(checkpoint, state, governance={"generation": "next"})
+"""
+    result = subprocess.run([sys.executable, "-B", "-c", script, str(file)], timeout=30)
+    assert result.returncode == 73
+    # The process died after the temporary file was flushed but before rename.
+    # A leftover temporary file is harmless: recovery reads only the committed path.
+    assert store.load() == (checkpoint, state, previous)
+    assert file.read_text(encoding="utf-8")
+    assert len(list(tmp_path.iterdir())) == 2
+
+
+def test_process_crash_after_replace_recovers_complete_new_generation(tmp_path, checkpoint):
+    file = tmp_path / "goal.json"
+    store = GoalStore(file)
+    state = CognitiveRuntimeState()
+    store.save(checkpoint, state, governance={"generation": "previous"})
+
+    script = """
+import os, sys
+from nsa.runtime.goal_store import GoalStore
+path = sys.argv[1]
+checkpoint, state, _ = GoalStore(path).load()
+GoalStore._fsync_parent_directory = lambda self: os._exit(74)
+GoalStore(path).save(checkpoint, state, governance={"generation": "next"})
+"""
+    result = subprocess.run([sys.executable, "-B", "-c", script, str(file)], timeout=30)
+    assert result.returncode == 74
+    # Rename is atomic: the visible file is one complete generation, never a mix.
+    assert store.load() == (checkpoint, state, {"generation": "next"})
+
+
+def test_partial_temporary_write_preserves_previous_generation(tmp_path, checkpoint, monkeypatch):
+    import nsa.runtime.goal_store as goal_store_module
+
+    file = tmp_path / "goal.json"
+    store = GoalStore(file)
+    state = CognitiveRuntimeState()
+    previous = {"generation": "previous"}
+    store.save(checkpoint, state, governance=previous)
+    real_named_temporary_file = goal_store_module.tempfile.NamedTemporaryFile
+
+    class PartialWriter:
+        def __init__(self, *args, **kwargs):
+            self._stream = real_named_temporary_file(*args, **kwargs)
+
+        def __enter__(self):
+            self._stream.__enter__()
+            return self
+
+        def __exit__(self, *args):
+            return self._stream.__exit__(*args)
+
+        def write(self, payload):
+            self._stream.write(payload[: max(1, len(payload) // 2)])
+            raise OSError("simulated partial write")
+
+        def flush(self):
+            return self._stream.flush()
+
+        def fileno(self):
+            return self._stream.fileno()
+
+    monkeypatch.setattr(goal_store_module.tempfile, "NamedTemporaryFile", PartialWriter)
+    with pytest.raises(OSError, match="partial write"):
+        store.save(checkpoint, state, governance={"generation": "next"})
+    assert store.load() == (checkpoint, state, previous)
+    assert list(tmp_path.iterdir()) == [file]
+
+
+def test_directory_fsync_failure_reports_uncertain_durability_after_atomic_replace(
+    tmp_path, checkpoint, monkeypatch,
+):
+    file = tmp_path / "goal.json"
+    store = GoalStore(file)
+    state = CognitiveRuntimeState()
+    store.save(checkpoint, state, governance={"generation": "previous"})
+
+    def fail_directory_sync():
+        raise OSError("directory metadata sync failed")
+
+    monkeypatch.setattr(store, "_fsync_parent_directory", fail_directory_sync)
+    with pytest.raises(OSError, match="directory metadata sync failed"):
+        store.save(checkpoint, state, governance={"generation": "next"})
+    # The new file is already atomically visible, but its power-loss durability
+    # was not confirmed. Recovery must still decode a complete generation.
+    assert store.load() == (checkpoint, state, {"generation": "next"})
