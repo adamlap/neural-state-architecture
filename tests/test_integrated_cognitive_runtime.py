@@ -528,6 +528,18 @@ def test_integrated_checkpoint_restore_reconstructs_all_quiescent_domains(tmp_pa
     assert restored._persistent_runner.checkpoint == checkpoint
     asyncio.run(restored.close())
 
+    one_shot, one_shot_checkpoint = IntegratedCognitiveRuntime.restore_local(
+        path,
+        InspectingModel(),
+        is_complete=lambda *_: False,
+        attach_persistent_runner=False,
+    )
+    assert one_shot_checkpoint == checkpoint
+    assert one_shot._persistent_runner is None
+    result = await one_shot.step([], task="answer one-shot question")
+    assert result.cognition is not None
+    await one_shot.close()
+
 
 def test_integrated_restore_requires_canonical_history_and_rejects_running_goal(tmp_path):
     canonical = CanonicalCCERuntime(CanonicalState())
