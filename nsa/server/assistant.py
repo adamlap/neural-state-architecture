@@ -749,7 +749,7 @@ class SensoryAssistant:
                     checkpoint_seed = replace(
                         checkpoint_seed,
                         last_revision=self.cognition.state.revision,
-                        updated_at=float(self._clock()),
+                        updated_at=float(time.time()),
                     )
                 runner = self.runtime.create_persistent_runner(
                     PersistentGoal("sensory-assistant", "resume sensory assistant"),
