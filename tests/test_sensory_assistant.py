@@ -1,5 +1,6 @@
 """Language layer over the sensory core: episodes, NSA memory, /ask, and label handling."""
 import asyncio
+import threading
 
 import pytest
 
@@ -347,3 +348,129 @@ async def test_debug_log_records_signals_client_events_thoughts_and_snapshots(tm
         assert len((await client.get("/version")).json()["page"]) == 12
     kinds = [json.loads(ln)["kind"] for ln in dbg.path.read_text().splitlines()]
     assert {"signal", "client_js_error", "ask"} <= set(kinds) and (tmp_path / "latest.jsonl").resolve() == dbg.path.resolve()
+
+
+def test_assistant_operation_admission_is_reentrant_and_checkpoint_pauses_new_work():
+    assistant = SensoryAssistant(FakeBackend(), autonomous=False)
+    with assistant._operation():
+        assert assistant._active_operations == 1
+        with assistant._operation():
+            assert assistant._active_operations == 1
+    assert assistant._active_operations == 0
+
+    active_entered = threading.Event()
+    release_active = threading.Event()
+    checkpoint_entered = threading.Event()
+    release_checkpoint = threading.Event()
+    later_entered = threading.Event()
+
+    def active():
+        with assistant._operation():
+            active_entered.set()
+            assert release_active.wait(3)
+
+    def checkpoint():
+        with assistant._checkpoint_quiescence():
+            checkpoint_entered.set()
+            assert release_checkpoint.wait(3)
+
+    def later():
+        with assistant._operation():
+            later_entered.set()
+
+    active_thread = threading.Thread(target=active)
+    checkpoint_thread = threading.Thread(target=checkpoint)
+    later_thread = threading.Thread(target=later)
+    active_thread.start()
+    assert active_entered.wait(2)
+    checkpoint_thread.start()
+    with assistant._operation_condition:
+        assert assistant._operation_condition.wait_for(lambda: assistant._checkpointing, timeout=2)
+    later_thread.start()
+    assert not checkpoint_entered.wait(0.05)
+    assert not later_entered.is_set()
+
+    release_active.set()
+    assert checkpoint_entered.wait(2)
+    assert not later_entered.is_set()
+    release_checkpoint.set()
+    assert later_entered.wait(2)
+
+    for thread in (active_thread, checkpoint_thread, later_thread):
+        thread.join(2)
+        assert not thread.is_alive()
+    assert assistant._active_operations == 0
+    assert assistant._checkpointing is False
+
+
+def test_assistant_checkpoint_quiescence_fails_closed_for_live_or_queued_thought_work():
+    assistant = SensoryAssistant(FakeBackend(), autonomous=False)
+    assistant._thinking = True
+    with pytest.raises(RuntimeError, match="in-flight or queued thought"):
+        with assistant._checkpoint_quiescence():
+            pytest.fail("checkpoint must not enter with a live thought worker")
+    assert assistant._checkpointing is False
+
+    assistant._thinking = False
+    assistant._owed.append(("follow-up", False))
+    with pytest.raises(RuntimeError, match="in-flight or queued thought"):
+        with assistant._checkpoint_quiescence():
+            pytest.fail("checkpoint must not enter with queued thought work")
+    assert assistant._checkpointing is False
+
+
+def test_assistant_close_rejects_new_operations_and_waits_for_admitted_work():
+    assistant = SensoryAssistant(FakeBackend(), autonomous=False)
+    entered = threading.Event()
+    release = threading.Event()
+    closed = threading.Event()
+
+    def active():
+        with assistant._operation():
+            entered.set()
+            assert release.wait(3)
+
+    def shutdown():
+        assistant.close()
+        closed.set()
+
+    worker = threading.Thread(target=active)
+    closer = threading.Thread(target=shutdown)
+    worker.start()
+    assert entered.wait(2)
+    closer.start()
+    with assistant._operation_condition:
+        assert assistant._operation_condition.wait_for(lambda: assistant._operations_closed, timeout=2)
+    assert not closed.is_set()
+    with pytest.raises(RuntimeError, match="closing or closed"):
+        with assistant._operation():
+            pytest.fail("new work must be rejected during shutdown")
+    release.set()
+    worker.join(2)
+    closer.join(2)
+    assert not worker.is_alive() and not closer.is_alive()
+    assert closed.is_set() and assistant._assistant_closed
+
+
+def test_assistant_close_waits_for_launched_thought_worker():
+    entered = threading.Event()
+    release = threading.Event()
+    closed = threading.Event()
+
+    class BlockingBackend(FakeBackend):
+        def generate(self, prompt, *, state=None, **kw):
+            entered.set()
+            assert release.wait(3)
+            return "Something moved."
+
+    assistant = SensoryAssistant(BlockingBackend(), autonomous=False)
+    assistant._wake("test thought", force=True)
+    assert entered.wait(2)
+
+    closer = threading.Thread(target=lambda: (assistant.close(), closed.set()))
+    closer.start()
+    assert not closed.wait(0.05)
+    release.set()
+    closer.join(3)
+    assert not closer.is_alive()
+    assert closed.is_set() and assistant._assistant_closed

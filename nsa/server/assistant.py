@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import asyncio
 import re
+from contextlib import contextmanager
+from functools import wraps
 import threading
 import time
 from collections import deque
@@ -72,6 +74,14 @@ MODEL_WATCH_TTL = 300.0
 
 
 _content_words = content_words
+
+
+def _operation_guard(method):
+    @wraps(method)
+    def guarded(self, *args, **kwargs):
+        with self._operation(allow_closing=method.__name__ == "think"):
+            return method(self, *args, **kwargs)
+    return guarded
 
 
 class ThoughtTrigger:
@@ -238,6 +248,64 @@ class SensoryAssistant:
         self.summaries: deque[str] = deque(maxlen=50)
         self._last_consolidated = 0.0
         self._spawn = spawn or (lambda fn: threading.Thread(target=fn, daemon=True, name="nsa-thought").start())
+        self._operation_condition = threading.Condition()
+        self._operation_local = threading.local()
+        self._active_operations = 0
+        self._checkpointing = False
+        self._operations_closed = False
+
+    @contextmanager
+    def _operation(self, *, allow_closing: bool = False):
+        """Admit one outer application operation; nested calls share its admission."""
+        depth = getattr(self._operation_local, "depth", 0)
+        if depth:
+            self._operation_local.depth = depth + 1
+            try:
+                yield
+            finally:
+                self._operation_local.depth = depth
+            return
+        with self._operation_condition:
+            while self._checkpointing:
+                self._operation_condition.wait()
+            if self._assistant_closed or (self._operations_closed and not allow_closing):
+                raise RuntimeError("sensory assistant is closing or closed")
+            self._active_operations += 1
+        self._operation_local.depth = 1
+        try:
+            yield
+        finally:
+            self._operation_local.depth = 0
+            with self._operation_condition:
+                self._active_operations -= 1
+                self._operation_condition.notify_all()
+
+    @contextmanager
+    def _checkpoint_quiescence(self):
+        """Pause new app operations and wait for admitted work before snapshotting."""
+        if getattr(self._operation_local, "depth", 0):
+            raise RuntimeError("assistant checkpoints cannot start inside an application operation")
+        with self._operation_condition:
+            if self._operations_closed or self._assistant_closed:
+                raise RuntimeError("sensory assistant is closing or closed")
+            if self._checkpointing:
+                raise RuntimeError("an assistant checkpoint is already in progress")
+            self._checkpointing = True
+            self._operation_condition.notify_all()
+            while self._active_operations:
+                self._operation_condition.wait()
+            # A due timer is inert state and can be persisted. A live worker or
+            # queued follow-up is not safe to serialize as a completed operation.
+            if (self._thinking and self._due is None) or self._owed:
+                self._checkpointing = False
+                self._operation_condition.notify_all()
+                raise RuntimeError("assistant has in-flight or queued thought work")
+        try:
+            yield
+        finally:
+            with self._operation_condition:
+                self._checkpointing = False
+                self._operation_condition.notify_all()
 
     def _ensure_runtime_loop(self) -> asyncio.AbstractEventLoop:
         with self._runtime_loop_lock:
@@ -272,7 +340,23 @@ class SensoryAssistant:
         self._run_async(self.runtime.observe_text(text, source=source))
 
     def close(self) -> None:
-        """Stop the integrated runtime and its dedicated event-loop thread."""
+        """Stop the assistant after admitted operations and checkpoints have drained."""
+        with self._operation_condition:
+            while self._checkpointing:
+                self._operation_condition.wait()
+            if self._operations_closed:
+                while not self._assistant_closed:
+                    self._operation_condition.wait()
+                return
+            self._operations_closed = True
+            # A scheduled-but-not-started due thought is inert and is cancelled
+            # on shutdown. A worker already launched is allowed to enter and drain.
+            if self._thinking and self._due is not None:
+                self._due = None
+                self._thinking = False
+            self._owed.clear()
+            while self._active_operations or self._thinking:
+                self._operation_condition.wait()
         with self._runtime_loop_lock:
             if self._assistant_closed:
                 return
@@ -280,6 +364,8 @@ class SensoryAssistant:
             loop, thread = self._runtime_loop, self._runtime_thread
             self._runtime_loop = None
             self._runtime_thread = None
+        with self._operation_condition:
+            self._operation_condition.notify_all()
         if loop is None or thread is None:
             # The runtime has never been used, so no loop-bound work or consumer
             # exists to drain. Marking the assistant closed is sufficient.
@@ -295,6 +381,7 @@ class SensoryAssistant:
             loop.close()
 
     # ---- ingest (cheap, never blocks on a model call) ----
+    @_operation_guard
     def record(self, entry: dict[str, Any]) -> None:
         """Called for every processed signal that carries a label. Safe to call from the event loop."""
         if not entry.get("label"):
@@ -487,6 +574,8 @@ class SensoryAssistant:
 
     def _wake(self, reason: str, fresh: bool = False, force: bool = False) -> None:
         """Start a thought in a worker thread. ``force`` queues the request if one is already running (used for broken expectations)."""
+        if self._operations_closed:
+            return
         if self._thinking:
             if force:
                 self._owed.append((reason, fresh))
@@ -576,6 +665,7 @@ class SensoryAssistant:
         self.trigger.min_interval = self._base_interval * min(4.0, max(1.0, self.latency_ema / 4.0))
 
     # ---- sleep: while idle, old episodes are compressed into one summary line and the raw episodes are dropped ----
+    @_operation_guard
     def consolidate(self, older_than: float = 600.0, min_batch: int = 50) -> Optional[str]:
         now = self._clock()
         with self._lock:
@@ -597,6 +687,7 @@ class SensoryAssistant:
             self._last_consolidated = now
             return line
 
+    @_operation_guard
     def teach(self, name: str) -> dict[str, Any]:
         """The person names what is happening right now; System 1 will recognise it next time without the model."""
         if self.system1 is None:
@@ -648,6 +739,7 @@ class SensoryAssistant:
         return fp
 
     # ---- watches: what the model (or the user) asked the sensors to pay extra attention to ----
+    @_operation_guard
     def add_watch(self, phrase: str, by: str = "user") -> dict[str, Any]:
         """Register a watch. NSA-side limits apply to every requester: short plain phrases, at most ``MAX_WATCHES`` active, and a watch the
         model asked for expires after ``MODEL_WATCH_TTL`` seconds. A watch can only raise attention for matching labels; it cannot do anything else."""
@@ -668,6 +760,7 @@ class SensoryAssistant:
         self.watches[w["id"]] = w
         return {"accepted": True, **{k: w[k] for k in ("id", "phrase", "by", "expires")}}
 
+    @_operation_guard
     def remove_watch(self, watch_id: int) -> bool:
         return self.watches.pop(watch_id, None) is not None
 
@@ -748,6 +841,7 @@ class SensoryAssistant:
 
         return [f"{src}: " + ", ".join(part(src, lab, n) for lab, n in sorted(c.items(), key=lambda kv: -kv[1])[:5]) for src, c in by.items()]
 
+    @_operation_guard
     def think(self, reason: str, fresh: bool = False) -> Optional[dict[str, Any]]:
         """Write one short thought about what just happened and remember it. Called in a worker thread when the trigger fires."""
         started = time.perf_counter()
@@ -858,9 +952,13 @@ class SensoryAssistant:
             return None
         finally:
             self._thinking = False
-            if self._owed:
+            if self._owed and not self._operations_closed:
                 reason2, fresh2 = self._owed.popleft()
                 self._wake(reason2, fresh2)
+            elif self._operations_closed:
+                self._owed.clear()
+            with self._operation_condition:
+                self._operation_condition.notify_all()
 
     def _flush(self) -> None:
         while self._notes:
@@ -916,6 +1014,7 @@ class SensoryAssistant:
             except OSError:
                 pass
 
+    @_operation_guard
     def status(self) -> dict[str, Any]:
         self._poll_presence()
         self._run_due()
@@ -950,6 +1049,7 @@ class SensoryAssistant:
             out.append(self._line(self._open) + " (now)")
         return out[-self.recent_max:]
 
+    @_operation_guard
     def ask(self, question: str) -> dict[str, Any]:
         question = question.strip()
         started = time.perf_counter()
