@@ -4,6 +4,7 @@ import pytest
 
 from nsa.sensory.percepts import PerceptLibrary
 from nsa.server.context import TimescaleContext
+from nsa.server.assistant import ThoughtTrigger
 from nsa.server.expectations import ExpectationBook
 from nsa.server.presence import Presence
 from nsa.server.system1 import System1
@@ -79,6 +80,22 @@ def test_system1_snapshot_preserves_learned_prototypes_and_counters():
     assert restored.stats() == source.stats()
 
 
+
+def test_thought_trigger_snapshot_preserves_leak_and_refractory_state():
+    source = ThoughtTrigger(threshold=1.0, half_life=4.0, min_interval=10.0)
+    assert not source.drive(0.75, 10.0)
+    source.hold(25.0)
+    snapshot = source.snapshot()
+
+    restored = ThoughtTrigger()
+    restored.restore(snapshot)
+    assert restored.snapshot() == snapshot
+    assert restored.level(14.0) == pytest.approx(0.375)
+    assert restored.drive(0.3, 14.0) is False
+
+
+
+
 @pytest.mark.parametrize(
     "factory,mutator",
     [
@@ -87,6 +104,7 @@ def test_system1_snapshot_preserves_learned_prototypes_and_counters():
         (lambda: ExpectationBook(lambda: 0.0), lambda value: value.update({"next_id": -1})),
         (PerceptLibrary, lambda value: value.update({"percepts": [{"id": 1}]})),
         (System1, lambda value: value.update({"protos": []})),
+        (ThoughtTrigger, lambda value: value.update({"threshold": 0.0})),
     ],
 )
 def test_invalid_snapshot_restore_is_atomic(factory, mutator):
