@@ -79,7 +79,7 @@ _content_words = content_words
 def _operation_guard(method):
     @wraps(method)
     def guarded(self, *args, **kwargs):
-        with self._operation():
+        with self._operation(allow_closing=method.__name__ == "think"):
             return method(self, *args, **kwargs)
     return guarded
 
@@ -255,7 +255,7 @@ class SensoryAssistant:
         self._operations_closed = False
 
     @contextmanager
-    def _operation(self):
+    def _operation(self, *, allow_closing: bool = False):
         """Admit one outer application operation; nested calls share its admission."""
         depth = getattr(self._operation_local, "depth", 0)
         if depth:
@@ -268,7 +268,7 @@ class SensoryAssistant:
         with self._operation_condition:
             while self._checkpointing:
                 self._operation_condition.wait()
-            if self._operations_closed or self._assistant_closed:
+            if self._assistant_closed or (self._operations_closed and not allow_closing):
                 raise RuntimeError("sensory assistant is closing or closed")
             self._active_operations += 1
         self._operation_local.depth = 1
@@ -349,7 +349,13 @@ class SensoryAssistant:
                     self._operation_condition.wait()
                 return
             self._operations_closed = True
-            while self._active_operations:
+            # A scheduled-but-not-started due thought is inert and is cancelled
+            # on shutdown. A worker already launched is allowed to enter and drain.
+            if self._thinking and self._due is not None:
+                self._due = None
+                self._thinking = False
+            self._owed.clear()
+            while self._active_operations or self._thinking:
                 self._operation_condition.wait()
         with self._runtime_loop_lock:
             if self._assistant_closed:
@@ -568,6 +574,8 @@ class SensoryAssistant:
 
     def _wake(self, reason: str, fresh: bool = False, force: bool = False) -> None:
         """Start a thought in a worker thread. ``force`` queues the request if one is already running (used for broken expectations)."""
+        if self._operations_closed:
+            return
         if self._thinking:
             if force:
                 self._owed.append((reason, fresh))
@@ -944,9 +952,13 @@ class SensoryAssistant:
             return None
         finally:
             self._thinking = False
-            if self._owed:
+            if self._owed and not self._operations_closed:
                 reason2, fresh2 = self._owed.popleft()
                 self._wake(reason2, fresh2)
+            elif self._operations_closed:
+                self._owed.clear()
+            with self._operation_condition:
+                self._operation_condition.notify_all()
 
     def _flush(self) -> None:
         while self._notes:
