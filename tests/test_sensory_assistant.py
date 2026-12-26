@@ -450,3 +450,27 @@ def test_assistant_close_rejects_new_operations_and_waits_for_admitted_work():
     closer.join(2)
     assert not worker.is_alive() and not closer.is_alive()
     assert closed.is_set() and assistant._assistant_closed
+
+
+def test_assistant_close_waits_for_launched_thought_worker():
+    entered = threading.Event()
+    release = threading.Event()
+    closed = threading.Event()
+
+    class BlockingBackend(FakeBackend):
+        def generate(self, prompt, *, state=None, **kw):
+            entered.set()
+            assert release.wait(3)
+            return "Something moved."
+
+    assistant = SensoryAssistant(BlockingBackend(), autonomous=False)
+    assistant._wake("test thought", force=True)
+    assert entered.wait(2)
+
+    closer = threading.Thread(target=lambda: (assistant.close(), closed.set()))
+    closer.start()
+    assert not closed.wait(0.05)
+    release.set()
+    closer.join(3)
+    assert not closer.is_alive()
+    assert closed.is_set() and assistant._assistant_closed
