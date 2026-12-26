@@ -282,6 +282,8 @@ class SensoryAssistant:
     @contextmanager
     def _checkpoint_quiescence(self):
         """Pause new app operations and wait for admitted work before snapshotting."""
+        if getattr(self._operation_local, "depth", 0):
+            raise RuntimeError("assistant checkpoints cannot start inside an application operation")
         with self._operation_condition:
             if self._assistant_closed:
                 raise RuntimeError("sensory assistant is closed")
