@@ -215,7 +215,7 @@ class GoalStore:
         if self.path.is_file():
             try:
                 previous_checkpoint, previous_state, _ = self.load()
-            except (OSError, ValueError):
+            except (FileNotFoundError, ValueError):
                 previous_checkpoint = previous_state = None
             if (
                 previous_checkpoint is not None
