@@ -611,3 +611,89 @@ async def test_text_observation_uses_sensory_substrate_and_governed_workspace():
     assert "voice-like sound in the upper room" in cognition.state.observations
     assert runtime.lines_for("was there a voice?", 3) == ["voice-like sound in the upper room"]
     await runtime.close()
+
+
+def test_integrated_checkpoint_atomically_persists_versioned_application_domain(tmp_path):
+    canonical = CanonicalCCERuntime(CanonicalState())
+    cognition = GovernedCognitiveRuntime.local(InspectingModel())
+    path = str(tmp_path / "application.json")
+    runtime = IntegratedCognitiveRuntime.from_canonical_cce(
+        canonical, cognition, cognitive_dimension=4,
+    )
+    runner = runtime.create_persistent_runner(
+        PersistentGoal("assistant", "preserve application state"),
+        is_complete=lambda *_: False,
+        checkpoint_path=path,
+    )
+    application = {
+        "schema": "nsa.sensory-assistant.application.v1",
+        "episodes": [{"label": "person appeared", "count": 2}],
+        "counters": {"questions_answered": 3},
+    }
+    runner.checkpoint_writer = runtime.checkpoint_writer(
+        path, application_snapshot=lambda: application,
+    )
+
+    runner.checkpoint_writer(runner.checkpoint, cognition.state)
+    restored, checkpoint = IntegratedCognitiveRuntime.restore_local(
+        path, InspectingModel(), is_complete=lambda *_: False,
+    )
+
+    assert checkpoint == runner.checkpoint
+    assert restored.application_checkpoint_state == application
+    assert restored.application_checkpoint_state is not application
+    asyncio.run(restored.close())
+
+
+def test_integrated_application_checkpoint_rejects_non_json_and_unversioned_payload(tmp_path):
+    canonical = CanonicalCCERuntime(CanonicalState())
+    cognition = GovernedCognitiveRuntime.local(InspectingModel())
+    path = str(tmp_path / "invalid-application.json")
+    runtime = IntegratedCognitiveRuntime.from_canonical_cce(
+        canonical, cognition, cognitive_dimension=4,
+    )
+    runner = runtime.create_persistent_runner(
+        PersistentGoal("assistant", "preserve application state"),
+        is_complete=lambda *_: False,
+        checkpoint_path=path,
+    )
+    for payload in (
+        {"episodes": []},
+        {"schema": "nsa.test.v1", "invalid": float("nan")},
+        {"schema": "nsa.test.v1", "invalid": object()},
+    ):
+        runner.checkpoint_writer = runtime.checkpoint_writer(
+            path, application_snapshot=lambda payload=payload: payload,
+        )
+        with pytest.raises(ValueError, match="application snapshot"):
+            runner.checkpoint_writer(runner.checkpoint, cognition.state)
+
+
+def test_integrated_restore_rejects_explicit_null_application_payload(tmp_path):
+    import json
+
+    canonical = CanonicalCCERuntime(CanonicalState())
+    cognition = GovernedCognitiveRuntime.local(InspectingModel())
+    path = tmp_path / "null-application.json"
+    runtime = IntegratedCognitiveRuntime.from_canonical_cce(
+        canonical, cognition, cognitive_dimension=4,
+    )
+    runner = runtime.create_persistent_runner(
+        PersistentGoal("assistant", "preserve application state"),
+        is_complete=lambda *_: False,
+        checkpoint_path=str(path),
+    )
+    runner.checkpoint_writer = runtime.checkpoint_writer(
+        str(path),
+        application_snapshot=lambda: {"schema": "nsa.sensory-assistant.application.v1"},
+    )
+    runner.checkpoint_writer(runner.checkpoint, cognition.state)
+
+    document = json.loads(path.read_text(encoding="utf-8"))
+    document["governance"]["data"]["integrated"]["data"]["application"] = None
+    path.write_text(json.dumps(document), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="application checkpoint"):
+        IntegratedCognitiveRuntime.restore_local(
+            str(path), InspectingModel(), is_complete=lambda *_: False,
+        )

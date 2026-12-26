@@ -343,3 +343,11 @@ These tasks remain unchecked until implementation, tests, CI and evidence are me
 - Questions and autonomous thoughts now route through the same CognitiveModel adapter and governed proposal path. No assistant code calls the backend directly outside that adapter.
 - Added a dedicated event-loop bridge for the existing synchronous assistant API and a graceful close hook on API shutdown.
 - M5 remains open: episode segmentation, presence, expectation, watch and narrative state are still application-owned and need explicit checkpoint/restore semantics plus full behavior-parity tests.
+
+
+### 2026-12-26 — application checkpoint extension seam
+
+- Main at `631f44a8c5b233ff524fb1d02ca0cb324c65898e`; post-merge NSA tests, package build/isolated install and residency smoke all passed (runs `51945336540`, `51945336493`, `51945336588`).
+- Added an optional, versioned JSON application payload to the integrated GoalStore manifest. It is written under the existing canonical checkpoint guard and same atomic GoalStore replacement as canonical CCE, sensory and governed cognitive/goal state.
+- Restore accepts both the legacy integrated manifest and the extended manifest, validates/copies the optional application payload, and exposes it as `runtime.application_checkpoint_state`. Unversioned or non-finite/non-JSON payloads fail closed.
+- Added tests for application payload round-trip and invalid payload rejection. This is a persistence seam only: SensoryAssistant has not yet wired its full application state into it, and no M5 completion claim is made.
