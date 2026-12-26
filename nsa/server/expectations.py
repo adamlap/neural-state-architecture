@@ -143,7 +143,7 @@ class ExpectationBook:
             words = record["words"]
             if type(words) is not list or any(type(word) is not str for word in words) or len(set(words)) != len(words):
                 raise ValueError("invalid expectation words")
-            if type(record["negative"]) is not bool or record["status"] not in {"pending", "met", "violated"}:
+            if type(record["negative"]) is not bool or type(record["status"]) is not str or record["status"] not in {"pending", "met", "violated"}:
                 raise ValueError("invalid expectation status")
             for name in ("created", "deadline"):
                 value = record[name]
