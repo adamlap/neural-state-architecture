@@ -690,7 +690,7 @@ def test_integrated_restore_rejects_explicit_null_application_payload(tmp_path):
     runner.checkpoint_writer(runner.checkpoint, cognition.state)
 
     document = json.loads(path.read_text(encoding="utf-8"))
-    document["governance"]["integrated"]["application"] = None
+    document["governance"]["data"]["integrated"]["data"]["application"] = None
     path.write_text(json.dumps(document), encoding="utf-8")
 
     with pytest.raises(ValueError, match="application checkpoint"):
