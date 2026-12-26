@@ -332,10 +332,38 @@ class SensoryAssistant:
             "system1": self.system1 is not None,
         }
 
+    @staticmethod
+    def _validate_application_config(config: dict[str, Any]) -> dict[str, Any]:
+        import math
+
+        expected = {
+            "recent_seconds", "recent_max", "retrieve", "autonomous", "model_requests",
+            "think_min_interval", "habituate", "verify_every", "settle_seconds",
+            "habituation_threshold", "expectation_confirm", "summary_every", "system1",
+        }
+        if type(config) is not dict or set(config) != expected:
+            raise ValueError("invalid sensory assistant configuration snapshot")
+        for name in ("autonomous", "model_requests", "habituate", "system1"):
+            if type(config[name]) is not bool:
+                raise ValueError(f"invalid sensory assistant {name} configuration")
+        for name, minimum in (("recent_max", 1), ("retrieve", 1), ("verify_every", 1)):
+            if type(config[name]) is not int or config[name] < minimum:
+                raise ValueError(f"invalid sensory assistant {name} configuration")
+        for name in ("recent_seconds", "think_min_interval", "settle_seconds", "expectation_confirm", "summary_every"):
+            value = config[name]
+            if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
+                raise ValueError(f"invalid sensory assistant {name} configuration")
+        threshold = config["habituation_threshold"]
+        if type(threshold) not in (int, float) or not math.isfinite(threshold) or not 0 < threshold <= 1:
+            raise ValueError("invalid sensory assistant habituation threshold")
+        return dict(config)
+
     def application_snapshot(self) -> dict[str, Any]:
         """Return the complete, versioned application-owned assistant state."""
         import json
 
+        if (self._thinking and self._due is None) or self._owed:
+            raise RuntimeError("cannot snapshot assistant with in-flight or queued thought work")
         def episode(value):
             if value is None:
                 return None
@@ -419,8 +447,7 @@ class SensoryAssistant:
             "think_min_interval", "habituate", "verify_every", "settle_seconds",
             "habituation_threshold", "expectation_confirm", "summary_every", "system1",
         }
-        if type(config) is not dict or set(config) != expected_config:
-            raise ValueError("invalid sensory assistant configuration snapshot")
+        self._validate_application_config(config)
         if config != self._application_config():
             raise ValueError("sensory assistant configuration does not match checkpoint")
         expected_state = {
@@ -691,7 +718,6 @@ class SensoryAssistant:
         self.system1 = system1
         self._s1_streak = streak
         self._confirmed = deque(confirmed, maxlen=50)
-        self._base_interval = self._base_interval
         self.presence = presence
         self._presence_src = state["presence_src"]
         self._presence_discrete = state["presence_discrete"]
@@ -758,10 +784,8 @@ class SensoryAssistant:
             asyncio.run(runtime.close())
             raise ValueError("checkpoint does not contain sensory assistant application state")
         config = snapshot.get("config") if type(snapshot) is dict else None
-        if type(config) is not dict:
-            asyncio.run(runtime.close())
-            raise ValueError("checkpoint does not contain sensory assistant configuration")
         try:
+            config = cls._validate_application_config(config)
             assistant = cls(
                 backend, clock=clock, spawn=spawn, _runtime=runtime, **config,
             )
