@@ -244,7 +244,11 @@ class IntegratedCognitiveRuntime:
             "sensory_update_count", "sensory_events_processed",
             "sensory_batches_processed", "cognitive_revision",
         }
-        if type(manifest) is not dict or set(manifest) not in (required, required | {"application"}):
+        if (
+            type(manifest) is not dict
+            or not required.issubset(manifest)
+            or set(manifest) - (required | {"application", "canonical_trajectory"})
+        ):
             raise ValueError("invalid integrated checkpoint manifest")
         if manifest["schema"] != "nsa.integrated-runtime.checkpoint.v1":
             raise ValueError("unsupported integrated checkpoint manifest schema")
@@ -272,12 +276,15 @@ class IntegratedCognitiveRuntime:
                     "canonical hard-state authority is not restored from checkpoints; "
                     "supply an independently re-authorized canonical CCE"
                 )
-            if manifest["trajectory_length"] != 1:
-                raise ValueError(
-                    "canonical CCE trajectory journal is required to restore multi-step history"
-                )
             from nsa.cce import CanonicalCCERuntime
             canonical_cce = CanonicalCCERuntime(canonical_state)
+            if "canonical_trajectory" in manifest:
+                canonical_cce.restore_trajectory_snapshot(manifest["canonical_trajectory"])
+            elif manifest["trajectory_length"] != 1:
+                raise ValueError(
+                    "canonical CCE trajectory journal or embedded trajectory snapshot is required "
+                    "to restore multi-step history"
+                )
         else:
             if canonical_cce.pending_count or canonical_cce.recovery_required or canonical_cce.uncertain_intake_ids:
                 raise RuntimeError("cannot restore with pending or uncertain canonical CCE intake")
@@ -292,6 +299,11 @@ class IntegratedCognitiveRuntime:
                 or trajectory.latest.state_digest != manifest["trajectory_head_digest"]
             ):
                 raise ValueError("provided canonical CCE trajectory does not match checkpoint")
+            if (
+                "canonical_trajectory" in manifest
+                and canonical_cce.encode_trajectory_snapshot(trajectory) != manifest["canonical_trajectory"]
+            ):
+                raise ValueError("provided canonical CCE history does not match embedded checkpoint trajectory")
 
         sensory_manifest = manifest["sensory"]
         if type(sensory_manifest) is not dict or type(sensory_manifest.get("sensory")) is not dict:
@@ -384,6 +396,7 @@ class IntegratedCognitiveRuntime:
                 "canonical_revision": canonical_before.step,
                 "trajectory_length": len(trajectory.records),
                 "trajectory_head_digest": trajectory.latest.state_digest,
+                "canonical_trajectory": canonical.encode_trajectory_snapshot(trajectory),
                 "sensory": sensory_checkpoint,
                 "sensory_update_count": int(sensory_snapshot.update_count),
                 "sensory_events_processed": sensory_events,
