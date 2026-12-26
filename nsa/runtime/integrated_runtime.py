@@ -315,9 +315,10 @@ class IntegratedCognitiveRuntime:
         if runtime.sensory.sensory.batches_processed != manifest["sensory_batches_processed"]:
             raise ValueError("integrated checkpoint sensory batch count mismatch")
 
-        application_state = manifest.get("application")
-        if application_state is not None:
+        application_state = None
+        if "application" in manifest:
             import json
+            application_state = manifest["application"]
             if type(application_state) is not dict or not isinstance(application_state.get("schema"), str) or not application_state["schema"].strip():
                 raise ValueError("invalid integrated application checkpoint")
             try:
