@@ -543,3 +543,96 @@ def test_sensory_assistant_restore_fails_closed_on_corrupt_application_state(tmp
     with pytest.raises(ValueError, match="state snapshot fields"):
         SensoryAssistant.restore_local(FakeBackend(), path)
     assistant.close()
+
+
+def test_restored_assistant_preserves_normal_question_answering(tmp_path):
+    assistant = SensoryAssistant(
+        FakeBackend(), clock=lambda: 2.0, autonomous=False,
+    )
+    assistant.record(ev(1.0, "movement in the upper-left"))
+    assistant.record(ev(2.0, "still scene"))
+    path = str(tmp_path / "assistant-ask.json")
+    assistant.checkpoint_local(path)
+
+    backend = FakeBackend()
+    restored, _ = SensoryAssistant.restore_local(
+        backend, path, clock=lambda: 2.0,
+    )
+    result = restored.ask("What did you see?")
+    assert result["answer"].startswith("It saw movement")
+    assert "movement in the upper-left" in backend.prompts[-1]
+    assert restored.questions_answered == 1
+
+    assistant.close()
+    restored.close()
+
+
+def test_restored_assistant_preserves_backend_error_semantics(tmp_path):
+    assistant = SensoryAssistant(FakeBackend(), clock=lambda: 2.0, autonomous=False)
+    assistant.record(ev(1.0, "movement in the upper-left"))
+    assistant.record(ev(2.0, "still scene"))
+    path = str(tmp_path / "assistant-error.json")
+    assistant.checkpoint_local(path)
+
+    class OfflineBackend:
+        model = "offline"
+
+        def generate(self, prompt, *, state=None, **kw):
+            raise ConnectionError("backend unavailable")
+
+    restored, _ = SensoryAssistant.restore_local(
+        OfflineBackend(), path, clock=lambda: 2.0,
+    )
+    with pytest.raises(ConnectionError, match="backend unavailable"):
+        restored.ask("What did you see?")
+    assert restored.questions_answered == 0
+
+    assistant.close()
+    restored.close()
+
+
+def test_assistant_intake_remains_responsive_during_blocked_question_and_close_drains(tmp_path):
+    entered = threading.Event()
+    release = threading.Event()
+    closed = threading.Event()
+    answers = []
+
+    class BlockingBackend(FakeBackend):
+        def generate(self, prompt, *, state=None, **kw):
+            entered.set()
+            assert release.wait(4)
+            return "A blocked answer."
+
+    assistant = SensoryAssistant(BlockingBackend(), clock=lambda: 3.0, autonomous=False)
+    assistant.record(ev(1.0, "movement in the upper-left"))
+    assistant.record(ev(2.0, "still scene"))
+
+    asker = threading.Thread(target=lambda: answers.append(assistant.ask("What happened?")))
+    asker.start()
+    assert entered.wait(3)
+
+    intake = threading.Thread(target=lambda: assistant.record(ev(3.0, "lights brighter", discrete=True)))
+    intake.start()
+    intake.join(1)
+    assert not intake.is_alive()
+    assert len(assistant._pending) == 1
+
+    closer = threading.Thread(target=lambda: (assistant.close(), closed.set()))
+    closer.start()
+    with assistant._operation_condition:
+        assert assistant._operation_condition.wait_for(lambda: assistant._operations_closed, timeout=2)
+    assert not closed.is_set()
+
+    release.set()
+    asker.join(3)
+    closer.join(3)
+    assert not asker.is_alive() and not closer.is_alive()
+    assert answers and answers[0]["answer"] == "A blocked answer."
+    assert closed.is_set() and assistant.runtime.closed
+
+
+def test_assistant_close_without_started_loop_stops_integrated_runtime():
+    assistant = SensoryAssistant(FakeBackend(), autonomous=False)
+    assistant.close()
+    assert assistant.runtime.closed is True
+    assert assistant.runtime.sensory.lifecycle.value == "stopped"
