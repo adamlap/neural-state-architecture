@@ -164,6 +164,72 @@ class System1:
         self.protos.append(p)
         return p
 
+    def snapshot(self) -> dict:
+        """Return all learned and built-in prototypes in a versioned format."""
+        import json
+
+        records = []
+        for proto in self.protos:
+            record = {
+                "name": proto.name, "center": dict(proto.center), "radius": proto.radius,
+                "text": proto.text, "template": proto.template, "source": proto.source,
+                "count": proto.count, "wins": proto.wins, "meta": dict(proto.meta),
+            }
+            try:
+                json.dumps(record, allow_nan=False)
+            except (TypeError, ValueError) as exc:
+                raise ValueError("System 1 snapshot contains non-JSON data") from exc
+            records.append(record)
+        return {
+            "schema": "nsa.system1.v1", "margin": self.margin,
+            "max_learned": self.max_learned, "decisions": self.decisions,
+            "abstentions": self.abstentions, "protos": records,
+        }
+
+    def restore(self, snapshot: dict) -> None:
+        """Validate the complete prototype set before replacing live System 1 state."""
+        import math
+
+        expected = {"schema", "margin", "max_learned", "decisions", "abstentions", "protos"}
+        if type(snapshot) is not dict or set(snapshot) != expected or snapshot.get("schema") != "nsa.system1.v1":
+            raise ValueError("invalid System 1 snapshot schema")
+        margin, maximum = snapshot["margin"], snapshot["max_learned"]
+        decisions, abstentions, records = snapshot["decisions"], snapshot["abstentions"], snapshot["protos"]
+        if type(margin) not in (int, float) or not math.isfinite(margin) or margin < 0:
+            raise ValueError("invalid System 1 margin")
+        if type(maximum) is not int or maximum < 0 or type(decisions) is not int or decisions < 0 or type(abstentions) is not int or abstentions < 0:
+            raise ValueError("invalid System 1 counters")
+        if type(records) is not list:
+            raise ValueError("invalid System 1 prototype list")
+        fields = {"name", "center", "radius", "text", "template", "source", "count", "wins", "meta"}
+        restored = []
+        names = set()
+        for record in records:
+            if type(record) is not dict or set(record) != fields:
+                raise ValueError("invalid System 1 prototype fields")
+            if type(record["name"]) is not str or not record["name"] or record["name"] in names:
+                raise ValueError("invalid or duplicate System 1 prototype name")
+            names.add(record["name"])
+            center = record["center"]
+            if type(center) is not dict or any(key not in FEATURES or type(value) not in (int, float) or not math.isfinite(value) for key, value in center.items()):
+                raise ValueError("invalid System 1 prototype center")
+            if type(record["radius"]) not in (int, float) or not math.isfinite(record["radius"]) or record["radius"] <= 0:
+                raise ValueError("invalid System 1 prototype radius")
+            if type(record["text"]) is not str or (record["template"] is not None and type(record["template"]) is not str) or type(record["source"]) is not str:
+                raise ValueError("invalid System 1 prototype text")
+            if type(record["count"]) is not int or record["count"] < 0 or type(record["wins"]) is not int or record["wins"] < 0 or type(record["meta"]) is not dict:
+                raise ValueError("invalid System 1 prototype metadata")
+            restored.append(Proto(
+                record["name"], {key: float(value) for key, value in center.items()},
+                float(record["radius"]), record["text"], record["template"],
+                record["source"], record["count"], record["wins"], dict(record["meta"]),
+            ))
+        builtin_names = {proto.name for proto in BUILTINS}
+        if not builtin_names.issubset(names) or sum(proto.source != "builtin" for proto in restored) > maximum:
+            raise ValueError("System 1 snapshot omits built-ins or exceeds learned prototype capacity")
+        self.margin, self.max_learned = float(margin), maximum
+        self.decisions, self.abstentions, self.protos = decisions, abstentions, restored
+
     def stats(self) -> dict[str, Any]:
         return {"decisions": self.decisions, "abstentions": self.abstentions, "learned": [{"name": p.name, "text": p.text[:80], "source": p.source, "used": p.count} for p in self.protos if p.source != "builtin"]}
 
