@@ -667,3 +667,33 @@ def test_integrated_application_checkpoint_rejects_non_json_and_unversioned_payl
         )
         with pytest.raises(ValueError, match="application snapshot"):
             runner.checkpoint_writer(runner.checkpoint, cognition.state)
+
+
+def test_integrated_restore_rejects_explicit_null_application_payload(tmp_path):
+    import json
+
+    canonical = CanonicalCCERuntime(CanonicalState())
+    cognition = GovernedCognitiveRuntime.local(InspectingModel())
+    path = tmp_path / "null-application.json"
+    runtime = IntegratedCognitiveRuntime.from_canonical_cce(
+        canonical, cognition, cognitive_dimension=4,
+    )
+    runner = runtime.create_persistent_runner(
+        PersistentGoal("assistant", "preserve application state"),
+        is_complete=lambda *_: False,
+        checkpoint_path=str(path),
+    )
+    runner.checkpoint_writer = runtime.checkpoint_writer(
+        str(path),
+        application_snapshot=lambda: {"schema": "nsa.sensory-assistant.application.v1"},
+    )
+    runner.checkpoint_writer(runner.checkpoint, cognition.state)
+
+    document = json.loads(path.read_text(encoding="utf-8"))
+    document["governance"]["integrated"]["application"] = None
+    path.write_text(json.dumps(document), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="application checkpoint"):
+        IntegratedCognitiveRuntime.restore_local(
+            str(path), InspectingModel(), is_complete=lambda *_: False,
+        )
