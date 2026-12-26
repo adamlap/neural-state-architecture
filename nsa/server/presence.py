@@ -47,6 +47,49 @@ class Presence:
                 out.append((thing, what, t0))
         return out
 
+    def snapshot(self) -> dict:
+        """Return a versioned, JSON-safe snapshot of confirmed and tentative presence."""
+        return {
+            "schema": "nsa.presence.v1",
+            "appear_after": self.appear_after,
+            "leave_after": self.leave_after,
+            "veto_limit": self.veto_limit,
+            "state": dict(self.state),
+            "since": dict(self.since),
+            "candidate": {key: [value[0], value[1]] for key, value in self._candidate.items()},
+        }
+
+    def restore(self, snapshot: dict) -> None:
+        """Validate a complete snapshot before replacing live presence state."""
+        import math
+
+        expected = {"schema", "appear_after", "leave_after", "veto_limit", "state", "since", "candidate"}
+        if type(snapshot) is not dict or set(snapshot) != expected or snapshot.get("schema") != "nsa.presence.v1":
+            raise ValueError("invalid presence snapshot schema")
+        config = [snapshot[name] for name in ("appear_after", "leave_after", "veto_limit")]
+        if any(type(value) not in (int, float) or not math.isfinite(value) or value < 0 for value in config):
+            raise ValueError("invalid presence snapshot timing configuration")
+        state, since, candidate = snapshot["state"], snapshot["since"], snapshot["candidate"]
+        if type(state) is not dict or type(since) is not dict or type(candidate) is not dict:
+            raise ValueError("invalid presence snapshot maps")
+        if set(state) != set(since) or any(type(key) is not str or type(value) is not bool for key, value in state.items()):
+            raise ValueError("invalid confirmed presence state")
+        restored_since = {}
+        for key, value in since.items():
+            if type(key) is not str or type(value) not in (int, float) or not math.isfinite(value):
+                raise ValueError("invalid confirmed presence timestamp")
+            restored_since[key] = float(value)
+        restored_candidate = {}
+        for key, value in candidate.items():
+            if type(key) is not str or type(value) is not list or len(value) != 2:
+                raise ValueError("invalid tentative presence candidate")
+            event, timestamp = value
+            if event not in {"appeared", "left"} or type(timestamp) not in (int, float) or not math.isfinite(timestamp):
+                raise ValueError("invalid tentative presence candidate")
+            restored_candidate[key] = (event, float(timestamp))
+        self.appear_after, self.leave_after, self.veto_limit = map(float, config)
+        self.state, self.since, self._candidate = dict(state), restored_since, restored_candidate
+
     def present(self, now: float) -> list[tuple[str, float]]:
         """Things confirmed in view and for how many seconds."""
         return [(k, now - self.since[k]) for k, v in self.state.items() if v]
