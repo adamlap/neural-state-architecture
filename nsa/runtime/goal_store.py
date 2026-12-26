@@ -175,7 +175,7 @@ class GoalStore:
                 import msvcrt
 
                 if os.fstat(descriptor).st_size == 0:
-                    os.write(descriptor, b"\\0")
+                    os.write(descriptor, b"\0")
                 os.lseek(descriptor, 0, os.SEEK_SET)
                 try:
                     msvcrt.locking(descriptor, msvcrt.LK_NBLCK, 1)
