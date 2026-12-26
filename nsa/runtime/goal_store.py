@@ -5,6 +5,7 @@ import json
 import math
 import os
 import tempfile
+from contextlib import contextmanager
 from collections.abc import Mapping
 from pathlib import Path
 from types import UnionType
@@ -150,7 +151,59 @@ class GoalStore:
     def __init__(self, path: str | os.PathLike[str]) -> None:
         self.path = Path(path)
 
+    @property
+    def lock_path(self) -> Path:
+        """Persistent sidecar path used to coordinate writers across processes."""
+        return self.path.with_name(self.path.name + ".lock")
+
+    @contextmanager
+    def _writer_lock(self):
+        """Acquire a non-blocking OS advisory lock; never unlink the lock inode."""
+        self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        descriptor = os.open(self.lock_path, os.O_CREAT | os.O_RDWR, 0o600)
+        locked = False
+        try:
+            if os.name == "posix":
+                import fcntl
+
+                try:
+                    fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError as error:
+                    raise RuntimeError("another process is writing this checkpoint") from error
+                locked = True
+            elif os.name == "nt":
+                import msvcrt
+
+                if os.fstat(descriptor).st_size == 0:
+                    os.write(descriptor, b"\\0")
+                os.lseek(descriptor, 0, os.SEEK_SET)
+                try:
+                    msvcrt.locking(descriptor, msvcrt.LK_NBLCK, 1)
+                except OSError as error:
+                    raise RuntimeError("another process is writing this checkpoint") from error
+                locked = True
+            else:
+                raise RuntimeError("checkpoint writer locking is unsupported on this platform")
+            yield
+        finally:
+            if locked:
+                if os.name == "posix":
+                    import fcntl
+                    fcntl.flock(descriptor, fcntl.LOCK_UN)
+                elif os.name == "nt":
+                    import msvcrt
+                    os.lseek(descriptor, 0, os.SEEK_SET)
+                    msvcrt.locking(descriptor, msvcrt.LK_UNLCK, 1)
+            os.close(descriptor)
+
     def save(
+        self, checkpoint: PersistentGoalCheckpoint, state: CognitiveRuntimeState,
+        *, governance: dict | None = None,
+    ) -> None:
+        with self._writer_lock():
+            self._save_locked(checkpoint, state, governance=governance)
+
+    def _save_locked(
         self, checkpoint: PersistentGoalCheckpoint, state: CognitiveRuntimeState,
         *, governance: dict | None = None,
     ) -> None:
