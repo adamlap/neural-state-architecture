@@ -179,6 +179,8 @@ GoalStore(path).save(checkpoint, state, governance={"generation": "next"})
     entries = set(tmp_path.iterdir())
     assert file in entries and store.lock_path in entries
     assert len(entries - {file, store.lock_path}) == 1
+    store.save(checkpoint, state, governance={"generation": "after-crash"})
+    assert store.load() == (checkpoint, state, {"generation": "after-crash"})
 
 
 def test_process_crash_after_replace_recovers_complete_new_generation(tmp_path, checkpoint):
@@ -199,6 +201,8 @@ GoalStore(path).save(checkpoint, state, governance={"generation": "next"})
     assert result.returncode == 74
     # Rename is atomic: the visible file is one complete generation, never a mix.
     assert store.load() == (checkpoint, state, {"generation": "next"})
+    store.save(checkpoint, state, governance={"generation": "after-crash"})
+    assert store.load() == (checkpoint, state, {"generation": "after-crash"})
 
 
 def test_partial_temporary_write_preserves_previous_generation(tmp_path, checkpoint, monkeypatch):
