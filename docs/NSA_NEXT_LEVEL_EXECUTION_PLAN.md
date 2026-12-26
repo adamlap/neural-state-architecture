@@ -362,3 +362,12 @@ These tasks remain unchecked until implementation, tests, CI and evidence are me
 - PR #151 full NSA tests, focused SNM tests, CCE invariants, smoke/probe checks and package build passed. Post-merge main workflows are running.
 - M5 remains open: API behaviour parity for restored questions, blocked-model intake, backend errors and shutdown is the next test slice. The facade does not currently expose a general tool registry, so tool-grant parity is not claimed.
 - M4 remains open for crash-injection and broader interrupted-write/recovery evidence. No multi-process writer, exactly-once effect, rollback-resistance or authority-restoration claim is made.
+
+
+### 2026-12-26 — restart parity and crash-recovery validation
+
+- Merged PR #152: restored assistant API parity for ordinary questions and backend errors; verified sensor intake remains responsive during blocked inference; shutdown drains in-flight work and closes a restored runtime even if its loop was never started. Full NSA and package checks passed.
+- PR #153 adds process-crash injection at the checkpoint commit boundary: process exit after temp-file flush but before rename, and process exit after rename but before parent-directory fsync. It verifies recovery reads a complete prior or next generation, never a partial mixture, and ignores orphan temporary files.
+- PR #153 also tests partial temporary writes and makes POSIX directory metadata durability explicit by fsyncing the parent directory after atomic replacement.
+- These tests establish process-crash behavior on the CI filesystem, not hardware power-loss guarantees. Directory-fsync failure after rename is reported as an uncertain-durability outcome while the new complete generation remains visible.
+- Remaining M4 gates: cross-process writer exclusion, stale-generation/owner semantics, interrupted restore, rollback anchoring and authority refresh. Exactly-once external effects remain explicitly unsupported.

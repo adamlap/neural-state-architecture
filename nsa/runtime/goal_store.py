@@ -178,9 +178,26 @@ class GoalStore:
                 temporary.flush()
                 os.fsync(temporary.fileno())
             os.replace(temporary_path, self.path)
+            self._fsync_parent_directory()
         finally:
             if temporary_path is not None:
                 temporary_path.unlink(missing_ok=True)
+
+    def _fsync_parent_directory(self) -> None:
+        """Persist the rename metadata where the platform supports directory fsync.
+
+        A failure here means the new generation is already atomically visible but
+        its survival across sudden power loss is uncertain; the exception is
+        intentionally propagated so callers do not mistake it for durable success.
+        """
+        if os.name != "posix":
+            return
+        flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
+        descriptor = os.open(self.path.parent, flags)
+        try:
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
 
     def load(self) -> tuple[PersistentGoalCheckpoint, CognitiveRuntimeState, dict | None]:
         try:
