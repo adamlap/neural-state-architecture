@@ -6,7 +6,7 @@ import threading
 from contextlib import contextmanager
 from collections import deque
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from types import MappingProxyType
 from typing import Any, Callable
 
@@ -22,7 +22,7 @@ from nsa.cce.transaction import CognitiveTransaction, CognitiveTransactionEngine
 from nsa.cognition.interfaces import ActionCandidate
 from nsa.core.capabilities import CapabilityAuthority, CapabilityToken
 from nsa.core.state import CanonicalState, CognitiveStateUpdate
-from nsa.core.transition import state_digest
+from nsa.core.transition import TransitionReceipt, state_digest
 from nsa.cognition.system_one_runtime import SystemOneController
 
 
@@ -524,6 +524,131 @@ class CanonicalCCERuntime:
     def trajectory(self) -> TrajectorySnapshot:
         records = tuple(_snapshot_record(record) for record in self._transaction_engine.trajectory.records)
         return TrajectorySnapshot(records)
+
+    @staticmethod
+    def encode_trajectory_snapshot(trajectory: TrajectorySnapshot | CognitiveTrajectory) -> dict[str, Any]:
+        """Encode immutable trajectory records for an atomic integrated checkpoint."""
+        import json
+
+        records = []
+        for record in trajectory.records:
+            records.append({
+                "step": record.step,
+                "state_digest": record.state_digest,
+                "receipt": None if record.receipt is None else asdict(record.receipt),
+                "events": [{
+                    "kind": event.kind.value,
+                    "step": event.step,
+                    "event_id": event.event_id,
+                    "payload": _json_safe(event.payload, path="trajectory.event.payload"),
+                    "source": event.source,
+                    "timestamp": event.timestamp,
+                } for event in record.events],
+            })
+        snapshot = {"schema": "nsa.canonical-cce.trajectory.v1", "records": records}
+        try:
+            json.dumps(snapshot, allow_nan=False)
+        except (TypeError, ValueError, RecursionError) as exc:
+            raise ValueError("canonical trajectory is not finite JSON data") from exc
+        return snapshot
+
+    def restore_trajectory_snapshot(self, snapshot: dict[str, Any]) -> None:
+        """Restore a validated in-memory trajectory matching the already restored state."""
+        import math
+
+        if self._journal is not None or self._intake_journal is not None:
+            raise RuntimeError("journal-backed CCE runtimes must restore from their verified journal")
+        if type(snapshot) is not dict or set(snapshot) != {"schema", "records"} or snapshot.get("schema") != "nsa.canonical-cce.trajectory.v1":
+            raise ValueError("invalid canonical trajectory snapshot schema")
+        raw_records = snapshot["records"]
+        if type(raw_records) is not list or not raw_records or len(raw_records) > 1_000_000:
+            raise ValueError("invalid canonical trajectory record list")
+        receipt_fields = set(TransitionReceipt.__dataclass_fields__)
+        records: list[TrajectoryRecord] = []
+        event_ids: set[str] = set()
+        event_counter = 0
+        previous_step = -1
+        previous_digest: str | None = None
+        for index, raw in enumerate(raw_records):
+            if type(raw) is not dict or set(raw) != {"step", "state_digest", "receipt", "events"}:
+                raise ValueError(f"invalid canonical trajectory record {index}")
+            step, digest = raw["step"], raw["state_digest"]
+            if type(step) is not int or step < 0 or step < previous_step:
+                raise ValueError(f"invalid canonical trajectory step at record {index}")
+            if not isinstance(digest, str) or len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest):
+                raise ValueError(f"invalid canonical trajectory digest at record {index}")
+            raw_events = raw["events"]
+            if type(raw_events) is not list:
+                raise ValueError(f"invalid canonical trajectory events at record {index}")
+            events: list[CognitiveEvent] = []
+            for event_index, item in enumerate(raw_events):
+                if type(item) is not dict or set(item) != {"kind", "step", "event_id", "payload", "source", "timestamp"}:
+                    raise ValueError(f"invalid canonical trajectory event at record {index}, event {event_index}")
+                try:
+                    kind = EventKind(item["kind"])
+                except (TypeError, ValueError) as exc:
+                    raise ValueError(f"unknown canonical trajectory event kind at record {index}") from exc
+                event_step, event_id = item["step"], item["event_id"]
+                payload, source, timestamp = item["payload"], item["source"], item["timestamp"]
+                if type(event_step) is not int or not 0 <= event_step <= step:
+                    raise ValueError(f"invalid canonical trajectory event step at record {index}")
+                if type(event_id) is not str or not event_id or event_id in event_ids:
+                    raise ValueError(f"missing or duplicate canonical trajectory event ID at record {index}")
+                if type(payload) is not dict or (source is not None and type(source) is not str):
+                    raise ValueError(f"invalid canonical trajectory event payload at record {index}")
+                if type(timestamp) not in (int, float) or not math.isfinite(timestamp):
+                    raise ValueError(f"invalid canonical trajectory event timestamp at record {index}")
+                event_ids.add(event_id)
+                if event_id.startswith("evt-") and event_id.rsplit("-", 1)[-1].isdigit():
+                    event_counter = max(event_counter, int(event_id.rsplit("-", 1)[-1]))
+                events.append(CognitiveEvent(kind, event_step, event_id, payload, source, float(timestamp)))
+            raw_receipt = raw["receipt"]
+            receipt = None
+            if raw_receipt is not None:
+                if type(raw_receipt) is not dict or set(raw_receipt) != receipt_fields:
+                    raise ValueError(f"invalid canonical trajectory receipt at record {index}")
+                try:
+                    receipt = TransitionReceipt(**raw_receipt)
+                except (TypeError, ValueError) as exc:
+                    raise ValueError(f"invalid canonical trajectory receipt at record {index}") from exc
+                digest_fields = (receipt.source_digest, receipt.target_digest, receipt.proposal_digest)
+                if (
+                    type(receipt.action_id) is not str or not receipt.action_id
+                    or type(receipt.reason) is not str
+                    or type(receipt.committed) is not bool
+                    or type(receipt.step) is not int or receipt.step != step
+                    or type(receipt.timestamp) not in (int, float) or not math.isfinite(receipt.timestamp)
+                    or any(type(value) is not str or len(value) != 64 or any(ch not in "0123456789abcdef" for ch in value) for value in digest_fields)
+                    or receipt.target_digest != digest
+                ):
+                    raise ValueError(f"invalid canonical trajectory receipt data at record {index}")
+                if previous_digest is not None:
+                    if receipt.source_digest != previous_digest:
+                        raise ValueError(f"canonical trajectory receipt source mismatch at record {index}")
+                    if receipt.committed and step != previous_step + 1:
+                        raise ValueError(f"canonical trajectory committed step mismatch at record {index}")
+                    if not receipt.committed and (step != previous_step or receipt.target_digest != receipt.source_digest):
+                        raise ValueError(f"canonical trajectory rejected receipt changed state at record {index}")
+            records.append(TrajectoryRecord(step, digest, receipt, tuple(events)))
+            previous_step, previous_digest = step, digest
+
+        trajectory = CognitiveTrajectory.from_records(records)
+        current_state = self._transaction_engine.state
+        if trajectory.latest.step != current_state.step or trajectory.latest.state_digest != state_digest(current_state):
+            raise ValueError("canonical trajectory head does not match restored state")
+        if not self._operation_lock.acquire(blocking=False):
+            raise ConcurrentTransitionError("cannot restore trajectory while a CCE transition is active")
+        try:
+            with self._pending_lock:
+                if self._pending or self._recovery_required:
+                    raise PendingIntakeError("cannot restore trajectory with pending or uncertain CCE intake")
+                self._transaction_engine.trajectory = trajectory
+                self._async_transaction_engine.trajectory = trajectory
+                self._transaction_engine._event_counter = event_counter
+                self._async_transaction_engine._event_counter = event_counter
+                self._sync_engine_views(current_state)
+        finally:
+            self._operation_lock.release()
 
     @property
     def engine(self) -> CCESchedulerView:
