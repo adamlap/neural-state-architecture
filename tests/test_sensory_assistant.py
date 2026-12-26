@@ -474,3 +474,72 @@ def test_assistant_close_waits_for_launched_thought_worker():
     closer.join(3)
     assert not closer.is_alive()
     assert closed.is_set() and assistant._assistant_closed
+
+
+def test_sensory_assistant_checkpoint_restores_full_application_and_canonical_history(tmp_path):
+    now = [105.0]
+    assistant = SensoryAssistant(
+        FakeBackend(), clock=lambda: now[0], autonomous=False, system1=True,
+        summary_every=45.0, model_requests=True, habituate=True,
+    )
+    assistant.record(ev(100.0, "movement in the upper-left"))
+    assistant.record(ev(102.0, "still scene"))
+    assistant.add_watch("person appeared", by="user")
+    assert assistant.expectations.add("person appeared within 30 seconds", by="user")["accepted"]
+    assistant.presence.observe("person appeared", 103.0)
+    assistant.percepts.add({"wave": 1.0, "local": 0.2}, "a familiar wave", now=103.0)
+    assistant.system1.learn(
+        {"wave": 1.0, "local": 0.2}, "A familiar wave.", "user", name="wave_seen",
+    )
+    assistant.trigger.drive(0.4, 104.0)
+    assistant._pending.append(ev(104.5, "movement in the centre"))
+    assistant._notes.append("[00:01:44] expectation pending: person appeared")
+    assistant._pending_events.append({"t": 104.0, "kind": "appeared", "label": "person appeared"})
+    assistant._due = (110.0, "scheduled observation", False)
+    assistant._thinking = True
+
+    path = str(tmp_path / "assistant.json")
+    checkpoint = assistant.checkpoint_local(path)
+    restored, restored_checkpoint = SensoryAssistant.restore_local(
+        FakeBackend(), path, clock=lambda: now[0],
+    )
+
+    assert restored_checkpoint == checkpoint
+    assert restored.application_snapshot() == assistant.application_snapshot()
+    assert len(restored.canonical_cce.trajectory.records) == len(assistant.canonical_cce.trajectory.records)
+    assert restored.canonical_cce.trajectory.latest.state_digest == assistant.canonical_cce.trajectory.latest.state_digest
+
+    # Sensor evidence can continue after a checkpoint; the next generation must
+    # pair the updated cognitive revision with the same controller identity.
+    now[0] = 106.0
+    assistant.record(ev(106.0, "lights brighter", discrete=True))
+    second_checkpoint = assistant.checkpoint_local(path)
+    restored_again, second_restored_checkpoint = SensoryAssistant.restore_local(
+        FakeBackend(), path, clock=lambda: now[0],
+    )
+    assert second_restored_checkpoint == second_checkpoint
+    assert restored_again.application_snapshot() == assistant.application_snapshot()
+    assert restored_again.canonical_cce.trajectory.latest.state_digest == assistant.canonical_cce.trajectory.latest.state_digest
+
+    assistant.close()
+    restored.close()
+    restored_again.close()
+
+
+def test_sensory_assistant_restore_fails_closed_on_corrupt_application_state(tmp_path):
+    import json
+
+    assistant = SensoryAssistant(FakeBackend(), autonomous=False)
+    assistant.record(ev(1.0, "movement in the upper-left"))
+    path = str(tmp_path / "assistant-corrupt.json")
+    assistant.checkpoint_local(path)
+
+    document = json.loads(open(path, encoding="utf-8").read())
+    document["governance"]["data"]["integrated"]["data"]["application"]["data"]["state"]["data"]["episodes"] = []
+    # Keep the encoded payload structurally valid but break its schema.
+    document["governance"]["data"]["integrated"]["data"]["application"]["data"]["state"]["data"]["unexpected"] = True
+    open(path, "w", encoding="utf-8").write(json.dumps(document))
+
+    with pytest.raises(ValueError, match="state snapshot fields"):
+        SensoryAssistant.restore_local(FakeBackend(), path)
+    assistant.close()
