@@ -240,7 +240,7 @@ def test_partial_temporary_write_preserves_previous_generation(tmp_path, checkpo
     with pytest.raises(OSError, match="partial write"):
         store.save(checkpoint, state, governance={"generation": "next"})
     assert store.load() == (checkpoint, state, previous)
-    assert list(tmp_path.iterdir()) == [file]
+    assert set(tmp_path.iterdir()) == {file, store.lock_path}
 
 
 def test_directory_fsync_failure_reports_uncertain_durability_after_atomic_replace(
