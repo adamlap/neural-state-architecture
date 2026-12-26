@@ -553,6 +553,7 @@ def test_restored_assistant_preserves_normal_question_answering(tmp_path):
     assistant.record(ev(2.0, "still scene"))
     path = str(tmp_path / "assistant-ask.json")
     assistant.checkpoint_local(path)
+    assert assistant.runtime._persistent_runner is None
 
     backend = FakeBackend()
     restored, _ = SensoryAssistant.restore_local(
