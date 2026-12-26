@@ -536,9 +536,12 @@ def test_integrated_checkpoint_restore_reconstructs_all_quiescent_domains(tmp_pa
     )
     assert one_shot_checkpoint == checkpoint
     assert one_shot._persistent_runner is None
-    result = asyncio.run(one_shot.step([], task="answer one-shot question"))
-    assert result.cognition is not None
-    asyncio.run(one_shot.close())
+    async def exercise_one_shot():
+        result = await one_shot.step([], task="answer one-shot question")
+        assert result.cognition is not None
+        await one_shot.close()
+
+    asyncio.run(exercise_one_shot())
 
 
 def test_integrated_restore_requires_canonical_history_and_rejects_running_goal(tmp_path):
