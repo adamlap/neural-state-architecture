@@ -295,3 +295,36 @@ with store._writer_lock():
     # sidecar inode is reused so there is no unlink/recreate race.
     store.save(checkpoint, state, governance={"generation": "after-exit"})
     assert store.load() == (checkpoint, state, {"generation": "after-exit"})
+
+
+@pytest.mark.parametrize("stale_dimension", ["revision", "cycles"])
+def test_stale_checkpoint_writer_cannot_replace_newer_generation(
+    tmp_path, checkpoint, stale_dimension,
+):
+    from dataclasses import replace as dataclass_replace
+
+    file = tmp_path / "goal.json"
+    store = GoalStore(file)
+    if stale_dimension == "revision":
+        current_state = dataclass_replace(
+            CognitiveRuntimeState(), revision=2, active_task="check", cycle_count=2,
+        )
+        current_checkpoint = dataclass_replace(
+            checkpoint, status="paused", last_revision=2,
+        )
+        stale_state = CognitiveRuntimeState()
+        stale_checkpoint = checkpoint
+    else:
+        current_state = dataclass_replace(
+            CognitiveRuntimeState(), revision=1, active_task="check", cycle_count=1,
+        )
+        current_checkpoint = dataclass_replace(
+            checkpoint, status="paused", total_cycles=2, last_revision=1,
+        )
+        stale_state = current_state
+        stale_checkpoint = dataclass_replace(checkpoint, last_revision=1)
+
+    store.save(current_checkpoint, current_state)
+    with pytest.raises(ValueError, match="stale checkpoint generation"):
+        store.save(stale_checkpoint, stale_state)
+    assert store.load() == (current_checkpoint, current_state, None)
