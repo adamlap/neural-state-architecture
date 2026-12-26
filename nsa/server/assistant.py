@@ -256,6 +256,7 @@ class SensoryAssistant:
         self.summaries: deque[str] = deque(maxlen=50)
         self._last_consolidated = 0.0
         self._spawn = spawn or (lambda fn: threading.Thread(target=fn, daemon=True, name="nsa-thought").start())
+        self._assistant_goal_checkpoint = None
         self._operation_condition = threading.Condition()
         self._operation_local = threading.local()
         self._active_operations = 0
@@ -736,18 +737,39 @@ class SensoryAssistant:
         """Atomically persist the integrated runtime and all assistant-owned state."""
         with self._checkpoint_quiescence():
             runner = self.runtime._persistent_runner
+            created_for_checkpoint = runner is None
+            checkpoint_seed = self._assistant_goal_checkpoint
             if runner is None:
+                if checkpoint_seed is not None:
+                    from dataclasses import replace
+                    if checkpoint_seed.status == "running":
+                        raise RuntimeError("cannot checkpoint a running assistant goal")
+                    if self.cognition.state.revision < checkpoint_seed.last_revision:
+                        raise ValueError("assistant runtime revision precedes its saved goal checkpoint")
+                    checkpoint_seed = replace(
+                        checkpoint_seed,
+                        last_revision=self.cognition.state.revision,
+                        updated_at=float(time.time()),
+                    )
                 runner = self.runtime.create_persistent_runner(
                     PersistentGoal("sensory-assistant", "resume sensory assistant"),
                     is_complete=lambda *_: False,
                     checkpoint_path=path,
+                    checkpoint=checkpoint_seed,
                 )
-            checkpoint = runner.synchronize_checkpoint_revision(self.cognition.state)
-            writer = self.runtime.checkpoint_writer(
-                path, application_snapshot=self.application_snapshot,
-            )
-            writer(checkpoint, self.cognition.state)
-            return checkpoint
+            try:
+                checkpoint = runner.synchronize_checkpoint_revision(self.cognition.state)
+                writer = self.runtime.checkpoint_writer(
+                    path, application_snapshot=self.application_snapshot,
+                )
+                writer(checkpoint, self.cognition.state)
+                self._assistant_goal_checkpoint = checkpoint
+                return checkpoint
+            finally:
+                # The assistant uses one-shot governed tasks for questions; the
+                # checkpoint-only goal must not turn those into persistent runs.
+                if created_for_checkpoint and self.runtime._persistent_runner is runner:
+                    self.runtime._persistent_runner = None
 
     @classmethod
     def restore_local(
@@ -776,6 +798,7 @@ class SensoryAssistant:
             operating_options=operating_options,
             runner_options=runner_options,
             cognition_options=cognition_options,
+            attach_persistent_runner=False,
             **integrated_options,
         )
         snapshot = runtime.application_checkpoint_state
@@ -789,6 +812,7 @@ class SensoryAssistant:
                 backend, clock=clock, spawn=spawn, _runtime=runtime, **config,
             )
             assistant.restore_application_snapshot(snapshot)
+            assistant._assistant_goal_checkpoint = checkpoint
         except Exception:
             asyncio.run(runtime.close())
             raise
@@ -844,6 +868,15 @@ class SensoryAssistant:
             self._owed.clear()
             while self._active_operations or self._thinking:
                 self._operation_condition.wait()
+        # Flush queued observations and close the final episode before the
+        # integrated runtime is marked closed. This also starts its loop when
+        # a never-queried assistant still has buffered sensor state.
+        try:
+            with self._lock:
+                self._flush()
+                self._close_open()
+        except Exception as exc:
+            self._log("close_flush_error", error=str(exc))
         with self._runtime_loop_lock:
             if self._assistant_closed:
                 return
@@ -854,8 +887,15 @@ class SensoryAssistant:
         with self._operation_condition:
             self._operation_condition.notify_all()
         if loop is None or thread is None:
-            # The runtime has never been used, so no loop-bound work or consumer
-            # exists to drain. Marking the assistant closed is sufficient.
+            # A restored assistant can own a persistent runtime before its
+            # dedicated loop has started. Close that runtime on the caller's
+            # loop when present, or a short-lived loop otherwise.
+            try:
+                running_loop = asyncio.get_running_loop()
+            except RuntimeError:
+                asyncio.run(self.runtime.close())
+            else:
+                running_loop.create_task(self.runtime.close())
             return
         try:
             if loop.is_running():

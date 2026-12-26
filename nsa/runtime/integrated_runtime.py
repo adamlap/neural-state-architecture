@@ -218,6 +218,7 @@ class IntegratedCognitiveRuntime:
         operating_options: dict | None = None,
         runner_options: dict | None = None,
         cognition_options: dict | None = None,
+        attach_persistent_runner: bool = True,
         **integrated_options,
     ) -> tuple["IntegratedCognitiveRuntime", PersistentGoalCheckpoint]:
         """Restore a coordinated local checkpoint or fail closed on partial state."""
@@ -225,6 +226,10 @@ class IntegratedCognitiveRuntime:
             raise ValueError("restore constructs the persistent runner from the checkpoint")
         runner_options = dict(runner_options or {})
         cognition_options = dict(cognition_options or {})
+        if type(attach_persistent_runner) is not bool:
+            raise TypeError("attach_persistent_runner must be boolean")
+        if not attach_persistent_runner and runner_options:
+            raise ValueError("runner_options require attach_persistent_runner=True")
         if "allow_integrated_checkpoint" in cognition_options:
             raise ValueError("integrated checkpoint restore is controlled by this runtime")
         if {"checkpoint", "checkpoint_writer", "is_complete", "goal"} & set(runner_options):
@@ -339,13 +344,14 @@ class IntegratedCognitiveRuntime:
                 raise ValueError("integrated application checkpoint is not finite JSON data") from exc
         runtime.application_checkpoint_state = application_state
 
-        runtime.create_persistent_runner(
-            checkpoint.goal,
-            is_complete=is_complete,
-            checkpoint_path=path,
-            checkpoint=checkpoint,
-            **runner_options,
-        )
+        if attach_persistent_runner:
+            runtime.create_persistent_runner(
+                checkpoint.goal,
+                is_complete=is_complete,
+                checkpoint_path=path,
+                checkpoint=checkpoint,
+                **runner_options,
+            )
         return runtime, checkpoint
 
     def checkpoint_writer(self, path: str, *, application_snapshot=None):
