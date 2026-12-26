@@ -509,8 +509,21 @@ def test_sensory_assistant_checkpoint_restores_full_application_and_canonical_hi
     assert len(restored.canonical_cce.trajectory.records) == len(assistant.canonical_cce.trajectory.records)
     assert restored.canonical_cce.trajectory.latest.state_digest == assistant.canonical_cce.trajectory.latest.state_digest
 
+    # Sensor evidence can continue after a checkpoint; the next generation must
+    # pair the updated cognitive revision with the same controller identity.
+    now[0] = 106.0
+    assistant.record(ev(106.0, "lights brighter", discrete=True))
+    second_checkpoint = assistant.checkpoint_local(path)
+    restored_again, second_restored_checkpoint = SensoryAssistant.restore_local(
+        FakeBackend(), path, clock=lambda: now[0],
+    )
+    assert second_restored_checkpoint == second_checkpoint
+    assert restored_again.application_snapshot() == assistant.application_snapshot()
+    assert restored_again.canonical_cce.trajectory.latest.state_digest == assistant.canonical_cce.trajectory.latest.state_digest
+
     assistant.close()
     restored.close()
+    restored_again.close()
 
 
 def test_sensory_assistant_restore_fails_closed_on_corrupt_application_state(tmp_path):
