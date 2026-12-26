@@ -226,6 +226,10 @@ class IntegratedCognitiveRuntime:
             raise ValueError("restore constructs the persistent runner from the checkpoint")
         runner_options = dict(runner_options or {})
         cognition_options = dict(cognition_options or {})
+        if type(attach_persistent_runner) is not bool:
+            raise TypeError("attach_persistent_runner must be boolean")
+        if not attach_persistent_runner and runner_options:
+            raise ValueError("runner_options require attach_persistent_runner=True")
         if "allow_integrated_checkpoint" in cognition_options:
             raise ValueError("integrated checkpoint restore is controlled by this runtime")
         if {"checkpoint", "checkpoint_writer", "is_complete", "goal"} & set(runner_options):
@@ -348,8 +352,6 @@ class IntegratedCognitiveRuntime:
                 checkpoint=checkpoint,
                 **runner_options,
             )
-        elif runner_options:
-            raise ValueError("runner_options require attach_persistent_runner=True")
         return runtime, checkpoint
 
     def checkpoint_writer(self, path: str, *, application_snapshot=None):
