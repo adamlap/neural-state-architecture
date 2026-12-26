@@ -41,6 +41,40 @@ class TimescaleContext:
     def _word(f: float) -> str:
         return "calm" if f < 0.05 else "light" if f < 0.25 else "busy" if f < 0.6 else "very busy"
 
+    def snapshot(self) -> dict:
+        """Return bounded activity windows and event counts in a versioned format."""
+        return {
+            "schema": "nsa.timescale-context.v1",
+            "active": list(self._active),
+            "events": [[timestamp, label] for timestamp, label in self._events],
+            "first": self._first,
+        }
+
+    def restore(self, snapshot: dict) -> None:
+        """Validate and restore the bounded timescale history."""
+        import math
+
+        if type(snapshot) is not dict or set(snapshot) != {"schema", "active", "events", "first"} or snapshot.get("schema") != "nsa.timescale-context.v1":
+            raise ValueError("invalid timescale context snapshot schema")
+        active, events, first = snapshot["active"], snapshot["events"], snapshot["first"]
+        if type(active) is not list or len(active) > 4000 or any(type(value) is not int for value in active):
+            raise ValueError("invalid timescale active-second history")
+        if type(events) is not list or len(events) > 2000:
+            raise ValueError("invalid timescale event history")
+        restored_events = []
+        for item in events:
+            if type(item) is not list or len(item) != 2:
+                raise ValueError("invalid timescale event")
+            timestamp, label = item
+            if type(timestamp) not in (int, float) or not math.isfinite(timestamp) or type(label) is not str:
+                raise ValueError("invalid timescale event")
+            restored_events.append((float(timestamp), label))
+        if first is not None and (type(first) not in (int, float) or not math.isfinite(first)):
+            raise ValueError("invalid timescale first timestamp")
+        self._active = deque(active, maxlen=4000)
+        self._events = deque(restored_events, maxlen=2000)
+        self._first = None if first is None else float(first)
+
     def summary(self, now: float) -> list[str]:
         if self._first is None:
             return []
