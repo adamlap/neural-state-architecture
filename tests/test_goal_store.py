@@ -152,7 +152,7 @@ def test_atomic_private_replace(tmp_path, checkpoint, monkeypatch, operation):
     monkeypatch.setattr(os, operation, interrupt)
     with pytest.raises(OSError, match="interrupted"):
         store.save(checkpoint, state, governance={"new": True})
-    assert list(tmp_path.iterdir()) == [file]
+    assert set(tmp_path.iterdir()) == {file, store.lock_path}
     assert store.load() == (checkpoint, state, None)
 
 def test_process_crash_before_replace_keeps_previous_generation_and_ignores_orphan(tmp_path, checkpoint):
@@ -176,7 +176,11 @@ GoalStore(path).save(checkpoint, state, governance={"generation": "next"})
     # A leftover temporary file is harmless: recovery reads only the committed path.
     assert store.load() == (checkpoint, state, previous)
     assert file.read_text(encoding="utf-8")
-    assert len(list(tmp_path.iterdir())) == 2
+    entries = set(tmp_path.iterdir())
+    assert file in entries and store.lock_path in entries
+    assert len(entries - {file, store.lock_path}) == 1
+    store.save(checkpoint, state, governance={"generation": "after-crash"})
+    assert store.load() == (checkpoint, state, {"generation": "after-crash"})
 
 
 def test_process_crash_after_replace_recovers_complete_new_generation(tmp_path, checkpoint):
@@ -197,6 +201,8 @@ GoalStore(path).save(checkpoint, state, governance={"generation": "next"})
     assert result.returncode == 74
     # Rename is atomic: the visible file is one complete generation, never a mix.
     assert store.load() == (checkpoint, state, {"generation": "next"})
+    store.save(checkpoint, state, governance={"generation": "after-crash"})
+    assert store.load() == (checkpoint, state, {"generation": "after-crash"})
 
 
 def test_partial_temporary_write_preserves_previous_generation(tmp_path, checkpoint, monkeypatch):
@@ -238,7 +244,7 @@ def test_partial_temporary_write_preserves_previous_generation(tmp_path, checkpo
     with pytest.raises(OSError, match="partial write"):
         store.save(checkpoint, state, governance={"generation": "next"})
     assert store.load() == (checkpoint, state, previous)
-    assert list(tmp_path.iterdir()) == [file]
+    assert set(tmp_path.iterdir()) == {file, store.lock_path}
 
 
 def test_directory_fsync_failure_reports_uncertain_durability_after_atomic_replace(
@@ -258,3 +264,71 @@ def test_directory_fsync_failure_reports_uncertain_durability_after_atomic_repla
     # The new file is already atomically visible, but its power-loss durability
     # was not confirmed. Recovery must still decode a complete generation.
     assert store.load() == (checkpoint, state, {"generation": "next"})
+
+
+def test_goal_store_rejects_concurrent_process_writer_and_recovers_lock_after_exit(
+    tmp_path, checkpoint,
+):
+    import time
+
+    file = tmp_path / "goal.json"
+    store = GoalStore(file)
+    state = CognitiveRuntimeState()
+    store.save(checkpoint, state, governance={"generation": "initial"})
+    ready = tmp_path / "writer-ready"
+
+    script = """
+import pathlib, sys, time
+from nsa.runtime.goal_store import GoalStore
+store = GoalStore(sys.argv[1])
+with store._writer_lock():
+    pathlib.Path(sys.argv[2]).write_text("locked")
+    time.sleep(2)
+"""
+    process = subprocess.Popen([sys.executable, "-B", "-c", script, str(file), str(ready)])
+    try:
+        deadline = time.monotonic() + 10
+        while not ready.exists() and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert ready.exists(), "writer subprocess did not acquire its lock"
+        with pytest.raises(RuntimeError, match="another process is writing"):
+            store.save(checkpoint, state, governance={"generation": "contended"})
+    finally:
+        process.wait(timeout=10)
+    # OS advisory locks are released by process death/exit; the persistent
+    # sidecar inode is reused so there is no unlink/recreate race.
+    store.save(checkpoint, state, governance={"generation": "after-exit"})
+    assert store.load() == (checkpoint, state, {"generation": "after-exit"})
+
+
+@pytest.mark.parametrize("stale_dimension", ["revision", "cycles"])
+def test_stale_checkpoint_writer_cannot_replace_newer_generation(
+    tmp_path, checkpoint, stale_dimension,
+):
+    from dataclasses import replace as dataclass_replace
+
+    file = tmp_path / "goal.json"
+    store = GoalStore(file)
+    if stale_dimension == "revision":
+        current_state = dataclass_replace(
+            CognitiveRuntimeState(), revision=2, active_task="check", cycle_count=2,
+        )
+        current_checkpoint = dataclass_replace(
+            checkpoint, status="paused", last_revision=2,
+        )
+        stale_state = CognitiveRuntimeState()
+        stale_checkpoint = checkpoint
+    else:
+        current_state = dataclass_replace(
+            CognitiveRuntimeState(), revision=1, active_task="check", cycle_count=1,
+        )
+        current_checkpoint = dataclass_replace(
+            checkpoint, status="paused", total_cycles=2, last_revision=1,
+        )
+        stale_state = current_state
+        stale_checkpoint = dataclass_replace(checkpoint, last_revision=1)
+
+    store.save(current_checkpoint, current_state)
+    with pytest.raises(ValueError, match="stale checkpoint generation"):
+        store.save(stale_checkpoint, stale_state)
+    assert store.load() == (current_checkpoint, current_state, None)
