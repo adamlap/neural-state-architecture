@@ -239,3 +239,18 @@ current assistant facade does not expose a general tool registry, so read-only/d
 tool parity is not claimed. M4 remains open pending crash-injection and interrupted
 write/recovery evidence. The implementation does not claim multi-process writers,
 exactly-once effects or rollback resistance.
+
+
+## Restart parity and crash recovery (2026-12-26)
+
+PR #152 completes an additional restored-assistant parity slice: normal questions,
+backend exceptions, continued sensor intake while inference is blocked, graceful
+shutdown draining, and shutdown before an assistant event loop has been created.
+The full NSA and package workflows passed before merge.
+
+PR #153 adds subprocess crash injection on both sides of the atomic rename boundary,
+partial-write failure coverage, orphan-temp recovery checks and POSIX parent-directory
+fsync after replacement. This validates complete-generation recovery on the CI
+filesystem. It does not prove hardware power-loss durability, cross-process writer
+serialization, rollback resistance, or exactly-once external effects. Those remain
+open M4 acceptance criteria.
