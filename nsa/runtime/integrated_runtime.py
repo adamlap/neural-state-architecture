@@ -191,6 +191,8 @@ class IntegratedCognitiveRuntime:
         self._active_operations = 0
         self._closing = False
         self._closed = False
+        # Optional application-domain payload restored from the same atomic GoalStore generation.
+        self.application_checkpoint_state: dict | None = None
 
     @property
     def closed(self) -> bool:
@@ -242,7 +244,7 @@ class IntegratedCognitiveRuntime:
             "sensory_update_count", "sensory_events_processed",
             "sensory_batches_processed", "cognitive_revision",
         }
-        if type(manifest) is not dict or set(manifest) != required:
+        if type(manifest) is not dict or set(manifest) not in (required, required | {"application"}):
             raise ValueError("invalid integrated checkpoint manifest")
         if manifest["schema"] != "nsa.integrated-runtime.checkpoint.v1":
             raise ValueError("unsupported integrated checkpoint manifest schema")
@@ -313,6 +315,17 @@ class IntegratedCognitiveRuntime:
         if runtime.sensory.sensory.batches_processed != manifest["sensory_batches_processed"]:
             raise ValueError("integrated checkpoint sensory batch count mismatch")
 
+        application_state = manifest.get("application")
+        if application_state is not None:
+            import json
+            if type(application_state) is not dict or not isinstance(application_state.get("schema"), str) or not application_state["schema"].strip():
+                raise ValueError("invalid integrated application checkpoint")
+            try:
+                application_state = json.loads(json.dumps(application_state, allow_nan=False))
+            except (TypeError, ValueError, RecursionError) as exc:
+                raise ValueError("integrated application checkpoint is not finite JSON data") from exc
+        runtime.application_checkpoint_state = application_state
+
         runtime.create_persistent_runner(
             checkpoint.goal,
             is_complete=is_complete,
@@ -322,7 +335,7 @@ class IntegratedCognitiveRuntime:
         )
         return runtime, checkpoint
 
-    def checkpoint_writer(self, path: str):
+    def checkpoint_writer(self, path: str, *, application_snapshot=None):
         """Create one atomic GoalStore writer containing all integrated domains.
 
         Canonical CCE state, its trajectory head, sensory dynamics, and the
@@ -331,6 +344,8 @@ class IntegratedCognitiveRuntime:
         """
         if not isinstance(self.cognition, GovernedCognitiveRuntime):
             raise TypeError("coordinated checkpoints require governed cognition")
+        if application_snapshot is not None and not callable(application_snapshot):
+            raise TypeError("application_snapshot must be callable")
         canonical = self.canonical_cce
         if canonical is None:
             raise RuntimeError("coordinated checkpoints require the canonical CCE writer")
@@ -361,7 +376,7 @@ class IntegratedCognitiveRuntime:
             digest = state_digest(canonical_before)
             if trajectory.latest.state_digest != digest:
                 raise RuntimeError("canonical trajectory head does not match checkpoint state")
-            return {
+            manifest = {
                 "schema": "nsa.integrated-runtime.checkpoint.v1",
                 "canonical_state": encode_state(canonical_before),
                 "canonical_digest": digest,
@@ -374,6 +389,16 @@ class IntegratedCognitiveRuntime:
                 "sensory_batches_processed": sensory_batches,
                 "cognitive_revision": int(state.revision),
             }
+            if application_snapshot is not None:
+                import json
+                application = application_snapshot()
+                if type(application) is not dict or not isinstance(application.get("schema"), str) or not application["schema"].strip():
+                    raise ValueError("application snapshot must be a versioned dictionary")
+                try:
+                    manifest["application"] = json.loads(json.dumps(application, allow_nan=False))
+                except (TypeError, ValueError, RecursionError) as exc:
+                    raise ValueError("application snapshot must contain finite JSON data") from exc
+            return manifest
 
         base_writer = self.cognition.checkpoint_writer(path, extension=extension)
 
