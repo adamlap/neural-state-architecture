@@ -631,8 +631,13 @@ def test_assistant_intake_remains_responsive_during_blocked_question_and_close_d
     assert closed.is_set() and assistant.runtime.closed
 
 
-def test_assistant_close_without_started_loop_stops_integrated_runtime():
-    assistant = SensoryAssistant(FakeBackend(), autonomous=False)
+def test_assistant_close_without_started_loop_flushes_state_and_stops_integrated_runtime():
+    assistant = SensoryAssistant(FakeBackend(), clock=lambda: 1.0, autonomous=False)
+    assistant.record(ev(1.0, "movement in the upper-left"))
+    assert assistant._open is not None
     assistant.close()
+    assert assistant._open is None
+    assert len(assistant.episodes) == 1
+    assert assistant.runtime.canonical_cce.state.step >= 1
     assert assistant.runtime.closed is True
     assert assistant.runtime.sensory.lifecycle.value == "stopped"
