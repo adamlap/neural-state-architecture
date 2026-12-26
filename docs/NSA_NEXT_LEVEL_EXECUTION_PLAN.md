@@ -351,3 +351,14 @@ These tasks remain unchecked until implementation, tests, CI and evidence are me
 - Added an optional, versioned JSON application payload to the integrated GoalStore manifest. It is written under the existing canonical checkpoint guard and same atomic GoalStore replacement as canonical CCE, sensory and governed cognitive/goal state.
 - Restore accepts both the legacy integrated manifest and the extended manifest, validates/copies the optional application payload, and exposes it as `runtime.application_checkpoint_state`. Unversioned or non-finite/non-JSON payloads fail closed.
 - Added tests for application payload round-trip and invalid payload rejection. This is a persistence seam only: SensoryAssistant has not yet wired its full application state into it, and no M5 completion claim is made.
+
+
+### 2026-12-26 — unified runtime persistence and assistant restart
+
+- Merged PR #145: versioned application payloads share the atomic integrated GoalStore generation.
+- Merged PR #147: SensoryAssistant operation admission, checkpoint quiescence and shutdown draining.
+- Merged PR #150: canonical CCE trajectory snapshots are embedded and validated, enabling self-contained multi-step local restore.
+- Merged PR #151: SensoryAssistant now snapshots/restores episodes, open and pending events, presence, timescale context, expectations, watches, learned percepts, System 1, trigger state, thoughts, narrative histories and counters. `checkpoint_local(path)` and `restore_local(backend, path)` bind this state to the integrated checkpoint generation.
+- PR #151 full NSA tests, focused SNM tests, CCE invariants, smoke/probe checks and package build passed. Post-merge main workflows are running.
+- M5 remains open: API behaviour parity for restored questions, blocked-model intake, backend errors and shutdown is the next test slice. The facade does not currently expose a general tool registry, so tool-grant parity is not claimed.
+- M4 remains open for crash-injection and broader interrupted-write/recovery evidence. No multi-process writer, exactly-once effect, rollback-resistance or authority-restoration claim is made.
