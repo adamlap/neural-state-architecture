@@ -201,3 +201,17 @@ watch and narrative structures remain in the server layer. They are not yet
 part of the integrated checkpoint manifest. M5 therefore remains open until
 parity tests cover all assistant behaviors and those application-level state
 domains have an explicit persistence/restore boundary.
+
+
+## Implementation progress — application checkpoint extension (2026-12-26)
+
+The integrated checkpoint writer now accepts an optional application snapshot callback.
+When supplied, it validates a versioned finite-JSON payload and writes it in the same
+atomic GoalStore generation as the canonical CCE, sensory, governed cognitive and
+persistent-goal state. Restore accepts the prior manifest unchanged or the extended
+manifest and exposes the validated payload for an application adapter to restore.
+
+This is an extension seam, not a complete assistant checkpoint. The sensory assistant
+still needs to define and validate its application-state schema, establish an application
+operation/quiescence barrier, wire save/restore, and pass restart parity and failure-path
+tests. M5 remains open.
