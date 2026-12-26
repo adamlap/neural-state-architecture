@@ -215,3 +215,27 @@ This is an extension seam, not a complete assistant checkpoint. The sensory assi
 still needs to define and validate its application-state schema, establish an application
 operation/quiescence barrier, wire save/restore, and pass restart parity and failure-path
 tests. M5 remains open.
+
+
+## Implementation progress — application checkpoint and restart (2026-12-26)
+
+Merged PR #145 adds the optional versioned application payload to the integrated
+GoalStore manifest. PR #147 adds assistant operation admission, a checkpoint
+quiescence barrier and shutdown draining. PR #150 embeds the canonical CCE trajectory
+in the same checkpoint generation and validates it on restore. PR #151 connects
+SensoryAssistant application state to this contract and adds local checkpoint/restore
+APIs with round-trip, repeated-generation and corruption tests.
+
+The assistant checkpoint includes episode segmentation and open episodes, pending
+sensor events, presence, timescale context, expectations, watches, learned percepts,
+System 1 prototypes and counters, thought-trigger dynamics, thoughts, summaries and
+narrative history. A scheduled but not yet executing thought is retained; active model
+work and queued follow-up thoughts cause checkpoint refusal. Backend objects, clocks,
+credentials, active threads, event loops and authority are not persisted.
+
+M5 is still open pending broader restored-API parity, including normal questions,
+backend failures, intake responsiveness during blocked model work and shutdown. The
+current assistant facade does not expose a general tool registry, so read-only/denied
+tool parity is not claimed. M4 remains open pending crash-injection and interrupted
+write/recovery evidence. The implementation does not claim multi-process writers,
+exactly-once effects or rollback resistance.
