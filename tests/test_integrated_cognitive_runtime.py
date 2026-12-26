@@ -544,10 +544,13 @@ def test_integrated_restore_requires_canonical_history_and_rejects_running_goal(
     canonical.tick(TickInput(observation={"committed": True}))
     runner.checkpoint_writer(runner.checkpoint, cognition.state)
 
-    with pytest.raises(ValueError, match="trajectory journal is required"):
-        IntegratedCognitiveRuntime.restore_local(
-            path, InspectingModel(), is_complete=lambda *_: False,
-        )
+    restored_from_snapshot, _ = IntegratedCognitiveRuntime.restore_local(
+        path, InspectingModel(), is_complete=lambda *_: False,
+    )
+    assert len(restored_from_snapshot.canonical_cce.trajectory.records) == len(canonical.trajectory.records)
+    assert restored_from_snapshot.canonical_cce.trajectory.latest.state_digest == canonical.trajectory.latest.state_digest
+    asyncio.run(restored_from_snapshot.close())
+
     restored, _ = IntegratedCognitiveRuntime.restore_local(
         path,
         InspectingModel(),
@@ -696,4 +699,33 @@ def test_integrated_restore_rejects_explicit_null_application_payload(tmp_path):
     with pytest.raises(ValueError, match="application checkpoint"):
         IntegratedCognitiveRuntime.restore_local(
             str(path), InspectingModel(), is_complete=lambda *_: False,
+        )
+
+
+def test_integrated_checkpoint_rejects_tampered_embedded_canonical_trajectory(tmp_path):
+    from nsa.runtime.goal_store import GoalStore
+
+    canonical = CanonicalCCERuntime(CanonicalState())
+    cognition = GovernedCognitiveRuntime.local(InspectingModel())
+    path = str(tmp_path / "tampered-trajectory.json")
+    runtime = IntegratedCognitiveRuntime.from_canonical_cce(
+        canonical, cognition, cognitive_dimension=4,
+    )
+    runner = runtime.create_persistent_runner(
+        PersistentGoal("inspect", "inspect"),
+        is_complete=lambda *_: False,
+        checkpoint_path=path,
+    )
+    canonical.tick(TickInput(observation={"first": True}))
+    canonical.tick(TickInput(observation={"second": True}))
+    runner.checkpoint_writer(runner.checkpoint, cognition.state)
+
+    checkpoint, state, governance = GoalStore(path).load()
+    trajectory = governance["integrated"]["canonical_trajectory"]
+    trajectory["records"][-1]["state_digest"] = "0" * 64
+    GoalStore(path).save(checkpoint, state, governance=governance)
+
+    with pytest.raises(ValueError, match="trajectory"):
+        IntegratedCognitiveRuntime.restore_local(
+            path, InspectingModel(), is_complete=lambda *_: False,
         )
