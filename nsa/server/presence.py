@@ -84,7 +84,7 @@ class Presence:
             if type(key) is not str or type(value) is not list or len(value) != 2:
                 raise ValueError("invalid tentative presence candidate")
             event, timestamp = value
-            if event not in {"appeared", "left"} or type(timestamp) not in (int, float) or not math.isfinite(timestamp):
+            if type(event) is not str or event not in {"appeared", "left"} or type(timestamp) not in (int, float) or not math.isfinite(timestamp):
                 raise ValueError("invalid tentative presence candidate")
             restored_candidate[key] = (event, float(timestamp))
         self.appear_after, self.leave_after, self.veto_limit = map(float, config)
