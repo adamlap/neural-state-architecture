@@ -17,6 +17,8 @@ before 0.6.0 were not documented here; see git history.
 - **Breaking:** without a tool registry, authorizers no longer see model-supplied action risk or capabilities.
 - Direction: NSA now aims to manage a model's thinking, not only hold its state. `PLAN.md` rewritten; the previous roadmap moved to `docs/history/`.
 - `UnifiedCognitiveRuntime` no longer holds its state lock while the model is thinking.
+- `UnifiedCognitiveRuntime` no longer holds its state lock while a tool runs, so a tool may record evidence without deadlocking.
+- **Security fix:** signed capability tokens now keep field boundaries. Tokens signed by earlier code no longer verify.
 
 ### Added
 

@@ -412,14 +412,10 @@ class UnifiedCognitiveRuntime:
                 proposal = await self._propose(model, make_context({}))
             cost_seconds = max(0.0, self._timer() - started)
 
-            async with self._lock:
-                current = self._state
+            def transition(current: CognitiveRuntimeState):
+                """The state this cycle produces on top of ``current``, before any action."""
                 available = (current.observations + incoming)[-self._limits[0]:]
                 now = float(self._clock())
-                supported = None
-                if self.evidence is not None:
-                    # Only evidence the runtime holds counts, never the proposal's own claims.
-                    supported = self.evidence(copy.deepcopy(proposal), copy.deepcopy(available))
                 rejected = supported is False
                 claimed_beliefs = () if rejected else tuple(copy.deepcopy(proposal.belief_updates))
                 claimed_predictions = () if rejected else tuple(proposal.predictions)
@@ -493,8 +489,20 @@ class UnifiedCognitiveRuntime:
                     ),
                 )
 
+                return next_state, cycle, confidence, claimed_predictions
+
+            async with self._lock:
+                current = self._state
+                available = (current.observations + incoming)[-self._limits[0]:]
+                supported = None
+                if self.evidence is not None:
+                    # Only evidence the runtime holds counts, never the proposal's own claims.
+                    supported = self.evidence(copy.deepcopy(proposal), copy.deepcopy(available))
+                rejected = supported is False
+                next_state, cycle, _, _ = transition(current)
+
                 selected = self._select_action(proposal.action_candidates)
-                sought = None
+                sought = sought_needs = None
                 if self.seeker is not None and not proposal.action_candidates:
                     recent = tuple(
                         (key, at) for key, at in next_state.sought_needs
@@ -507,7 +515,7 @@ class UnifiedCognitiveRuntime:
                         need, selected = plan
                         sought = need.question
                         recent += ((need_key(sought), cycle),)
-                    next_state = replace(next_state, sought_needs=recent[-self._limits[4]:])
+                    sought_needs = recent[-self._limits[4]:]
                 authorized = False
                 executed = False
                 action_result = None
@@ -545,20 +553,28 @@ class UnifiedCognitiveRuntime:
                         }
                         # Recorded before the effect: if this raises, nothing runs.
                         self.audit.append("authorization", {**record, "authorized": authorized})
-                        if authorized and self.executor is not None:
-                            try:
-                                action_result = await self.executor.execute(selected)
-                                executed = True
-                                next_state = replace(
-                                    next_state,
-                                    last_action_id=selected.action_id,
-                                    last_action_result=copy.deepcopy(action_result),
-                                )
-                            except Exception as exc:
-                                action_error = f"{type(exc).__name__}: {exc}"
-                            self.audit.append("execution", {
-                                "action_id": record["action_id"], "cycle": cycle, "error": action_error,
-                            })
+            if authorized and self.executor is not None:
+                # No state lock: evidence keeps arriving while the tool runs.
+                try:
+                    action_result = await self.executor.execute(selected)
+                    executed = True
+                except Exception as exc:
+                    action_error = f"{type(exc).__name__}: {exc}"
+                self.audit.append("execution", {
+                    "action_id": selected.action_id, "cycle": cycle, "error": action_error,
+                })
+
+            async with self._lock:
+                current = self._state
+                next_state, cycle, confidence, claimed_predictions = transition(current)
+                if sought_needs is not None:
+                    next_state = replace(next_state, sought_needs=sought_needs)
+                if executed:
+                    next_state = replace(
+                        next_state,
+                        last_action_id=selected.action_id,
+                        last_action_result=copy.deepcopy(action_result),
+                    )
 
                 evidence_useful = None
                 evaluate_evidence = (

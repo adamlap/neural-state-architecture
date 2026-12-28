@@ -88,8 +88,9 @@ def _canonical_constraints(constraints: Dict[str, Any]) -> str:
     return json.dumps(constraints, sort_keys=True, separators=(",", ":"), default=str)
 
 def _payload(token: CapabilityToken) -> str:
-    return ":".join((token.principal, token.action_id, token.scope, str(token.target_tier.value),
-                     token.nonce, f"{token.expiry_timestamp:.3f}", _canonical_constraints(token.constraints)))
+    # A JSON list keeps the field boundaries; a joined string would not.
+    return json.dumps([token.principal, token.action_id, token.scope, token.target_tier.value,
+                       token.nonce, f"{token.expiry_timestamp:.3f}", _canonical_constraints(token.constraints)])
 
 def _locked(method):
     """Run an authority method under the instance lock (replay state is check-then-act)."""
