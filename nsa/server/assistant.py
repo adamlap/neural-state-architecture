@@ -953,7 +953,7 @@ class SensoryAssistant:
 
     def _still_moving(self, thing: str) -> bool:
         now = self._clock()
-        return thing == "person" and any(now - run[1] < 3.0 for src, run in self._act.items() if not src.endswith("-objects"))
+        return thing == "person" and any(now - run[1] < 3.0 for src, run in list(self._act.items()) if not src.endswith("-objects"))
 
     def _note(self, e: dict[str, Any]) -> None:
         """Remember important events (for the recap) and queue them until some thought covers them."""
@@ -988,7 +988,7 @@ class SensoryAssistant:
         """A safety net behind the trigger: an important event that no thought covered within a few seconds is answered by System 1 as soon as it is free."""
         if self.system1 is None or not self._pending_events:
             return
-        done = lambda ev: now - ev["t"] > 60.0 or any(t["t"] >= ev["t"] - 1.0 and t.get("class") in self._FAMILY[ev["kind"]] for t in self.thoughts)
+        done = lambda ev: now - ev["t"] > 60.0 or any(t["t"] >= ev["t"] - 1.0 and t.get("class") in self._FAMILY[ev["kind"]] for t in list(self.thoughts))
         self._pending_events = [ev for ev in self._pending_events if not done(ev)]
         ready = [ev for ev in self._pending_events if now - ev["t"] >= self.settle_seconds + 1.0]
         if not ready or self._thinking or self._due is not None or (self.thoughts and now - self.thoughts[-1]["t"] < 3.0):
@@ -1055,7 +1055,7 @@ class SensoryAssistant:
             return
         if self.thoughts and now - self.thoughts[-1]["t"] < 60.0:
             return
-        if any(now - run[1] < 20.0 for run in self._act.values()):
+        if any(now - run[1] < 20.0 for run in list(self._act.values())):
             return
         held = [(k, d) for k, d in self.presence.present(now) if d >= 120.0]
         if not held or not self._lock.acquire(blocking=False):
@@ -1124,7 +1124,7 @@ class SensoryAssistant:
     # ---- System 1: a learnable, model-free answer for situations it recognises; the language model (System 2) only gets the rest ----
     def _s1_situation(self) -> tuple[dict[str, float], dict[str, Any]]:
         now = self._clock()
-        eps = [e for e in self.episodes if now - e["end"] <= 30.0] + ([self._open] if self._open is not None and now - self._open["end"] <= 30.0 else [])
+        eps = [e for e in list(self.episodes) if now - e["end"] <= 30.0] + ([self._open] if self._open is not None and now - self._open["end"] <= 30.0 else [])
         items = sorted((e for e in eps if e["source"] != "keyboard" and e["label"] not in BASELINE and not e.get("discrete")), key=lambda e: e["start"])
         run: list[dict[str, Any]] = []
         for e in items:
@@ -1134,7 +1134,7 @@ class SensoryAssistant:
         if run and now - max(x["end"] for x in run) > 3.0:
             run = []
         discretes = [e for e in eps if e.get("discrete") and e["source"] != "keyboard" and now - e["end"] <= 8.0 and parse_presence(e["label"]) is None]
-        discretes += [{"label": c["label"], "detail": "", "end": c["end"], "start": c["end"], "count": 1} for c in self._confirmed if now - c["end"] <= 8.0]
+        discretes += [{"label": c["label"], "detail": "", "end": c["end"], "start": c["end"], "count": 1} for c in list(self._confirmed) if now - c["end"] <= 8.0]
         return s1_extract(run, discretes, now)
 
     def _light_events(self) -> list[dict[str, Any]]:
@@ -1196,7 +1196,7 @@ class SensoryAssistant:
     def consolidate(self, older_than: float = 600.0, min_batch: int = 50) -> Optional[str]:
         now = self._clock()
         with self._lock:
-            old = [e for e in self.episodes if now - e["end"] > older_than]
+            old = [e for e in list(self.episodes) if now - e["end"] > older_than]
             if len(old) < min_batch:
                 return None
             counts: dict[str, dict[str, int]] = {}
@@ -1207,7 +1207,7 @@ class SensoryAssistant:
             span = f"{_clock(old[0]['start'])}-{_clock(old[-1]['end'])}"
             parts = [f"{src}: " + ", ".join(f"{_GLOSS.get(k, k)} x{n}" for k, n in sorted(c.items(), key=lambda kv: -kv[1])[:4]) for src, c in counts.items()]
             line = f"{span}: " + ("; ".join(parts) if parts else "nothing notable")
-            keep = [e for e in self.episodes if now - e["end"] <= older_than]
+            keep = [e for e in list(self.episodes) if now - e["end"] <= older_than]
             self.episodes.clear()
             self.episodes.extend(keep)
             self.summaries.append(line)
@@ -1257,7 +1257,7 @@ class SensoryAssistant:
     def _fingerprint(self, window: float = 15.0) -> dict[str, float]:
         """What is going on right now as a sparse feature vector: counts of non-baseline labels per sensor (habitual background is left out)."""
         now = self._clock()
-        eps = [e for e in self.episodes if now - e["end"] <= window] + ([self._open] if self._open is not None and now - self._open["end"] <= window else [])
+        eps = [e for e in list(self.episodes) if now - e["end"] <= window] + ([self._open] if self._open is not None and now - self._open["end"] <= window else [])
         fp: dict[str, float] = {}
         for e in eps:
             if e["label"] not in BASELINE:
@@ -1278,7 +1278,7 @@ class SensoryAssistant:
         words = _content_words(phrase)
         if not words:
             return {"accepted": False, "phrase": phrase, "reason": "no content words to match"}
-        if any(w["words"] == words for w in self.watches.values()):
+        if any(w["words"] == words for w in list(self.watches.values())):
             return {"accepted": False, "phrase": phrase, "reason": "already watching for this"}
         if len(self.watches) >= MAX_WATCHES:
             return {"accepted": False, "phrase": phrase, "reason": f"already {MAX_WATCHES} active watches"}
@@ -1292,13 +1292,13 @@ class SensoryAssistant:
         return self.watches.pop(watch_id, None) is not None
 
     def _prune_watches(self, now: float) -> None:
-        for wid in [i for i, w in self.watches.items() if w["expires"] is not None and now >= w["expires"]]:
+        for wid in [i for i, w in list(self.watches.items()) if w["expires"] is not None and now >= w["expires"]]:
             del self.watches[wid]
 
     def match_watch(self, label: str, detail: str = "") -> Optional[dict[str, Any]]:
         """The first active watch whose content words (at least half, and at least one) all appear in the event text."""
         self._prune_watches(self._clock())
-        for w in self.watches.values():
+        for w in list(self.watches.values()):
             if matches(w["words"], label, detail):
                 return w
         return None
@@ -1306,7 +1306,7 @@ class SensoryAssistant:
     def narrative(self, window: float, now: Optional[float] = None) -> list[str]:
         """Rule-based plain-language summary of what each sensor saw, written by the lower layers so the language model only has to interpret it."""
         now = self._clock() if now is None else now
-        eps = [e for e in self.episodes if now - e["end"] <= window] + ([self._open] if self._open is not None and now - self._open["end"] <= window else [])
+        eps = [e for e in list(self.episodes) if now - e["end"] <= window] + ([self._open] if self._open is not None and now - self._open["end"] <= window else [])
         out: list[str] = []
         by: dict[str, list[dict[str, Any]]] = {}
         for e in eps:
@@ -1351,7 +1351,7 @@ class SensoryAssistant:
     def digest(self, window: float, now: Optional[float] = None) -> list[str]:
         """What each sensor reported in the last ``window`` seconds, as counts (robust to flickering labels), with the dominant direction of travel when there was one."""
         now = self._clock() if now is None else now
-        eps = [e for e in self.episodes if now - e["end"] <= window] + ([self._open] if self._open is not None and now - self._open["end"] <= window else [])
+        eps = [e for e in list(self.episodes) if now - e["end"] <= window] + ([self._open] if self._open is not None and now - self._open["end"] <= window else [])
         by: dict[str, dict[str, int]] = {}
         dirs: dict[tuple[str, str], dict[str, int]] = {}
         for e in eps:
@@ -1391,7 +1391,7 @@ class SensoryAssistant:
                 with self._xlock:
                     open_x = [f"{'no ' if x['negative'] else ''}{x['phrase']} (by {_clock(x['deadline'])})" for x in self.expectations.listing() if x["status"] == "pending"]
                 ctx = self.context.summary(self._clock()) + [f"a {k} has been in view for {d / 60:.0f} min" for k, d in self.presence.present(self._clock()) if d >= 60.0]
-                done = [txt for t, txt in self._resolved if self._clock() - t <= 60.0]
+                done = [txt for t, txt in list(self._resolved) if self._clock() - t <= 60.0]
                 story = self.narrative(30.0)
                 prompt = "\n".join(["What the sensors saw in the last 30 seconds (a summary written by their own processing):", *(f"- {ln}" for ln in (story or ["nothing notable"])),
                                     "Detailed counts per sensor:", *(f"- {ln}" for ln in (recent or ["nothing"])),
@@ -1548,7 +1548,7 @@ class SensoryAssistant:
         if self.debug is not None and time.time() - self._last_status_log >= 5.0:
             self._last_status_log = time.time()
             self._log("status", potential=round(self.trigger.level(self._clock()), 2), context=self.context.summary(self._clock()), model_calls=self.model_calls,
-                      familiar=self.familiar_reuses, rejected=self.rejected, percepts=len(self.percepts), watches=[w["phrase"] for w in self.watches.values()])
+                      familiar=self.familiar_reuses, rejected=self.rejected, percepts=len(self.percepts), watches=[w["phrase"] for w in list(self.watches.values())])
         self._settle_expectations()
         if not self._thinking and self._clock() - self._last_consolidated > 60.0:
             self.consolidate()
@@ -1564,14 +1564,14 @@ class SensoryAssistant:
                 "questions_answered": self.questions_answered, "log": self.log(12), "autonomous": self.autonomous, "thinking": self._thinking,
                 "potential": round(self.trigger.level(self._clock()), 3), "threshold": self.trigger.threshold, "thinking_error": self.thinking_error,
                 "thoughts": len(self.thoughts),
-                "watches": [{k: w[k] for k in ("id", "phrase", "by", "hits", "expires")} for w in self.watches.values()]}
+                "watches": [{k: w[k] for k in ("id", "phrase", "by", "hits", "expires")} for w in list(self.watches.values())]}
 
     def thoughts_since(self, since: int = 0) -> list[dict[str, Any]]:
         return [t for t in list(self.thoughts) if t["id"] > since]
 
     def recent_lines(self) -> list[str]:
         now = self._clock()
-        out = [e["line"] for e in self.episodes if now - e["end"] <= self.recent_seconds]
+        out = [e["line"] for e in list(self.episodes) if now - e["end"] <= self.recent_seconds]
         if self._open is not None:
             out.append(self._line(self._open) + " (now)")
         return out[-self.recent_max:]

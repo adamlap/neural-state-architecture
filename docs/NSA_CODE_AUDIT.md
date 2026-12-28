@@ -86,7 +86,7 @@ The assistant is the user-facing sensory layer. It works and has tests, but it d
 |---|---|---|---|---|
 | **S-01** | S2 | **Not on the architecture runtime.** It owns a legacy `NSARuntime`, its own memory, its own episode store and its own model-calling policy. Sensor observations reach cognition through `sanitize_label` + a prompt, not through `NeuralSignal` → `OperatingRuntime` → `IntegratedCognitiveRuntime`. Result: no shared state with the operating runtime's regional predictions, no governed action path, no provenance beyond log strings. | `assistant.py:117`; operating-runtime callback `tap`→`assistant.record` | read |
 | **S-02** | S2 | **God object.** One `SensoryAssistant` class, dozens of mutable attributes and about 45 methods, mixes episode compression, thought generation, watch and expectation books, presence, habituation, recap, consolidation, and model prompting. It is 875 lines in one file. | `assistant.py:110-850` | read |
-| **S-03** | S2 | **Probable thread-safety hazards.** Events arrive from the API event loop (`record` → `_ingest`) and mutate many deques and dicts (`_pending`, `_vocab`, `context`, `_history`, `_moving`…) without a lock, while worker threads (`threading.Thread(daemon)`) run `think`/`digest`/`narrative` over the same structures. Only `_flush` takes `_lock`; `_xlock` guards something narrower. Iterating a `deque` while another thread appends raises `RuntimeError`. Not reproduced. | `assistant.py:122, 156, 174, 189-205` | read; race *inferred*, needs a stress test |
+| **S-03** | S2 | *Partly fixed, confirmed by test: reading the log while events arrived raised `deque mutated during iteration`; readers now copy first. Writers are still not serialized, so two threads calling `record` can still race.* **Probable thread-safety hazards.** Events arrive from the API event loop (`record` → `_ingest`) and mutate many deques and dicts (`_pending`, `_vocab`, `context`, `_history`, `_moving`…) without a lock, while worker threads (`threading.Thread(daemon)`) run `think`/`digest`/`narrative` over the same structures. Only `_flush` takes `_lock`; `_xlock` guards something narrower. Iterating a `deque` while another thread appends raises `RuntimeError`. Not reproduced. | `assistant.py:122, 156, 174, 189-205` | read; race *inferred*, needs a stress test |
 | **S-04** | S3 | **Output policing by regex.** `_INVENTED`, `_BAD_THOUGHT` and similar patterns reject model text after the fact; behaviour depends on English phrasing and a model's prompt echo. Brittle, and not a security boundary. | `assistant.py:50-56` | read |
 | **S-05** | S3 | **Sensor labels are client-controlled** (browser-side perception) and are the model's only view of the world. They are labelled untrusted and sanitised for printability, but that is not injection defence. Blast radius is small today (no tools; at most five watches, only for ≥7B models), which makes it safe now but not once sensor-driven actions exist. | `assistant.py:104-108, 530-548` | read |
 | **S-06** | S3 | **Model-written watches and expectations** depend on `detect_model_size ≥ 7.0` heuristics. Capability gating by model-size guess is not governance. | `assistant.py:140-148` | read |
@@ -103,6 +103,27 @@ The assistant is the user-facing sensory layer. It works and has tests, but it d
 ### 3.6 Test coverage (heuristic)
 
 A script listed modules in `nsa/` that no test imports by full module path. 46 results, which includes false positives when a test imports through a package re-export (for example `nsa.multi_agent.protocol` is tested via `nsa.multi_agent`). **Needs a real coverage run (`coverage.py`) before conclusions.** Largest candidates to check: `nsa/runtime/engine.py` (189 lines, the `nsa.NSA` runtime core), `nsa/cce/async_transaction.py`, `nsa/cce/engine.py`, `nsa/cce/async_loop.py`, `nsa/cce/orchestrator.py`, `nsa/self_model/core.py`, `nsa/predictive_self_model/predictor.py`, `nsa/sensory/capture.py` (camera and microphone I/O), `nsa/strategy/*`.
+
+### 3.7 Second pass (2026-12-28): coverage and concurrency
+
+`coverage.py` over `nsa/` with the full suite (1880 tests): **84% of
+statements**. This says what ran, not what was checked.
+
+| Coverage | Packages |
+|---|---|
+| Under 75% | `cli` 55%, `evidence` 65%, `environment` 65%, `transitions` 69%, top-level modules 70%, `verifier` 73% |
+| 75 to 90% | `cce` 81%, `server` 84%, `sensory` 84%, `runtime` 86%, `residency` 89%, `provenance` 89% |
+| 90% and over | the rest, including `governance` 98% and `capabilities` 99% |
+
+Never run by any test: `nsa/_triton_kernel_next.py`, `nsa/sensory/capture.py`,
+`nsa/vllm_plugin.py`, `nsa/cli/cce_cli.py`.
+
+| ID | Sev | Finding | Basis |
+|---|---|---|---|
+| **R-06** | S3 | Each observation sent to the integrated runtime deep-copies the whole cognitive state, so a fast event stream queues behind copying (R-03 under load). | stack dump in a stress run |
+
+**Still not done for A0:** the areas listed as not read in section 1 have still
+not been read.
 
 ## 4. Spec invariants against code
 
