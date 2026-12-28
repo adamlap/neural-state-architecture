@@ -8,7 +8,7 @@ before 0.6.0 were not documented here; see git history.
 ### Better defaults
 
 - **Changed behaviour:** `UnifiedCognitiveRuntime` now retrieves relevant memory, focuses goals and needs, and keeps averages of the model's judgements without configuration. Pass `retriever=None`, `focus=None` or `appraiser=None` to turn one off. See `docs/DEFAULTS.md`.
-- The default is `MemoryRetriever(linked=True, fallback=True)`: it follows one link between memories, and shows all memory when nothing clearly matches.
+- `MemoryRetriever(fallback=True)`, used by default, shows all memory when nothing clearly matches.
 - The averages are mentioned only when a question asks how things are going, so fact recall is unaffected.
 
 ### Latent state (experimental, opt-in)

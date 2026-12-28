@@ -206,8 +206,7 @@ class UnifiedCognitiveRuntime:
     turn one off. See ``docs/DEFAULTS.md``.
 
     * ``retriever`` shows the model only the memories relevant to the current task,
-      goals, needs and new text observations, and those they point to, or all of
-      them if none clearly match.
+      goals, needs and new text observations, or all of them if none clearly match.
     * ``focus`` merges repeated goals and needs, and shows the few that matter most.
     * ``appraiser`` is the model's own ``judge`` method, if it has one (below).
 
@@ -281,7 +280,7 @@ class UnifiedCognitiveRuntime:
         self.deep_model = deep_model
         self._timer = timer
         self.focus = CognitiveFocus() if focus is _DEFAULT else focus
-        self.retriever = MemoryRetriever(linked=True, fallback=True) if retriever is _DEFAULT else retriever
+        self.retriever = MemoryRetriever(fallback=True) if retriever is _DEFAULT else retriever
         self.seeker = seeker
         self.anticipator = anticipator
         self.evidence = evidence

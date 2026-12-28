@@ -25,11 +25,6 @@ What had to be fixed first:
   | **Default** | **20 / 20** | **3 / 5** |
 
   Questions in other words are therefore no worse than before, and no better.
-- **Retrieval missed facts one step away.** When one memory only points to the one that
-  matters, the second was not found. It now follows one link. In four worlds worded
-  differently from the task the rule was built on, both records were found in 200 of
-  200 two-step questions, against 5 before, with no one-step question lost
-  (`experiments/cognitive_allocation/linked_wording.py`; no model answers there).
 - **The averages distracted from factual questions.** They are now mentioned only when
   the question asks how things are going. Fact recall with and without them is now
   the same: 33, 31 and 40 of 40 by phrasing (seed 13). On questions written before the
@@ -47,18 +42,37 @@ observation. Only models with a `judge` method are used as judges; today that is
 | Information seeker | Removing it raised the full setup from 54 to 68 of 120 | A version that beats retrieval alone |
 | Fast and deep allocator | No better than random routing (54 and 53 of 120) | A better signal; confidence and surprise are untested |
 | Agreement check | Removing it: 59 against 54, within noise | A clear gain |
-| Evidence check | Wrong answers fell from 47 to 1, correct ones from 54 to 32 | Needs a check written for the application; worth it where a wrong answer is costly |
+| Linked retrieval | Finds both memories in 200 of 200 two-step questions worded unlike its design task, against 5. But the 3B model answered only 84 of 120 correctly with it, 81 without (p = 0.70) | More correct answers from a model |
 | Anticipation | 91 against 89 of 120 for retrieval | A gain larger than noise |
 | Geometry, holographic field | Holographic recall found 136 of 200, word matching 155 | A use where they win |
 
 Numbers come from the [evaluation report](../experiments/cognitive_allocation/README.md),
 [consolidation notes](CONSOLIDATION.md) and [latent state](LATENT_STATE.md).
 
+## Recommended when you can write one: an evidence check
+
+Pass `evidence=`, a function that says whether the observations support an answer. It
+cannot be a default, because what counts as support depends on the application. On 120
+held-out incident cases with the 3B model (seeds 107 to 109):
+
+| Setup | Correct | Wrong | No answer | Seconds per case |
+|---|---:|---:|---:|---:|
+| Retrieval | 81 | 25 | 14 | 19.6 |
+| Linked retrieval | 84 | 26 | 10 | 19.3 |
+| Linked retrieval and evidence check | 87 | 1 | 32 | 23.1 |
+
+A rejected answer is tried again. Of 26 wrong answers, 8 became correct, 17 became no
+answer and 1 stayed wrong; 5 correct ones were lost. The differences in correct answers
+are within noise; the fall in wrong ones is not. In the earlier everything-on setup the
+same check cost many correct answers (54 to 32). Most of its unanswered cases made at
+most one lookup, so a retry had little new to go on. The check here is exact and its lookup tool never errs; a looser one will do less. It was not run
+with unlinked retrieval.
+
 ## Next: use each part only where it helps
 
 Ideas, not results. Each must beat retrieval alone on fresh cases.
 
-1. Evidence check: look the fact up and try again, instead of giving no answer.
+1. Questions whose answer needs every dependency checked: 17 of 30 correct at best.
 2. Seeker: only when memory has no clear match for the question.
 3. Deeper thinking: when confidence falls or surprise rises.
 4. Vector memory: only when the original text is gone.

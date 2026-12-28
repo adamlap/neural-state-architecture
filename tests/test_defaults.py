@@ -42,13 +42,14 @@ def test_only_the_relevant_memories_are_shown():
     assert found[0] == "m1" and len(found) == 5
 
 
-def test_a_memory_that_another_points_to_is_shown_too():
+def test_linked_retrieval_shows_a_memory_that_another_points_to():
     facts = ("Anna works in the Oslo office.", "Lunch in Oslo is mostly soup.",
              "Boris works in the Turin office.", "Lunch in Turin is mostly rice.")
     records = tuple(MemoryRecord(f"f{i}", MemoryKind.SEMANTIC, text, "notes", 0.9, MemoryValidation.VERIFIED,
                                  float(i), evidence_ids=("e",)) for i, text in enumerate(facts))
     model = Model()
-    runtime = UnifiedCognitiveRuntime(model, initial_state=CognitiveRuntimeState(memory=records))
+    runtime = UnifiedCognitiveRuntime(model, initial_state=CognitiveRuntimeState(memory=records),
+                                      retriever=MemoryRetriever(linked=True, fallback=True))
     asyncio.run(runtime.step("What does Anna usually eat?"))
     assert model.memory[0] == "f0" and "f1" in model.memory
 

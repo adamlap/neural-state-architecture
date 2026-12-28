@@ -140,7 +140,7 @@ Priority, urgency and gain are model-reported, so ranking reflects the model's o
 
 ## Memory retrieval
 
-Retrieval is on by default, as `MemoryRetriever(linked=True, fallback=True)`: it also follows one link from a matching record to another, and shows all retained memory when nothing clearly matches. With `retriever=None`, the model is always shown all of it. A retriever you pass yourself uses only the options you set.
+Retrieval is on by default, as `MemoryRetriever(fallback=True)`: it shows all retained memory when nothing clearly matches. Add `linked=True` to also follow one link from a matching record to another. With `retriever=None`, the model is always shown all of it. A retriever you pass yourself uses only the options you set.
 
 The query is the task, the goals and needs the model is shown, and the text of this step's new observations. Records sharing words with it are ranked by shared word count, then verification, confidence and recency; rejected and expired records are excluded. The retrieved ids are reported on the step result and, with an allocator, on the decision record.
 
