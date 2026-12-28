@@ -39,9 +39,6 @@ def holographic(records: list[str], query: str, *, side: int, seed: int = 7) -> 
         [str(i) for i in range(len(records))], height=side, width=side, channels=64, seed=seed,
     )
 
-    def cue(text: str) -> np.ndarray:
-        return sum(field._key_pattern(word).reshape(-1) for word in sorted(terms(text)))
-
     # Rare words carry the cue; a word in every record says nothing about which one.
     words = [terms(record) for record in records]
     counts = {w: sum(w in r for r in words) for w in set().union(*words)}

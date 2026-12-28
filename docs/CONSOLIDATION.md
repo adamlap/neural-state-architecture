@@ -1,45 +1,58 @@
-# One runtime, one state
+# Consolidation: what each part contributes
 
 **Direction [decided, founder, 2026-12-28]:** consolidate the runtime and
 architecture (state, geometry, holographic field and the rest), then enlarge the
 latent cognitive state to improve performance. Governance work stays as it is.
+Before removing anything, establish whether its idea belongs in the architecture.
 
-The design below is **[proposed]**.
+Boundaries, state owners and migration order are in the
+[consolidation target](NSA_RUNTIME_CONSOLIDATION_TARGET.md): `nsa.NSA` stays the
+public facade, each state domain has one writer, and legacy paths go last (M6).
+This page adds what a reading of the smaller runtimes found. An earlier version
+listed three of them for removal because little code imports them; that list is
+withdrawn. Proposals here are **[proposed]**.
 
-## Target
+## Ideas to carry into the core
 
-```text
-GovernedCognitiveRuntime          one public runtime (identity set up locally)
-  └─ cognitive loop               UnifiedCognitiveRuntime, one transition path
-       ├─ CognitiveRuntimeState   one state; gains a slot for latent state
-       ├─ recall                  one path: MemoryRetriever (lexical, linked, embeddings)
-       └─ ReferenceMonitor        ownership, grants, tools, audit
-```
+| Where it is now | Idea the core lacks | State today | Proposal |
+|---|---|---|---|
+| `CognitiveRuntime` (`runtime.engine`) with `NSACognitiveLM` | The model predicts its own state, and the error changes its output | Works inside one forward pass. The state the runtime keeps between steps is never passed back in | Latent state owned by the core, passed into and out of the model each step |
+| Same | "Surprise" as a reason to think harder (`metacognitive_pressure`) | Returned as a flag; nothing acts on it | Offer it to the allocator as a signal |
+| Same, with `ToolGovernor` | Undo a step, including reversible tools | Memory and provenance are not restored. Undo pops one tool per step even when that step ran none | Undo in the core, tied to the step that ran the tool |
+| `NSAPolicyRuntime` | Policy check on what goes into the model and what comes out | Works. The core applies policy to tool calls only | A wrapper around any core model. Only as good as the policy's patterns |
+| `cce.substrate`, `CognitiveDynamicsSubstrate` | Predict the result of each candidate action, then choose | Works on tensors; predictor untrained | Candidate step before action selection, once a predictor is trained |
+| `NSALocalRuntime` | Text model joined to the neural governor | Passes a random vector in place of the action | Keep the tool sandbox; replace the placeholder |
+| `runtime.cce_adapter` | None: an old import path for `cce.substrate` | Shim | Retire with other legacy paths at M6 |
 
-Sensory input, the server assistant and `nsa.NSA` become callers of this, not
-owners of their own state.
+Each old module stays until its idea is in the core with tests, or has been
+tried and rejected with a recorded result.
 
-## What happens to each part
+## Latent state: what the evidence says
 
-| Part | Today | Proposal |
-|---|---|---|
-| `GovernedCognitiveRuntime`, `UnifiedCognitiveRuntime` | Loop and kernel | Keep: the core |
-| `nsa.cognition.geometry` | Second recall path beside the retriever | Feed the one recall path; keep trajectory |
-| Holographic state field | Experiment | Stays an experiment for recall (see below); candidate container for latent state |
-| `NSARuntime` / `CanonicalState` | Separate state | Port onto the core, then remove |
-| `IntegratedCognitiveRuntime`, sensory assistant | Joins two states | Feed observations to the core |
-| `NSAOperatingRuntime`, CCE persistent state, `NSATypedRuntime` | Separate state | Keep scheduling and durability, drop the second state |
-| `CognitiveRuntime` (`runtime.engine`), `NSAPolicyRuntime`, `runtime.cce_adapter` | Used only by their own tests (the adapter re-exports `cce.substrate`) | Remove first |
-| `NSALocalRuntime` | One experiment uses it | Port the experiment, then remove |
+- **The path is real.** Turning self-state feedback off in an untrained
+  `NSACognitiveLM` changes the largest logit difference by 5 to 7, against a
+  logit spread of about 6 (three seeds).
+- **It does not help yet.** With a trained predictor
+  (`experiments.self_state.trained_regulation`, one seed), the model recovered
+  less from a disturbance with feedback on, at all seven sizes. In the toy
+  classifier (`experiments/self_state/run.py`, seeds 7 to 9), accuracy under
+  shift was 94.5, 93.6 and 94.4% with explicit state against 96.0, 92.3 and
+  95.1% without.
+- **Half the route to a pretrained model exists.** The Transformers backend can
+  return hidden states (`extract_hidden`). Nothing feeds a vector back in.
 
-## Order
+So the wiring is worth keeping and the current update rule is not proven.
 
-1. Remove the parts used only by their own tests.
-2. One recall path, with geometry inside it.
-3. Latent slot in `CognitiveRuntimeState`, saved with checkpoints and owned in the kernel.
-4. Port the other state owners one at a time; delete each old one in the same change.
+**Test for the next version:** a persistent vector read from a pretrained model
+and fed back must beat plain text memory on tasks longer than the context
+window, and lose the gain when scrambled.
 
-Each step keeps the suite passing and notes public API breaks in the changelog.
+## Geometry and the holographic field
+
+- Geometry is a second recall path beside `MemoryRetriever`. Feed the one path;
+  keep its trajectory, which describes how observations move over time.
+- The holographic field did worse than word matching as recall (below). Its fixed
+  size makes it a candidate container for latent state. That is untested.
 
 ## Recall, measured
 
@@ -62,10 +75,3 @@ Limits: linked recall was designed around this task's wording, so this does not
 show it generalises. The holographic encoding (rare-word cues) is one choice and
 was not tuned. A case has about a dozen records, so nothing here tests large
 memory, which is where a fixed-size field would matter.
-
-## Latent state
-
-In the code searched, no vector state changes what a language model computes in
-the main runtimes. The test for adding it: a persistent vector read from the
-model's hidden states and fed back must beat plain text memory on tasks longer
-than the context window, and lose the gain when scrambled.

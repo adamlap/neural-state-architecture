@@ -16,8 +16,11 @@ approval, **[measured]** backed by a recorded run.
 
 **[decided, founder, 2026-12-28]** Consolidate into one runtime and one state
 (state, geometry, holographic field and the rest), then enlarge the latent
-cognitive state. Governance stays as built. Design and order:
-[`docs/CONSOLIDATION.md`](docs/CONSOLIDATION.md).
+cognitive state. Governance stays as built. Boundaries and order:
+[consolidation target](docs/NSA_RUNTIME_CONSOLIDATION_TARGET.md). What each
+part contributes, and what the evidence says so far:
+[`docs/CONSOLIDATION.md`](docs/CONSOLIDATION.md). Nothing is removed until its
+idea is in the core or has been tried and rejected.
 
 ## Delivery plan: one usable runtime
 
