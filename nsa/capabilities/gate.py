@@ -1,12 +1,15 @@
 """Strict Capability Enforcement Gate for NSA."""
 from __future__ import annotations
 
+import copy
 import hashlib
+import json
+import math
 import time
 from dataclasses import asdict, dataclass
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
-from nsa.capabilities.model import Capability, CapabilityAuthority
+from nsa.core.capabilities import CapabilityAuthority, CapabilityToken, TrustTier
 from nsa.core.audit import AuditLog
 from nsa.decision import Decision, SecurityDecision
 
@@ -19,6 +22,51 @@ class CapabilityAccessDenied(PermissionError):
 class CapabilityApprovalRequired(PermissionError):
     """Raised when an action requires human or external out-of-band approval before execution."""
     pass
+
+
+_APPROVAL_TIER = TrustTier.T3_SIDE_EFFECTS
+
+
+def _check_plain(value: Any) -> None:
+    """Only values with one unambiguous JSON form can be approved."""
+    if value is None or type(value) in (str, bool, int):
+        return
+    if type(value) is float and math.isfinite(value):
+        return
+    if type(value) in (list, tuple):
+        for item in value:
+            _check_plain(item)
+    elif type(value) is dict and all(type(key) is str for key in value):
+        for item in value.values():
+            _check_plain(item)
+    else:
+        raise ValueError(f"an argument of type {type(value).__name__} cannot be approved")
+
+
+def _call_digest(caller: str, capability_name: str, args: Sequence[Any], kwargs: Dict[str, Any]) -> str:
+    call = [caller, capability_name, list(args), kwargs]
+    _check_plain(call)
+    return hashlib.sha256(json.dumps(call, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def grant_approval(
+    approver: CapabilityAuthority,
+    capability_name: str,
+    args: Sequence[Any] = (),
+    kwargs: Optional[Dict[str, Any]] = None,
+    *,
+    caller: str = "agent_system",
+    validity_sec: float = 60.0,
+) -> CapabilityToken:
+    """Approve one call, with these exact arguments, by this caller.
+
+    Only whoever holds ``approver`` can do this; keep it away from the model and
+    its tools.
+    """
+    return approver.mint_capability(
+        caller, f"approve:{capability_name}", _call_digest(caller, capability_name, args, kwargs or {}),
+        _APPROVAL_TIER, validity_sec,
+    )
 
 
 @dataclass(frozen=True)
@@ -43,8 +91,9 @@ class CapabilityGate:
     """Mediation reference monitor between SecurityDecision and actual tool/capability execution."""
 
     def __init__(self, authority: Optional[CapabilityAuthority] = None, strict_approval: bool = True,
-                 audit: Optional[AuditLog] = None) -> None:
+                 audit: Optional[AuditLog] = None, approver: Optional[CapabilityAuthority] = None) -> None:
         self.authority = authority
+        self.approver = approver
         self.audit = audit if audit is not None else AuditLog()
         self.strict_approval = strict_approval
         self._audit_log: List[CapabilityAuditRecord] = []
@@ -96,7 +145,7 @@ class CapabilityGate:
         fn: Callable[..., Any],
         *args: Any,
         caller: str = "agent_system",
-        approval_token: Optional[str] = None,
+        approval_token: Optional[CapabilityToken] = None,
         capability_scope: str = "local",
         **kwargs: Any,
     ) -> Any:
@@ -104,7 +153,9 @@ class CapabilityGate:
         
         Guarantees:
         1. If decision is DENY -> fn is NEVER invoked (invocation count unchanged), CapabilityAccessDenied is raised.
-        2. If decision is REQUIRE_APPROVAL and approval_token is None -> CapabilityApprovalRequired is raised.
+        2. If decision is REQUIRE_APPROVAL, fn runs only with an unused, unexpired token from
+           ``grant_approval`` for this caller, capability and arguments, signed by ``approver``.
+           Otherwise CapabilityApprovalRequired is raised.
         3. If decision is ALLOW -> fn is executed and result returned.
         """
         args_repr = f"args={len(args)}:kwargs={sorted(kwargs.keys())}"
@@ -118,16 +169,7 @@ class CapabilityGate:
                 f"Capability '{capability_name}' access DENIED by policy '{decision.policy}': {decision.reason}"
             )
 
-        # 2. Check REQUIRE_APPROVAL
-        if decision.decision == Decision.REQUIRE_APPROVAL:
-            if self.strict_approval and not approval_token:
-                self._denial_count += 1
-                self._record_audit(capability_name, decision, permitted=False, caller=caller, args_digest=args_digest)
-                raise CapabilityApprovalRequired(
-                    f"Capability '{capability_name}' REQUIRES APPROVAL under policy '{decision.policy}': {decision.reason}"
-                )
-
-        # 3. Check Authority if registered
+        # 2. Check Authority if registered
         if self.authority is not None:
             # Check if capability is authorized
             has_cap = self.authority.allows(capability_name, subject=caller, action="execute", scope=capability_scope)
@@ -138,10 +180,44 @@ class CapabilityGate:
                     f"CapabilityAuthority does not authorize subject '{caller}' for '{capability_name}'"
                 )
 
+        # 3. Check approval last, so a call refused above does not use it up
+        if decision.decision == Decision.REQUIRE_APPROVAL and self.strict_approval:
+            try:
+                _check_plain([args, kwargs])
+                # Copies, so the arguments cannot change between approval check and call
+                args, kwargs = copy.deepcopy((args, kwargs))
+                problem = self._approval_problem(approval_token, caller, capability_name, args, kwargs)
+            except (ValueError, RecursionError) as error:
+                problem = str(error)
+            if problem:
+                self._denial_count += 1
+                self._record_audit(capability_name, decision, permitted=False, caller=caller, args_digest=args_digest)
+                raise CapabilityApprovalRequired(
+                    f"Capability '{capability_name}' REQUIRES APPROVAL under policy '{decision.policy}': "
+                    f"{decision.reason} ({problem})"
+                )
+
         # 4. Permitted execution
         self._invocation_count += 1
         self._record_audit(capability_name, decision, permitted=True, caller=caller, args_digest=args_digest)
         return fn(*args, **kwargs)
+
+    def _approval_problem(
+        self, token: Any, caller: str, capability_name: str,
+        args: Sequence[Any], kwargs: Dict[str, Any],
+    ) -> str:
+        """Why the token does not approve this call, or "" after using it up."""
+        if self.approver is None:
+            return "no approver is configured"
+        if not isinstance(token, CapabilityToken):
+            return "no approval token"
+        action = f"approve:{capability_name}"
+        digest = _call_digest(caller, capability_name, args, kwargs)
+        # Exact matches: verification alone would accept a wildcard action.
+        if (token.principal, token.action_id, token.scope) != (caller, action, digest):
+            return "approval is for a different call"
+        ok, reason = self.approver.verify_and_consume_capability(token, action, _APPROVAL_TIER)
+        return "" if ok else reason
 
 
 __all__ = [
@@ -149,4 +225,5 @@ __all__ = [
     "CapabilityApprovalRequired",
     "CapabilityAuditRecord",
     "CapabilityGate",
+    "grant_approval",
 ]

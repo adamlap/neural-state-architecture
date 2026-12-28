@@ -65,7 +65,8 @@ Credit where tested and read.
 | **E-10** | S3 | **`proxy.py` binds `0.0.0.0` by default** and only logs a warning if no token is set, unlike the operating API which refuses. Request bodies are limited (1 MiB). A single shared bearer token means no per-principal identity. | `proxy.py:1065, 1101, 56-61` | grep, read |
 | **E-11** | S4 | *Fixed: the default secret is random.* **Public demo secret still exists** (`DEMO_SECRET`) as a fallback with a `RuntimeWarning`. Tests cover that library defaults avoid it. Remove the fallback in the kernel rewrite. | `core/capabilities.py:84-91` | read |
 | **E-12** | S1 | *Fixed.* **`CapabilityGate` ran actions the policy marked ESCALATE.** Only DENY, REDACT and REQUIRE_APPROVAL stopped execution. | `gate.py` `require` | test |
-| **E-13** | S2 | **Any non-empty `approval_token` satisfies REQUIRE_APPROVAL** in `CapabilityGate`; the token is never checked. The kernel passes none. | `gate.py` `require` | read |
+| **E-13** | S2 | *Fixed: the gate accepts only a signed, one-use token for that caller, capability and arguments.* **Any non-empty `approval_token` satisfies REQUIRE_APPROVAL** in `CapabilityGate`; the token is never checked. The kernel passes none. | `gate.py` `require` | read |
+| **E-14** | S3 | **Signed token fields are joined with `:`**, so fields that contain `:` can be re-split without breaking the signature. Approvals are not affected: their digest binds the whole call. | `core/capabilities.py` `_payload` | read |
 
 ### 3.3 Cognitive runtime correctness and efficiency
 

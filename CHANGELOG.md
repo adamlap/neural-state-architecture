@@ -9,6 +9,7 @@ before 0.6.0 were not documented here; see git history.
 
 - `nsa.governance`: identities with pluggable proofs, owned state domains and a reference monitor (Spec tests 1, 3, 7, 10).
 - **Security fix:** `CapabilityGate` no longer runs an action the policy marked `ESCALATE`.
+- **Breaking security fix:** `CapabilityGate` no longer accepts any non-empty `approval_token`. Pass `CapabilityGate(approver=...)` and a one-use token from `grant_approval(approver, name, args, kwargs, caller=...)`; arguments must be plain JSON values. Without an approver, actions that require approval do not run. Used tokens are remembered in memory only.
 - **Breaking** renames, to give each name one meaning: `nsa.core.omega.ProvenanceRecord` is `LineageRecord`; `nsa.verifier.Capability` is `EscalationTicket`; `nsa.server.system1.Decision` is `ThoughtDecision`. Migrate by renaming the import; release these with a version bump.
 - The safety kernel no longer imports PyTorch; epistemic types moved to `nsa.core.epistemic_types` and are still exported by `nsa.epistemic`.
 - `UnifiedCognitiveRuntime`, `CapabilityGate` and the authority monitor write to a hash-chained `AuditLog`, optionally persisted.

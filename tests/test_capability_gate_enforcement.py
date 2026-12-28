@@ -6,6 +6,7 @@ from nsa.capabilities.gate import (
     CapabilityAccessDenied,
     CapabilityApprovalRequired,
     CapabilityGate,
+    grant_approval,
 )
 from nsa.capabilities.model import Capability, CapabilityAuthority
 from nsa.decision import Decision, SecurityDecision
@@ -62,7 +63,8 @@ def test_capability_gate_permits_allow_and_increments_count():
 
 
 def test_capability_gate_requires_approval():
-    gate = CapabilityGate(strict_approval=True)
+    approver = CapabilityAuthority.ephemeral()
+    gate = CapabilityGate(strict_approval=True, approver=approver)
     approval_decision = SecurityDecision(
         decision=Decision.REQUIRE_APPROVAL,
         policy="safety-core",
@@ -77,7 +79,7 @@ def test_capability_gate_requires_approval():
         gate.require(approval_decision, "db.write", write_db)
 
     # With approval token -> allowed
-    res = gate.require(approval_decision, "db.write", write_db, approval_token="token-approved-123")
+    res = gate.require(approval_decision, "db.write", write_db, approval_token=grant_approval(approver, "db.write"))
     assert res == "written"
 
 

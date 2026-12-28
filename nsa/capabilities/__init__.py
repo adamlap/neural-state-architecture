@@ -4,6 +4,7 @@ from nsa.capabilities.gate import (
     CapabilityApprovalRequired,
     CapabilityAuditRecord,
     CapabilityGate,
+    grant_approval,
 )
 from nsa.capabilities.model import Capability, CapabilityAuthority
 
@@ -14,4 +15,5 @@ __all__ = [
     "CapabilityApprovalRequired",
     "CapabilityAuditRecord",
     "CapabilityGate",
+    "grant_approval",
 ]
