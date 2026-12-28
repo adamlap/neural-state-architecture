@@ -5,6 +5,12 @@ before 0.6.0 were not documented here; see git history.
 
 ## [Unreleased]
 
+### Better defaults
+
+- **Changed behaviour:** `UnifiedCognitiveRuntime` now retrieves relevant memory, focuses goals and needs, and keeps averages of the model's judgements without configuration. Pass `retriever=None`, `focus=None` or `appraiser=None` to turn one off. See `docs/DEFAULTS.md`.
+- `MemoryRetriever(fallback=True)`, used by default, shows all memory when nothing clearly matches.
+- The averages are mentioned only when a question asks how things are going, so fact recall is unaffected.
+
 ### Latent state (experimental, opt-in)
 
 - `CognitiveRuntimeState.latent` and `CognitiveProposal.latent`: vectors a model keeps between steps, owned, bounded and cleared by the core.

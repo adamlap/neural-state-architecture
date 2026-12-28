@@ -99,7 +99,7 @@ from nsa import (AdaptiveDepthAllocator, CognitiveFocus, InformationSeeker,
                  MemoryRetriever, UnifiedCognitiveRuntime)
 ```
 
-Each mechanism is opt-in and described, with its limits, in the
+Memory retrieval, goal focus and averages of the model's own judgements are on by default ([why](docs/DEFAULTS.md)). Every other mechanism is opt-in and described, with its limits, in the
 [Unified Cognitive Runtime guide](docs/UNIFIED_COGNITIVE_RUNTIME.md). Two
 invariants hold throughout:
 

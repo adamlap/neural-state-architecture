@@ -308,6 +308,7 @@ async def run_case(name, case, args, history, embed, router, overrides=None) -> 
         "authorizer": Allow(), "executor": lookup,
         "initial_state": CognitiveRuntimeState(memory=records, **history),
         "evidence": lookup_supports if name.endswith("_checked") else None,
+        "retriever": None, "focus": None,  # on by default in the runtime; arms add them back
     }
     retriever = MemoryRetriever(max_records=5, embed=embed, linked=linked)
     if plain:

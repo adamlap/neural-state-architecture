@@ -58,8 +58,8 @@ def text_answer(model: LatentTransformersModel, facts: list[str], question: str)
     return tok.decode(out[0, batch["input_ids"].shape[1]:], skip_special_tokens=True).strip()
 
 
-async def latent_answer(model, case: dict, scramble: random.Random | None = None) -> str:
-    runtime = UnifiedCognitiveRuntime(model, max_observations=6)
+async def latent_answer(model, case: dict, scramble: random.Random | None = None, **options) -> str:
+    runtime = UnifiedCognitiveRuntime(model, max_observations=6, **options)
     for start in range(0, len(case["facts"]), 6):
         await runtime.step(observations=case["facts"][start:start + 6])
     if scramble is not None:
@@ -90,6 +90,7 @@ def main() -> None:
                    for i, f in enumerate(facts)]
         answers = {
             "latent": asyncio.run(latent_answer(model, case)),
+            "latent, averages off": asyncio.run(latent_answer(model, case, appraiser=None)),
             "latent, scrambled": asyncio.run(latent_answer(model, case, rng)),
             "last 6 texts": text_answer(model, facts[-6:], question),
             "all 18 texts": text_answer(model, facts, question),

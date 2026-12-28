@@ -56,6 +56,10 @@ class MemoryRetriever:
 
     With ``linked``, records naming a rare query word come first, followed by
     records that share another rare word with them (one hop).
+
+    With ``fallback``, every usable record is returned when the match is weak: no
+    word that is rare in memory matched, and nothing was similar enough. A question
+    in other words then sees all of memory instead of nothing, or the wrong part.
     """
 
     max_records: int = 5
@@ -63,6 +67,7 @@ class MemoryRetriever:
     embed: Embed | None = None
     min_similarity: float = 0.3
     linked: bool = False
+    fallback: bool = False
     _cache: dict = field(default_factory=dict, init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
@@ -102,6 +107,9 @@ class MemoryRetriever:
         if self.embed is not None and usable:
             similarities = self._similarities(text, [record.content for record in usable])
         ranked = []
+        close = similarities is not None and any(value >= self.min_similarity for value in similarities)
+        if self.fallback and not close and not self._names_something(usable, wanted):
+            return tuple(usable)
         for index, record in enumerate(usable):
             shared = len(wanted & terms(record.content))
             score = float(shared)
@@ -118,13 +126,20 @@ class MemoryRetriever:
             found = self._follow_links(usable, found, wanted)
         return tuple(found[: self.max_records])
 
+    @staticmethod
+    def _rare_words(words: Sequence[frozenset[str]]) -> tuple[Counter, frozenset[str]]:
+        counts = Counter(word for record_words in words for word in record_words)
+        limit = max(2, len(words) // 4)
+        return counts, frozenset(word for word, count in counts.items() if count <= limit)
+
+    def _names_something(self, usable: Sequence[MemoryRecord], wanted: frozenset[str]) -> bool:
+        return bool(self._rare_words([terms(record.content) for record in usable])[1] & wanted)
+
     def _follow_links(
         self, usable: list[MemoryRecord], found: list[MemoryRecord], wanted: frozenset[str]
     ) -> list[MemoryRecord]:
         words = [terms(record.content) for record in usable]
-        counts = Counter(word for record_words in words for word in record_words)
-        limit = max(2, len(usable) // 4)
-        rare = {word for word, count in counts.items() if count <= limit}
+        counts, rare = self._rare_words(words)
         by_record = dict(zip(map(id, usable), words))
         seeds = [record for record in found if by_record[id(record)] & wanted & rare]
         bridges = {word for record in seeds for word in by_record[id(record)]} & rare - wanted

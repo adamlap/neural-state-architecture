@@ -22,6 +22,10 @@ part contributes, and what the evidence says so far:
 [`docs/CONSOLIDATION.md`](docs/CONSOLIDATION.md). Nothing is removed until its
 idea is in the core or has been tried and rejected.
 
+**[decided, founder, 2026-12-28]** NSA should be better out of the box. That does not
+mean everything on: tune each part and use it only where it helps. Current defaults,
+evidence and next candidates: [`docs/DEFAULTS.md`](docs/DEFAULTS.md).
+
 ## Delivery plan: one usable runtime
 
 The first release target is a local application that can resume a bounded

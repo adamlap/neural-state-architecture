@@ -6,6 +6,7 @@ Start with [PLAN.md](../PLAN.md) for direction and [ARCHITECTURE.md](ARCHITECTUR
 
 - [Governance kernel](GOVERNANCE_KERNEL.md): identities, ownership, the reference monitor
 - [Unified Cognitive Runtime](UNIFIED_COGNITIVE_RUNTIME.md): allocation of cognitive effort
+- [Defaults](DEFAULTS.md): what is on out of the box, what is off, and why
 - [Windows](WINDOWS.md): setup, AMD graphics, which models fit
 - [Latent state](LATENT_STATE.md): vectors a model keeps between steps
 - [Integrated Cognitive Runtime](INTEGRATED_COGNITIVE_RUNTIME.md), [Operating Runtime](OPERATING_RUNTIME.md)

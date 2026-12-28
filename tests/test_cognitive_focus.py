@@ -91,7 +91,7 @@ def test_resolving_a_need_removes_it():
 def test_without_focus_entries_accumulate_unchanged():
     proposal = CognitiveProposal(goal_updates=({"goal": "same"},), information_needs=(need("same"),))
     model = Scripted(proposal, proposal)
-    runtime = UnifiedCognitiveRuntime(model)
+    runtime = UnifiedCognitiveRuntime(model, focus=None)
     run(runtime, 2)
 
     assert len(runtime.state.goals) == 2

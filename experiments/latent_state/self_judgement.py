@@ -33,7 +33,8 @@ def main() -> None:
 
     async def ask(texts: list[str], averages: bool) -> tuple[str, float | None]:
         runtime = UnifiedCognitiveRuntime(
-            model, max_observations=6, appraiser=(lambda new: [judged[t] for t in new]) if averages else None)
+            model, max_observations=6,
+            appraiser=(lambda new: [judged[t] for t in new]) if averages else None)
         for start in range(0, len(texts), 10):
             await runtime.step(observations=texts[start:start + 10])
         step = await runtime.step(QUESTION)

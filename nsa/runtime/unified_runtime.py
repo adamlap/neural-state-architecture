@@ -56,6 +56,9 @@ class DenyActions:
         return False
 
 
+_DEFAULT: Any = object()  # tells "not given" from an explicit None
+
+
 @dataclass(frozen=True, slots=True)
 class RuntimeSelfModel:
     """Runtime-derived model of NSA's own provider, capabilities and constraints."""
@@ -199,8 +202,13 @@ class UnifiedCognitiveRuntime:
     With a ``focus`` policy, repeated goals and needs are merged, finished or
     stale ones retired, and the model is shown only the highest ranked.
 
-    With a ``retriever``, the model is shown only the memories relevant to the
-    current task, goals, needs and new text observations.
+    Three parts are on by default because they measured as helpful; pass ``None`` to
+    turn one off. See ``docs/DEFAULTS.md``.
+
+    * ``retriever`` shows the model only the memories relevant to the current task,
+      goals, needs and new text observations, or all of them if none clearly match.
+    * ``focus`` merges repeated goals and needs, and shows the few that matter most.
+    * ``appraiser`` is the model's own ``judge`` method, if it has one (below).
 
     ``evidence`` is ``(proposal, observations) -> bool | None``. False means the
     proposal's answer is unsupported: its beliefs and predictions are not
@@ -243,14 +251,14 @@ class UnifiedCognitiveRuntime:
         short_circuit_agreement: bool = False,
         max_decisions: int = 256,
         timer=time.perf_counter,
-        focus: CognitiveFocus | None = None,
-        retriever: MemoryRetriever | None = None,
+        focus: CognitiveFocus | None = _DEFAULT,
+        retriever: MemoryRetriever | None = _DEFAULT,
         seeker: InformationSeeker | None = None,
         anticipator: AnticipatoryController | None = None,
         evidence: Callable[[CognitiveProposal, tuple[Any, ...]], bool | None] | None = None,
         evidence_evaluator: Callable[[str, Any], bool | None | Awaitable[bool | None]] | None = None,
         audit: AuditLog | None = None,
-        appraiser: Callable[[tuple[Any, ...]], Sequence[Mapping[str, float]] | Awaitable] | None = None,
+        appraiser: Callable[[tuple[Any, ...]], Sequence[Mapping[str, float]] | Awaitable] | None = _DEFAULT,
     ) -> None:
         limits = (max_observations, max_beliefs, max_predictions, max_memory, max_information_needs, max_goals, max_decisions)
         if type(max_latent_values) is not int or max_latent_values < 1:
@@ -271,12 +279,12 @@ class UnifiedCognitiveRuntime:
         self.allocator = allocator
         self.deep_model = deep_model
         self._timer = timer
-        self.focus = focus
-        self.retriever = retriever
+        self.focus = CognitiveFocus() if focus is _DEFAULT else focus
+        self.retriever = MemoryRetriever(fallback=True) if retriever is _DEFAULT else retriever
         self.seeker = seeker
         self.anticipator = anticipator
         self.evidence = evidence
-        self.appraiser = appraiser
+        self.appraiser = getattr(model, "judge", None) if appraiser is _DEFAULT else appraiser
         self._unjudged: tuple[Any, ...] = ()  # added between steps, awaiting the appraiser
         # Optional independent evaluator for information returned by a governed tool.
         # Its result never grants tool authority or marks memory verified.

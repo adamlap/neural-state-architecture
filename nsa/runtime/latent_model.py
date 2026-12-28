@@ -18,6 +18,7 @@ from typing import Any, Mapping, Sequence
 from nsa.cognition.latent_state import LatentSlot, LatentState
 from nsa.cognition.model import CognitiveContext, CognitiveProposal
 from nsa.runtime.retrieval import observation_text
+from nsa.runtime.trend_questions import ABOUT_FACTS, ABOUT_TRENDS
 
 DEFAULT_MODEL = "Qwen/Qwen2.5-0.5B-Instruct"
 _IDLE_TASK = "cognition"  # the runtime's default: nothing was asked
@@ -60,8 +61,8 @@ class LatentTransformersModel:
     is the runtime's idle default only takes observations in. ``device`` defaults to
     a GPU when PyTorch sees one (half precision), otherwise the CPU.
 
-    Pass ``appraiser=model.judge`` to the runtime to have this model judge each
-    observation. It then sees the running averages whenever it answers.
+    The runtime has this model ``judge`` each observation. The running averages are
+    put in the prompt only when the question is about how things are going.
     """
 
     def __init__(
@@ -97,6 +98,7 @@ class LatentTransformersModel:
         self.max_slots, self.max_vectors, self.max_values = max_slots, max_vectors, max_values
         self.max_new_tokens = max_new_tokens
         self.signals = dict(signals)
+        self._gate: Any = None  # fitted when first needed
         self._lock = threading.Lock()  # hooks are per model, so one call at a time
 
     def judge(self, observations: Sequence[Any]) -> list[dict[str, float]]:
@@ -131,8 +133,13 @@ class LatentTransformersModel:
             latent = LatentState(self.encoder, slots) if slots else None
             if context.task == _IDLE_TASK:
                 return CognitiveProposal(latent=latent)
-            used = nearest(slots, self._encode([context.task])[0][0]) if slots else None
-            trends = describe_trends(context.metadata.get("trends") or {})
+            trends = context.metadata.get("trends") or {}
+            address = self._encode([context.task])[0][0] if slots or trends else None
+            used = nearest(slots, address) if slots else None
+            trends = describe_trends({
+                name: trend for name, trend in trends.items()
+                if (name in self.signals and self._about_trends(address)) or name in context.task.casefold()
+            })
             answer, confidence = self._answer(context.task, used, trends)
         return CognitiveProposal(
             belief_updates=({"question": context.task, "answer": answer},) if answer else (),
@@ -159,6 +166,23 @@ class LatentTransformersModel:
         while len(slots) > 1 and sum(slot.size for slot in slots) > self.max_values:
             slots = slots[1:]
         return slots
+
+    def _about_trends(self, address: Sequence[float]) -> bool:
+        """Whether a question asks how things are going, by a linear rule fitted to examples."""
+        torch = self._torch
+        if self._gate is None:
+            questions = [*ABOUT_TRENDS, *ABOUT_FACTS]
+            examples = torch.tensor([
+                a for start in range(0, len(questions), 32) for a, _ in self._encode(questions[start:start + 32])
+            ])
+            middle = examples.mean(0)
+            examples = torch.nn.functional.normalize(examples - middle, dim=1)
+            labels = torch.tensor([1.0] * len(ABOUT_TRENDS) + [-1.0] * len(ABOUT_FACTS))
+            # Ridge regression; 0.1 was as good as its neighbours, leaving one example out at a time.
+            weights = torch.linalg.solve(examples @ examples.T + 0.1 * torch.eye(len(labels)), labels)
+            self._gate = middle, examples.T @ weights
+        middle, axis = self._gate
+        return float((torch.tensor(address) - middle) @ axis) > 0.0
 
     def _encode(self, texts: list[str]) -> list[tuple[list[float], list[list[float]]]]:
         batch = self._tokenizer(texts, return_tensors="pt", padding=True).to(self.device)

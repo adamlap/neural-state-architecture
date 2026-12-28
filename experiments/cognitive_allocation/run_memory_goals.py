@@ -115,10 +115,11 @@ async def retrieval_probe(base_url, model, num_ctx, seed, limit, embed=None) -> 
     choices = [
         ("all_memory", records, None),
         ("retrieved", records, MemoryRetriever()),
+        ("default", records, MemoryRetriever(fallback=True)),
         ("no_memory", [], None),
     ]
     if embed is not None:
-        choices.insert(2, ("embedded", records, MemoryRetriever(embed=embed)))
+        choices.insert(3, ("embedded", records, MemoryRetriever(embed=embed)))
     arms = []
     for arm, memory, retriever in choices:
         adapter = Answerer(base_url, model, num_ctx)

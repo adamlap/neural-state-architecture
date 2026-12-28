@@ -44,8 +44,8 @@ tried and rejected with a recorded result.
   wins or ties. A running average of hidden states detects a trend better than chance;
   one mood number per comment does it better.
 - **First state that clears the bar.** With running averages of the model's own
-  judgements kept by the core, it answered 77 of 80 trend questions, against 39
-  without them and 45 with the order shuffled. One task and one small model.
+  judgements kept by the core, it answered 75 of 80 trend questions, against 40
+  without them and 33 with the order shuffled. One task and one small model.
 
 So the wiring is worth keeping and the current update rule is not proven.
 

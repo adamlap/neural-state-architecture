@@ -1,6 +1,8 @@
 # Latent state
 
-**Status:** opt-in and experimental. Recall works; it does not beat text memory.
+**Status:** experimental. Used by `LatentTransformersModel`; other models are unaffected.
+Recall works but does not beat text memory. The running averages are on by default for
+models that can judge.
 
 A model can keep vectors between steps. The core runtime owns them and hands them
 back; the model only proposes the next set.
@@ -43,14 +45,14 @@ text it stands for.
 
 Eighteen facts arrive in three steps, and the runtime keeps the last six texts.
 One question follows about any of the facts. Qwen2.5-0.5B, generated answers, 40
-cases for each phrasing, seed 12 (not used while building).
+cases for each phrasing, seed 13 (not used while building).
 
 | Given to the model | Value last | Value first | Value in the middle |
 |---|---:|---:|---:|
-| Latent state | 35 | 32 | 40 |
-| Latent state, contents swapped between slots | 2 | 2 | 2 |
-| Last 6 texts | 9 | 9 | 10 |
-| All 18 texts | 25 | 14 | 25 |
+| Latent state | 33 | 31 | 40 |
+| Latent state, contents swapped between slots | 1 | 3 | 1 |
+| Last 6 texts | 13 | 6 | 10 |
+| All 18 texts | 33 | 13 | 30 |
 | One text found by word match | 40 | 40 | 40 |
 | Nothing | 4 | 4 | 4 |
 
@@ -61,7 +63,7 @@ uv run --no-sync python -m experiments.latent_state.recall --phrasing value_last
 - The first version kept only the last token and scored 39, 4 and 2 (seed 11): it
   worked only when the sentence ended with the answer. Position no longer decides.
 - The information is in the vectors: swapping them removes the gain.
-- It beats putting all 18 texts in the prompt. Word-match retrieval of one text
+- It matches or beats putting all 18 texts in the prompt. Word-match retrieval of one text
   still wins or ties.
 - Squeezing a sentence into four vectors failed when the answer sat mid-sentence
   (2 to 5 of 20 in exploratory runs).
@@ -103,12 +105,11 @@ uv run --no-sync python -m experiments.latent_state.trend
 ## Running averages of the model's own judgements
 
 ```python
-model = LatentTransformersModel()
-runtime = UnifiedCognitiveRuntime(model, appraiser=model.judge)
+runtime = UnifiedCognitiveRuntime(LatentTransformersModel())
 ```
 
-An `appraiser` scores each new observation from -1 to 1 on named signals; the Qwen
-adapter scores `mood`. The core keeps two averages of each signal in `state.trends`,
+An `appraiser` scores each new observation from -1 to 1 on named signals. By default it
+is the model's own `judge` method; the Qwen adapter scores `mood`. The core keeps two averages of each signal in `state.trends`,
 overall and recent, and shows them to any model as `context.metadata["trends"]`.
 
 - Each observation is judged once, whether it arrives with a step or between steps.
@@ -117,27 +118,30 @@ overall and recent, and shows them to any model as `context.metadata["trends"]`.
   prediction errors it already tracks.
 - Averages are saved in checkpoints. Observations still waiting to be judged are not.
 - Forgetting or revoking anything clears them all.
-- Off unless an appraiser is given. Each observation then costs one short model call.
+- Each observation costs one short model call. Pass `appraiser=None` to turn this off.
 
 The trend cases above, through the runtime, ten comments per step. The model answers in
-its own words and nothing is adjusted afterwards. Seed 31, not used while building.
+its own words and nothing is adjusted afterwards. Seed 41, not used while building.
 
 | | Correct |
 |---|---:|
-| With averages | 77/80 (96%) |
-| With averages, comments shuffled | 45/80 (56%) |
-| Without averages | 39/80 (49%) |
+| With averages | 75/80 (94%) |
+| With averages, comments shuffled | 33/80 (41%) |
+| Without averages | 40/80 (50%) |
 
 ```bash
-uv run --no-sync python -m experiments.latent_state.self_judgement --seed 31
+uv run --no-sync python -m experiments.latent_state.self_judgement --seed 41
 ```
 
 - The gain vanishes when the order is destroyed, so it comes from the trend.
-- The averages alone also score 77 of 80. The core does the accumulating; the model does the judging and the wording. Over
+- The averages alone also score 75 of 80. An earlier run on seed 31 gave 77. The core does the accumulating; the model does the judging and the wording. Over
   thousands of simulated cases of this length the averages score about 90%.
 - Shorter histories are harder: about 71% after 4 comments and 83% after 12, simulated.
-- **Cost:** the extra sentence appears with every question. Fact recall on 20 development
-  cases fell from 18 to 15 (value first) and from 20 to 17 (value in the middle).
+- They are mentioned only when the question asks how things are going. A linear rule,
+  fitted at first use to example questions, decides from the question's address. It was
+  right on 40 of 40 new questions, all written in English by the author of the rule.
+  Fact recall is the same with the averages on and off. `confidence` and `surprise` are
+  mentioned only when the question names them.
 - The model is told only the direction. Given the numbers, the 0.5B model misread them.
 - Any difference counts as rising or falling, however small.
 - Same limits as above: one small model, 24 distinct comments, mood only. These are

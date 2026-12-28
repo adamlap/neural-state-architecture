@@ -85,3 +85,18 @@ def test_the_averages_change_the_answer(model):
     sad, glad = ["The soup was cold.", "The staff ignored us."], ["The room was spotless.", "The soup was delicious."]
     assert asyncio.run(go(sad + glad)).startswith("better")
     assert asyncio.run(go(glad + sad)).startswith("wors")
+
+
+def test_the_averages_are_mentioned_only_when_asked_about(model, monkeypatch):
+    said = []
+    answer = model._answer
+    monkeypatch.setattr(model, "_answer", lambda q, slot, trends="": said.append(trends) or answer(q, slot, trends))
+
+    async def go():
+        runtime = UnifiedCognitiveRuntime(model)  # no configuration needed
+        await runtime.step(observations=["The soup was cold.", "The room was spotless."])
+        for question in ("What was cold?", "Is it getting better?", "How is your confidence?"):
+            await runtime.step(question)
+
+    asyncio.run(go())
+    assert said[0] == "" and "mood is rising" in said[1] and "confidence" in said[2]
