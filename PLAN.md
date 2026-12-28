@@ -140,7 +140,7 @@ the earlier baseline and its coverage limits.
 
 | Finding | Consequence |
 |---|---|
-| The governed wrapper mediates reads, writes and tool execution | The standalone unified runtime is not a substitute for the kernel. Integrity labels remain open (R-01). |
+| The governed wrapper mediates reads, writes and tool execution | The standalone unified runtime is not a substitute for the kernel. It carries no integrity labels. |
 | Owned domains and hash-chained audit records | Spec Tests 1, 3, 7 and 10 are covered. K3 covers the remaining six. |
 | Governed goals can resume after restart | One atomic checkpoint pairs the goal, runtime, and monitor for a trusted local owner. Supply fresh policy and grants. Shared domains, geometry, and uncertain running goals can't resume. |
 | Four runtimes with separate state (A-06) | Consolidation target |
@@ -260,9 +260,11 @@ protection once R starts.
   **Exit met:** on E1's cases, retrieval only reproduces exactly (88 of 120) and
   everything on is within its interval (60 against 54); every authorisation is
   logged.
-  **Not done:** beliefs and observations carry provenance but no integrity
-  label (R-01). The integrated runtime still supports a legacy path without
-  the kernel alongside its governed path.
+  Records carry provenance and an integrity label (R-01). A tool registered
+  with `requires_trusted` is refused once untrusted data has entered the session.
+  **Not done:** destination policy for what a tool may be sent. The integrated
+  runtime still supports a legacy path without the kernel alongside its
+  governed path.
 - **R2. Fold the other runtimes in.** `nsa.NSA`, the CCE persistent state and the
   integrated runtime move onto domains; duplicate state paths are removed
   ([state ownership audit](research/NSA_STATE_OWNERSHIP_AUDIT.md)).

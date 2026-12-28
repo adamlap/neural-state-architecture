@@ -58,6 +58,7 @@ def test_governed_ingest_is_bounded_owned_and_idle_without_a_task():
     assert cognition.record_ids == []
     assert asyncio.run(runtime.step(batch)).cognition is None
     (record_id,) = cognition.record_ids
+    assert cognition.monitor.provenance(cognition.session, record_id)["integrity"] == "untrusted"
     provenance = cognition.monitor.provenance(cognition.session, record_id)
     assert set(provenance["owners"]) == {"local"}
     assert provenance["kind"] == "original"

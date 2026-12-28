@@ -37,6 +37,16 @@ challenge; no signature verifier ships yet. A retired name is never reused.
   principal and the policy allows it. Escalations and approval requests do not run.
 - Every decision is written to the audit log before it takes effect.
 
+## Integrity labels
+
+Every record is `trusted` or `untrusted`. Retrieved data and sensor input are
+untrusted; a caller marks other outside data with
+`integrity=IntegrityLabel.UNTRUSTED`. A record built from, or written after
+reading, untrusted data is untrusted too. Register a tool with
+`requires_trusted=True` to refuse it once a session has taken untrusted data in.
+This is coarse: it also applies after a harmless lookup. Open a new session to
+start clean. The label says where data came from, not whether it is true.
+
 ## What it does not protect against
 
 - **Code holding the monitor or registry object is trusted.** Models and

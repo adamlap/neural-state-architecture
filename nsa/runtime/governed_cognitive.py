@@ -18,6 +18,7 @@ from dataclasses import asdict, replace
 from os import PathLike
 from typing import TYPE_CHECKING, Any, Callable
 
+from nsa.algebra import IntegrityLabel
 from nsa.cognition.geometry import GeometricCognitiveSubstrate, GeometricMatch
 from nsa.cognition.interfaces import ActionCandidate, Prediction
 from nsa.cognition.model import CognitiveModel
@@ -206,8 +207,9 @@ class GovernedCognitiveRuntime:
     def state(self) -> CognitiveRuntimeState:
         return self._runtime.state
 
-    def _write(self, domain: str, value: Any, kind: str, parents: Sequence[str] = ()) -> str:
-        record = self.monitor.write(self.session, domain, value, kind=kind, parents=parents)
+    def _write(self, domain: str, value: Any, kind: str, parents: Sequence[str] = (),
+               integrity: IntegrityLabel | None = None) -> str:
+        record = self.monitor.write(self.session, domain, value, kind=kind, parents=parents, integrity=integrity)
         self.record_ids.append(record)
         return record
 
@@ -246,14 +248,14 @@ class GovernedCognitiveRuntime:
                 self.geometry.remove_source(source_id)
         return self.geometry.trajectory()
 
-    async def add_memory(self, record: MemoryRecord) -> str:
+    async def add_memory(self, record: MemoryRecord, *, integrity: IntegrityLabel | None = None) -> str:
         """Own memory; returns the kernel record id, which others can be granted."""
         if self._controls:
             self._private_memory()
             if any(field in ("memory_ids", "inactive_memory_ids") and key == record.record_id
                    for field, key in self._context.values()):
                 raise ValueError("memory id already admitted")
-        record_id = self._write(self.memory_domain, record, "original")
+        record_id = self._write(self.memory_domain, record, "original", integrity=integrity)
         self._index_geometry(record_id, record.content, confidence=record.confidence)
         await self._runtime.add_memory(record)
         self._context[record_id] = ("memory_ids", record.record_id)
@@ -313,8 +315,10 @@ class GovernedCognitiveRuntime:
         self._context[record_id] = ("memory_ids", record.record_id)
         self._shared[record_id] = record.record_id
 
-    async def add_observation(self, observation: Any, *, kind: str = "user-provided") -> str:
-        record_id = self._write(self.observation_domain, observation, kind)
+    async def add_observation(self, observation: Any, *, kind: str = "user-provided",
+                              integrity: IntegrityLabel | None = None) -> str:
+        """Pass ``integrity=IntegrityLabel.UNTRUSTED`` for anything from outside."""
+        record_id = self._write(self.observation_domain, observation, kind, integrity=integrity)
         if isinstance(observation, str) and observation.strip():
             self._index_geometry(record_id, observation)
             if self.geometry is not None:

@@ -21,6 +21,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from math import isfinite
 
+from nsa.algebra import IntegrityLabel
 from nsa.runtime.governed_cognitive import GovernedCognitiveRuntime
 from nsa.runtime.operating_runtime import (
     NSAOperatingRuntime,
@@ -553,8 +554,11 @@ class IntegratedCognitiveRuntime:
                         canonical.submit(tick)
                 evidence_kind = kind or ("inferred" if source == "thought" else "original")
                 if isinstance(self.cognition, GovernedCognitiveRuntime):
-                    await self.cognition.add_observation(integrated_observation.checkpoint_evidence(), kind=evidence_kind)
-                    evidence = await self.cognition.add_observation(observation, kind=evidence_kind)
+                    await self.cognition.add_observation(
+                        integrated_observation.checkpoint_evidence(), kind=evidence_kind,
+                        integrity=IntegrityLabel.UNTRUSTED)
+                    evidence = await self.cognition.add_observation(
+                        observation, kind=evidence_kind, integrity=IntegrityLabel.UNTRUSTED)
                 else:
                     await self.cognition.add_observation(integrated_observation.checkpoint_evidence())
                     evidence = await self.cognition.add_observation(observation)
@@ -568,7 +572,8 @@ class IntegratedCognitiveRuntime:
                     validation=MemoryValidation.PROVISIONAL,
                     created_at=time(),
                     evidence_ids=(evidence_id,) if evidence_id else (),
-                ))
+                ), **({"integrity": IntegrityLabel.UNTRUSTED}
+                      if isinstance(self.cognition, GovernedCognitiveRuntime) else {}))
 
     def lines_for(self, query: str, limit: int = 6) -> list[str]:
         """Retrieve relevant provisional or verified episodic memories."""
@@ -650,7 +655,11 @@ class IntegratedCognitiveRuntime:
                     if runner is not None and runner.checkpoint_writer is not None
                     else deepcopy(observation)
                 )
-                await self.cognition.add_observation(evidence, kind="original")
+                # Sensor input comes from outside, so it is never trusted.
+                await self.cognition.add_observation(
+                    evidence, kind="original",
+                    **({"integrity": IntegrityLabel.UNTRUSTED}
+                       if isinstance(self.cognition, GovernedCognitiveRuntime) else {}))
         cycle = await self.cognition.step(task) if task is not None else None
         return IntegratedCognitiveStep(observation.sensory, cycle)
 

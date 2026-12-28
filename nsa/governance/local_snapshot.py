@@ -7,6 +7,7 @@ from dataclasses import fields, is_dataclass
 from enum import Enum
 from typing import Any
 
+from nsa.algebra import IntegrityLabel
 from nsa.core.audit import AuditLog
 from nsa.governance.identity import AccessDenied
 from nsa.governance.monitor import CATEGORIES, PROVENANCE_KINDS, ReferenceMonitor, _Origin, _Record
@@ -67,6 +68,7 @@ def capture(monitor: ReferenceMonitor, principal: str, seen: frozenset[_Origin])
         {
             'id': record_id, 'domain': record.domain_id, 'kind': record.kind, 'source': record.source,
             'parents': list(record.parents), 'origins': origins(record.origins), 'value': record.value,
+            'integrity': int(record.integrity),
         }
         for record_id, record in monitor._records.items()
     ]
@@ -130,7 +132,15 @@ def decode(snapshot, principal: str):
         return frozenset(domains[item] for item in ids)
 
     for row, target in zip(snapshot['records'], writes):
-        _shape(row, 'id domain kind source parents origins value')
+        _require(type(row) is dict)
+        # Records saved before labels existed are not trusted.
+        labelled = 'integrity' in row
+        if not labelled:
+            row = {**row, 'integrity': int(IntegrityLabel.UNTRUSTED)}
+        _shape(row, 'id domain kind source parents origins value integrity')
+        _require(type(row['integrity']) is int and row['integrity'] in (0, 1))
+        integrity = IntegrityLabel(row['integrity'])
+        _require(not labelled or row['kind'] != 'retrieved' or integrity is IntegrityLabel.UNTRUSTED)
         record_id = _identifier(row['id'])
         _require(record_id not in records and record_id not in domains)
         domain_id = _identifier(row['domain'])
@@ -141,7 +151,8 @@ def decode(snapshot, principal: str):
         _require(domains[domain_id] in inherited and type(row['parents']) is list)
         for parent in row['parents']:
             _require(_identifier(parent) in records and records[parent].origins <= inherited)
+            _require(integrity >= records[parent].integrity)
         _data(row['value'])
         records[record_id] = _Record(domain_id, copy.deepcopy(row['value']), row['kind'], principal,
-                                     tuple(row['parents']), inherited)
+                                     tuple(row['parents']), inherited, integrity)
     return audit, keys, domains, records, origins(snapshot['seen'])

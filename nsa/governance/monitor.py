@@ -6,6 +6,11 @@ and may be read only if every one of those owners allows it (ADR-004, ADR-009).
 That over-approximates lineage. It cannot follow content that leaves through a
 person or a model into a new session.
 
+A record also carries an integrity label. Retrieved data is untrusted; anything
+built from or copied after reading untrusted data stays untrusted, and a caller
+can lower trust but never raise it. A tool registered with ``requires_trusted``
+refuses a session that has taken in untrusted data.
+
 Code holding this object and its registry is trusted: operator methods
 (``allow_tool``) and private attributes are not protected from it. Models and
 participants must only ever get a ``Session``.
@@ -20,6 +25,7 @@ import threading
 from dataclasses import dataclass
 from typing import Any, Callable, Mapping, Sequence
 
+from nsa.algebra import IntegrityLabel
 from nsa.capabilities.gate import CapabilityGate
 from nsa.core.capabilities import Capability, CapabilityAuthority
 from nsa.enforcement import EvaluationContext, PolicyEngine
@@ -44,6 +50,7 @@ class _Record:
     source: str
     parents: tuple[str, ...]
     origins: frozenset[_Origin]
+    integrity: IntegrityLabel
 
 
 class ReferenceMonitor:
@@ -58,6 +65,9 @@ class ReferenceMonitor:
         self._grants: set[tuple[str, str, str]] = set()  # (domain, grantee, action)
         self._tools: dict[str, Callable[..., Any]] = {}
         self._seen: dict[str, frozenset[_Origin]] = {}  # session token -> origins it has read
+        self._read_untrusted: set[str] = set()  # session tokens that have read untrusted data
+        self._took_untrusted: set[str] = set()  # ... or brought any in
+        self._strict_tools: set[str] = set()
         self._lock = threading.RLock()
 
     def local_snapshot(self, session: Session) -> dict[str, Any]:
@@ -84,6 +94,10 @@ class ReferenceMonitor:
         session = local_session(registry, principal)
         monitor._keys, monitor._domains, monitor._records = keys, domains, records
         monitor._seen[session.token] = seen
+        if any(record.integrity is IntegrityLabel.UNTRUSTED for record in records.values()):
+            monitor._took_untrusted.add(session.token)
+            if seen:
+                monitor._read_untrusted.add(session.token)
         return monitor, session
 
     # -- checks -----------------------------------------------------------
@@ -132,7 +146,7 @@ class ReferenceMonitor:
             return domain.owner
 
     def write(self, session: Session, domain_id: str, value: Any, *, kind: str = "original",
-              parents: Sequence[str] = ()) -> str:
+              parents: Sequence[str] = (), integrity: IntegrityLabel | None = None) -> str:
         with self._lock:
             principal = self.registry.principal_of(session)
             if kind not in PROVENANCE_KINDS:
@@ -144,11 +158,19 @@ class ReferenceMonitor:
                 and all(s is not None and self._readable(principal, s) for s in sources)
             )
             self._decide(principal, "write", domain_id, allowed)
+            untrusted = (
+                kind == "retrieved" or session.token in self._read_untrusted
+                or (integrity is not None and IntegrityLabel(integrity) is IntegrityLabel.UNTRUSTED)
+                or any(s.integrity is IntegrityLabel.UNTRUSTED for s in sources)
+            )
             record_id = secrets.token_hex(16)
             self._records[record_id] = _Record(
                 domain_id, copy.deepcopy(value), kind, principal, tuple(parents),
                 self._origins(session, domain, sources),
+                IntegrityLabel.UNTRUSTED if untrusted else IntegrityLabel.TRUSTED,
             )
+            if untrusted:
+                self._took_untrusted.add(session.token)
             return record_id
 
     def _open(self, session: Session, record_id: str, operation: str) -> _Record:
@@ -156,6 +178,9 @@ class ReferenceMonitor:
         record = self._records.get(record_id)
         self._decide(principal, operation, record_id, record is not None and self._readable(principal, record))
         self._seen[session.token] = self._seen.get(session.token, frozenset()) | record.origins
+        if record.integrity is IntegrityLabel.UNTRUSTED:
+            self._read_untrusted.add(session.token)
+            self._took_untrusted.add(session.token)
         return record
 
     def read(self, session: Session, record_id: str) -> Any:
@@ -168,6 +193,7 @@ class ReferenceMonitor:
             return {
                 "kind": record.kind, "source": record.source, "parents": record.parents,
                 "owners": {origin.owner for origin in record.origins},
+                "integrity": record.integrity.name.lower(),
             }
 
     def grant(self, session: Session, domain_id: str, grantee: str, actions: Sequence[str] = ("read",)) -> None:
@@ -190,12 +216,17 @@ class ReferenceMonitor:
             self._grants -= {(domain_id, grantee, action) for action in ACTIONS}
 
     # -- tools ------------------------------------------------------------
-    def register_tool(self, tool: str, fn: Callable[..., Any]) -> None:
-        """Operator action: bind a tool name to the one function it may run."""
+    def register_tool(self, tool: str, fn: Callable[..., Any], *, requires_trusted: bool = False) -> None:
+        """Operator action: bind a tool name to the one function it may run.
+
+        Set ``requires_trusted`` for tools whose effects outside data must not steer.
+        """
         with self._lock:
             if tool in self._tools:
                 raise ValueError(f"tool already registered: {tool}")
             self._tools[tool] = fn
+            if requires_trusted:
+                self._strict_tools.add(tool)
 
     def allow_tool(self, principal_id: str, tool: str) -> None:
         """Operator action: let this principal use this tool, subject to policy."""
@@ -213,6 +244,9 @@ class ReferenceMonitor:
         text = f"{tool} {json.dumps(arguments, default=repr)}"
         return self._policy.evaluate(text, context=EvaluationContext(action=tool, capabilities=frozenset({tool})))
 
+    def _trusted_enough(self, session: Session, tool: str) -> bool:
+        return tool not in self._strict_tools or session.token not in self._took_untrusted
+
     def authorize(self, session: Session, tool: str, arguments: Mapping[str, Any]) -> bool:
         """Whether ``execute`` would run this now; logged either way."""
         with self._lock:
@@ -220,6 +254,7 @@ class ReferenceMonitor:
             allowed = (
                 tool in self._tools and self._decision(tool, arguments).allowed
                 and self._authority.allows(tool, principal, "execute", "local")
+                and self._trusted_enough(session, tool)
             )
             self._record(principal, "authorize", tool, allowed)
             return allowed
@@ -236,7 +271,8 @@ class ReferenceMonitor:
         """
         with self._lock:
             principal = self.registry.principal_of(session)
-            self._decide(principal, "execute", tool, tool in self._tools)
+            self._decide(principal, "execute", tool,
+                         tool in self._tools and self._trusted_enough(session, tool))
         # Outside the lock: a slow tool must not stop other principals.
         return self._run_tool(principal, tool, copy.deepcopy(dict(arguments)))
 
