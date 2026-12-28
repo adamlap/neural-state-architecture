@@ -22,6 +22,7 @@ from typing import Any, Callable
 
 from nsa.cognition.system_one_runtime import DecisionQuestion, SystemOneController
 from nsa.core.state import CanonicalState
+from nsa.core.files import replace_file
 
 
 @dataclass(frozen=True)
@@ -147,7 +148,7 @@ class TrustLedger:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         part = self.path.with_name(self.path.name + ".tmp")
         part.write_text(json.dumps({"kinds": self._kinds}), encoding="utf-8")
-        os.replace(part, self.path)
+        replace_file(part, self.path)
 
 
 @dataclass(frozen=True)

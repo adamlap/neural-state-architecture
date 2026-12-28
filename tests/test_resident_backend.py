@@ -1,4 +1,5 @@
 import json
+import sys
 
 import pytest
 
@@ -110,7 +111,8 @@ def test_end_to_end_prefetch_on_tiny_qwen(tmp_path):
         assert disk_regions, "expected at least one disk-tier region for this test to be meaningful"
         for region_id in disk_regions:
             assert backend.prefetcher.covers(region_id)
-            assert not backend.prefetcher.needs_warming(region_id)  # Accelerate's own read already warmed it
+            if sys.platform == "linux":  # elsewhere the page cache cannot be inspected
+                assert not backend.prefetcher.needs_warming(region_id)  # Accelerate's own read already warmed it
     finally:
         backend.close()
 

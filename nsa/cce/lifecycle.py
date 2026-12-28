@@ -14,6 +14,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 from nsa.algebra import IntegrityLabel
+from nsa.core.files import replace_file
 
 
 def _now() -> str:
@@ -71,7 +72,7 @@ class StateCheckpointStore:
                 handle.write(json.dumps(asdict(envelope), indent=2, sort_keys=True))
                 handle.flush()
                 os.fsync(handle.fileno())  # durable before the rename publishes it
-            os.replace(temporary, self.path)
+            replace_file(temporary, self.path)
         except BaseException:
             if temporary is not None and os.path.exists(temporary):
                 os.unlink(temporary)

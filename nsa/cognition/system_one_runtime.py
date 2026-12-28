@@ -182,7 +182,7 @@ class SystemOneController:
         return self.decide(question, state, features=features)
 
     def choose_model(self, state: CanonicalState, models: Sequence[str], *, objective: str = "choose the least expensive capable model", scores=None) -> SystemOneDecision:
-        choices = tuple(models)
+        choices = tuple(dict.fromkeys(models))  # one model may fill both roles
         if not choices:
             raise ValueError("models must not be empty")
         return self.decide(DecisionQuestion("model_route", objective, choices, min_confidence=0.55), state, features=scores or {m: 1.0 for m in choices})

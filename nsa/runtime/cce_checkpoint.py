@@ -24,6 +24,7 @@ from typing import Any, Dict, List, Optional, Tuple, Union, Sequence
 
 import torch
 
+from nsa.core.files import replace_file
 from nsa.runtime.cce_persistent_state import CognitiveStateSnapshot, PersistentCognitiveState
 from nsa.runtime.continuous_state_field import ContinuousFieldStatus, ContinuousStateField
 
@@ -257,7 +258,7 @@ class CCECheckpointManager:
                 json.dump(data, tf, indent=2)
                 tf.flush()
                 os.fsync(tf.fileno())  # data must be durable before the rename makes it visible
-            os.replace(temp_name, destination)  # atomic on POSIX and Windows
+            replace_file(temp_name, destination)  # atomic on POSIX and Windows
         except BaseException:
             if temp_name is not None and os.path.exists(temp_name):
                 os.unlink(temp_name)  # never leave orphaned partial files behind

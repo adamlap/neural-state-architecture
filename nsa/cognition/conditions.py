@@ -28,6 +28,7 @@ from typing import Any, Callable, Sequence
 import numpy as np
 
 from nsa.cognition.trust import TrustLedger
+from nsa.core.files import replace_file
 
 Embedder = Callable[[Sequence[str]], Sequence[Sequence[float]]]
 Teacher = Callable[[str, str], "bool | None"]          # (condition name, text) -> verdict, or None if it cannot tell
@@ -170,7 +171,7 @@ class SemanticCondition(Condition):
         self.path.parent.mkdir(parents=True, exist_ok=True)
         part = self.path.with_name(self.path.name + ".tmp")
         part.write_text(json.dumps({"examples": self.examples}, ensure_ascii=False), encoding="utf-8")
-        os.replace(part, self.path)
+        replace_file(part, self.path)
 
     # ── the learned head ─────────────────────────────────────────────────────
     def _fit(self) -> None:

@@ -75,3 +75,9 @@ def test_guard_waits_for_the_unload_to_finish_before_measuring(tmp_path, monkeyp
     monkeypatch.setattr("time.sleep", lambda s: None)
     info = mg.prepare_model("http://localhost:11434", "m", 2048, meminfo_path=_meminfo(tmp_path, int(9 * gib / 1024)))
     assert calls["n"] >= 3 and info["unloaded"] == ["old"]
+
+
+def test_free_memory_can_be_read_on_this_system():
+    from experiments.research_common.memory_guard import available_bytes
+
+    assert available_bytes() > 100 * 2**20

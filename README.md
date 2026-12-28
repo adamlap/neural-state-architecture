@@ -128,6 +128,8 @@ Development/research:
 pip install "neural-state-architecture[dev,research]"
 ```
 
+Native Windows, including AMD graphics: [docs/WINDOWS.md](docs/WINDOWS.md).
+
 ## Legacy text-generation API
 
 The following `NSA` examples use the older runtime. Its policy checks are

@@ -13,6 +13,7 @@ from typing import Any, get_args, get_origin, get_type_hints
 
 from nsa.cognition.interfaces import Prediction
 from nsa.cognition.model import InformationNeedProposal
+from nsa.core.files import replace_file
 from nsa.runtime import persistent_progress as progress
 from nsa.runtime import persistent_strategy as strategy
 from nsa.runtime.allocation import DecisionRecord, Depth, StrategyPerformance
@@ -250,7 +251,7 @@ class GoalStore:
                 temporary.write(payload)
                 temporary.flush()
                 os.fsync(temporary.fileno())
-            os.replace(temporary_path, self.path)
+            replace_file(temporary_path, self.path)
             self._fsync_parent_directory()
         finally:
             if temporary_path is not None:

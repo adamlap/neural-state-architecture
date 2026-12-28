@@ -1,4 +1,5 @@
 import argparse
+import os
 from types import SimpleNamespace
 
 import pytest
@@ -62,7 +63,7 @@ def test_drop_page_cache_counts_files(tmp_path):
     (tmp_path / "a.bin").write_bytes(b"x" * 1024)
     (tmp_path / "sub").mkdir()
     (tmp_path / "sub" / "b.bin").write_bytes(b"y" * 1024)
-    assert _drop_page_cache(tmp_path, tmp_path / "missing") == 2
+    assert _drop_page_cache(tmp_path, tmp_path / "missing") == (2 if hasattr(os, "posix_fadvise") else 0)
 
 
 def test_summary_groups_storage_modes_and_budgets():
@@ -96,6 +97,7 @@ def test_summary_groups_cache_modes():
 def test_matrix_end_to_end_alternates_order_and_compares_outputs(tmp_path, monkeypatch):
     import experiments.residency.benchmark_matrix as bm
     monkeypatch.setenv("HOME", str(tmp_path))  # offload folder lives under ~/.cache/nsa
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))  # the same, on Windows
     monkeypatch.setattr(bm, "get_local_model", lambda key: SimpleNamespace(model_id="tiny/qwen"))
     root = make_tiny_qwen(tmp_path / "model")
     args = argparse.Namespace(
@@ -109,7 +111,7 @@ def test_matrix_end_to_end_alternates_order_and_compares_outputs(tmp_path, monke
     assert summary["prefetch_off"]["bytes_prefetched_median"] == 0
     assert summary["prefetch_off"]["bytes_already_resident_median"] == 0  # prefetch=off never touches anything
     assert all(r["tokens"] == 6 and r["load_sec"] > 0 for r in rows)
-    assert all(r["page_cache_files_dropped"] > 0 for r in rows)
+    assert all((r["page_cache_files_dropped"] > 0) == hasattr(os, "posix_fadvise") for r in rows)
     # On a model this small/fast, Accelerate's own synchronous read of a
     # disk-tier layer during token 1 (required for that layer's forward
     # regardless of prefetching) warms it before the background prefetch
@@ -124,6 +126,7 @@ def test_matrix_end_to_end_alternates_order_and_compares_outputs(tmp_path, monke
 def test_run_once_passes_lookahead_through_to_the_backend(tmp_path, monkeypatch):
     import experiments.residency.benchmark_matrix as bm
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     monkeypatch.setattr(bm, "get_local_model", lambda key: SimpleNamespace(model_id="tiny/qwen"))
     root = make_tiny_qwen(tmp_path / "model")
     seen = {}

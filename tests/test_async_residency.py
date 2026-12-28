@@ -53,7 +53,11 @@ def test_async_manager_prefetches():
 
         manager = AsyncResidencyManager(loader, lambda _: 5, capacity_bytes=20)
         await manager.prefetch(["a", "b"])
-        await asyncio.sleep(0.01)
+        # Windows' coarse clock can end a very short sleep at once.
+        for _ in range(100):
+            if manager.resident_bytes == 10:
+                break
+            await asyncio.sleep(0.01)
 
         assert manager.metrics.prefetches == 2
         assert manager.resident_bytes == 10

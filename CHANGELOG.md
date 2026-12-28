@@ -8,7 +8,17 @@ before 0.6.0 were not documented here; see git history.
 ### Latent state (experimental, opt-in)
 
 - `CognitiveRuntimeState.latent` and `CognitiveProposal.latent`: vectors a model keeps between steps, owned, bounded and cleared by the core.
-- `LatentTransformersModel`, a Qwen adapter that needs no training. It does not beat text retrieval. See `docs/LATENT_STATE.md`.
+- `LatentTransformersModel`, a Qwen adapter that needs no training. It keeps one vector per token and uses a GPU when PyTorch sees one. It does not beat text retrieval. See `docs/LATENT_STATE.md`.
+
+### Windows
+
+- Runs on native Windows: `scripts/setup_windows.ps1`, `docs/WINDOWS.md` and a Windows test job.
+- Fixed: saving a checkpoint could fail on Windows while another thread had the file open.
+- The benchmark memory guard now reads free memory on Windows.
+
+### Fixed
+
+- The server's model routing failed when the fast and main roles used the same model.
 
 ## [0.8.0] - 2026-12-28
 

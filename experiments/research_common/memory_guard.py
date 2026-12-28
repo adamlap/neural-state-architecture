@@ -14,7 +14,24 @@ MARGIN_BYTES = int(1.2 * 2**30)           # headroom for the OS, page cache chur
 KV_BYTES_PER_TOKEN = {"small": 40_000, "large": 70_000}     # rough upper bounds for GQA models (<4B / >=4B weights)
 
 
+def _windows_available_bytes() -> int | None:
+    import ctypes
+
+    class Status(ctypes.Structure):
+        _fields_ = [("length", ctypes.c_ulong), ("load", ctypes.c_ulong)] + [
+            (name, ctypes.c_ulonglong) for name in (
+                "total", "available", "total_page", "available_page",
+                "total_virtual", "available_virtual", "available_extended")]
+
+    status = Status(length=ctypes.sizeof(Status))
+    if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+        return None
+    return int(status.available)
+
+
 def available_bytes(meminfo_path: str = "/proc/meminfo") -> int | None:
+    if os.name == "nt" and meminfo_path == "/proc/meminfo":
+        return _windows_available_bytes()
     try:
         with open(meminfo_path) as f:
             for line in f:
@@ -94,7 +111,7 @@ def prepare_model(base_url: str | None, model: str, num_ctx: int, *, meminfo_pat
     avail = available_bytes(meminfo_path)
     info = {"unloaded": unloaded, "weights": weights, "available": avail, "need": None}
     if weights is None or avail is None:
-        return info                                        # cannot judge (remote server or non-Linux): do not block
+        return info                                        # cannot judge (remote server or unsupported system): do not block
     need = estimate_need_bytes(weights, num_ctx)
     info["need"] = need
     local = "localhost" in url or "127.0.0.1" in url

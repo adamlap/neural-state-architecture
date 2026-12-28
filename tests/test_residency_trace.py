@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 from nsa.residency import MemoryTier, ResidencyEvent, ResidencyTrace
 from nsa.runtime.inference.model_registry import get_local_model
@@ -92,7 +93,7 @@ def test_jsonl_persistence_keeps_one_handle_and_close_flushes(tmp_path):
 def test_model_registry_resolves_environment_override(tmp_path):
     spec = get_local_model("3B")
     assert spec.model_id == "Qwen/Qwen2.5-3B-Instruct"
-    assert spec.resolve_path({"NSA_QWEN_3B_PATH": "/models/qwen3b"}) == "/models/qwen3b"
+    assert spec.resolve_path({"NSA_QWEN_3B_PATH": "/models/qwen3b"}) == str(Path("/models/qwen3b"))
     root = tmp_path / "cache" / "snapshots"
     snapshot = root / "abc123"
     snapshot.mkdir(parents=True)
@@ -112,7 +113,7 @@ def test_registry_prefers_refs_main_over_lexicographic_order(tmp_path):
         (root / "snapshots" / name / "config.json").write_text("{}")
     (root / "refs").mkdir()
     (root / "refs" / "main").write_text("aaa\n")
-    assert spec.checkpoint_path().endswith("snapshots/aaa")
+    assert Path(spec.checkpoint_path()).parts[-2:] == ("snapshots", "aaa")
     assert spec.is_local()
 
 
@@ -122,7 +123,7 @@ def test_registry_skips_incomplete_snapshots_and_reports_not_local(tmp_path):
     (root / "complete").mkdir(parents=True)
     (root / "complete" / "config.json").write_text("{}")
     (root / "partial").mkdir()
-    assert spec.checkpoint_path().endswith("snapshots/complete")
+    assert Path(spec.checkpoint_path()).parts[-2:] == ("snapshots", "complete")
     (root / "complete" / "config.json").unlink()
     assert not spec.is_local()
 

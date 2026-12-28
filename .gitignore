@@ -58,3 +58,5 @@ prototype/results/*
 *.pth
 *.safetensors
 logs/
+
+.venv-win/

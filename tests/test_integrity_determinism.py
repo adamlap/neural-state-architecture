@@ -1,3 +1,4 @@
+import os
 import subprocess
 import sys
 
@@ -21,7 +22,7 @@ PROBE = (
 
 def _run(seed):
     out = subprocess.run([sys.executable, "-c", PROBE], capture_output=True, text=True, check=True,
-                         env={"PYTHONHASHSEED": str(seed), "PYTHONPATH": ".", "PATH": ""})
+                         env={**os.environ, "PYTHONHASHSEED": str(seed), "PYTHONPATH": "."})
     return out.stdout
 
 
