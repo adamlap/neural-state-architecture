@@ -18,6 +18,7 @@ from typing import Any, Awaitable, Callable, Hashable, Mapping, Protocol, Sequen
 
 from nsa.cognition.interfaces import ActionCandidate, Prediction
 from nsa.cognition.latent_state import LatentState
+from nsa.cognition.trends import Trend, observe
 from nsa.cognition.model import CognitiveContext, CognitiveModel, CognitiveProposal
 from nsa.cognition.tools import ToolRegistry
 from nsa.core.audit import AuditLog
@@ -148,6 +149,7 @@ class CognitiveRuntimeState:
         default_factory=lambda: StrategyPerformance(Depth.FAST)
     )
     latent: LatentState | None = None
+    trends: tuple[Trend, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -208,6 +210,13 @@ class UnifiedCognitiveRuntime:
     ``context.state.latent``. A rejected answer leaves it unchanged. Forgetting
     anything clears it, because vectors cannot be searched for what was forgotten.
 
+    ``appraiser`` judges observations: it takes a tuple of new ones and returns, for
+    each, a mapping of signal name to a number in [-1, 1]. Every observation is
+    judged once. The runtime keeps two running averages of each signal, adds the
+    model's own ``confidence``, and shows them as ``context.metadata["trends"]``
+    next to ``surprise``, its average prediction error. Forgetting anything clears
+    them, because an average cannot give back what one observation added.
+
     With a ``seeker``, a step whose model proposed no action may instead request
     evidence for one information need, subject to the same authorizer.
     """
@@ -241,6 +250,7 @@ class UnifiedCognitiveRuntime:
         evidence: Callable[[CognitiveProposal, tuple[Any, ...]], bool | None] | None = None,
         evidence_evaluator: Callable[[str, Any], bool | None | Awaitable[bool | None]] | None = None,
         audit: AuditLog | None = None,
+        appraiser: Callable[[tuple[Any, ...]], Sequence[Mapping[str, float]] | Awaitable] | None = None,
     ) -> None:
         limits = (max_observations, max_beliefs, max_predictions, max_memory, max_information_needs, max_goals, max_decisions)
         if type(max_latent_values) is not int or max_latent_values < 1:
@@ -266,6 +276,8 @@ class UnifiedCognitiveRuntime:
         self.seeker = seeker
         self.anticipator = anticipator
         self.evidence = evidence
+        self.appraiser = appraiser
+        self._unjudged: tuple[Any, ...] = ()  # added between steps, awaiting the appraiser
         # Optional independent evaluator for information returned by a governed tool.
         # Its result never grants tool authority or marks memory verified.
         self.evidence_evaluator = evidence_evaluator
@@ -301,7 +313,10 @@ class UnifiedCognitiveRuntime:
             raise ValueError("observation must not be None")
         async with self._lock:
             current = self._state
-            observations = (current.observations + (copy.deepcopy(observation),))[-self._limits[0]:]
+            observation = copy.deepcopy(observation)
+            observations = (current.observations + (observation,))[-self._limits[0]:]
+            if self.appraiser is not None:
+                self._unjudged = (self._unjudged + (observation,))[-self._limits[0]:]
             self._state = self._replace(current, observations=observations)
             return self.state
 
@@ -320,7 +335,7 @@ class UnifiedCognitiveRuntime:
         """
         async with self._step_lock:
             async with self._lock:
-                before, forgets = self._state, self._forgets
+                before, forgets, waiting = self._state, self._forgets, self._unjudged
             incoming = tuple(copy.deepcopy(tuple(observations)))
             available = (before.observations + incoming)[-self._limits[0]:]
             active_task = task or before.active_task
@@ -339,8 +354,12 @@ class UnifiedCognitiveRuntime:
                     anticipation_input, before.anticipation_state,
                 )
                 metadata["anticipation"] = anticipation.to_context()
+            judgements = await self._judge(waiting + incoming)
             model = self.model
             visible = copy.deepcopy(before)
+            if self.appraiser is not None:
+                visible = replace(visible, trends=observe(before.trends, judgements))
+                metadata["trends"] = self._describe_trends(visible)
             # Keep the bounded episode archive runtime-private; expose only
             # the compact forecast/divergence assessment to the model.
             visible = replace(visible, anticipation_state=AnticipationState())
@@ -438,6 +457,11 @@ class UnifiedCognitiveRuntime:
                         "text": "an answer was rejected because no evidence supports it",
                     },))[-self._limits[0]:]
                 confidence = 0.0 if rejected else proposal.confidence
+                trends = current.trends
+                if self.appraiser is not None and self._forgets == forgets:
+                    # Zero means the model stated no confidence, unless it was overruled.
+                    own = ({"confidence": confidence},) if confidence or rejected else ()
+                    trends = observe(trends, judgements + own)
                 beliefs = (current.beliefs + claimed_beliefs)[-self._limits[1]:]
                 predictions = (current.predictions + claimed_predictions)[-self._limits[2]:]
                 prediction_errors = (current.prediction_errors + tuple(copy.deepcopy(proposal.prediction_errors)))[-self._limits[2]:]
@@ -491,6 +515,7 @@ class UnifiedCognitiveRuntime:
                         if rejected or proposal.latent is None or self._forgets != forgets
                         else proposal.latent
                     ),
+                    trends=trends,
                     workspace=workspace,
                     last_action_id=current.last_action_id,
                     last_action_result=current.last_action_result,
@@ -659,6 +684,9 @@ class UnifiedCognitiveRuntime:
                     )
 
                 self._state = next_state
+                self._unjudged = tuple(
+                    item for item in self._unjudged if not any(item is judged for judged in waiting)
+                )
                 step_result = CognitiveRuntimeStep(
                     revision_before=current.revision,
                     revision_after=next_state.revision,
@@ -883,8 +911,37 @@ class UnifiedCognitiveRuntime:
                 anticipation=None if clear_derived_anticipation else current.anticipation,
                 last_action_result=None if drop_result else current.last_action_result,
                 latent=None if clear_derived_anticipation else current.latent,
+                trends=() if clear_derived_anticipation else current.trends,
             )
+            self._unjudged = tuple(o for o in self._unjudged if o not in observations)
             return self.state
+
+    async def _judge(self, observations: tuple[Any, ...]) -> tuple[Mapping[str, float], ...]:
+        if self.appraiser is None or not observations:
+            return ()
+        # May call a local model; keep the event loop free for intake.
+        judged = await asyncio.to_thread(self.appraiser, copy.deepcopy(observations))
+        if inspect.isawaitable(judged):
+            judged = await judged
+        judged = tuple(dict(item) for item in judged)
+        if len(judged) != len(observations):
+            raise ValueError("appraiser must return one mapping for each observation")
+        if any({"confidence", "surprise"} & item.keys() for item in judged):
+            raise ValueError("confidence and surprise are kept by the runtime")
+        return judged
+
+    @staticmethod
+    def _describe_trends(state: CognitiveRuntimeState) -> dict[str, dict[str, float]]:
+        shown = {
+            trend.name: {"overall": trend.overall, "recent": trend.recent, "count": trend.count}
+            for trend in state.trends
+        }
+        errors = state.prediction_calibration
+        if errors.resolved_count:
+            shown["surprise"] = {
+                "overall": errors.mean_error, "recent": errors.recent_error, "count": errors.resolved_count,
+            }
+        return shown
 
     @staticmethod
     async def _propose(model: CognitiveModel, context: CognitiveContext) -> CognitiveProposal:

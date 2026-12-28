@@ -1,0 +1,28 @@
+{
+  "seed": 31,
+  "results": {
+    "with averages": "77/80",
+    "  sign of the average alone": "77/80",
+    "with averages, comments shuffled": "45/80",
+    "without averages": "39/80"
+  },
+  "answers": {
+    "with averages": {
+      "better": 14,
+      "worse": 10,
+      "worsening": 31,
+      "improving": 25
+    },
+    "with averages, comments shuffled": {
+      "worsening": 27,
+      "better": 10,
+      "worse": 12,
+      "improving": 31
+    },
+    "without averages": {
+      "worse": 23,
+      "worsening": 36,
+      "better": 21
+    }
+  }
+}

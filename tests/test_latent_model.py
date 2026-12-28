@@ -59,3 +59,29 @@ def test_a_long_observation_and_the_total_are_capped(model):
         assert len(model._remember(slots, ["short"])) == 1
     finally:
         model.max_values = limit
+
+
+def test_judges_mood_and_keeps_its_average(model):
+    good, bad, empty = model.judge(["The staff went out of their way for us.", "The soup was cold.", " "])
+    assert -1.0 <= bad["mood"] < good["mood"] <= 1.0 and empty == {}
+
+    async def go():
+        runtime = UnifiedCognitiveRuntime(model, appraiser=model.judge)
+        await runtime.step(observations=["The soup was cold.", "The staff ignored us."])
+        await runtime.step(observations=["The room was spotless."])
+        return runtime.state.trends[0]
+
+    mood = asyncio.run(go())
+    assert mood.name == "mood" and mood.count == 3
+
+
+def test_the_averages_change_the_answer(model):
+    async def go(texts):
+        runtime = UnifiedCognitiveRuntime(model, appraiser=model.judge)
+        await runtime.step(observations=texts)
+        step = await runtime.step("Over time, are things getting better or worse?")
+        return step.proposal.metadata["answer"].lower()
+
+    sad, glad = ["The soup was cold.", "The staff ignored us."], ["The room was spotless.", "The soup was delicious."]
+    assert asyncio.run(go(sad + glad)).startswith("better")
+    assert asyncio.run(go(glad + sad)).startswith("wors")

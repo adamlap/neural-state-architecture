@@ -13,7 +13,7 @@ import asyncio
 import hashlib
 import threading
 from math import sqrt
-from typing import Any, Sequence
+from typing import Any, Mapping, Sequence
 
 from nsa.cognition.latent_state import LatentSlot, LatentState
 from nsa.cognition.model import CognitiveContext, CognitiveProposal
@@ -22,6 +22,18 @@ from nsa.runtime.retrieval import observation_text
 DEFAULT_MODEL = "Qwen/Qwen2.5-0.5B-Instruct"
 _IDLE_TASK = "cognition"  # the runtime's default: nothing was asked
 _PLACEHOLDER = " ?"
+# signal name -> (question about one text, word for +1, word for -1)
+MOOD = {"mood": ("Is this comment good or bad?", "good", "bad")}
+
+
+def describe_trends(trends: Mapping[str, Mapping[str, float]]) -> str:
+    """One sentence per signal. The numbers are left out: a 0.5B model misreads them."""
+    lines = []
+    for name, trend in trends.items():
+        change = trend["recent"] - trend["overall"]
+        direction = "rising" if change > 0 else "falling" if change < 0 else "steady"
+        lines.append(f"Your {name} is {direction}.")
+    return "\n".join(lines)
 
 
 def nearest(slots: Sequence[LatentSlot], query: Sequence[float]) -> LatentSlot | None:
@@ -47,12 +59,16 @@ class LatentTransformersModel:
     many, evenly spaced, so detail in long texts is lost. A step whose task
     is the runtime's idle default only takes observations in. ``device`` defaults to
     a GPU when PyTorch sees one (half precision), otherwise the CPU.
+
+    Pass ``appraiser=model.judge`` to the runtime to have this model judge each
+    observation. It then sees the running averages whenever it answers.
     """
 
     def __init__(
         self, model_name: str = DEFAULT_MODEL, *, max_slots: int = 64, max_vectors: int = 32,
         max_values: int = 1_000_000, max_new_tokens: int = 8,
         read_layer: int | None = None, device: str | None = None, local_files_only: bool = True,
+        signals: Mapping[str, tuple[str, str, str]] = MOOD,
     ) -> None:
         if min(max_slots, max_vectors, max_values, max_new_tokens) < 1:
             raise ValueError("latent model limits must be >= 1")
@@ -80,7 +96,29 @@ class LatentTransformersModel:
         self.encoder = f"{model_name}#address1-tokens{self._read}"
         self.max_slots, self.max_vectors, self.max_values = max_slots, max_vectors, max_values
         self.max_new_tokens = max_new_tokens
+        self.signals = dict(signals)
         self._lock = threading.Lock()  # hooks are per model, so one call at a time
+
+    def judge(self, observations: Sequence[Any]) -> list[dict[str, float]]:
+        """Score each observation from -1 to 1 on every signal; empty texts get none."""
+        texts = [observation_text(item).strip() for item in observations]
+        judged: list[dict[str, float]] = [{} for _ in texts]
+        asked = [i for i, text in enumerate(texts) if text]
+        with self._lock, self._torch.no_grad():
+            for name, (question, high, low) in self.signals.items():
+                words = [self._tokenizer.encode(word, add_special_tokens=False)[0] for word in (high, low)]
+                for start in range(0, len(asked), 16):
+                    part = asked[start:start + 16]
+                    prompts = [self._tokenizer.apply_chat_template([{
+                        "role": "user",
+                        "content": f"Comment: {texts[i]}\n{question} Answer with one word: {high} or {low}.",
+                    }], tokenize=False, add_generation_prompt=True) for i in part]
+                    batch = self._tokenizer(prompts, return_tensors="pt", padding=True).to(self.device)
+                    logits = self._model(**batch, logits_to_keep=1).logits[:, -1, words].float()
+                    scores = self._torch.tanh((logits[:, 0] - logits[:, 1]) / 2)
+                    for i, score in zip(part, scores.tolist()):
+                        judged[i][name] = score
+        return judged
 
     async def propose(self, context: CognitiveContext) -> CognitiveProposal:
         return await asyncio.to_thread(self._propose, context)
@@ -94,7 +132,8 @@ class LatentTransformersModel:
             if context.task == _IDLE_TASK:
                 return CognitiveProposal(latent=latent)
             used = nearest(slots, self._encode([context.task])[0][0]) if slots else None
-            answer, confidence = self._answer(context.task, used)
+            trends = describe_trends(context.metadata.get("trends") or {})
+            answer, confidence = self._answer(context.task, used, trends)
         return CognitiveProposal(
             belief_updates=({"question": context.task, "answer": answer},) if answer else (),
             confidence=confidence, latent=latent,
@@ -135,10 +174,10 @@ class LatentTransformersModel:
             contents.append(tokens.tolist())
         return list(zip(address.tolist(), contents))
 
-    def _answer(self, question: str, slot: LatentSlot | None) -> tuple[str, float]:
+    def _answer(self, question: str, slot: LatentSlot | None, trends: str = "") -> tuple[str, float]:
         notes = f"{_PLACEHOLDER * len(slot.contents)} end." if slot else " none."
         prompt = self._tokenizer.apply_chat_template(
-            [{"role": "user", "content": f"Notes:{notes}\n{question} Answer with one word."}],
+            [{"role": "user", "content": f"Notes:{notes}\n{trends + chr(10) if trends else ''}{question} Answer with one word."}],
             tokenize=False, add_generation_prompt=True,
         )
         batch = self._tokenizer([prompt], return_tensors="pt").to(self.device)
@@ -171,4 +210,4 @@ class LatentTransformersModel:
         return self._tokenizer.decode(tokens, skip_special_tokens=True).strip(), min(1.0, confidence)
 
 
-__all__ = ["DEFAULT_MODEL", "LatentTransformersModel", "nearest"]
+__all__ = ["DEFAULT_MODEL", "MOOD", "LatentTransformersModel", "describe_trends", "nearest"]

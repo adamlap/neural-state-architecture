@@ -97,13 +97,54 @@ uv run --no-sync python -m experiments.latent_state.trend
   accumulated matters more than how large the state is.
 - "Bias removed" compares each case with the middle score of the whole set. That
   helps the text prompts; a single live question could not do it.
-- This experiment runs beside the runtime, not through it. The runtime does not yet
-  keep running averages.
+- This experiment runs beside the runtime. The next section runs through it.
 - One small model, 24 distinct comments, one kind of trend.
+
+## Running averages of the model's own judgements
+
+```python
+model = LatentTransformersModel()
+runtime = UnifiedCognitiveRuntime(model, appraiser=model.judge)
+```
+
+An `appraiser` scores each new observation from -1 to 1 on named signals; the Qwen
+adapter scores `mood`. The core keeps two averages of each signal in `state.trends`,
+overall and recent, and shows them to any model as `context.metadata["trends"]`.
+
+- Each observation is judged once, whether it arrives with a step or between steps.
+  Observations of a failed step are not counted. Tool results are not judged.
+- The core adds `confidence`, from the model's answers, and shows `surprise`, from the
+  prediction errors it already tracks.
+- Averages are saved in checkpoints. Observations still waiting to be judged are not.
+- Forgetting or revoking anything clears them all.
+- Off unless an appraiser is given. Each observation then costs one short model call.
+
+The trend cases above, through the runtime, ten comments per step. The model answers in
+its own words and nothing is adjusted afterwards. Seed 31, not used while building.
+
+| | Correct |
+|---|---:|
+| With averages | 77/80 (96%) |
+| With averages, comments shuffled | 45/80 (56%) |
+| Without averages | 39/80 (49%) |
+
+```bash
+uv run --no-sync python -m experiments.latent_state.self_judgement --seed 31
+```
+
+- The gain vanishes when the order is destroyed, so it comes from the trend.
+- The averages alone also score 77 of 80. The core does the accumulating; the model does the judging and the wording. Over
+  thousands of simulated cases of this length the averages score about 90%.
+- Shorter histories are harder: about 71% after 4 comments and 83% after 12, simulated.
+- **Cost:** the extra sentence appears with every question. Fact recall on 20 development
+  cases fell from 18 to 15 (value first) and from 20 to 17 (value in the middle).
+- The model is told only the direction. Given the numbers, the 0.5B model misread them.
+- Any difference counts as rising or falling, however small.
+- Same limits as above: one small model, 24 distinct comments, mood only. These are
+  computed signals, not evidence of feeling.
 
 ## Next
 
-1. Let the core keep running averages of a model's own judgements (mood, surprise,
-   confidence), since that was the strongest state measured.
-2. Repeat both tests with a larger model ([Windows](WINDOWS.md)).
+1. Repeat these tests with a larger model ([Windows](WINDOWS.md)) and on real text.
+2. Try confidence and surprise as signals for when to think harder. Not tested yet.
 3. A small trained adapter with the model frozen, if 1 and 2 justify the cost.

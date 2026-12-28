@@ -24,6 +24,7 @@ from nsa.runtime.persistent_cognition import (
     PersistentGoalCheckpoint,
 )
 from nsa.cognition.latent_state import LatentSlot, LatentState
+from nsa.cognition.trends import Trend
 from nsa.runtime.state_contracts import (
     MemoryKind,
     MemoryRecord,
@@ -40,7 +41,7 @@ from nsa.runtime.unified_runtime import (
 
 _RECORDS = (
     PersistentGoal, PersistentGoalCheckpoint, CognitiveRuntimeState, RuntimeSelfModel,
-    LatentState, LatentSlot, PredictionCalibration, Prediction, PredictionOutcome, PredictionRecord, WorkspaceSnapshot,
+    LatentState, LatentSlot, Trend, PredictionCalibration, Prediction, PredictionOutcome, PredictionRecord, WorkspaceSnapshot,
     MemoryRecord, DecisionRecord, StrategyPerformance, AnticipationState, AnticipationAssessment,
     InformationNeedProposal, progress.ProgressSignal, progress.ProgressAssessment,
     progress.ProgressMonitorSnapshot, strategy.StrategyExperience, strategy.StrategyScore,
@@ -106,7 +107,7 @@ def _decode(value: Any) -> Any:
         return {key: _decode(item) for key, item in data.items()}
     cls = _TYPES.get(tag)
     if cls is CognitiveRuntimeState and type(data) is dict:
-        data = {"latent": None, **data}  # absent from checkpoints before latent state
+        data = {"latent": None, "trends": {"type": "tuple", "data": []}, **data}  # absent from older checkpoints
     if cls in _ENUMS and type(data) is str:
         return cls(data)
     if cls not in _FIELDS or type(data) is not dict or data.keys() != _FIELDS[cls].keys():

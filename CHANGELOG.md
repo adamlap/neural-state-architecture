@@ -10,6 +10,8 @@ before 0.6.0 were not documented here; see git history.
 - `CognitiveRuntimeState.latent` and `CognitiveProposal.latent`: vectors a model keeps between steps, owned, bounded and cleared by the core.
 - `LatentTransformersModel`, a Qwen adapter that needs no training. It keeps one vector per token and uses a GPU when PyTorch sees one. It does not beat text retrieval. See `docs/LATENT_STATE.md`.
 
+- `UnifiedCognitiveRuntime(appraiser=...)`: the core keeps running averages of judgements about observations, plus the model's confidence, and shows them to the model. `LatentTransformersModel.judge` scores mood.
+
 ### Windows
 
 - Runs on native Windows: `scripts/setup_windows.ps1`, `docs/WINDOWS.md` and a Windows test job.

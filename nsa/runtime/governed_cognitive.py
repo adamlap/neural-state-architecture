@@ -37,7 +37,7 @@ if TYPE_CHECKING:
 
 
 _CONTENT = ("memory", "beliefs", "predictions", "observations", "goals", "information_needs", "last_action_result",
-            "latent")
+            "latent", "trends")
 _CONTROLLER_FIELDS = frozenset({
     "persistent", "persistent_goal_id", "persistent_cycle", "previous_error",
     "progress_assessment", "strategy_recommendation",
