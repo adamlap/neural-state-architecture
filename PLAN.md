@@ -175,7 +175,7 @@ All allocation features are in `UnifiedCognitiveRuntime`
 | Which goal? | Merge, expire, rank in code | Models rank badly; goal text quality depends on prompt | Unproven end to end |
 | Is the answer supported? | Domain-supplied evidence check | Wrong answers 21 to 0 over 64 runs; correct 31 to 33 | Works where support can be checked exactly |
 | Did it work? | Decision ledger; distrust wrong agreement | Fired in live runs (13 of 98 choices); benefit not isolated | Barely steers |
-| Run concurrently? | Intake continues while thinking | Unit tests only; the audit finds the executor runs under the state lock (E-04) | Not as documented |
+| Run concurrently? | Intake continues while thinking | Unit tests, including a tool that records evidence while running (E-04 fixed) | Intake yes; parallel cognition no |
 
 ### Sensory intelligence
 
@@ -323,7 +323,7 @@ protection once R starts.
   on the accuracy-cost curve. If not, keep the fixed rules.
 - **C2. Continuous operation.** After E1 and R1: allocation across many goals over
   long runs, consolidation when idle, parallel model calls where hardware allows.
-  Includes fixing E-04 so intake really continues while thinking.
+  E-04 is fixed: intake continues while thinking and while a tool runs.
   [Persistent cognition](docs/PERSISTENT_COGNITION.md) currently runs one
   bounded goal. Progress feedback, strategy learning and anticipation are
   opt-in. Their combined effect on held-out task accuracy and cost is unproven.
