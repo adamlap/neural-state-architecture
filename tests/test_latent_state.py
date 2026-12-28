@@ -16,7 +16,7 @@ from nsa.runtime.unified_runtime import CognitiveRuntimeState, UnifiedCognitiveR
 
 
 def latent(*sources, value=1.0):
-    return LatentState("toy", tuple(LatentSlot(s, (value,), (value, 0.0)) for s in sources))
+    return LatentState("toy", tuple(LatentSlot(s, (value,), ((value, 0.0),)) for s in sources))
 
 
 class Counter:
@@ -103,7 +103,9 @@ def test_latent_state_is_bounded_and_finite():
     with pytest.raises(ValueError, match="max_latent_values"):
         run(go())
     with pytest.raises(ValueError):
-        LatentSlot("x", (float("nan"),), (1.0,))
+        LatentSlot("x", (float("nan"),), ((1.0,),))
+    with pytest.raises(ValueError):
+        LatentSlot("x", (1.0,), ((1.0,), (1.0, 2.0)))
     with pytest.raises(ValueError):
         latent("x", "x")
 

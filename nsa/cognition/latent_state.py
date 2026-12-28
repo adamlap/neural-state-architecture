@@ -28,17 +28,25 @@ class _Immutable:
 
 @dataclass(frozen=True, slots=True)
 class LatentSlot(_Immutable):
-    """One remembered item: ``address`` finds it, ``content`` goes into the model."""
+    """One remembered item: ``address`` finds it, ``contents`` go into the model."""
 
     source: str
     address: tuple[float, ...]
-    content: tuple[float, ...]
+    contents: tuple[tuple[float, ...], ...]
 
     def __post_init__(self) -> None:
         if type(self.source) is not str or not self.source:
             raise ValueError("latent source must be a non-empty string")
         object.__setattr__(self, "address", _vector(self.address))
-        object.__setattr__(self, "content", _vector(self.content))
+        contents = tuple(_vector(vector) for vector in self.contents)
+        if not contents or len({len(vector) for vector in contents}) > 1:
+            raise ValueError("latent contents must be vectors of one length")
+        object.__setattr__(self, "contents", contents)
+
+    @property
+    def size(self) -> int:
+        """Numbers held, for bounding."""
+        return len(self.address) + sum(map(len, self.contents))
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,7 +62,7 @@ class LatentState(_Immutable):
         slots = tuple(self.slots)
         if any(type(slot) is not LatentSlot for slot in slots):
             raise TypeError("latent slots must be LatentSlot")
-        if len({(len(slot.address), len(slot.content)) for slot in slots}) > 1:
+        if len({(len(slot.address), len(slot.contents[0])) for slot in slots}) > 1:
             raise ValueError("latent slots must share dimensions")
         if len({slot.source for slot in slots}) != len(slots):
             raise ValueError("latent sources must be unique")
@@ -63,7 +71,7 @@ class LatentState(_Immutable):
     @property
     def size(self) -> int:
         """Numbers held, for bounding."""
-        return sum(len(slot.address) + len(slot.content) for slot in self.slots)
+        return sum(slot.size for slot in self.slots)
 
 
 __all__ = ["LatentSlot", "LatentState"]

@@ -53,7 +53,7 @@ def text_answer(model: LatentTransformersModel, facts: list[str], question: str)
     prompt = tok.apply_chat_template([{"role": "user", "content":
         f"Notes: {' '.join(facts) or 'none.'}\n{question} Answer with one word."}],
         tokenize=False, add_generation_prompt=True)
-    batch = tok([prompt], return_tensors="pt")
+    batch = tok([prompt], return_tensors="pt").to(model.device)
     out = model._model.generate(**batch, max_new_tokens=model.max_new_tokens, do_sample=False)
     return tok.decode(out[0, batch["input_ids"].shape[1]:], skip_special_tokens=True).strip()
 
@@ -66,7 +66,7 @@ async def latent_answer(model, case: dict, scramble: random.Random | None = None
         # Same addresses, each now pointing at another slot's content.
         slots = runtime.state.latent.slots
         shift = scramble.randrange(1, len(slots))
-        mixed = tuple(replace(s, content=slots[(i + shift) % len(slots)].content) for i, s in enumerate(slots))
+        mixed = tuple(replace(s, contents=slots[(i + shift) % len(slots)].contents) for i, s in enumerate(slots))
         runtime = UnifiedCognitiveRuntime(model, initial_state=CognitiveRuntimeState(
             latent=LatentState(model.encoder, mixed)))
     step = await runtime.step(case["question"])
@@ -76,12 +76,12 @@ async def latent_answer(model, case: dict, scramble: random.Random | None = None
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--phrasing", choices=PHRASINGS, required=True)
-    parser.add_argument("--seed", type=int, default=11)
+    parser.add_argument("--seed", type=int, default=12)
     parser.add_argument("--cases", type=int, default=40)
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
 
-    model = LatentTransformersModel(max_new_tokens=5)
+    model = LatentTransformersModel(max_new_tokens=8)
     retriever, rng = MemoryRetriever(max_records=1), random.Random(args.seed)
     right: dict[str, list[bool]] = {}
     for case in build(args.seed, args.cases, args.phrasing):

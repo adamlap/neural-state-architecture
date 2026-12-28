@@ -226,7 +226,7 @@ class UnifiedCognitiveRuntime:
         max_memory: int = 512,
         max_information_needs: int = 128,
         max_goals: int = 128,
-        max_latent_values: int = 262_144,
+        max_latent_values: int = 1_048_576,
         clock=time.time,
         allocator: CognitiveAllocator | None = None,
         deep_model: CognitiveModel | None = None,

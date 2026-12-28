@@ -1,12 +1,11 @@
 """A local Transformers model that remembers observations as vectors.
 
 Each new text observation becomes one slot: an address (mean of an early layer)
-and a content vector (its last token at a late layer). To answer, the slot whose
-address is nearest the question is written into a placeholder token inside the
-model. The text itself is not in the prompt.
+and one content vector for each token. To answer, the slot whose address is
+nearest the question is written into placeholder tokens inside the model. The
+text itself is not in the prompt.
 
-Needs the ``ml`` extra. Works without training, and only for observations whose
-last word is the thing to remember; see ``docs/LATENT_STATE.md``.
+Needs the ``ml`` extra and no training. See ``docs/LATENT_STATE.md``.
 """
 from __future__ import annotations
 
@@ -43,36 +42,44 @@ def nearest(slots: Sequence[LatentSlot], query: Sequence[float]) -> LatentSlot |
 class LatentTransformersModel:
     """``CognitiveModel`` whose memory of observations is ``LatentState``.
 
-    ``max_slots`` bounds the memory; the oldest slot goes first. A step whose task
-    is the runtime's idle default only takes observations in.
+    ``max_slots`` and ``max_values`` (numbers held) bound the memory; the oldest
+    slot goes first. An observation longer than ``max_vectors`` tokens keeps that
+    many, evenly spaced, so detail in long texts is lost. A step whose task
+    is the runtime's idle default only takes observations in. ``device`` defaults to
+    a GPU when PyTorch sees one (half precision), otherwise the CPU.
     """
 
     def __init__(
-        self, model_name: str = DEFAULT_MODEL, *, max_slots: int = 64, max_new_tokens: int = 8,
-        read_layer: int | None = None, local_files_only: bool = True,
+        self, model_name: str = DEFAULT_MODEL, *, max_slots: int = 64, max_vectors: int = 32,
+        max_values: int = 1_000_000, max_new_tokens: int = 8,
+        read_layer: int | None = None, device: str | None = None, local_files_only: bool = True,
     ) -> None:
-        if max_slots < 1 or max_new_tokens < 1:
-            raise ValueError("max_slots and max_new_tokens must be >= 1")
+        if min(max_slots, max_vectors, max_values, max_new_tokens) < 1:
+            raise ValueError("latent model limits must be >= 1")
         try:
             import torch
             from transformers import AutoModelForCausalLM, AutoTokenizer
         except ImportError as exc:
             raise RuntimeError("install 'neural-state-architecture[ml]' to run a latent model") from exc
         self._torch = torch
+        self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         options = {"local_files_only": local_files_only}
         self._tokenizer = AutoTokenizer.from_pretrained(model_name, **options)
         self._tokenizer.padding_side = "left"
-        self._model = AutoModelForCausalLM.from_pretrained(model_name, dtype=torch.float32, **options).eval()
+        self._model = AutoModelForCausalLM.from_pretrained(
+            model_name, dtype=torch.float32 if self.device == "cpu" else torch.float16, **options,
+        ).eval().to(self.device)
         layers = self._model.config.num_hidden_layers
-        self._read = layers * 3 // 4 if read_layer is None else read_layer
+        self._read = layers // 4 if read_layer is None else read_layer
         if not 0 <= self._read < layers:
             raise ValueError("read_layer is outside the model")
         placeholder = self._tokenizer.encode(_PLACEHOLDER, add_special_tokens=False)
         if len(placeholder) != 1:
             raise ValueError("this tokenizer has no single-token placeholder")
         self._placeholder = placeholder[0]
-        self.encoder = f"{model_name}#address1-read{self._read}"
-        self.max_slots, self.max_new_tokens = max_slots, max_new_tokens
+        self.encoder = f"{model_name}#address1-tokens{self._read}"
+        self.max_slots, self.max_vectors, self.max_values = max_slots, max_vectors, max_values
+        self.max_new_tokens = max_new_tokens
         self._lock = threading.Lock()  # hooks are per model, so one call at a time
 
     async def propose(self, context: CognitiveContext) -> CognitiveProposal:
@@ -106,30 +113,40 @@ class LatentTransformersModel:
                 new[source] = text
         if new:
             slots += tuple(
-                LatentSlot(source, address, content)
-                for source, (address, content) in zip(new, self._encode(list(new.values())))
+                LatentSlot(source, address, contents)
+                for source, (address, contents) in zip(new, self._encode(list(new.values())))
             )
-        return slots[-self.max_slots:]
+        slots = slots[-self.max_slots:]
+        while len(slots) > 1 and sum(slot.size for slot in slots) > self.max_values:
+            slots = slots[1:]
+        return slots
 
-    def _encode(self, texts: list[str]) -> list[tuple[list[float], list[float]]]:
-        batch = self._tokenizer(texts, return_tensors="pt", padding=True)
+    def _encode(self, texts: list[str]) -> list[tuple[list[float], list[list[float]]]]:
+        batch = self._tokenizer(texts, return_tensors="pt", padding=True).to(self.device)
         # The base model skips the vocabulary projection, which is not needed here.
         states = self._model.model(**batch, output_hidden_states=True).hidden_states
         mask = batch["attention_mask"].unsqueeze(-1)
         address = (states[1] * mask).sum(1) / mask.sum(1)
-        return list(zip(address.tolist(), states[self._read + 1][:, -1].tolist()))
+        contents = []
+        for hidden, keep in zip(states[self._read + 1], batch["attention_mask"].bool()):
+            tokens = hidden[keep]
+            if len(tokens) > self.max_vectors:
+                tokens = tokens[self._torch.linspace(0, len(tokens) - 1, self.max_vectors).long()]
+            contents.append(tokens.tolist())
+        return list(zip(address.tolist(), contents))
 
     def _answer(self, question: str, slot: LatentSlot | None) -> tuple[str, float]:
-        notes = f"{_PLACEHOLDER} end." if slot else " none."
+        notes = f"{_PLACEHOLDER * len(slot.contents)} end." if slot else " none."
         prompt = self._tokenizer.apply_chat_template(
             [{"role": "user", "content": f"Notes:{notes}\n{question} Answer with one word."}],
             tokenize=False, add_generation_prompt=True,
         )
-        batch = self._tokenizer([prompt], return_tensors="pt")
+        batch = self._tokenizer([prompt], return_tensors="pt").to(self.device)
         hook = None
         if slot is not None:
-            position = int((batch["input_ids"][0] == self._placeholder).nonzero()[0])
-            content = self._torch.tensor(slot.content)
+            # The notes come before the question, so the first placeholders are ours.
+            positions = (batch["input_ids"][0] == self._placeholder).nonzero().flatten()[:len(slot.contents)]
+            contents = self._torch.tensor(slot.contents, dtype=self._model.dtype, device=self.device)
             length = batch["input_ids"].shape[1]
 
             def write(_module, _inputs, output):
@@ -137,7 +154,7 @@ class LatentTransformersModel:
                 if hidden.shape[1] != length:
                     return output  # later tokens reuse the cache, which already holds the slot
                 hidden = hidden.clone()
-                hidden[:, position] = content
+                hidden[:, positions] = contents
                 return (hidden, *output[1:]) if isinstance(output, tuple) else hidden
 
             hook = self._model.model.layers[0].register_forward_hook(write)

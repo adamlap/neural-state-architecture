@@ -1,0 +1,21 @@
+{
+  "seed": 21,
+  "length": 40,
+  "results": {
+    "latent change along the mood direction": "288/400 = 72%",
+    "  only the fast average": "252/400 = 63%",
+    "  comments in shuffled order": "207/400 = 52%",
+    "  200 random directions, mean": "50%",
+    "  200 random directions, best sign each": "62%",
+    "latent states read by the model": "53/80 = 66%",
+    "mood asked of each comment": "22/24 comments right",
+    "one mood number per comment, averaged": "360/400 = 90%",
+    "  mood numbers, comments shuffled": "188/400 = 47%",
+    "all 40 texts in the prompt": "40/80 = 50%",
+    "  all 40 texts in the prompt, bias removed": "36/80 = 45%",
+    "last 6 texts": "40/80 = 50%",
+    "  last 6 texts, bias removed": "56/80 = 70%",
+    "first 6 and last 6 texts": "40/80 = 50%",
+    "  first 6 and last 6 texts, bias removed": "50/80 = 62%"
+  }
+}
