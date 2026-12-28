@@ -59,8 +59,8 @@ trust boundary by treating a local principal name as authentication.
 1. **A0 and E2, assurance:** finish package coverage and concurrency review;
   profile monitor, audit and copying costs. Reproduce each claimed guarantee
   with its acceptance test and negative control. Record unsupported cases.
-2. **K3, multi-owner state:** resolve ADR-006, 007 and 009 before implementing
-  their disclosure, invariant-version and retention rules. Implement promotion,
+2. **K3, multi-owner state:** ADR-006, 007 and 009 are accepted; implement their
+  disclosure, invariant-version and retention rules. Implement promotion,
   composition, joint veto, revocation and reconciliation. Require all ten
   spec tests, including recovery with withdrawn data, before enabling sharing
   across restarts. Keep single-owner recovery as the fallback.

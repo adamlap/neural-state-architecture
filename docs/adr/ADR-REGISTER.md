@@ -20,10 +20,10 @@
 | 003 | **Collaborative identity is not a principal.** A composition has no authority; it is a set of (principal, grant) pairs. Preserves "no merged identities". | **Accepted** (founder, 2026-12-15) | Founder | Phase 2 | I2, I7 |
 | 004 | **Ownership of derived artefacts.** Joint ownership: each owner of an input holds a veto (option b; chosen over the agent's lean to (c)). | **Accepted** (founder, 2026-12-15) | Founder | Tests 3, 5, 6 | I3, I7 |
 | 005 | **Governance authority.** Who may change policy and the invariant set: a signed bundle from a named governor, with quorum optional. Founder is initial sole governor. | **Accepted** (founder, 2026-12-15) | Founder | Test 8 | I9 |
-| 006 | **Purpose-bound disclosure.** A composition declares purpose and disclosure budget at creation. Participants receive only what the purpose needs. Resolves tension C-1. | Proposed | Architecture | Test 2 | I4, I7 |
-| 007 | **Invariants as code.** Invariants are checks inside the Reference Monitor, not configuration, and their hash appears in every audit entry. | Proposed | Architecture | Test 8 | I9 |
+| 006 | **Purpose-bound disclosure.** A composition declares purpose and disclosure budget at creation. Participants receive only what the purpose needs. Resolves tension C-1. | **Accepted** (founder, 2026-12-28) | Architecture | Test 2 | I4, I7 |
+| 007 | **Invariants as code.** Invariants are checks inside the Reference Monitor, not configuration, and their hash appears in every audit entry. | **Accepted** (founder, 2026-12-28) | Architecture | Test 8 | I9 |
 | 008 | **Default deny, deny-overrides, narrowing inheritance.** Between two owners' policies in a composition, the intersection applies. | **Accepted** (founder, 2026-12-15) | Founder (intersection rule only) | Phase 2 | I4 |
-| 009 | **Provenance for model-produced content.** Model outputs are typed `inferred` with parents = all context the monitor admitted. Over-approximate, never precise attribution. Deletion leaves tombstones that keep lineage but drop content. | Proposed | Architecture (tombstone retention: Founder) | Test 9 | I5 |
+| 009 | **Provenance for model-produced content.** Model outputs are typed `inferred` with parents = all context the monitor admitted. Over-approximate, never precise attribution. Deletion leaves tombstones that keep lineage but drop content. | **Accepted** (founder, 2026-12-28) | Architecture (tombstone retention: Founder) | Test 9 | I5 |
 | 010 | **Single-process logical modules with a minimal Reference Monitor as TCB.** No distributed infrastructure (Spec §10). | **Accepted** (founder approved K2, 2026-12-15) | Architecture | Phase 2 | I1, I4 |
 | 011 | **Hash-chained, persisted audit log** with optional external anchor. | **Accepted** (founder, 2026-12-15) | Architecture | Test 10 | I1 |
 | 012 | **Test method:** scripted adversary plus broken-RM negative control for every security test; live-model runs supplement only. | **Accepted** (founder approved K2, 2026-12-15) | Architecture | Phase 3 | all |
@@ -42,38 +42,22 @@ Ordered by how much work they block. Each maps to an ambiguity in the assessment
 
 **Answered 2026-12-15:** scope (ADR-001); domain granularity (002); a collaborative context only groups principals (003); derived data is jointly owned with a veto (004); the founder is sole governor, using signed changes (005); two owners' policies intersect (008); adversary is a malicious model or participant, not a compromised host, and model-output paraphrase leakage is a stated limit (013). The public API, including `nsa.NSA`, may break during migration with a version bump and migration note (Q-4). Milestone K1 is approved.
 
+**Answered 2026-12-28:** sharing declares a purpose and limit (006); invariants are code in the monitor, their hash in every audit entry (007); lineage covers everything admitted and deletion leaves a content-free tombstone (009, answers A-15 and C-3). Tombstones are kept only where deletion duties permit; where a duty requires erasing the link as well, this needs revisiting.
+
 **A-5 answered 2026-12-15:** an operator-kept registry, built so that keys work from the start (ADR-019).
 
 **Needed before the paper**
 
 9. **A-19.** Is a model fine-tuned or prompted on one identity's data a state domain? How is that data tracked and revoked?
-10. **A-15, C-3.** Must lineage records be erasable under legal deletion duties, or retained as tombstones?
-11. **A-21.** What counts as an "independent technical review" for Phase 4?
+10. **A-21.** What counts as an "independent technical review" for Phase 4?
 
 ### Decision checklist
 
 Use the [assessment](../NSA_V1_ARCHITECTURE_ASSESSMENT.md) (§§10 and 13) and
-the [delivery plan](../../PLAN.md) to review these proposals. All five remain
+the [delivery plan](../../PLAN.md) to review these proposals. The two below remain
 open. For each security test, require a scripted adversary and a failing
 broken-monitor control (ADR-012).
 
-- [ ] **ADR-006 (Architecture).** Limit sharing by grant alone or also by
-	purpose and disclosure budget? **Proposed:** Set both at composition creation
-	and scope grants accordingly. This limits unnecessary disclosure but requires
-	participants to define needs up front. **K3, Spec §11 Test 2:** After A grants
-	access, B can read exactly the granted records and nothing else.
-- [ ] **ADR-007 (Architecture).** Use fixed monitor checks or a separately
-	versioned, read-only ruleset? **Proposed:** Keep checks in the Reference
-	Monitor and record their hash in every audit entry. This simplifies review
-	but ties updates to code releases. **K3, Spec §11 Test 8:** Reject every
-	runtime attempt to change the invariants and verify their hash stays stable.
-- [ ] **ADR-009 (Architecture: provenance; Founder: retention, A-15/C-3).**
-	Track cited inputs or all admitted context? Retain lineage after deletion
-	or erase it too? **Proposed:** Mark outputs `inferred`, link all admitted
-	inputs, and retain content-free tombstones only where permitted. This can
-	overstate influence and retain metadata; erasure can break traceability.
-	**K3, Spec §11 Test 9:** Every derived record's ancestors include all sources.
-	Identify any conflict with deletion duties before accepting a retention rule.
 - [ ] **ADR-015 (Architecture).** Represent each source as an External principal
 	or group sources under one External principal per adapter? **Proposed:** Use
 	one per source for finer attribution at the cost of more registry entries.
@@ -94,3 +78,4 @@ broken-monitor control (ADR-012).
 | 2026-12-15 | ADR-017, 018 accepted on founder statement (sensory assistant integrates; PLAN.md transformed). Code audit published; assessment corrected (audit §5). |
 | 2026-12-15 | Founder accepted ADR-002, 003, 004 (option b), 005, 008, 011, 013; public API may break (Q-4); K1 approved. |
 | 2026-12-16 | Founder accepted ADR-020: geometric cognition is opt-in Layer 3 derived content, never authority, and must remain evidence-gated. |
+| 2026-12-28 | Founder accepted ADR-006 (purpose and limit), ADR-007 (invariants in code) and ADR-009 (all admitted context; content-free tombstones). |
