@@ -5,6 +5,10 @@ before 0.6.0 were not documented here; see git history.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-28
+
+Breaking release. See [migrating from 0.7](docs/MIGRATING_0.8.md).
+
 ### Changed
 
 - `nsa.governance`: identities with pluggable proofs, owned state domains and a reference monitor (Spec tests 1, 3, 7, 10).

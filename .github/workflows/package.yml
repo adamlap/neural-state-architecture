@@ -40,7 +40,7 @@ jobs:
           from nsa.governance import IdentityRegistry, ReferenceMonitor
           from nsa.runtime.unified_runtime import UnifiedCognitiveRuntime
 
-          assert importlib.metadata.version("neural-state-architecture") == "0.7.0"
+          assert importlib.metadata.version("neural-state-architecture") == "0.8.0"
           assert "torch" not in sys.modules, "core package import unexpectedly loaded PyTorch"
           print("wheel core import passed without optional dependencies")
           PY
@@ -56,7 +56,7 @@ jobs:
           from nsa.governance import IdentityRegistry, ReferenceMonitor
           from nsa.runtime.unified_runtime import UnifiedCognitiveRuntime
 
-          assert importlib.metadata.version("neural-state-architecture") == "0.7.0"
+          assert importlib.metadata.version("neural-state-architecture") == "0.8.0"
           assert "torch" not in sys.modules, "core package import unexpectedly loaded PyTorch"
           print("sdist core import passed without optional dependencies")
           PY

@@ -42,7 +42,7 @@ try:
     from importlib.metadata import PackageNotFoundError, version as _pkg_version
     __version__ = _pkg_version("neural-state-architecture")
 except PackageNotFoundError:  # running from a source checkout that is not installed
-    __version__ = "0.7.0"
+    __version__ = "0.8.0"
 
 _LAZY = {
     "NSA": ("nsa.agent", "NSA"), "NSARuntime": ("nsa.agent", "NSARuntime"),
