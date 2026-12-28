@@ -25,6 +25,11 @@ What had to be fixed first:
   | **Default** | **20 / 20** | **3 / 5** |
 
   Questions in other words are therefore no worse than before, and no better.
+- **Retrieval missed facts one step away.** When one memory only points to the one that
+  matters, the second was not found. It now follows one link. In four worlds worded
+  differently from the task the rule was built on, both records were found in 200 of
+  200 two-step questions, against 5 before, with no one-step question lost
+  (`experiments/cognitive_allocation/linked_wording.py`; no model answers there).
 - **The averages distracted from factual questions.** They are now mentioned only when
   the question asks how things are going. Fact recall with and without them is now
   the same: 33, 31 and 40 of 40 by phrasing (seed 13). On questions written before the
@@ -44,7 +49,6 @@ observation. Only models with a `judge` method are used as judges; today that is
 | Agreement check | Removing it: 59 against 54, within noise | A clear gain |
 | Evidence check | Wrong answers fell from 47 to 1, correct ones from 54 to 32 | Needs a check written for the application; worth it where a wrong answer is costly |
 | Anticipation | 91 against 89 of 120 for retrieval | A gain larger than noise |
-| Linked retrieval | 97 against 85, on wording its rule was designed for | A test on other wording |
 | Geometry, holographic field | Holographic recall found 136 of 200, word matching 155 | A use where they win |
 
 Numbers come from the [evaluation report](../experiments/cognitive_allocation/README.md),

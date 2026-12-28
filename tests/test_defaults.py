@@ -42,6 +42,17 @@ def test_only_the_relevant_memories_are_shown():
     assert found[0] == "m1" and len(found) == 5
 
 
+def test_a_memory_that_another_points_to_is_shown_too():
+    facts = ("Anna works in the Oslo office.", "Lunch in Oslo is mostly soup.",
+             "Boris works in the Turin office.", "Lunch in Turin is mostly rice.")
+    records = tuple(MemoryRecord(f"f{i}", MemoryKind.SEMANTIC, text, "notes", 0.9, MemoryValidation.VERIFIED,
+                                 float(i), evidence_ids=("e",)) for i, text in enumerate(facts))
+    model = Model()
+    runtime = UnifiedCognitiveRuntime(model, initial_state=CognitiveRuntimeState(memory=records))
+    asyncio.run(runtime.step("What does Anna usually eat?"))
+    assert model.memory[0] == "f0" and "f1" in model.memory
+
+
 @pytest.mark.parametrize("task", ["Where do I send letters?", "Which port do outgoing letters use?"])
 def test_a_question_in_other_words_still_sees_everything(task):
     # The second shares "port", but every record has that word, so it settles nothing.

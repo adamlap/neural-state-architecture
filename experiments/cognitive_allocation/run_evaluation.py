@@ -59,7 +59,7 @@ SHAPES = ("direct", "two_hop", "stale", "healthy")
 NO_FAULT = "no fault"
 PERSISTENT_ARMS = ("persistent_retrieval", "persistent_adaptive")
 SEEKER_ARMS = ("deep_low_gain", "deep_low_gain_checked")
-LINKED_ARMS = ("linked_retrieval_deep",)
+LINKED_ARMS = ("linked_retrieval_deep", "linked_retrieval_deep_checked")
 
 # The full runtime, and each variant as the parts it switches off.
 ALL_PARTS = frozenset({"agreement", "retrieval", "focus", "seeker"})

@@ -129,7 +129,7 @@ Limitations:
 
 ## Goal and information-need focus
 
-Focus is opt-in: pass `focus=CognitiveFocus()`. Without it, goals and needs accumulate as before.
+Focus is on by default. With `focus=None`, goals and needs accumulate.
 
 - Goals are merged by `id`, else by `goal` text. A `status` of `done`, `completed`, `abandoned` or `cancelled` retires one.
 - Needs are merged by question text and expire after `need_ttl` cycles unless raised again. `resolve_information_need()` retires one the caller has answered.
@@ -140,11 +140,11 @@ Priority, urgency and gain are model-reported, so ranking reflects the model's o
 
 ## Memory retrieval
 
-Retrieval is opt-in: pass `retriever=MemoryRetriever()`. Without it, the model is shown all retained memory.
+Retrieval is on by default, as `MemoryRetriever(linked=True, fallback=True)`: it also follows one link from a matching record to another, and shows all retained memory when nothing clearly matches. With `retriever=None`, the model is always shown all of it. A retriever you pass yourself uses only the options you set.
 
 The query is the task, the goals and needs the model is shown, and the text of this step's new observations. Records sharing words with it are ranked by shared word count, then verification, confidence and recency; rejected and expired records are excluded. The retrieved ids are reported on the step result and, with an allocator, on the decision record.
 
-This matches words, not meaning: in a [live-model test](../experiments/cognitive_allocation/README.md) it missed every paraphrased question. Paraphrases are missed and `MemoryRecord.representation` is not used.
+This matches words, not meaning: in a [live-model test](../experiments/cognitive_allocation/README.md) word matching alone missed every paraphrased question. By default those questions now see all of memory. `MemoryRecord.representation` is not used.
 
 To match meaning as well, pass any `embed(list_of_texts) -> list_of_vectors` function: `MemoryRetriever(embed=...)`. No model server is needed; `TransformersEmbedder()` runs a small model locally with the `ml` extra. A record then also qualifies at `min_similarity` cosine similarity (default 0.3, which depends on the embedding model). In the same test this found 6 of 10 paraphrased records.
 
