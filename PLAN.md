@@ -308,6 +308,9 @@ protection once R starts.
 
 - **C1. One allocator that learns.** First explain why everything on loses to
   retrieval alone; drop or fix parts that do not pay (seeker, agreement routing).
+  **[measured]** A seeker threshold of zero with always-deep routing still did not
+  beat retrieval alone (82 against 93 of 120, development seeds 2–4;
+  [report](experiments/cognitive_allocation/README.md)).
   Depth, retrieval and seeking are separate
   rules with hand-set thresholds.
   - Replace the ad hoc agreement counter with `nsa.cognition.trust.TrustLedger`,

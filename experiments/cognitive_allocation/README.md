@@ -314,11 +314,32 @@ Lowering the gain threshold alone reproduced the improvement. Shortening the
 retry delay alone did not. With both changes, removing fast sampling saved 232
 fast calls but added five deep calls. Call counts are not token or time costs.
 
-The next candidate is always-deep routing with gain 0 and retry 8. That exact
-combination is untested. Freeze the comparison before using fresh held-out
-seeds. Keep retrieval only as the reference and leave runtime defaults unchanged.
+The next candidate was always-deep routing with gain 0 and retry 8, the
+`deep_low_gain` arm. The section below reports it. Keep retrieval only as the
+reference and leave runtime defaults unchanged.
 
 Raw development runs: [baselines](../../results/cognitive_allocation_diagnosis.json),
 [routing variants](../../results/cognitive_allocation_diagnosis_variants.json),
 and [seeker variants](../../results/cognitive_allocation_seeker_ablation.json).
 
+## Low-gain candidate (development seeds 2–4)
+
+`deep_low_gain` against `retrieval_deep` on the same 40 cases per seed, through
+the governance kernel. Seed 2 was run on December 21, 2026 and seeds 3 and 4 on
+December 28, 2026.
+
+| Seed | Retrieval only | `deep_low_gain` |
+|---|---|---|
+| 2 | 36 | 30 |
+| 3 | 29 | 25 |
+| 4 | 28 | 27 |
+| Total of 120 | 93 | 82 |
+
+Raising the seeker's appetite for lookups improved the full runtime on seed 1 but
+did not bring it level with retrieval alone: it was behind on each of these three
+seeds. A difference of this size is close to the run-to-run variation seen
+elsewhere in this experiment, so read it as "no gain", not as a measured loss. No
+held-out seeds were spent on this candidate.
+
+Raw runs: [seed 2](../../results/cognitive_allocation_low_gain_dev2.json) and
+[seeds 3 and 4](../../results/cognitive_allocation_low_gain_dev3_4.json).
