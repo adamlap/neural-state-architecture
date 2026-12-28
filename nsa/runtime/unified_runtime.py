@@ -17,6 +17,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Awaitable, Callable, Hashable, Mapping, Protocol, Sequence
 
 from nsa.cognition.interfaces import ActionCandidate, Prediction
+from nsa.cognition.latent_state import LatentState
 from nsa.cognition.model import CognitiveContext, CognitiveModel, CognitiveProposal
 from nsa.cognition.tools import ToolRegistry
 from nsa.core.audit import AuditLog
@@ -146,6 +147,7 @@ class CognitiveRuntimeState:
     agreed_performance: StrategyPerformance = field(
         default_factory=lambda: StrategyPerformance(Depth.FAST)
     )
+    latent: LatentState | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -202,6 +204,10 @@ class UnifiedCognitiveRuntime:
     proposal's answer is unsupported: its beliefs and predictions are not
     committed, and ``step.supported`` tells the caller not to use it.
 
+    A model may return ``latent``, vectors it wants back on its next step as
+    ``context.state.latent``. A rejected answer leaves it unchanged. Forgetting
+    anything clears it, because vectors cannot be searched for what was forgotten.
+
     With a ``seeker``, a step whose model proposed no action may instead request
     evidence for one information need, subject to the same authorizer.
     """
@@ -220,6 +226,7 @@ class UnifiedCognitiveRuntime:
         max_memory: int = 512,
         max_information_needs: int = 128,
         max_goals: int = 128,
+        max_latent_values: int = 262_144,
         clock=time.time,
         allocator: CognitiveAllocator | None = None,
         deep_model: CognitiveModel | None = None,
@@ -236,6 +243,10 @@ class UnifiedCognitiveRuntime:
         audit: AuditLog | None = None,
     ) -> None:
         limits = (max_observations, max_beliefs, max_predictions, max_memory, max_information_needs, max_goals, max_decisions)
+        if type(max_latent_values) is not int or max_latent_values < 1:
+            raise ValueError("max_latent_values must be a positive integer")
+        self._max_latent_values = max_latent_values
+        self._forgets = 0  # lets a step notice that content was withdrawn meanwhile
         if any(not isinstance(value, int) or value < 1 for value in limits):
             raise ValueError("runtime retention limits must be positive integers")
         if deep_model is not None and allocator is None:
@@ -309,7 +320,7 @@ class UnifiedCognitiveRuntime:
         """
         async with self._step_lock:
             async with self._lock:
-                before = self._state
+                before, forgets = self._state, self._forgets
             incoming = tuple(copy.deepcopy(tuple(observations)))
             available = (before.observations + incoming)[-self._limits[0]:]
             active_task = task or before.active_task
@@ -411,6 +422,8 @@ class UnifiedCognitiveRuntime:
             if proposal is None:
                 proposal = await self._propose(model, make_context({}))
             cost_seconds = max(0.0, self._timer() - started)
+            if proposal.latent is not None and proposal.latent.size > self._max_latent_values:
+                raise ValueError("proposed latent state exceeds max_latent_values")
 
             def transition(current: CognitiveRuntimeState):
                 """The state this cycle produces on top of ``current``, before any action."""
@@ -473,6 +486,11 @@ class UnifiedCognitiveRuntime:
                     fast_performance=current.fast_performance,
                     deep_performance=current.deep_performance,
                     agreed_performance=current.agreed_performance,
+                    latent=(
+                        current.latent
+                        if rejected or proposal.latent is None or self._forgets != forgets
+                        else proposal.latent
+                    ),
                     workspace=workspace,
                     last_action_id=current.last_action_id,
                     last_action_result=current.last_action_result,
@@ -498,7 +516,6 @@ class UnifiedCognitiveRuntime:
                 if self.evidence is not None:
                     # Only evidence the runtime holds counts, never the proposal's own claims.
                     supported = self.evidence(copy.deepcopy(proposal), copy.deepcopy(available))
-                rejected = supported is False
                 next_state, cycle, _, _ = transition(current)
 
                 selected = self._select_action(proposal.action_candidates)
@@ -853,6 +870,7 @@ class UnifiedCognitiveRuntime:
             current = self._state
             drop_result = current.last_action_result is not None and current.last_action_result in observations
             clear_derived_anticipation = bool(gone or beliefs or predictions or observations)
+            self._forgets += clear_derived_anticipation
             self._state = self._replace(
                 current,
                 memory=tuple(r for r in current.memory if r.record_id not in gone),
@@ -864,6 +882,7 @@ class UnifiedCognitiveRuntime:
                 ),
                 anticipation=None if clear_derived_anticipation else current.anticipation,
                 last_action_result=None if drop_result else current.last_action_result,
+                latent=None if clear_derived_anticipation else current.latent,
             )
             return self.state
 

@@ -5,6 +5,11 @@ before 0.6.0 were not documented here; see git history.
 
 ## [Unreleased]
 
+### Latent state (experimental, opt-in)
+
+- `CognitiveRuntimeState.latent` and `CognitiveProposal.latent`: vectors a model keeps between steps, owned, bounded and cleared by the core.
+- `LatentTransformersModel`, a Qwen adapter that needs no training. It does not beat text retrieval. See `docs/LATENT_STATE.md`.
+
 ## [0.8.0] - 2026-12-28
 
 Breaking release. See [migrating from 0.7](docs/MIGRATING_0.8.md).

@@ -38,8 +38,10 @@ tried and rejected with a recorded result.
   classifier (`experiments/self_state/run.py`, seeds 7 to 9), accuracy under
   shift was 94.5, 93.6 and 94.4% with explicit state against 96.0, 92.3 and
   95.1% without.
-- **Half the route to a pretrained model exists.** The Transformers backend can
-  return hidden states (`extract_hidden`). Nothing feeds a vector back in.
+- **The route to a pretrained model now exists.** The core owns latent state and
+  passes it in and out each step ([guide and results](LATENT_STATE.md)). The first
+  adapter recalls facts only when the sentence ends with the answer, and text
+  retrieval still wins.
 
 So the wiring is worth keeping and the current update rule is not proven.
 

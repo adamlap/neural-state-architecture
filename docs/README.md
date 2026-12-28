@@ -6,6 +6,7 @@ Start with [PLAN.md](../PLAN.md) for direction and [ARCHITECTURE.md](ARCHITECTUR
 
 - [Governance kernel](GOVERNANCE_KERNEL.md): identities, ownership, the reference monitor
 - [Unified Cognitive Runtime](UNIFIED_COGNITIVE_RUNTIME.md): allocation of cognitive effort
+- [Latent state](LATENT_STATE.md): vectors a model keeps between steps
 - [Integrated Cognitive Runtime](INTEGRATED_COGNITIVE_RUNTIME.md), [Operating Runtime](OPERATING_RUNTIME.md)
 - [Architecture](ARCHITECTURE.md), [Development](DEVELOPMENT.md)
 - Governance: [policy interface](policy_interface.md), [policy runtime](POLICY_RUNTIME.md), [canonical state](canonical_state.md), [state algebra](state_algebra.md)

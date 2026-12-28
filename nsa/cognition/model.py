@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from typing import Any, Mapping, Protocol, Sequence
 
 from nsa.cognition.interfaces import ActionCandidate, Prediction
+from nsa.cognition.latent_state import LatentState
 
 
 @dataclass(frozen=True)
@@ -47,10 +48,14 @@ class CognitiveProposal:
     rationale: str = ""
     confidence: float = 0.0
     metadata: Mapping[str, Any] = field(default_factory=dict)
+    # The next latent state, replacing ``context.state.latent``. None keeps it.
+    latent: LatentState | None = None
 
     def __post_init__(self) -> None:
         if not 0.0 <= self.confidence <= 1.0:
             raise ValueError("confidence must be in [0, 1]")
+        if self.latent is not None and type(self.latent) is not LatentState:
+            raise TypeError("latent must be LatentState")
 
     @property
     def has_action(self) -> bool:

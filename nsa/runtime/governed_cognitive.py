@@ -36,7 +36,8 @@ if TYPE_CHECKING:
     from nsa.runtime.persistent_cognition import CheckpointWriter, PersistentGoalCheckpoint
 
 
-_CONTENT = ("memory", "beliefs", "predictions", "observations", "goals", "information_needs", "last_action_result")
+_CONTENT = ("memory", "beliefs", "predictions", "observations", "goals", "information_needs", "last_action_result",
+            "latent")
 _CONTROLLER_FIELDS = frozenset({
     "persistent", "persistent_goal_id", "persistent_cycle", "previous_error",
     "progress_assessment", "strategy_recommendation",
