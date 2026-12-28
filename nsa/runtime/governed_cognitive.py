@@ -328,11 +328,7 @@ class GovernedCognitiveRuntime:
         return record_id
 
     def _readable(self, record_id: str) -> bool:
-        try:
-            self.monitor.provenance(self.session, record_id)
-        except AccessDenied:
-            return False
-        return True
+        return self.monitor.can_read(self.session, record_id)
 
     async def _drop_revoked(self) -> None:
         """When shared memory is withdrawn, forget it and all that derived from it."""

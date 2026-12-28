@@ -9,6 +9,12 @@ before 0.6.0 were not documented here; see git history.
 
 Breaking release. See [migrating from 0.7](docs/MIGRATING_0.8.md).
 
+### Sharing between owners
+
+- `ReferenceMonitor` compositions, promotion, deletion and `ancestors`; all ten Spec acceptance tests. See `docs/GOVERNANCE_KERNEL.md`.
+- A record's parents now include everything the writing session read, not only what it named. Any owner of a record can see its lineage.
+- The monitor refuses changes to its own checks, and audit entries carry their digest.
+
 ### Changed
 
 - `nsa.governance`: identities with pluggable proofs, owned state domains and a reference monitor (Spec tests 1, 3, 7, 10).

@@ -53,6 +53,8 @@ def capture(monitor: ReferenceMonitor, principal: str, seen: frozenset[_Origin])
             raise AccessDenied("foreign lineage")
         return sorted(origin.domain_id for origin in values)
 
+    if monitor._compositions or monitor._releases or monitor._deleted:
+        raise AccessDenied("compositions, promoted copies and deletions cannot be saved yet")
     audit = monitor.audit
     with audit._lock:
         lines, head = audit._lines.copy(), audit.head

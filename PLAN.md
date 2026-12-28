@@ -141,7 +141,7 @@ the earlier baseline and its coverage limits.
 | Finding | Consequence |
 |---|---|
 | The governed wrapper mediates reads, writes and tool execution | The standalone unified runtime is not a substitute for the kernel. It carries no integrity labels. |
-| Owned domains and hash-chained audit records | Spec Tests 1, 3, 7 and 10 are covered. K3 covers the remaining six. |
+| Owned domains and hash-chained audit records | All ten Spec tests are covered with a scripted adversary. |
 | Governed goals can resume after restart | One atomic checkpoint pairs the goal, runtime, and monitor for a trusted local owner. Supply fresh policy and grants. Shared domains, geometry, and uncertain running goals can't resume. |
 | Four runtimes with separate state (A-06) | Consolidation target |
 
@@ -246,10 +246,14 @@ protection once R starts.
   **Exit met:** Spec Tests 1, 3, 7 and 10 pass, and each fails against a monitor
   with its check removed. The adversary is scripted. The governed runtime uses
   the kernel; the guide lists what it does not protect against.
-- **K3. Memory and composition** [proposed]. Owner-partitioned memory,
-  promotion transition, composition lifecycle with reconciliation. Spec Tests 2,
-  4, 5, 6, 8 and 9.
-  **Exit:** all ten Spec acceptance tests reproducible, results recorded.
+- **K3. Memory and composition** [decided, done]. Compositions with a purpose,
+  limit and lifetime; joint veto; promotion as the only way into memory;
+  reconciliation to tombstones; invariants in code.
+  **Exit met:** all ten Spec acceptance tests pass with a scripted adversary, and
+  each fails against a monitor with its check removed
+  ([results](docs/SPEC_ACCEPTANCE_RESULTS.md)).
+  **Not done:** no live-model runs, nothing survives a restart, and no runtime
+  uses compositions yet.
 
 ### Track R: runtime consolidation (absorbs the earlier M3, "one cognitive path")
 

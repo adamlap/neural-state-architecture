@@ -19,21 +19,30 @@ from __future__ import annotations
 
 import copy
 import functools
+import hashlib
 import json
 import secrets
 import threading
+import time
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
 from nsa.algebra import IntegrityLabel
 from nsa.capabilities.gate import CapabilityGate
 from nsa.core.capabilities import Capability, CapabilityAuthority
 from nsa.enforcement import EvaluationContext, PolicyEngine
+from nsa.governance.composition import Compositions
 from nsa.governance.identity import AccessDenied, IdentityRegistry, Session, local_session
 
 CATEGORIES = ("identity", "knowledge", "memory", "operational", "composed", "policy")
 PROVENANCE_KINDS = ("original", "derived", "inferred", "retrieved", "user-provided", "composed")
 ACTIONS = ("read", "write")
+
+# The invariants are the code of these files, so their digest names the rules in force.
+INVARIANTS = hashlib.sha256(b"".join(
+    (Path(__file__).parent / name).read_bytes() for name in ("monitor.py", "composition.py")
+)).hexdigest()
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,10 +62,20 @@ class _Record:
     integrity: IntegrityLabel
 
 
-class ReferenceMonitor:
-    def __init__(self, registry: IdentityRegistry, policy: PolicyEngine) -> None:
+class ReferenceMonitor(Compositions):
+    invariants = INVARIANTS
+
+    def __init__(self, registry: IdentityRegistry, policy: PolicyEngine, *,
+                 clock: Callable[[], float] = time.time) -> None:
         self.registry = registry
         self.audit = registry.audit
+        self.audit.stamp["rules"] = INVARIANTS
+        self._clock = clock
+        self._compositions: dict[str, Any] = {}
+        self._holding: dict[str, set[str]] = {}  # session token -> compositions whose content it has
+        self._admitted: dict[str, dict[str, None]] = {}  # session token -> records it has read, in order
+        self._releases: set[tuple[str, str, str]] = set()  # (record, owner, who may read it)
+        self._deleted: set[str] = set()
         self._policy = policy
         self._authority = CapabilityAuthority(issuer_id="operator")
         self._domains: dict[str, _Origin] = {}
@@ -69,6 +88,22 @@ class ReferenceMonitor:
         self._took_untrusted: set[str] = set()  # ... or brought any in
         self._strict_tools: set[str] = set()
         self._lock = threading.RLock()
+        self._sealed = True
+
+    def _refuse_change(self, name: str) -> None:
+        # Stops participants' code paths, not trusted code set on getting round it.
+        if getattr(self, "_sealed", False) and (
+                name in ("_policy", "registry", "audit", "invariants", "_sealed")
+                or callable(getattr(type(self), name, None))):
+            raise AccessDenied(f"the monitor cannot be changed: {name}")
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        self._refuse_change(name)
+        super().__setattr__(name, value)
+
+    def __delattr__(self, name: str) -> None:
+        self._refuse_change(name)
+        super().__delattr__(name)
 
     def local_snapshot(self, session: Session) -> dict[str, Any]:
         """Capture a detached, trusted single-owner workspace, never live authority."""
@@ -108,20 +143,37 @@ class ReferenceMonitor:
         inherited = {origin for parent in parents for origin in parent.origins}
         return frozenset(inherited | self._seen.get(session.token, frozenset()) | {domain})
 
-    def _record(self, principal: str, operation: str, target: str, allowed: bool) -> None:
+    def _record(self, principal: str, operation: str, target: str, allowed: bool, **detail: Any) -> None:
         self.audit.append("access", {
-            "principal": principal, "operation": operation, "target": target, "allowed": allowed,
+            "principal": principal, "operation": operation, "target": target, "allowed": allowed, **detail,
         })
 
-    def _decide(self, principal: str, operation: str, target: str, allowed: bool) -> None:
+    def _decide(self, principal: str, operation: str, target: str, allowed: bool, **detail: Any) -> None:
         """Log first: if that fails nothing happens. Then refuse if not allowed."""
-        self._record(principal, operation, target, allowed)
+        self._record(principal, operation, target, allowed, **detail)
         if not allowed:
             raise AccessDenied("access denied")
 
-    def _readable(self, principal: str, record: _Record) -> bool:
+    def _readable(self, principal: str, record: _Record, record_id: str) -> bool:
         container = self._domains[record.domain_id]
-        return all(self._permits(principal, origin, "read") for origin in record.origins | {container})
+        return all(
+            self._permits(principal, origin, "read") or (record_id, origin.owner, principal) in self._releases
+            for origin in record.origins | {container}
+        )
+
+    def _category(self, domain_id: str) -> str:
+        return next(category for (_, category, _), found in self._keys.items() if found == domain_id)
+
+    def _parents(self, session: Session, explicit: Sequence[str]) -> tuple[str, ...]:
+        """ADR-009: everything the session was shown, not only what the writer names."""
+        return tuple(dict.fromkeys((*explicit, *self._admitted.get(session.token, ()))))
+
+    def _admit(self, session: Session, record_id: str, record: _Record) -> None:
+        self._admitted.setdefault(session.token, {})[record_id] = None
+        self._seen[session.token] = self._seen.get(session.token, frozenset()) | record.origins
+        if record.integrity is IntegrityLabel.UNTRUSTED:
+            self._read_untrusted.add(session.token)
+            self._took_untrusted.add(session.token)
 
     # -- state ------------------------------------------------------------
     def create_domain(self, session: Session, category: str, scope: str) -> str:
@@ -153,9 +205,12 @@ class ReferenceMonitor:
                 raise ValueError(f"unknown provenance kind: {kind}")
             domain = self._domains.get(domain_id)
             sources = [self._records.get(parent) for parent in parents]
+            self._expire()
             allowed = (
                 domain is not None and self._permits(principal, domain, "write")
-                and all(s is not None and self._readable(principal, s) for s in sources)
+                and all(s is not None and parent not in self._deleted and self._readable(principal, s, parent)
+                        for parent, s in zip(parents, sources))
+                and self._may_persist(session, domain_id)
             )
             self._decide(principal, "write", domain_id, allowed)
             untrusted = (
@@ -165,31 +220,53 @@ class ReferenceMonitor:
             )
             record_id = secrets.token_hex(16)
             self._records[record_id] = _Record(
-                domain_id, copy.deepcopy(value), kind, principal, tuple(parents),
+                domain_id, copy.deepcopy(value), kind, principal, self._parents(session, parents),
                 self._origins(session, domain, sources),
                 IntegrityLabel.UNTRUSTED if untrusted else IntegrityLabel.TRUSTED,
             )
             if untrusted:
                 self._took_untrusted.add(session.token)
+            for composition_id in self._holding.get(session.token, ()):
+                self._compositions[composition_id].artefacts.add(record_id)
             return record_id
 
     def _open(self, session: Session, record_id: str, operation: str) -> _Record:
         principal = self.registry.principal_of(session)
+        self._expire()
         record = self._records.get(record_id)
-        self._decide(principal, operation, record_id, record is not None and self._readable(principal, record))
-        self._seen[session.token] = self._seen.get(session.token, frozenset()) | record.origins
-        if record.integrity is IntegrityLabel.UNTRUSTED:
-            self._read_untrusted.add(session.token)
-            self._took_untrusted.add(session.token)
+        if operation == "provenance":
+            # Lineage names no content, outlives it, and any owner of the record may see it.
+            allowed = record is not None and (
+                principal in self._owners(record_id) or self._readable(principal, record, record_id))
+        else:
+            allowed = (record is not None and record_id not in self._deleted
+                       and self._readable(principal, record, record_id))
+        self._decide(principal, operation, record_id, allowed)
         return record
+
+    def can_read(self, session: Session, record_id: str) -> bool:
+        """Whether ``read`` would hand this over now. Content is not admitted."""
+        with self._lock:
+            principal = self.registry.principal_of(session)
+            self._expire()
+            record = self._records.get(record_id)
+            allowed = (record is not None and record_id not in self._deleted
+                       and self._readable(principal, record, record_id))
+            self._record(principal, "can_read", record_id, allowed)
+            if allowed:
+                self._seen[session.token] = self._seen.get(session.token, frozenset()) | record.origins
+            return allowed
 
     def read(self, session: Session, record_id: str) -> Any:
         with self._lock:
-            return copy.deepcopy(self._open(session, record_id, "read").value)
+            record = self._open(session, record_id, "read")
+            self._admit(session, record_id, record)
+            return copy.deepcopy(record.value)
 
     def provenance(self, session: Session, record_id: str) -> Mapping[str, Any]:
         with self._lock:
             record = self._open(session, record_id, "provenance")
+            self._seen[session.token] = self._seen.get(session.token, frozenset()) | record.origins
             return {
                 "kind": record.kind, "source": record.source, "parents": record.parents,
                 "owners": {origin.owner for origin in record.origins},

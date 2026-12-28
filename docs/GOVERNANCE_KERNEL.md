@@ -37,6 +37,43 @@ challenge; no signature verifier ships yet. A retired name is never reused.
   principal and the policy allows it. Escalations and approval requests do not run.
 - Every decision is written to the audit log before it takes effect.
 
+## Sharing between owners
+
+A **composition** states who takes part, why, how many records each participant
+may be handed, and for how long. It is not an identity and holds no authority.
+
+```python
+cid = monitor.compose(a, ["a", "b"], purpose="book a meeting", limit=2, seconds=600)
+monitor.join(a, cid); monitor.join(b, cid)
+monitor.offer(a, cid, record)          # only a record's owners can offer it
+monitor.read_shared(b, cid, record)    # every other owner must have offered it
+monitor.contribute(b, cid, "Monday")   # joint: owned by everyone it came from
+monitor.terminate(a, cid)              # any participant, or expiry
+```
+
+- While a session holds another owner's content from a composition, it cannot
+  write to memory, knowledge, identity or policy. `approve_promotion` and
+  `promote` are the way to keep something; `revoke_release` takes it back.
+- At the end, what was written while holding that content loses its value and
+  keeps its lineage (`ancestors`). The session that held it cannot write again.
+- `delete` does the same for one record, at its domain owner's request.
+- The invariants are the code of the monitor. Their digest is in every audit
+  entry written through it, and the monitor refuses changes to its own checks.
+
+**Limits**
+
+- The purpose is recorded, not checked. The monitor cannot tell whether a record
+  serves it, or what a reader does with what was handed over.
+- Holding follows a session. A participant who opens a new one, or whoever
+  received the value, can retype it.
+- A tool can still be sent held content.
+- A direct `grant` on a domain still needs no purpose or limit.
+- Compositions, promoted copies and deletions are kept in memory only; saving a
+  local snapshot then refuses.
+- `GovernedCognitiveRuntime` does not use compositions yet.
+- A tombstone is information about its owner. Where a legal duty requires erasing
+  lineage too, this is not enough.
+
 ## Integrity labels
 
 Every record is `trusted` or `untrusted`. Retrieved data and sensor input are

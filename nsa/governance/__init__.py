@@ -6,9 +6,10 @@ audit log; no model and no PyTorch.
 from nsa.governance.identity import (
     AccessDenied, HmacKey, IdentityRegistry, OperatorToken, ProofVerifier, Session, hmac_proof, local_session,
 )
-from nsa.governance.monitor import CATEGORIES, PROVENANCE_KINDS, ReferenceMonitor
+from nsa.governance.monitor import CATEGORIES, INVARIANTS, PROVENANCE_KINDS, ReferenceMonitor
 
 __all__ = [
-    "AccessDenied", "CATEGORIES", "HmacKey", "IdentityRegistry", "OperatorToken", "PROVENANCE_KINDS",
+    "AccessDenied", "CATEGORIES", "HmacKey", "IdentityRegistry", "INVARIANTS", "OperatorToken",
+    "PROVENANCE_KINDS",
     "ProofVerifier", "ReferenceMonitor", "Session", "hmac_proof", "local_session",
 ]

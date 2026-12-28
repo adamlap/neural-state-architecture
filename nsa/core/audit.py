@@ -55,6 +55,7 @@ class AuditLog:
         self._lock = threading.Lock()
         self._lines: list[str] = []
         self.head = GENESIS
+        self.stamp: dict[str, Any] = {}  # added to every entry appended from now on
         if self.path is not None and self.path.exists():
             self._lines = self.path.read_text(encoding="utf-8").splitlines()
             self.head = self._check(self._lines)
@@ -81,7 +82,7 @@ class AuditLog:
     def append(self, kind: str, data: Mapping[str, Any]) -> AuditEntry:
         with self._lock:
             # Round-trip so that what is hashed is exactly what is stored.
-            data = json.loads(_canonical(dict(data)))
+            data = json.loads(_canonical({**data, **self.stamp}))
             sequence, at = len(self._lines), float(self._clock())
             digest = _digest(sequence, at, kind, data, self.head)
             line = _canonical({"sequence": sequence, "time": at, "kind": kind, "data": data,
