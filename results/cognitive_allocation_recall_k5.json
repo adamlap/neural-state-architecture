@@ -1,0 +1,54 @@
+{
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "k": 5,
+  "cases": {
+    "direct": 50,
+    "two_hop": 50,
+    "stale": 50,
+    "healthy": 50
+  },
+  "found": {
+    "lexical": {
+      "direct": 50,
+      "two_hop": 5,
+      "stale": 50,
+      "healthy": 50
+    },
+    "linked": {
+      "direct": 50,
+      "two_hop": 50,
+      "stale": 50,
+      "healthy": 50
+    },
+    "holographic_32": {
+      "direct": 37,
+      "two_hop": 3,
+      "stale": 30,
+      "healthy": 29
+    },
+    "holographic_64": {
+      "direct": 46,
+      "two_hop": 2,
+      "stale": 45,
+      "healthy": 43
+    },
+    "geometric": {
+      "direct": 50,
+      "two_hop": 7,
+      "stale": 50,
+      "healthy": 50
+    },
+    "lexical+geometric": {
+      "direct": 50,
+      "two_hop": 7,
+      "stale": 50,
+      "healthy": 50
+    }
+  }
+}

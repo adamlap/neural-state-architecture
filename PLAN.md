@@ -12,6 +12,13 @@ the founder's request; the founder's decisions are recorded in the
 approval. Labels: **[decided]** founder statement, **[proposed]** awaiting
 approval, **[measured]** backed by a recorded run.
 
+## Current priority
+
+**[decided, founder, 2026-12-28]** Consolidate into one runtime and one state
+(state, geometry, holographic field and the rest), then enlarge the latent
+cognitive state. Governance stays as built. Design and order:
+[`docs/CONSOLIDATION.md`](docs/CONSOLIDATION.md).
+
 ## Delivery plan: one usable runtime
 
 The first release target is a local application that can resume a bounded
