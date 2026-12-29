@@ -80,11 +80,12 @@ def read_answer(said: str) -> str:
     return names[0] if len(names) == 1 else number[0] if number else said
 
 
-def ask(base_url: str, model: str, prompt: str, *, temperature: float = 0.0, seed: int = 0) -> dict:
+def ask(base_url: str, model: str, prompt: str, *, temperature: float = 0.0, seed: int = 0,
+        reply_format: dict = REPLY, num_predict: int = 40) -> dict:
     body = {
-        "model": model, "stream": False, "logprobs": True, "format": REPLY, "keep_alive": "10m",
+        "model": model, "stream": False, "logprobs": True, "format": reply_format, "keep_alive": "10m",
         "messages": [{"role": "user", "content": prompt}],
-        "options": {"temperature": temperature, "seed": seed, "num_ctx": 1024, "num_predict": 40},
+        "options": {"temperature": temperature, "seed": seed, "num_ctx": 1024, "num_predict": num_predict},
     }
     request = urllib.request.Request(
         base_url + "/api/chat", json.dumps(body).encode(), {"Content-Type": "application/json"},

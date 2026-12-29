@@ -45,6 +45,7 @@ from nsa.runtime.governed_cognitive import GovernedCognitiveRuntime
 from nsa.runtime.persistent_cognition import PersistentCognitionRunner, PersistentGoal
 from nsa.runtime.persistent_progress import ProgressSignal
 from nsa.runtime.persistent_strategy import GeometricStrategySelector
+from nsa.runtime.prompt_context import render_context
 from nsa.runtime.retrieval import MemoryRetriever
 from nsa.runtime.seeking import InformationSeeker
 from nsa.runtime.state_contracts import (
@@ -202,12 +203,8 @@ class Diagnoser:
             history += "\nYour earlier answer was rejected: the lookups did not support it. Look up first."
         goal = context.metadata.get("current_goal")
         working = '"reasoning": "<work it out step by step>", ' if self.reason else ""
-        prompt = (
-            f"Task: {context.task}\n"
-            f"Memory:\n{memory or '(none)'}\n"
-            f"{history}\n"
-            + (f"Current goal: {goal['goal']}\n" if goal else "")
-            + "\nIf a lookup result shows an UNHEALTHY component the service depends on, answer with "
+        instructions = (
+            "If a lookup result shows an UNHEALTHY component the service depends on, answer with "
             "its exact name. If every component it depends on was looked up and is healthy, answer "
             f'"{NO_FAULT}". Otherwise ask to look up the dependencies not yet checked, naming them '
             "exactly. Never guess.\n"
@@ -215,6 +212,16 @@ class Diagnoser:
             '"lookup": "<question naming components, or empty>", '
             '"expected_information_gain": <0 to 1>, "goal": "<your next action in a few words>"}'
         )
+        if getattr(self.args, "shared_context", False):
+            prompt = render_context(context, instructions)
+        else:
+            prompt = (
+                f"Task: {context.task}\n"
+                f"Memory:\n{memory or '(none)'}\n"
+                f"{history}\n"
+                + (f"Current goal: {goal['goal']}\n" if goal else "")
+                + "\n" + instructions
+            )
         temperature, seed = (0.8, 8) if context.metadata.get("sample") == 1 else (0.0, 7)
         replies = getattr(self.args, "replies", None)
         key = (self.model, prompt, temperature, seed)
@@ -587,6 +594,7 @@ async def main() -> None:
     choices = [*ARMS, *PERSISTENT_ARMS, *SEEKER_ARMS, *LINKED_ARMS]
     parser.add_argument("--arms", nargs="+", default=list(ARMS), choices=choices)
     parser.add_argument("--governed", action="store_true", help="run through the governance kernel")
+    parser.add_argument("--shared-context", action="store_true", help="show state with render_context")
     parser.add_argument("--offline", action="store_true", help="development functional comparison only")
     parser.add_argument("--reuse-replies", action="store_true",
                         help="answer identical requests identically across arms; timings become incomparable")
@@ -597,7 +605,7 @@ async def main() -> None:
 
     config = {k: v for k, v in vars(args).items()
               if k not in ("out", "arms", "seeds", "offline")
-              and (k not in ("governed", "reuse_replies") or v)}
+              and (k not in ("governed", "reuse_replies", "shared_context") or v)}
     if args.offline:
         if any(seed >= 100 for seed in args.seeds):
             parser.error("--offline requires development seeds below 100")
