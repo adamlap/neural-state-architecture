@@ -5,6 +5,11 @@ before 0.6.0 were not documented here; see git history.
 
 ## [Unreleased]
 
+### Ready-made evidence check
+
+- `AnswerInResults`: `evidence=AnswerInResults()` rejects answers that no tool result supports. Off by default; meant for answers copied from results, not worked out.
+- An `evidence` check may offer `for_task(task)` to take the task into account.
+
 ### Better defaults
 
 - **Changed behaviour:** `UnifiedCognitiveRuntime` now retrieves relevant memory, focuses goals and needs, and keeps averages of the model's judgements without configuration. Pass `retriever=None`, `focus=None` or `appraiser=None` to turn one off. See `docs/DEFAULTS.md`.

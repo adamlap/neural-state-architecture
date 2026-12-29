@@ -213,6 +213,8 @@ class UnifiedCognitiveRuntime:
     ``evidence`` is ``(proposal, observations) -> bool | None``. False means the
     proposal's answer is unsupported: its beliefs and predictions are not
     committed, and ``step.supported`` tells the caller not to use it.
+    ``AnswerInResults`` in ``nsa.runtime.grounding`` is a ready-made one. A check with a
+    ``for_task(task)`` method is asked for the function to use on each task.
 
     A model may return ``latent``, vectors it wants back on its next step as
     ``context.state.latent``. A rejected answer leaves it unchanged. Forgetting
@@ -548,7 +550,9 @@ class UnifiedCognitiveRuntime:
                 supported = None
                 if self.evidence is not None:
                     # Only evidence the runtime holds counts, never the proposal's own claims.
-                    supported = self.evidence(copy.deepcopy(proposal), copy.deepcopy(available))
+                    for_task = getattr(self.evidence, "for_task", None)
+                    check = self.evidence if for_task is None else for_task(active_task or "")
+                    supported = check(copy.deepcopy(proposal), copy.deepcopy(available))
                 next_state, cycle, _, _ = transition(current)
 
                 selected = self._select_action(proposal.action_candidates)

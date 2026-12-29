@@ -49,10 +49,43 @@ observation. Only models with a `judge` method are used as judges; today that is
 Numbers come from the [evaluation report](../experiments/cognitive_allocation/README.md),
 [consolidation notes](CONSOLIDATION.md) and [latent state](LATENT_STATE.md).
 
-## Recommended when you can write one: an evidence check
+## Recommended: an evidence check
 
-Pass `evidence=`, a function that says whether the observations support an answer. It
-cannot be a default, because what counts as support depends on the application. On 120
+### Ready-made, for answers copied from tool results
+
+```python
+runtime = UnifiedCognitiveRuntime(model, evidence=AnswerInResults())
+```
+
+An answer must appear in a tool result, on a line or in a record that also mentions the
+names in the question. "It is not there" is accepted only after a look, and not when a
+line closely matches the question. On questions about a searchable handbook, with the
+subject and wording changed after the check was built (84 lookups for each model, seeds
+104 to 106, `experiments/cognitive_allocation/handbook.py --quote`):
+
+| | Qwen 3B: correct / wrong / none | Qwen 0.5B: correct / wrong / none |
+|---|---:|---:|
+| No check | 63 / 21 / 0 | 44 / 40 / 0 |
+| Answer appears, names ignored | 63 / 21 / 0 | 44 / 39 / 1 |
+| **Ready-made check** | **67 / 9 / 8** | **57 / 11 / 16** |
+| Control: always look twice | 66 / 18 / 0 | 44 / 40 / 0 |
+
+- Wrong answers fall for both models (p < 0.001) and no correct lookup was lost. Against
+  the control, 3B has as many correct answers and fewer wrong ones (p = 0.05).
+- Finding the answer somewhere in the results is not enough; the names do the work.
+- **Do not use it where answers are worked out.** They appear in no result. All 12
+  correct differences computed by 3B were rejected.
+- **The prompt mattered more.** With a prompt that offered "not stated" too readily, 3B
+  got 2 of 42 stated answers right without a check, and 28 of 42 when asked to copy the
+  supporting line first (different cases). There the check gave 57 correct and 12 wrong
+  of 84, the control 59 and 25 (seeds 101 to 103).
+- It matches words. A reworded answer, or a name written differently, is rejected.
+  Names are capitalised words and words with digits, so names in lower case are ignored.
+
+### Your own
+
+Pass any function that says whether the observations support an answer. It cannot be a
+default, because what counts as support depends on the application. On 120
 held-out incident cases with the 3B model (seeds 107 to 109):
 
 | Setup | Correct | Wrong | No answer | Seconds per case |
@@ -72,7 +105,8 @@ with unlinked retrieval.
 
 Ideas, not results. Each must beat retrieval alone on fresh cases.
 
-1. Questions whose answer needs every dependency checked: 17 of 30 correct at best.
-2. Seeker: only when memory has no clear match for the question.
-3. Deeper thinking: when confidence falls or surprise rises.
-4. Vector memory: only when the original text is gone.
+1. Asking for the supporting line before the answer, in the prompts NSA itself writes.
+2. Questions whose answer needs every dependency checked: 17 of 30 correct at best.
+3. Seeker: only when memory has no clear match for the question.
+4. Deeper thinking: when confidence falls or surprise rises.
+5. Vector memory: only when the original text is gone.
