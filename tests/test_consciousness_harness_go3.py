@@ -3,11 +3,40 @@ import json
 import pytest
 
 from nsa.cognition.substrate import CognitiveSwitches
-from research.consciousness_harness import ConsciousnessResearchHarness, ExperimentConfig, paired_effect, reproducibility_record
+from research.consciousness_harness import (
+    ConsciousnessResearchHarness,
+    ExperimentConfig,
+    paired_effect,
+    reproducibility_record,
+)
+
 
 def test_theory_cell_is_deterministic():
     h=ConsciousnessResearchHarness(); c=ExperimentConfig(theory="gwt",steps=5); obs=[1.,1.,2.,2.,1.]
     assert h.run_cell(c,obs)==h.run_cell(c,obs)
+
+
+def test_forecast_selection_never_uses_future_observations():
+    from research.feedback_evaluation import evaluate, route_forecasts
+
+    def forecast(last):
+        values = [0.0, 0.5, 0.9, last]
+        arms = {"feedback": evaluate(values, CognitiveSwitches()),
+                "no_feedback": evaluate(values, CognitiveSwitches(recurrence=False))}
+        row = route_forecasts(arms, values)["trajectory"][-1]
+        return row["choice"], row["forecast"]
+
+    assert forecast(0.0) == forecast(1.0)
+
+
+def test_feedback_experiment_matches_inputs_and_controls():
+    from research.feedback_evaluation import experiment
+
+    for scenario in experiment((1, 2)).values():
+        for run in scenario["runs"]:
+            arms = run["arms"]
+            assert arms["no_feedback"]["trajectory"] == arms["silent_workspace"]["trajectory"]
+            assert len(run["routing"]["trajectory"]) == 127
 
 def test_ablation_matrix_has_full_and_single_controls():
     m=ConsciousnessResearchHarness.ablation_matrix(ExperimentConfig())

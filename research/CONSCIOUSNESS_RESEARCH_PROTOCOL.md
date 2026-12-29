@@ -23,3 +23,28 @@ Compare uninterrupted execution against controlled interruption/restart from the
 ## Statistics
 
 Report n, mean, standard deviation, paired mean difference where matched, standardized effect size, standard error/confidence interval where estimable, per-seed trajectories, per-model effects and resource accounting. Do not infer consciousness from a statistically significant behavioural effect.
+
+## Numeric feedback experiment
+
+Run `python -m research.feedback_evaluation` for development seeds 0 to 19.
+For the independent synthetic repeat, call `experiment(range(100, 120))`
+from `research.feedback_evaluation`. Each arm receives the same 128 values
+per seed. Score the next value before updating the forecast. The router
+replays all forecasts and uses only past squared errors; this is not a
+latency or model-capability comparison.
+
+Mean per-seed root mean squared error on the repeat (lower is better):
+
+| Signal | Feedback | No feedback | Last value | Routed |
+|---|---:|---:|---:|---:|
+| Persistent change | 0.3325 | 0.3552 | 0.2441 | 0.2490 |
+| Transient pulse | 0.2712 | 0.2724 | 0.3599 | 0.2761 |
+| Noise | 0.3201 | 0.3145 | 0.4123 | 0.3185 |
+
+Silencing the workspace reproduced the no-feedback forecasts. Feedback
+hurt on noise. Routing never beat the best fixed arm for a signal. These
+are numeric streams from one generator, not evidence of subjective experience.
+Broadcast coverage measures changes in two internal outputs when workspace
+input is removed, not successful cross-task transfer. Use `restart_probe`
+only with isolated, deterministic, tool-free runtimes and a fresh restore
+factory. The older `continuity_probe` checks an in-process pause only.

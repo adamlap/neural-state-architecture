@@ -1,8 +1,11 @@
 """Deterministic cognitive substrate for the public NSA/CCE runtime."""
 from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from math import log2
-from typing import Any, Mapping, Sequence
+from typing import Any
+
 
 def _clip(value:float)->float:return max(0.,min(1.,float(value)))
 def _entropy(values:Sequence[float])->float:

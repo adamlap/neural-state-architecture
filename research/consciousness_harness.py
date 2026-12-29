@@ -1,15 +1,25 @@
 """Reproducible consciousness-property research harness."""
 from __future__ import annotations
-from dataclasses import asdict, dataclass
+
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import asdict, dataclass, field
 from math import sqrt
 from statistics import mean, stdev
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any
+
 from nsa.cognition.embodied import ActiveCognition, ActiveCognitionState
 from nsa.cognition.substrate import CognitiveState, CognitiveSubstrate, CognitiveSwitches
+
 THEORY_MECHANISMS: Mapping[str, tuple[str,...]]={"gwt":("workspace","attention","broadcast","ignition"),"iit_inspired":("integration","causal_influence"),"recurrent_processing":("recurrence","feedback"),"higher_order":("self_model","metacognition"),"predictive_processing":("prediction","prediction_error","uncertainty")}
 @dataclass(frozen=True)
 class ExperimentConfig:
-    seed:int=0; theory:str="gwt"; steps:int=32; switches:CognitiveSwitches=CognitiveSwitches(); embodied:bool=False; model_name:str="deterministic"; environment_name:str="synthetic"
+    seed: int = 0
+    theory: str = "gwt"
+    steps: int = 32
+    switches: CognitiveSwitches = field(default_factory=CognitiveSwitches)
+    embodied: bool = False
+    model_name: str = "deterministic"
+    environment_name: str = "synthetic"
 @dataclass(frozen=True)
 class ExperimentObservation:
     step:int; observation:Any; action:str|None; metrics:Mapping[str,float]
@@ -87,8 +97,9 @@ def reproducibility_record(result: ExperimentResult) -> dict[str, Any]:
         "seed": config.seed, "model": config.model_name, "environment": config.environment_name,
         "theory": config.theory, "mechanisms": THEORY_MECHANISMS.get(config.theory, ()),
         "config": asdict(config), "summary": dict(result.summary),
-        "trajectory": [dict(step=row.step, action=row.action, metrics=dict(row.metrics)) for row in result.observations],
+        "trajectory": [{"step": row.step, "action": row.action, "metrics": dict(row.metrics)}
+                   for row in result.observations],
     }
 
 
-__all__=["ConsciousnessResearchHarness","ExperimentConfig","ExperimentObservation","ExperimentResult","THEORY_MECHANISMS","continuity_probe","paired_effect","reproducibility_record","restart_probe"]
+__all__=["THEORY_MECHANISMS", "ConsciousnessResearchHarness", "ExperimentConfig", "ExperimentObservation", "ExperimentResult", "continuity_probe", "paired_effect", "reproducibility_record", "restart_probe"]
