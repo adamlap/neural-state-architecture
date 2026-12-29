@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from enum import Enum
-from math import isfinite
-from typing import Protocol
+from math import exp, isfinite
+from typing import Iterable, Protocol
 
 
 class Depth(str, Enum):
@@ -62,6 +62,8 @@ class AllocationInputs:
     # Outcomes of earlier fast steps whose two samples agreed.
     agreed: StrategyPerformance | None = None
     previous_unsupported: bool = False
+    # The model's confidence in its fast answer; None when it was not asked first.
+    fast_confidence: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -184,7 +186,47 @@ class AdaptiveDepthAllocator:
         return depth, reason
 
 
+class ConfidenceAllocator:
+    """Answer fast first, and think again when that answer was improbable.
+
+    ``CognitiveProposal.confidence`` must be a measured probability, such as
+    ``answer_probability``: models that are asked how sure they are say "certain"
+    whether they are right or wrong. A model that reports none always gets deep
+    reasoning. ``min_confidence`` depends on the model, so check it on your own cases.
+    """
+
+    asks_fast_first = True
+
+    def __init__(self, min_confidence: float = 0.25) -> None:
+        if not 0.0 < min_confidence <= 1.0:
+            raise ValueError("min_confidence must be in (0, 1]")
+        self.min_confidence = min_confidence
+
+    def decide(self, inputs: AllocationInputs) -> tuple[Depth, str]:
+        if inputs.previous_unsupported:
+            return Depth.DEEP, "previous answer lacked evidence"
+        if not inputs.fast_confidence:
+            return Depth.DEEP, "fast answer has no confidence"
+        if inputs.fast_confidence < self.min_confidence:
+            return Depth.DEEP, "fast answer was improbable"
+        return Depth.FAST, "fast answer was probable"
+
+
+def answer_probability(tokens: Iterable[tuple[str, float]], start: int, end: int) -> float:
+    """Probability of the text between ``start`` and ``end`` of a reply.
+
+    ``tokens`` are the reply's ``(text, log probability)`` pairs in order, which most
+    model servers can return.
+    """
+    total, position, found = 0.0, 0, False
+    for text, logprob in tokens:
+        first, position = position, position + len(text)
+        if position > start and first < end:
+            total, found = total + logprob, True
+    return min(1.0, exp(total)) if found else 0.0
+
+
 __all__ = [
-    "AdaptiveDepthAllocator", "AllocationInputs", "CognitiveAllocator",
-    "DecisionRecord", "Depth", "FixedDepthAllocator", "StrategyPerformance",
+    "AdaptiveDepthAllocator", "AllocationInputs", "CognitiveAllocator", "ConfidenceAllocator",
+    "DecisionRecord", "Depth", "FixedDepthAllocator", "StrategyPerformance", "answer_probability",
 ]

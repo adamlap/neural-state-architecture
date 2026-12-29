@@ -5,6 +5,11 @@ before 0.6.0 were not documented here; see git history.
 
 ## [Unreleased]
 
+### Thinking again when unsure
+
+- `ConfidenceAllocator`: the fast model answers first, and the deeper one is asked only when that answer was improbable. Off by default: it saves time, and always using the deeper model stays more accurate.
+- `answer_probability` turns a server's word probabilities into the confidence it needs.
+
 ### Sensory assistant answers from checked log lines
 
 - With models of 3B and up, `ask()` has the model copy the log line it answers from. NSA compares the copy with the log and asks again when that line does not exist. `SensoryAssistant(quote_first=False)` turns it off; `ask()` also returns the line as `quote`.

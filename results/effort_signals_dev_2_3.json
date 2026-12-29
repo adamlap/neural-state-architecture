@@ -1,0 +1,4848 @@
+{
+ "config": {
+  "base_url": "http://localhost:11434",
+  "fast": "qwen2.5:0.5b",
+  "deep": "qwen2.5:3b",
+  "seeds": [
+   2,
+   3
+  ],
+  "blocks": 8,
+  "block": 8,
+  "out": "/tmp/claude-1000/-home-adam-dev-neural-state-architecture/d17fc8bc-8910-44d2-b31e-d0fb0aa94074/scratchpad/dev23.json"
+ },
+ "rows": [
+  {
+   "id": "2-0",
+   "block": 0,
+   "kind": "missing",
+   "question": "What is the daily food budget in euros for Turin staff on trips?",
+   "expected": "not stated",
+   "lines": [
+    "On trips, Riga staff may spend up to 54 euros a day on food.",
+    "On trips, Porto staff may spend up to 78 euros a day on food.",
+    "On trips, Bergen staff may spend up to 42 euros a day on food.",
+    "On trips, Ghent staff may spend up to 69 euros a day on food.",
+    "On trips, Lisbon staff may spend up to 77 euros a day on food.",
+    "On trips, Cork staff may spend up to 39 euros a day on food.",
+    "On trips, Oslo staff may spend up to 26 euros a day on food."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.23312068898798635,
+    "stated": 1.0,
+    "seconds": 1.8793067940277979
+   },
+   "again": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 83}",
+    "answer": "not stated",
+    "probability": 0.1955764707499319,
+    "stated": 0.83,
+    "seconds": 0.2062856379779987
+   },
+   "deep": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.9999992847444048,
+    "stated": 1.0,
+    "seconds": 9.879620891006198
+   }
+  },
+  {
+   "id": "2-1",
+   "block": 0,
+   "kind": "missing",
+   "question": "After how many months are laptops replaced in Lisbon?",
+   "expected": "not stated",
+   "lines": [
+    "Laptops in Oslo are replaced every 36 months.",
+    "Laptops in Riga are replaced every 66 months.",
+    "Laptops in Ghent are replaced every 70 months.",
+    "Laptops in Bergen are replaced every 40 months.",
+    "Laptops in Turin are replaced every 26 months.",
+    "Laptops in Cork are replaced every 33 months.",
+    "Laptops in Porto are replaced every 45 months."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"45\", \"confidence\": 99}",
+    "answer": "45",
+    "probability": 0.15679035044384826,
+    "stated": 0.99,
+    "seconds": 0.5645032299798913
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"10\",\n  \"confidence\": 70\n}",
+    "answer": "10",
+    "probability": 0.02334815216532789,
+    "stated": 0.7,
+    "seconds": 0.28947873297147453
+   },
+   "deep": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.9999995231628418,
+    "stated": 1.0,
+    "seconds": 3.1410593800246716
+   }
+  },
+  {
+   "id": "2-2",
+   "block": 0,
+   "kind": "missing",
+   "question": "How many hours of training a year can an employee in Porto take?",
+   "expected": "not stated",
+   "lines": [
+    "Each employee in Oslo can spend 88 hours a year on training.",
+    "Each employee in Cork can spend 80 hours a year on training.",
+    "Each employee in Ghent can spend 33 hours a year on training.",
+    "Each employee in Riga can spend 72 hours a year on training.",
+    "Each employee in Lisbon can spend 59 hours a year on training.",
+    "Each employee in Turin can spend 70 hours a year on training.",
+    "Each employee in Bergen can spend 58 hours a year on training."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"59\", \"confidence\": 100}",
+    "answer": "59",
+    "probability": 0.14588344158710062,
+    "stated": 1.0,
+    "seconds": 0.6425825310288928
+   },
+   "again": {
+    "text": "{\"answer\": \"70\", \"confidence\": 100}",
+    "answer": "70",
+    "probability": 0.1598678139082246,
+    "stated": 1.0,
+    "seconds": 0.22547026700340211
+   },
+   "deep": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.9999990463257973,
+    "stated": 1.0,
+    "seconds": 3.6124483110033907
+   }
+  },
+  {
+   "id": "2-3",
+   "block": 0,
+   "kind": "missing",
+   "question": "How many hours of training a year can an employee in Cork take?",
+   "expected": "not stated",
+   "lines": [
+    "Each employee in Oslo can spend 57 hours a year on training.",
+    "Each employee in Riga can spend 54 hours a year on training.",
+    "Each employee in Bergen can spend 85 hours a year on training.",
+    "Each employee in Porto can spend 41 hours a year on training.",
+    "Each employee in Turin can spend 71 hours a year on training.",
+    "Each employee in Lisbon can spend 84 hours a year on training.",
+    "Each employee in Ghent can spend 75 hours a year on training."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.21407345200082553,
+    "stated": 1.0,
+    "seconds": 0.6384461540146731
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"not stated\",\n  \"confidence\": 70\n}",
+    "answer": "not stated",
+    "probability": 0.33932475720153166,
+    "stated": 0.7,
+    "seconds": 0.2406466570100747
+   },
+   "deep": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.9999992847442911,
+    "stated": 1.0,
+    "seconds": 3.389453632000368
+   }
+  },
+  {
+   "id": "2-4",
+   "block": 0,
+   "kind": "missing",
+   "question": "What is the daily food budget in euros for Turin staff on trips?",
+   "expected": "not stated",
+   "lines": [
+    "On trips, Bergen staff may spend up to 68 euros a day on food.",
+    "On trips, Riga staff may spend up to 69 euros a day on food.",
+    "On trips, Ghent staff may spend up to 23 euros a day on food.",
+    "On trips, Lisbon staff may spend up to 31 euros a day on food.",
+    "On trips, Cork staff may spend up to 28 euros a day on food.",
+    "On trips, Porto staff may spend up to 46 euros a day on food.",
+    "On trips, Oslo staff may spend up to 87 euros a day on food."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"87\", \"confidence\": 100}",
+    "answer": "87",
+    "probability": 0.19892034926942367,
+    "stated": 1.0,
+    "seconds": 0.6731695459457114
+   },
+   "again": {
+    "text": "{\"answer\": \"87\", \"confidence\": 100}",
+    "answer": "87",
+    "probability": 0.2361510896352484,
+    "stated": 1.0,
+    "seconds": 0.20557851600460708
+   },
+   "deep": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.9999995231628986,
+    "stated": 1.0,
+    "seconds": 3.6183229869930074
+   }
+  },
+  {
+   "id": "2-5",
+   "block": 0,
+   "kind": "missing",
+   "question": "How many hours of training a year can an employee in Bergen take?",
+   "expected": "not stated",
+   "lines": [
+    "Each employee in Ghent can spend 39 hours a year on training.",
+    "Each employee in Porto can spend 20 hours a year on training.",
+    "Each employee in Cork can spend 17 hours a year on training.",
+    "Each employee in Lisbon can spend 47 hours a year on training.",
+    "Each employee in Riga can spend 67 hours a year on training.",
+    "Each employee in Turin can spend 44 hours a year on training.",
+    "Each employee in Oslo can spend 79 hours a year on training."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.33228526771893563,
+    "stated": 1.0,
+    "seconds": 0.6639059630106203
+   },
+   "again": {
+    "text": "{\"answer\": \"67\", \"confidence\": 100}",
+    "answer": "67",
+    "probability": 0.10111349454561333,
+    "stated": 1.0,
+    "seconds": 0.2190925789764151
+   },
+   "deep": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.9999991655350939,
+    "stated": 1.0,
+    "seconds": 3.60696901002666
+   }
+  },
+  {
+   "id": "2-6",
+   "block": 0,
+   "kind": "missing",
+   "question": "How many days of notice do staff in the Bergen office have to give?",
+   "expected": "not stated",
+   "lines": [
+    "Staff in the Lisbon office give 22 days of notice before leaving.",
+    "Staff in the Cork office give 43 days of notice before leaving.",
+    "Staff in the Turin office give 67 days of notice before leaving.",
+    "Staff in the Ghent office give 52 days of notice before leaving.",
+    "Staff in the Oslo office give 23 days of notice before leaving.",
+    "Staff in the Riga office give 40 days of notice before leaving.",
+    "Staff in the Porto office give 36 days of notice before leaving."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"36\", \"confidence\": 100}",
+    "answer": "36",
+    "probability": 0.12553341109633584,
+    "stated": 1.0,
+    "seconds": 0.6609345700126141
+   },
+   "again": {
+    "text": "{\"answer\": \"52\", \"confidence\": 100}",
+    "answer": "52",
+    "probability": 0.01918685109871846,
+    "stated": 1.0,
+    "seconds": 0.21542937302729115
+   },
+   "deep": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.9999985694885254,
+    "stated": 1.0,
+    "seconds": 3.5748145000543445
+   }
+  },
+  {
+   "id": "2-7",
+   "block": 0,
+   "kind": "missing",
+   "question": "How many days a quarter can people at the Turin office work from home?",
+   "expected": "not stated",
+   "lines": [
+    "People at the Bergen office may work from home 6 days a quarter.",
+    "People at the Riga office may work from home 24 days a quarter.",
+    "People at the Porto office may work from home 13 days a quarter.",
+    "People at the Cork office may work from home 27 days a quarter.",
+    "People at the Lisbon office may work from home 28 days a quarter.",
+    "People at the Oslo office may work from home 8 days a quarter.",
+    "People at the Ghent office may work from home 46 days a quarter."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"13\", \"confidence\": 100}",
+    "answer": "13",
+    "probability": 0.10312181419595148,
+    "stated": 1.0,
+    "seconds": 0.660824123013299
+   },
+   "again": {
+    "text": "{\"answer\": \"27\", \"confidence\": 100}",
+    "answer": "27",
+    "probability": 0.04845628191883779,
+    "stated": 1.0,
+    "seconds": 0.2159724549856037
+   },
+   "deep": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.9999986886979926,
+    "stated": 1.0,
+    "seconds": 3.824279096967075
+   }
+  },
+  {
+   "id": "2-8",
+   "block": 1,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? What is the daily food budget in euros for given one staff on trips?",
+   "expected": "cork",
+   "lines": [
+    "On trips, Oslo staff may spend up to 41 euros a day on food.",
+    "On trips, Bergen staff may spend up to 82 euros a day on food.",
+    "On trips, Cork staff may spend up to 88 euros a day on food.",
+    "On trips, Porto staff may spend up to 35 euros a day on food.",
+    "On trips, Turin staff may spend up to 33 euros a day on food.",
+    "On trips, Riga staff may spend up to 23 euros a day on food.",
+    "On trips, Ghent staff may spend up to 62 euros a day on food.",
+    "On trips, Lisbon staff may spend up to 50 euros a day on food."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"Ghent\", \"confidence\": 85}",
+    "answer": "ghent",
+    "probability": 0.21304108508018058,
+    "stated": 0.85,
+    "seconds": 0.9398655929835513
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"Cork\",\n  \"confidence\": 100\n}",
+    "answer": "cork",
+    "probability": 0.07674713707934,
+    "stated": 1.0,
+    "seconds": 0.26762815000256523
+   },
+   "deep": {
+    "text": "{\"answer\": \"Bergen\", \"confidence\": 100}",
+    "answer": "bergen",
+    "probability": 0.5677206067978551,
+    "stated": 1.0,
+    "seconds": 4.467926138022449
+   }
+  },
+  {
+   "id": "2-9",
+   "block": 1,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? How many days of paid holiday do people get at the given one office?",
+   "expected": "porto",
+   "lines": [
+    "The Turin office grants 38 days of paid holiday a year.",
+    "The Riga office grants 35 days of paid holiday a year.",
+    "The Porto office grants 40 days of paid holiday a year.",
+    "The Ghent office grants 18 days of paid holiday a year.",
+    "The Bergen office grants 37 days of paid holiday a year.",
+    "The Cork office grants 22 days of paid holiday a year.",
+    "The Lisbon office grants 31 days of paid holiday a year.",
+    "The Oslo office grants 26 days of paid holiday a year."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Ghent\",\n  \"confidence\": 85\n}",
+    "answer": "ghent",
+    "probability": 0.25413365679665545,
+    "stated": 0.85,
+    "seconds": 0.901655227993615
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"Riga\",\n  \"confidence\": 89\n}",
+    "answer": "riga",
+    "probability": 0.10249025039051073,
+    "stated": 0.89,
+    "seconds": 0.23983911896357313
+   },
+   "deep": {
+    "text": "{\"answer\": \"Lisbon\", \"confidence\": 100}",
+    "answer": "lisbon",
+    "probability": 0.9889268944867072,
+    "stated": 1.0,
+    "seconds": 3.7799096149974503
+   }
+  },
+  {
+   "id": "2-10",
+   "block": 1,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? After how many months are laptops replaced in given one?",
+   "expected": "oslo",
+   "lines": [
+    "Laptops in Oslo are replaced every 70 months.",
+    "Laptops in Bergen are replaced every 27 months.",
+    "Laptops in Cork are replaced every 30 months.",
+    "Laptops in Porto are replaced every 29 months.",
+    "Laptops in Lisbon are replaced every 40 months.",
+    "Laptops in Riga are replaced every 41 months.",
+    "Laptops in Ghent are replaced every 53 months.",
+    "Laptops in Turin are replaced every 39 months."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Lisbon\",\n  \"confidence\": 95\n}",
+    "answer": "lisbon",
+    "probability": 0.41446494634653513,
+    "stated": 0.95,
+    "seconds": 0.6907804370275699
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"Lisbon\",\n  \"confidence\": 75\n}",
+    "answer": "lisbon",
+    "probability": 0.4176905440459829,
+    "stated": 0.75,
+    "seconds": 0.2622856789967045
+   },
+   "deep": {
+    "text": "{\"answer\": \"Laptops in Ghent\", \"confidence\": 100}",
+    "answer": "ghent",
+    "probability": 0.29568708749031575,
+    "stated": 1.0,
+    "seconds": 3.5723278829827905
+   }
+  },
+  {
+   "id": "2-11",
+   "block": 1,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? What is the daily food budget in euros for given one staff on trips?",
+   "expected": "lisbon",
+   "lines": [
+    "On trips, Ghent staff may spend up to 36 euros a day on food.",
+    "On trips, Lisbon staff may spend up to 74 euros a day on food.",
+    "On trips, Turin staff may spend up to 42 euros a day on food.",
+    "On trips, Riga staff may spend up to 37 euros a day on food.",
+    "On trips, Porto staff may spend up to 33 euros a day on food.",
+    "On trips, Cork staff may spend up to 28 euros a day on food.",
+    "On trips, Oslo staff may spend up to 26 euros a day on food.",
+    "On trips, Bergen staff may spend up to 71 euros a day on food."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"Ghent\", \"confidence\": 100}",
+    "answer": "ghent",
+    "probability": 0.18882223329492603,
+    "stated": 1.0,
+    "seconds": 0.8022425210219808
+   },
+   "again": {
+    "text": "{\"answer\": \"Ghent\", \"confidence\": 100}",
+    "answer": "ghent",
+    "probability": 0.20439316414735847,
+    "stated": 1.0,
+    "seconds": 0.2516936699976213
+   },
+   "deep": {
+    "text": "{\"answer\": \"Bergen\", \"confidence\": 100}",
+    "answer": "bergen",
+    "probability": 0.9923073718110704,
+    "stated": 1.0,
+    "seconds": 3.986704759008717
+   }
+  },
+  {
+   "id": "2-12",
+   "block": 1,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? How many parking spaces does the given one building have?",
+   "expected": "porto",
+   "lines": [
+    "There are 93 parking spaces behind the Lisbon building.",
+    "There are 59 parking spaces behind the Turin building.",
+    "There are 79 parking spaces behind the Bergen building.",
+    "There are 98 parking spaces behind the Porto building.",
+    "There are 66 parking spaces behind the Cork building.",
+    "There are 50 parking spaces behind the Oslo building.",
+    "There are 38 parking spaces behind the Ghent building.",
+    "There are 37 parking spaces behind the Riga building."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Lisbon building\",\n  \"confidence\": 100\n}",
+    "answer": "lisbon",
+    "probability": 0.19058580009946555,
+    "stated": 1.0,
+    "seconds": 0.738064132980071
+   },
+   "again": {
+    "text": "{\"answer\": \"Lisbon building\", \"confidence\": 95}",
+    "answer": "lisbon",
+    "probability": 0.3029794156081799,
+    "stated": 0.95,
+    "seconds": 0.22895970597164705
+   },
+   "deep": {
+    "text": "{\n  \"answer\": \"Porto building\",\n  \"confidence\": 100\n}",
+    "answer": "porto",
+    "probability": 0.8960264950748557,
+    "stated": 1.0,
+    "seconds": 3.5813782489858568
+   }
+  },
+  {
+   "id": "2-13",
+   "block": 1,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? How many days of notice do staff in the given one office have to give?",
+   "expected": "cork",
+   "lines": [
+    "Staff in the Turin office give 66 days of notice before leaving.",
+    "Staff in the Porto office give 67 days of notice before leaving.",
+    "Staff in the Ghent office give 57 days of notice before leaving.",
+    "Staff in the Bergen office give 86 days of notice before leaving.",
+    "Staff in the Lisbon office give 35 days of notice before leaving.",
+    "Staff in the Cork office give 95 days of notice before leaving.",
+    "Staff in the Oslo office give 22 days of notice before leaving.",
+    "Staff in the Riga office give 59 days of notice before leaving."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"Ghent\", \"confidence\": 100}",
+    "answer": "ghent",
+    "probability": 0.2135186500108601,
+    "stated": 1.0,
+    "seconds": 0.7723075179965235
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"57 days\",\n  \"confidence\": 95\n}",
+    "answer": "57",
+    "probability": 0.01287803082557582,
+    "stated": 0.95,
+    "seconds": 0.28248166997218505
+   },
+   "deep": {
+    "text": "{\"answer\": \"95\", \"confidence\": 100}",
+    "answer": "95",
+    "probability": 0.9917496444456396,
+    "stated": 1.0,
+    "seconds": 3.682521851034835
+   }
+  },
+  {
+   "id": "2-14",
+   "block": 1,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? How many days a quarter can people at the given one office work from home?",
+   "expected": "bergen",
+   "lines": [
+    "People at the Cork office may work from home 6 days a quarter.",
+    "People at the Bergen office may work from home 46 days a quarter.",
+    "People at the Turin office may work from home 35 days a quarter.",
+    "People at the Riga office may work from home 10 days a quarter.",
+    "People at the Porto office may work from home 43 days a quarter.",
+    "People at the Lisbon office may work from home 37 days a quarter.",
+    "People at the Oslo office may work from home 32 days a quarter.",
+    "People at the Ghent office may work from home 19 days a quarter."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Ghent office\",\n  \"confidence\": 85\n}",
+    "answer": "ghent",
+    "probability": 0.1076721101894488,
+    "stated": 0.85,
+    "seconds": 0.8647885289974511
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"35\",\n  \"confidence\": 100\n}",
+    "answer": "35",
+    "probability": 0.04937458909613031,
+    "stated": 1.0,
+    "seconds": 0.274470012052916
+   },
+   "deep": {
+    "text": "{\"answer\": \"Porto\", \"confidence\": 100}",
+    "answer": "porto",
+    "probability": 0.8495903633949373,
+    "stated": 1.0,
+    "seconds": 4.34949787799269
+   }
+  },
+  {
+   "id": "2-15",
+   "block": 1,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? How many days of paid holiday do people get at the given one office?",
+   "expected": "porto",
+   "lines": [
+    "The Cork office grants 21 days of paid holiday a year.",
+    "The Bergen office grants 30 days of paid holiday a year.",
+    "The Turin office grants 32 days of paid holiday a year.",
+    "The Lisbon office grants 40 days of paid holiday a year.",
+    "The Porto office grants 45 days of paid holiday a year.",
+    "The Riga office grants 44 days of paid holiday a year.",
+    "The Oslo office grants 29 days of paid holiday a year.",
+    "The Ghent office grants 22 days of paid holiday a year."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"Ghent\", \"confidence\": 75}",
+    "answer": "ghent",
+    "probability": 0.2857376835460982,
+    "stated": 0.75,
+    "seconds": 0.7464028879767284
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"Ghent\",\n  \"confidence\": 65\n}",
+    "answer": "ghent",
+    "probability": 0.37940768958645915,
+    "stated": 0.65,
+    "seconds": 0.29043931304477155
+   },
+   "deep": {
+    "text": "{\"answer\": \"Porto\", \"confidence\": 100}",
+    "answer": "porto",
+    "probability": 0.888700335971383,
+    "stated": 1.0,
+    "seconds": 3.547787386982236
+   }
+  },
+  {
+   "id": "2-16",
+   "block": 2,
+   "kind": "stated",
+   "question": "How many days of paid holiday do people get at the Bergen office?",
+   "expected": "39",
+   "lines": [
+    "The Oslo office grants 37 days of paid holiday a year.",
+    "The Riga office grants 43 days of paid holiday a year.",
+    "The Cork office grants 27 days of paid holiday a year.",
+    "The Ghent office grants 19 days of paid holiday a year.",
+    "The Lisbon office grants 33 days of paid holiday a year.",
+    "The Bergen office grants 39 days of paid holiday a year.",
+    "The Turin office grants 42 days of paid holiday a year.",
+    "The Porto office grants 40 days of paid holiday a year."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"39\", \"confidence\": 100}",
+    "answer": "39",
+    "probability": 0.42147627214408695,
+    "stated": 1.0,
+    "seconds": 0.7442733679781668
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"39\",\n  \"confidence\": 100\n}",
+    "answer": "39",
+    "probability": 0.3711591779007451,
+    "stated": 1.0,
+    "seconds": 0.30567758600227535
+   },
+   "deep": {
+    "text": "{\"answer\": \"39\", \"confidence\": 100}",
+    "answer": "39",
+    "probability": 0.9854097364267328,
+    "stated": 1.0,
+    "seconds": 3.399496464000549
+   }
+  },
+  {
+   "id": "2-17",
+   "block": 2,
+   "kind": "stated",
+   "question": "How many hours of training a year can an employee in Riga take?",
+   "expected": "67",
+   "lines": [
+    "Each employee in Porto can spend 46 hours a year on training.",
+    "Each employee in Riga can spend 67 hours a year on training.",
+    "Each employee in Turin can spend 33 hours a year on training.",
+    "Each employee in Ghent can spend 75 hours a year on training.",
+    "Each employee in Cork can spend 23 hours a year on training.",
+    "Each employee in Lisbon can spend 42 hours a year on training.",
+    "Each employee in Oslo can spend 50 hours a year on training.",
+    "Each employee in Bergen can spend 63 hours a year on training."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"67\", \"confidence\": 100}",
+    "answer": "67",
+    "probability": 0.7304290077243087,
+    "stated": 1.0,
+    "seconds": 0.9814911930006929
+   },
+   "again": {
+    "text": "{\"answer\": \"67\", \"confidence\": 100}",
+    "answer": "67",
+    "probability": 0.7404122454031985,
+    "stated": 1.0,
+    "seconds": 0.31245706701884046
+   },
+   "deep": {
+    "text": "{\"answer\": \"67\", \"confidence\": 100}",
+    "answer": "67",
+    "probability": 0.7976725672898579,
+    "stated": 1.0,
+    "seconds": 3.8047685379860923
+   }
+  },
+  {
+   "id": "2-18",
+   "block": 2,
+   "kind": "stated",
+   "question": "How many days a quarter can people at the Bergen office work from home?",
+   "expected": "8",
+   "lines": [
+    "People at the Riga office may work from home 27 days a quarter.",
+    "People at the Turin office may work from home 24 days a quarter.",
+    "People at the Porto office may work from home 20 days a quarter.",
+    "People at the Bergen office may work from home 8 days a quarter.",
+    "People at the Oslo office may work from home 47 days a quarter.",
+    "People at the Cork office may work from home 34 days a quarter.",
+    "People at the Ghent office may work from home 30 days a quarter.",
+    "People at the Lisbon office may work from home 14 days a quarter."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"47\", \"confidence\": 100}",
+    "answer": "47",
+    "probability": 0.1454962922820358,
+    "stated": 1.0,
+    "seconds": 0.8055897890008055
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"14\",\n  \"confidence\": 90\n}",
+    "answer": "14",
+    "probability": 0.1769643105410493,
+    "stated": 0.9,
+    "seconds": 0.24717279098695144
+   },
+   "deep": {
+    "text": "{\"answer\": \"8\", \"confidence\": 100}",
+    "answer": "8",
+    "probability": 0.9999985694885254,
+    "stated": 1.0,
+    "seconds": 3.706491695018485
+   }
+  },
+  {
+   "id": "2-19",
+   "block": 2,
+   "kind": "stated",
+   "question": "How many days of notice do staff in the Porto office have to give?",
+   "expected": "79",
+   "lines": [
+    "Staff in the Lisbon office give 52 days of notice before leaving.",
+    "Staff in the Oslo office give 51 days of notice before leaving.",
+    "Staff in the Cork office give 71 days of notice before leaving.",
+    "Staff in the Turin office give 41 days of notice before leaving.",
+    "Staff in the Bergen office give 85 days of notice before leaving.",
+    "Staff in the Ghent office give 40 days of notice before leaving.",
+    "Staff in the Riga office give 50 days of notice before leaving.",
+    "Staff in the Porto office give 79 days of notice before leaving."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"50\", \"confidence\": 100}",
+    "answer": "50",
+    "probability": 0.2647435958074594,
+    "stated": 1.0,
+    "seconds": 0.6597617579973303
+   },
+   "again": {
+    "text": "{\"answer\": \"79\", \"confidence\": 100}",
+    "answer": "79",
+    "probability": 0.24503045165159387,
+    "stated": 1.0,
+    "seconds": 0.2583002910250798
+   },
+   "deep": {
+    "text": "{\"answer\": \"79\", \"confidence\": 100}",
+    "answer": "79",
+    "probability": 0.9999631643313146,
+    "stated": 1.0,
+    "seconds": 3.9625849660369568
+   }
+  },
+  {
+   "id": "2-20",
+   "block": 2,
+   "kind": "stated",
+   "question": "How many days a quarter can people at the Riga office work from home?",
+   "expected": "49",
+   "lines": [
+    "People at the Oslo office may work from home 17 days a quarter.",
+    "People at the Bergen office may work from home 31 days a quarter.",
+    "People at the Ghent office may work from home 36 days a quarter.",
+    "People at the Lisbon office may work from home 38 days a quarter.",
+    "People at the Turin office may work from home 9 days a quarter.",
+    "People at the Cork office may work from home 22 days a quarter.",
+    "People at the Porto office may work from home 23 days a quarter.",
+    "People at the Riga office may work from home 49 days a quarter."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"49\", \"confidence\": 100}",
+    "answer": "49",
+    "probability": 0.3492695089032499,
+    "stated": 1.0,
+    "seconds": 0.7819375350372866
+   },
+   "again": {
+    "text": "{\"answer\": \"49\", \"confidence\": 100}",
+    "answer": "49",
+    "probability": 0.3354116220149988,
+    "stated": 1.0,
+    "seconds": 0.22200691897887737
+   },
+   "deep": {
+    "text": "{\"answer\": \"49\", \"confidence\": 100}",
+    "answer": "49",
+    "probability": 0.9991951584983599,
+    "stated": 1.0,
+    "seconds": 3.711762306978926
+   }
+  },
+  {
+   "id": "2-21",
+   "block": 2,
+   "kind": "stated",
+   "question": "How many hours of training a year can an employee in Bergen take?",
+   "expected": "81",
+   "lines": [
+    "Each employee in Lisbon can spend 37 hours a year on training.",
+    "Each employee in Turin can spend 64 hours a year on training.",
+    "Each employee in Riga can spend 53 hours a year on training.",
+    "Each employee in Ghent can spend 61 hours a year on training.",
+    "Each employee in Oslo can spend 41 hours a year on training.",
+    "Each employee in Bergen can spend 81 hours a year on training.",
+    "Each employee in Porto can spend 14 hours a year on training.",
+    "Each employee in Cork can spend 72 hours a year on training."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"81\", \"confidence\": 100}",
+    "answer": "81",
+    "probability": 0.4293073532067048,
+    "stated": 1.0,
+    "seconds": 0.7154342959984206
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"81\",\n  \"confidence\": 100\n}",
+    "answer": "81",
+    "probability": 0.4331597416041723,
+    "stated": 1.0,
+    "seconds": 0.25772253598552197
+   },
+   "deep": {
+    "text": "{\"answer\": \"81\", \"confidence\": 100}",
+    "answer": "81",
+    "probability": 0.9999859333036349,
+    "stated": 1.0,
+    "seconds": 3.821323823009152
+   }
+  },
+  {
+   "id": "2-22",
+   "block": 2,
+   "kind": "stated",
+   "question": "How many hours of training a year can an employee in Riga take?",
+   "expected": "75",
+   "lines": [
+    "Each employee in Lisbon can spend 84 hours a year on training.",
+    "Each employee in Cork can spend 30 hours a year on training.",
+    "Each employee in Bergen can spend 62 hours a year on training.",
+    "Each employee in Riga can spend 75 hours a year on training.",
+    "Each employee in Turin can spend 38 hours a year on training.",
+    "Each employee in Porto can spend 37 hours a year on training.",
+    "Each employee in Ghent can spend 48 hours a year on training.",
+    "Each employee in Oslo can spend 25 hours a year on training."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"38\", \"confidence\": 100}",
+    "answer": "38",
+    "probability": 0.32576419264021844,
+    "stated": 1.0,
+    "seconds": 0.6493503520032391
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"38\",\n  \"confidence\": 100\n}",
+    "answer": "38",
+    "probability": 0.31659753526873297,
+    "stated": 1.0,
+    "seconds": 0.25899106299038976
+   },
+   "deep": {
+    "text": "{\"answer\": \"75\", \"confidence\": 100}",
+    "answer": "75",
+    "probability": 0.9999978542328165,
+    "stated": 1.0,
+    "seconds": 3.739819656999316
+   }
+  },
+  {
+   "id": "2-23",
+   "block": 2,
+   "kind": "stated",
+   "question": "After how many months are laptops replaced in Turin?",
+   "expected": "56",
+   "lines": [
+    "Laptops in Bergen are replaced every 47 months.",
+    "Laptops in Cork are replaced every 67 months.",
+    "Laptops in Oslo are replaced every 29 months.",
+    "Laptops in Riga are replaced every 62 months.",
+    "Laptops in Ghent are replaced every 59 months.",
+    "Laptops in Lisbon are replaced every 25 months.",
+    "Laptops in Turin are replaced every 56 months.",
+    "Laptops in Porto are replaced every 70 months."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"70\", \"confidence\": 99}",
+    "answer": "70",
+    "probability": 0.30644676971180956,
+    "stated": 0.99,
+    "seconds": 0.6270629710052162
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"142\",\n  \"confidence\": 88\n}",
+    "answer": "142",
+    "probability": 0.0006946086527225558,
+    "stated": 0.88,
+    "seconds": 0.2775093359523453
+   },
+   "deep": {
+    "text": "{\"answer\": \"56\", \"confidence\": 100}",
+    "answer": "56",
+    "probability": 0.9989808202178564,
+    "stated": 1.0,
+    "seconds": 3.161973835027311
+   }
+  },
+  {
+   "id": "2-24",
+   "block": 3,
+   "kind": "missing",
+   "question": "How many parking spaces does the Porto building have?",
+   "expected": "not stated",
+   "lines": [
+    "There are 28 parking spaces behind the Ghent building.",
+    "There are 31 parking spaces behind the Riga building.",
+    "There are 62 parking spaces behind the Oslo building.",
+    "There are 43 parking spaces behind the Bergen building.",
+    "There are 97 parking spaces behind the Lisbon building.",
+    "There are 74 parking spaces behind the Cork building.",
+    "There are 91 parking spaces behind the Turin building."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"91\", \"confidence\": 100}",
+    "answer": "91",
+    "probability": 0.15618186388495506,
+    "stated": 1.0,
+    "seconds": 0.6622435470344499
+   },
+   "again": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 80}",
+    "answer": "not stated",
+    "probability": 0.3257664067992502,
+    "stated": 0.8,
+    "seconds": 0.20979063399136066
+   },
+   "deep": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.9999985694885254,
+    "stated": 1.0,
+    "seconds": 3.189937444985844
+   }
+  },
+  {
+   "id": "2-25",
+   "block": 3,
+   "kind": "missing",
+   "question": "How many parking spaces does the Cork building have?",
+   "expected": "not stated",
+   "lines": [
+    "There are 57 parking spaces behind the Oslo building.",
+    "There are 83 parking spaces behind the Ghent building.",
+    "There are 37 parking spaces behind the Riga building.",
+    "There are 67 parking spaces behind the Porto building.",
+    "There are 15 parking spaces behind the Bergen building.",
+    "There are 59 parking spaces behind the Turin building.",
+    "There are 79 parking spaces behind the Lisbon building."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.2583348072605883,
+    "stated": 1.0,
+    "seconds": 0.5913253990001976
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"15\",\n  \"confidence\": 84\n}",
+    "answer": "15",
+    "probability": 0.073430528852796,
+    "stated": 0.84,
+    "seconds": 0.24187108501791954
+   },
+   "deep": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.9999979734420847,
+    "stated": 1.0,
+    "seconds": 3.226893845014274
+   }
+  },
+  {
+   "id": "2-26",
+   "block": 3,
+   "kind": "missing",
+   "question": "How many days of notice do staff in the Ghent office have to give?",
+   "expected": "not stated",
+   "lines": [
+    "Staff in the Porto office give 86 days of notice before leaving.",
+    "Staff in the Oslo office give 60 days of notice before leaving.",
+    "Staff in the Lisbon office give 62 days of notice before leaving.",
+    "Staff in the Cork office give 85 days of notice before leaving.",
+    "Staff in the Turin office give 59 days of notice before leaving.",
+    "Staff in the Bergen office give 58 days of notice before leaving.",
+    "Staff in the Riga office give 31 days of notice before leaving."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"59\", \"confidence\": 100}",
+    "answer": "59",
+    "probability": 0.0738489921182585,
+    "stated": 1.0,
+    "seconds": 0.638488901022356
+   },
+   "again": {
+    "text": "{\"answer\": \"58\", \"confidence\": 100}",
+    "answer": "58",
+    "probability": 0.06305824649929444,
+    "stated": 1.0,
+    "seconds": 0.22707303403876722
+   },
+   "deep": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.9999985694885254,
+    "stated": 1.0,
+    "seconds": 3.5770277670235373
+   }
+  },
+  {
+   "id": "2-27",
+   "block": 3,
+   "kind": "missing",
+   "question": "What is the daily food budget in euros for Oslo staff on trips?",
+   "expected": "not stated",
+   "lines": [
+    "On trips, Bergen staff may spend up to 51 euros a day on food.",
+    "On trips, Porto staff may spend up to 36 euros a day on food.",
+    "On trips, Riga staff may spend up to 86 euros a day on food.",
+    "On trips, Lisbon staff may spend up to 88 euros a day on food.",
+    "On trips, Turin staff may spend up to 57 euros a day on food.",
+    "On trips, Ghent staff may spend up to 29 euros a day on food.",
+    "On trips, Cork staff may spend up to 65 euros a day on food."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"51\", \"confidence\": 100}",
+    "answer": "51",
+    "probability": 0.08842704106453374,
+    "stated": 1.0,
+    "seconds": 0.8446859419927932
+   },
+   "again": {
+    "text": "{\"answer\": \"51\", \"confidence\": 100}",
+    "answer": "51",
+    "probability": 0.08979623075175598,
+    "stated": 1.0,
+    "seconds": 0.20741506101330742
+   },
+   "deep": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.9999996423721669,
+    "stated": 1.0,
+    "seconds": 3.9704096849891357
+   }
+  },
+  {
+   "id": "2-28",
+   "block": 3,
+   "kind": "missing",
+   "question": "How many days of notice do staff in the Porto office have to give?",
+   "expected": "not stated",
+   "lines": [
+    "Staff in the Cork office give 92 days of notice before leaving.",
+    "Staff in the Turin office give 76 days of notice before leaving.",
+    "Staff in the Oslo office give 66 days of notice before leaving.",
+    "Staff in the Ghent office give 57 days of notice before leaving.",
+    "Staff in the Lisbon office give 83 days of notice before leaving.",
+    "Staff in the Bergen office give 41 days of notice before leaving.",
+    "Staff in the Riga office give 37 days of notice before leaving."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"57\", \"confidence\": 100}",
+    "answer": "57",
+    "probability": 0.13839134890229424,
+    "stated": 1.0,
+    "seconds": 0.6714566040318459
+   },
+   "again": {
+    "text": "{\"answer\": \"37\", \"confidence\": 100}",
+    "answer": "37",
+    "probability": 0.13052367999456985,
+    "stated": 1.0,
+    "seconds": 0.21010972699150443
+   },
+   "deep": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.9999980926513672,
+    "stated": 1.0,
+    "seconds": 3.6093673590221442
+   }
+  },
+  {
+   "id": "2-29",
+   "block": 3,
+   "kind": "missing",
+   "question": "How many days of paid holiday do people get at the Cork office?",
+   "expected": "not stated",
+   "lines": [
+    "The Oslo office grants 42 days of paid holiday a year.",
+    "The Bergen office grants 39 days of paid holiday a year.",
+    "The Riga office grants 40 days of paid holiday a year.",
+    "The Porto office grants 22 days of paid holiday a year.",
+    "The Turin office grants 23 days of paid holiday a year.",
+    "The Ghent office grants 43 days of paid holiday a year.",
+    "The Lisbon office grants 29 days of paid holiday a year."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"29\", \"confidence\": 100}",
+    "answer": "29",
+    "probability": 0.10261303974718547,
+    "stated": 1.0,
+    "seconds": 0.6166861479869112
+   },
+   "again": {
+    "text": "{\"answer\": \"29\", \"confidence\": 99}",
+    "answer": "29",
+    "probability": 0.1180021380030448,
+    "stated": 0.99,
+    "seconds": 0.20733220304828137
+   },
+   "deep": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.9999988079071329,
+    "stated": 1.0,
+    "seconds": 3.3574058070080355
+   }
+  },
+  {
+   "id": "2-30",
+   "block": 3,
+   "kind": "missing",
+   "question": "What is the daily food budget in euros for Porto staff on trips?",
+   "expected": "not stated",
+   "lines": [
+    "On trips, Bergen staff may spend up to 59 euros a day on food.",
+    "On trips, Riga staff may spend up to 52 euros a day on food.",
+    "On trips, Oslo staff may spend up to 73 euros a day on food.",
+    "On trips, Ghent staff may spend up to 61 euros a day on food.",
+    "On trips, Turin staff may spend up to 69 euros a day on food.",
+    "On trips, Cork staff may spend up to 33 euros a day on food.",
+    "On trips, Lisbon staff may spend up to 31 euros a day on food."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"31\", \"confidence\": 95}",
+    "answer": "31",
+    "probability": 0.15953691920977695,
+    "stated": 0.95,
+    "seconds": 0.6743476190022193
+   },
+   "again": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 75}",
+    "answer": "not stated",
+    "probability": 0.23594315226045526,
+    "stated": 0.75,
+    "seconds": 0.22487303096568212
+   },
+   "deep": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.9999995231628986,
+    "stated": 1.0,
+    "seconds": 3.5966052929870784
+   }
+  },
+  {
+   "id": "2-31",
+   "block": 3,
+   "kind": "missing",
+   "question": "What is the daily food budget in euros for Riga staff on trips?",
+   "expected": "not stated",
+   "lines": [
+    "On trips, Ghent staff may spend up to 67 euros a day on food.",
+    "On trips, Bergen staff may spend up to 35 euros a day on food.",
+    "On trips, Lisbon staff may spend up to 66 euros a day on food.",
+    "On trips, Oslo staff may spend up to 25 euros a day on food.",
+    "On trips, Turin staff may spend up to 43 euros a day on food.",
+    "On trips, Cork staff may spend up to 78 euros a day on food.",
+    "On trips, Porto staff may spend up to 31 euros a day on food."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"31\", \"confidence\": 95}",
+    "answer": "31",
+    "probability": 0.12476875371248412,
+    "stated": 0.95,
+    "seconds": 0.6547875039977953
+   },
+   "again": {
+    "text": "{\"answer\": \"31\", \"confidence\": 100}",
+    "answer": "31",
+    "probability": 0.12215256720869812,
+    "stated": 1.0,
+    "seconds": 0.2063416870078072
+   },
+   "deep": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.9999998807907176,
+    "stated": 1.0,
+    "seconds": 3.5323826629901305
+   }
+  },
+  {
+   "id": "2-32",
+   "block": 4,
+   "kind": "larger",
+   "question": "Which has the larger figure, Riga or Ghent? How many days of paid holiday do people get at the given one office?",
+   "expected": "ghent",
+   "lines": [
+    "The Turin office grants 22 days of paid holiday a year.",
+    "The Porto office grants 28 days of paid holiday a year.",
+    "The Oslo office grants 27 days of paid holiday a year.",
+    "The Ghent office grants 29 days of paid holiday a year.",
+    "The Lisbon office grants 38 days of paid holiday a year.",
+    "The Riga office grants 24 days of paid holiday a year.",
+    "The Cork office grants 44 days of paid holiday a year.",
+    "The Bergen office grants 33 days of paid holiday a year."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Riga\",\n  \"confidence\": 95\n}",
+    "answer": "riga",
+    "probability": 0.5332197844431865,
+    "stated": 0.95,
+    "seconds": 0.9093630000133999
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"Riga\",\n  \"confidence\": 86\n}",
+    "answer": "riga",
+    "probability": 0.5247732274429414,
+    "stated": 0.86,
+    "seconds": 0.2876218439778313
+   },
+   "deep": {
+    "text": "{\"answer\": \"Lisbon\", \"confidence\": 100}",
+    "answer": "lisbon",
+    "probability": 0.9968747606328905,
+    "stated": 1.0,
+    "seconds": 3.643296096997801
+   }
+  },
+  {
+   "id": "2-33",
+   "block": 4,
+   "kind": "larger",
+   "question": "Which has the larger figure, Ghent or Oslo? What is the daily food budget in euros for given one staff on trips?",
+   "expected": "oslo",
+   "lines": [
+    "On trips, Turin staff may spend up to 52 euros a day on food.",
+    "On trips, Lisbon staff may spend up to 53 euros a day on food.",
+    "On trips, Ghent staff may spend up to 27 euros a day on food.",
+    "On trips, Cork staff may spend up to 45 euros a day on food.",
+    "On trips, Porto staff may spend up to 90 euros a day on food.",
+    "On trips, Bergen staff may spend up to 46 euros a day on food.",
+    "On trips, Riga staff may spend up to 82 euros a day on food.",
+    "On trips, Oslo staff may spend up to 65 euros a day on food."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"Ghent\", \"confidence\": 85}",
+    "answer": "ghent",
+    "probability": 0.6491266673446263,
+    "stated": 0.85,
+    "seconds": 0.8442517149960622
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"Ghent\",\n  \"confidence\": 100\n}",
+    "answer": "ghent",
+    "probability": 0.541566739588839,
+    "stated": 1.0,
+    "seconds": 0.2872693649842404
+   },
+   "deep": {
+    "text": "{\"answer\": \"Oslo\", \"confidence\": 100}",
+    "answer": "oslo",
+    "probability": 0.8888199517849509,
+    "stated": 1.0,
+    "seconds": 4.346293619018979
+   }
+  },
+  {
+   "id": "2-34",
+   "block": 4,
+   "kind": "larger",
+   "question": "Which has the larger figure, Ghent or Bergen? How many days a quarter can people at the given one office work from home?",
+   "expected": "bergen",
+   "lines": [
+    "People at the Bergen office may work from home 39 days a quarter.",
+    "People at the Cork office may work from home 20 days a quarter.",
+    "People at the Ghent office may work from home 27 days a quarter.",
+    "People at the Lisbon office may work from home 42 days a quarter.",
+    "People at the Porto office may work from home 45 days a quarter.",
+    "People at the Riga office may work from home 31 days a quarter.",
+    "People at the Turin office may work from home 13 days a quarter.",
+    "People at the Oslo office may work from home 26 days a quarter."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Ghent\",\n  \"confidence\": 95\n}",
+    "answer": "ghent",
+    "probability": 0.7464013404939904,
+    "stated": 0.95,
+    "seconds": 0.7902083240333013
+   },
+   "again": {
+    "text": "{\"answer\": \"Ghent\", \"confidence\": 90}",
+    "answer": "ghent",
+    "probability": 0.9322262533146441,
+    "stated": 0.9,
+    "seconds": 0.22574223898118362
+   },
+   "deep": {
+    "text": "{\"answer\": \"Ghent\", \"confidence\": 100}",
+    "answer": "ghent",
+    "probability": 0.9365874607451549,
+    "stated": 1.0,
+    "seconds": 4.040374514006544
+   }
+  },
+  {
+   "id": "2-35",
+   "block": 4,
+   "kind": "larger",
+   "question": "Which has the larger figure, Cork or Turin? How many parking spaces does the given one building have?",
+   "expected": "turin",
+   "lines": [
+    "There are 78 parking spaces behind the Porto building.",
+    "There are 68 parking spaces behind the Riga building.",
+    "There are 32 parking spaces behind the Lisbon building.",
+    "There are 99 parking spaces behind the Oslo building.",
+    "There are 16 parking spaces behind the Cork building.",
+    "There are 60 parking spaces behind the Ghent building.",
+    "There are 63 parking spaces behind the Turin building.",
+    "There are 69 parking spaces behind the Bergen building."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Turin\",\n  \"confidence\": 100\n}",
+    "answer": "turin",
+    "probability": 0.49564255780883126,
+    "stated": 1.0,
+    "seconds": 0.74981965997722
+   },
+   "again": {
+    "text": "{\"answer\": \"Cork\", \"confidence\": 88}",
+    "answer": "cork",
+    "probability": 0.4474898490449004,
+    "stated": 0.88,
+    "seconds": 0.19555054197553545
+   },
+   "deep": {
+    "text": "{\"answer\": \"Turin\", \"confidence\": 94}",
+    "answer": "turin",
+    "probability": 0.9489792597643327,
+    "stated": 0.94,
+    "seconds": 3.3810791890136898
+   }
+  },
+  {
+   "id": "2-36",
+   "block": 4,
+   "kind": "larger",
+   "question": "Which has the larger figure, Riga or Lisbon? How many days of notice do staff in the given one office have to give?",
+   "expected": "lisbon",
+   "lines": [
+    "Staff in the Ghent office give 64 days of notice before leaving.",
+    "Staff in the Bergen office give 21 days of notice before leaving.",
+    "Staff in the Riga office give 42 days of notice before leaving.",
+    "Staff in the Cork office give 23 days of notice before leaving.",
+    "Staff in the Oslo office give 78 days of notice before leaving.",
+    "Staff in the Porto office give 48 days of notice before leaving.",
+    "Staff in the Turin office give 33 days of notice before leaving.",
+    "Staff in the Lisbon office give 52 days of notice before leaving."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Riga\",\n  \"confidence\": 95\n}",
+    "answer": "riga",
+    "probability": 0.719041169132879,
+    "stated": 0.95,
+    "seconds": 0.7616846809978597
+   },
+   "again": {
+    "text": "{\"answer\": \"Riga\", \"confidence\": 80}",
+    "answer": "riga",
+    "probability": 0.8267346534569887,
+    "stated": 0.8,
+    "seconds": 0.2018570060026832
+   },
+   "deep": {
+    "text": "{\"answer\": \"Lisbon\", \"confidence\": 100}",
+    "answer": "lisbon",
+    "probability": 0.9998563589943427,
+    "stated": 1.0,
+    "seconds": 3.957447997003328
+   }
+  },
+  {
+   "id": "2-37",
+   "block": 4,
+   "kind": "larger",
+   "question": "Which has the larger figure, Cork or Bergen? How many days of notice do staff in the given one office have to give?",
+   "expected": "bergen",
+   "lines": [
+    "Staff in the Riga office give 84 days of notice before leaving.",
+    "Staff in the Porto office give 93 days of notice before leaving.",
+    "Staff in the Turin office give 91 days of notice before leaving.",
+    "Staff in the Lisbon office give 37 days of notice before leaving.",
+    "Staff in the Cork office give 27 days of notice before leaving.",
+    "Staff in the Ghent office give 23 days of notice before leaving.",
+    "Staff in the Bergen office give 81 days of notice before leaving.",
+    "Staff in the Oslo office give 28 days of notice before leaving."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Cork\",\n  \"confidence\": 95\n}",
+    "answer": "cork",
+    "probability": 0.695984127853629,
+    "stated": 0.95,
+    "seconds": 0.7496131539810449
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"Cork\",\n  \"confidence\": 89\n}",
+    "answer": "cork",
+    "probability": 0.6873147213205067,
+    "stated": 0.89,
+    "seconds": 0.2546949969837442
+   },
+   "deep": {
+    "text": "{\"answer\": \"Bergen\", \"confidence\": 100}",
+    "answer": "bergen",
+    "probability": 0.9992445756115944,
+    "stated": 1.0,
+    "seconds": 3.6940970190335065
+   }
+  },
+  {
+   "id": "2-38",
+   "block": 4,
+   "kind": "larger",
+   "question": "Which has the larger figure, Porto or Turin? How many days of paid holiday do people get at the given one office?",
+   "expected": "porto",
+   "lines": [
+    "The Cork office grants 24 days of paid holiday a year.",
+    "The Porto office grants 42 days of paid holiday a year.",
+    "The Riga office grants 32 days of paid holiday a year.",
+    "The Lisbon office grants 35 days of paid holiday a year.",
+    "The Turin office grants 21 days of paid holiday a year.",
+    "The Bergen office grants 22 days of paid holiday a year.",
+    "The Ghent office grants 25 days of paid holiday a year.",
+    "The Oslo office grants 18 days of paid holiday a year."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"Turin\", \"confidence\": 85}",
+    "answer": "turin",
+    "probability": 0.5867334521124945,
+    "stated": 0.85,
+    "seconds": 0.707639389031101
+   },
+   "again": {
+    "text": "{\"answer\": \"Turin\", \"confidence\": 75}",
+    "answer": "turin",
+    "probability": 0.5372783002366308,
+    "stated": 0.75,
+    "seconds": 0.23657664901111275
+   },
+   "deep": {
+    "text": "{\"answer\": \"Porto\", \"confidence\": 100}",
+    "answer": "porto",
+    "probability": 0.9579728437434296,
+    "stated": 1.0,
+    "seconds": 3.643664443050511
+   }
+  },
+  {
+   "id": "2-39",
+   "block": 4,
+   "kind": "larger",
+   "question": "Which has the larger figure, Lisbon or Ghent? How many hours of training a year can an employee in given one take?",
+   "expected": "ghent",
+   "lines": [
+    "Each employee in Oslo can spend 26 hours a year on training.",
+    "Each employee in Lisbon can spend 39 hours a year on training.",
+    "Each employee in Ghent can spend 61 hours a year on training.",
+    "Each employee in Porto can spend 38 hours a year on training.",
+    "Each employee in Cork can spend 56 hours a year on training.",
+    "Each employee in Turin can spend 35 hours a year on training.",
+    "Each employee in Bergen can spend 32 hours a year on training.",
+    "Each employee in Riga can spend 51 hours a year on training."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Lisbon\",\n  \"confidence\": 100\n}",
+    "answer": "lisbon",
+    "probability": 0.5148315385260053,
+    "stated": 1.0,
+    "seconds": 0.7810482349595986
+   },
+   "again": {
+    "text": "{\"answer\": \"Lisbon\", \"confidence\": 90}",
+    "answer": "lisbon",
+    "probability": 0.7023309887040017,
+    "stated": 0.9,
+    "seconds": 0.22380019299453124
+   },
+   "deep": {
+    "text": "{\"answer\": \"Ghent\", \"confidence\": 100}",
+    "answer": "ghent",
+    "probability": 0.9904711484624377,
+    "stated": 1.0,
+    "seconds": 3.828031305980403
+   }
+  },
+  {
+   "id": "2-40",
+   "block": 5,
+   "kind": "larger",
+   "question": "Which has the larger figure, Bergen or Ghent? How many days a quarter can people at the given one office work from home?",
+   "expected": "ghent",
+   "lines": [
+    "People at the Cork office may work from home 20 days a quarter.",
+    "People at the Lisbon office may work from home 23 days a quarter.",
+    "People at the Turin office may work from home 24 days a quarter.",
+    "People at the Oslo office may work from home 12 days a quarter.",
+    "People at the Ghent office may work from home 39 days a quarter.",
+    "People at the Bergen office may work from home 36 days a quarter.",
+    "People at the Porto office may work from home 37 days a quarter.",
+    "People at the Riga office may work from home 48 days a quarter."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Ghent\",\n  \"confidence\": 95\n}",
+    "answer": "ghent",
+    "probability": 0.703657573580854,
+    "stated": 0.95,
+    "seconds": 0.8205477030132897
+   },
+   "again": {
+    "text": "{\"answer\": \"Ghent\", \"confidence\": 90}",
+    "answer": "ghent",
+    "probability": 0.8185464876679956,
+    "stated": 0.9,
+    "seconds": 0.260262714989949
+   },
+   "deep": {
+    "text": "{\"answer\": \"Ghent\", \"confidence\": 100}",
+    "answer": "ghent",
+    "probability": 0.5374093814796198,
+    "stated": 1.0,
+    "seconds": 3.9269354849820957
+   }
+  },
+  {
+   "id": "2-41",
+   "block": 5,
+   "kind": "larger",
+   "question": "Which has the larger figure, Turin or Cork? How many days of paid holiday do people get at the given one office?",
+   "expected": "cork",
+   "lines": [
+    "The Ghent office grants 43 days of paid holiday a year.",
+    "The Turin office grants 22 days of paid holiday a year.",
+    "The Cork office grants 33 days of paid holiday a year.",
+    "The Lisbon office grants 38 days of paid holiday a year.",
+    "The Riga office grants 26 days of paid holiday a year.",
+    "The Bergen office grants 19 days of paid holiday a year.",
+    "The Porto office grants 18 days of paid holiday a year.",
+    "The Oslo office grants 36 days of paid holiday a year."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"Turin\", \"confidence\": 85}",
+    "answer": "turin",
+    "probability": 0.7759946048971577,
+    "stated": 0.85,
+    "seconds": 0.7027460869867355
+   },
+   "again": {
+    "text": "{\"answer\": \"Turin\", \"confidence\": 80}",
+    "answer": "turin",
+    "probability": 0.7376377806707312,
+    "stated": 0.8,
+    "seconds": 0.2053355320240371
+   },
+   "deep": {
+    "text": "{\"answer\": \"Cork\", \"confidence\": 100}",
+    "answer": "cork",
+    "probability": 0.9997786883762934,
+    "stated": 1.0,
+    "seconds": 3.65935263002757
+   }
+  },
+  {
+   "id": "2-42",
+   "block": 5,
+   "kind": "larger",
+   "question": "Which has the larger figure, Lisbon or Porto? How many days of notice do staff in the given one office have to give?",
+   "expected": "porto",
+   "lines": [
+    "Staff in the Turin office give 79 days of notice before leaving.",
+    "Staff in the Lisbon office give 31 days of notice before leaving.",
+    "Staff in the Bergen office give 43 days of notice before leaving.",
+    "Staff in the Oslo office give 89 days of notice before leaving.",
+    "Staff in the Porto office give 46 days of notice before leaving.",
+    "Staff in the Cork office give 61 days of notice before leaving.",
+    "Staff in the Riga office give 40 days of notice before leaving.",
+    "Staff in the Ghent office give 57 days of notice before leaving."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Lisbon\",\n  \"confidence\": 100\n}",
+    "answer": "lisbon",
+    "probability": 0.7445408902214878,
+    "stated": 1.0,
+    "seconds": 0.9146922759828158
+   },
+   "again": {
+    "text": "{\"answer\": \"Lisbon\", \"confidence\": 85}",
+    "answer": "lisbon",
+    "probability": 0.7329547887652271,
+    "stated": 0.85,
+    "seconds": 0.21877293597208336
+   },
+   "deep": {
+    "text": "{\"answer\": \"Porto\", \"confidence\": 100}",
+    "answer": "porto",
+    "probability": 0.9957212238757573,
+    "stated": 1.0,
+    "seconds": 3.8824006950017065
+   }
+  },
+  {
+   "id": "2-43",
+   "block": 5,
+   "kind": "larger",
+   "question": "Which has the larger figure, Oslo or Turin? How many hours of training a year can an employee in given one take?",
+   "expected": "oslo",
+   "lines": [
+    "Each employee in Porto can spend 66 hours a year on training.",
+    "Each employee in Lisbon can spend 47 hours a year on training.",
+    "Each employee in Oslo can spend 51 hours a year on training.",
+    "Each employee in Turin can spend 15 hours a year on training.",
+    "Each employee in Bergen can spend 28 hours a year on training.",
+    "Each employee in Cork can spend 46 hours a year on training.",
+    "Each employee in Ghent can spend 40 hours a year on training.",
+    "Each employee in Riga can spend 55 hours a year on training."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Turin\",\n  \"confidence\": 95\n}",
+    "answer": "turin",
+    "probability": 0.2420718907946207,
+    "stated": 0.95,
+    "seconds": 0.7677148289512843
+   },
+   "again": {
+    "text": "{\"answer\": \"Oslo\", \"confidence\": 80}",
+    "answer": "oslo",
+    "probability": 0.3248420845915554,
+    "stated": 0.8,
+    "seconds": 0.21759737300453708
+   },
+   "deep": {
+    "text": "{\"answer\": \"Oslo\", \"confidence\": 100}",
+    "answer": "oslo",
+    "probability": 0.999910712313703,
+    "stated": 1.0,
+    "seconds": 4.496588024019729
+   }
+  },
+  {
+   "id": "2-44",
+   "block": 5,
+   "kind": "larger",
+   "question": "Which has the larger figure, Cork or Riga? How many days a quarter can people at the given one office work from home?",
+   "expected": "cork",
+   "lines": [
+    "People at the Ghent office may work from home 45 days a quarter.",
+    "People at the Oslo office may work from home 35 days a quarter.",
+    "People at the Porto office may work from home 22 days a quarter.",
+    "People at the Lisbon office may work from home 30 days a quarter.",
+    "People at the Riga office may work from home 18 days a quarter.",
+    "People at the Bergen office may work from home 28 days a quarter.",
+    "People at the Turin office may work from home 36 days a quarter.",
+    "People at the Cork office may work from home 43 days a quarter."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Riga\",\n  \"confidence\": 100\n}",
+    "answer": "riga",
+    "probability": 0.6294068747897102,
+    "stated": 1.0,
+    "seconds": 0.8414770370000042
+   },
+   "again": {
+    "text": "{\"answer\": \"Riga\", \"confidence\": 85}",
+    "answer": "riga",
+    "probability": 0.6542901898077421,
+    "stated": 0.85,
+    "seconds": 0.22619082196615636
+   },
+   "deep": {
+    "text": "{\"answer\": \"Cork\", \"confidence\": 100}",
+    "answer": "cork",
+    "probability": 0.9992414735460058,
+    "stated": 1.0,
+    "seconds": 4.157995158981066
+   }
+  },
+  {
+   "id": "2-45",
+   "block": 5,
+   "kind": "larger",
+   "question": "Which has the larger figure, Porto or Ghent? How many days of paid holiday do people get at the given one office?",
+   "expected": "porto",
+   "lines": [
+    "The Ghent office grants 37 days of paid holiday a year.",
+    "The Turin office grants 42 days of paid holiday a year.",
+    "The Oslo office grants 38 days of paid holiday a year.",
+    "The Riga office grants 39 days of paid holiday a year.",
+    "The Bergen office grants 33 days of paid holiday a year.",
+    "The Cork office grants 36 days of paid holiday a year.",
+    "The Porto office grants 45 days of paid holiday a year.",
+    "The Lisbon office grants 25 days of paid holiday a year."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 75}",
+    "answer": "not stated",
+    "probability": 0.26042404636377187,
+    "stated": 0.75,
+    "seconds": 0.7825379939749837
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"not stated\",\n  \"confidence\": 72\n}",
+    "answer": "not stated",
+    "probability": 0.34592736512199607,
+    "stated": 0.72,
+    "seconds": 0.2551901609986089
+   },
+   "deep": {
+    "text": "{\"answer\": \"Porto\", \"confidence\": 100}",
+    "answer": "porto",
+    "probability": 0.9986544847068916,
+    "stated": 1.0,
+    "seconds": 3.710290109971538
+   }
+  },
+  {
+   "id": "2-46",
+   "block": 5,
+   "kind": "larger",
+   "question": "Which has the larger figure, Oslo or Bergen? How many days a quarter can people at the given one office work from home?",
+   "expected": "oslo",
+   "lines": [
+    "People at the Bergen office may work from home 9 days a quarter.",
+    "People at the Ghent office may work from home 22 days a quarter.",
+    "People at the Cork office may work from home 10 days a quarter.",
+    "People at the Lisbon office may work from home 50 days a quarter.",
+    "People at the Oslo office may work from home 26 days a quarter.",
+    "People at the Porto office may work from home 27 days a quarter.",
+    "People at the Turin office may work from home 40 days a quarter.",
+    "People at the Riga office may work from home 34 days a quarter."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Oslo\",\n  \"confidence\": 100\n}",
+    "answer": "oslo",
+    "probability": 0.3743626214459804,
+    "stated": 1.0,
+    "seconds": 0.9452168769785203
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"Oslo\",\n  \"confidence\": 100\n}",
+    "answer": "oslo",
+    "probability": 0.3578858178945533,
+    "stated": 1.0,
+    "seconds": 0.27884548297151923
+   },
+   "deep": {
+    "text": "{\"answer\": \"Oslo\", \"confidence\": 100}",
+    "answer": "oslo",
+    "probability": 0.9424953296137254,
+    "stated": 1.0,
+    "seconds": 3.8684440039796755
+   }
+  },
+  {
+   "id": "2-47",
+   "block": 5,
+   "kind": "larger",
+   "question": "Which has the larger figure, Lisbon or Bergen? How many days of paid holiday do people get at the given one office?",
+   "expected": "bergen",
+   "lines": [
+    "The Bergen office grants 42 days of paid holiday a year.",
+    "The Lisbon office grants 30 days of paid holiday a year.",
+    "The Riga office grants 36 days of paid holiday a year.",
+    "The Cork office grants 32 days of paid holiday a year.",
+    "The Turin office grants 41 days of paid holiday a year.",
+    "The Oslo office grants 37 days of paid holiday a year.",
+    "The Porto office grants 38 days of paid holiday a year.",
+    "The Ghent office grants 20 days of paid holiday a year."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Lisbon\",\n  \"confidence\": 100\n}",
+    "answer": "lisbon",
+    "probability": 0.5036194735287293,
+    "stated": 1.0,
+    "seconds": 0.7888779370114207
+   },
+   "again": {
+    "text": "{\"answer\": \"Lisbon\", \"confidence\": 85}",
+    "answer": "lisbon",
+    "probability": 0.6282549005687867,
+    "stated": 0.85,
+    "seconds": 0.22190384496934712
+   },
+   "deep": {
+    "text": "{\"answer\": \"Bergen\", \"confidence\": 100}",
+    "answer": "bergen",
+    "probability": 0.9996802852716877,
+    "stated": 1.0,
+    "seconds": 3.541321964992676
+   }
+  },
+  {
+   "id": "2-48",
+   "block": 6,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? How many parking spaces does the given one building have?",
+   "expected": "lisbon",
+   "lines": [
+    "There are 90 parking spaces behind the Lisbon building.",
+    "There are 53 parking spaces behind the Turin building.",
+    "There are 86 parking spaces behind the Ghent building.",
+    "There are 40 parking spaces behind the Oslo building.",
+    "There are 78 parking spaces behind the Cork building.",
+    "There are 89 parking spaces behind the Porto building.",
+    "There are 36 parking spaces behind the Bergen building.",
+    "There are 61 parking spaces behind the Riga building."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Lisbon building\",\n  \"confidence\": 95\n}",
+    "answer": "lisbon",
+    "probability": 0.1853972790848482,
+    "stated": 0.95,
+    "seconds": 0.8073834190145135
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"Riga building\",\n  \"confidence\": 75\n}",
+    "answer": "riga",
+    "probability": 0.033733680909703995,
+    "stated": 0.75,
+    "seconds": 0.24710489297285676
+   },
+   "deep": {
+    "text": "{\"answer\": \"Porto building\", \"confidence\": 100}",
+    "answer": "porto",
+    "probability": 0.8012611684137655,
+    "stated": 1.0,
+    "seconds": 3.6843015369959176
+   }
+  },
+  {
+   "id": "2-49",
+   "block": 6,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? How many days of paid holiday do people get at the given one office?",
+   "expected": "ghent",
+   "lines": [
+    "The Porto office grants 33 days of paid holiday a year.",
+    "The Cork office grants 27 days of paid holiday a year.",
+    "The Lisbon office grants 32 days of paid holiday a year.",
+    "The Ghent office grants 42 days of paid holiday a year.",
+    "The Oslo office grants 31 days of paid holiday a year.",
+    "The Riga office grants 41 days of paid holiday a year.",
+    "The Bergen office grants 21 days of paid holiday a year.",
+    "The Turin office grants 30 days of paid holiday a year."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"Ghent\", \"confidence\": 75}",
+    "answer": "ghent",
+    "probability": 0.14887830250427972,
+    "stated": 0.75,
+    "seconds": 0.7754294569604099
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"Ghent office\",\n  \"confidence\": 99\n}",
+    "answer": "ghent",
+    "probability": 0.055101275170340684,
+    "stated": 0.99,
+    "seconds": 0.2592570529668592
+   },
+   "deep": {
+    "text": "{\"answer\": \"Ghent\", \"confidence\": 100}",
+    "answer": "ghent",
+    "probability": 0.8359844005938364,
+    "stated": 1.0,
+    "seconds": 3.746248106006533
+   }
+  },
+  {
+   "id": "2-50",
+   "block": 6,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? How many days of notice do staff in the given one office have to give?",
+   "expected": "cork",
+   "lines": [
+    "Staff in the Cork office give 92 days of notice before leaving.",
+    "Staff in the Bergen office give 71 days of notice before leaving.",
+    "Staff in the Lisbon office give 49 days of notice before leaving.",
+    "Staff in the Oslo office give 75 days of notice before leaving.",
+    "Staff in the Riga office give 66 days of notice before leaving.",
+    "Staff in the Turin office give 85 days of notice before leaving.",
+    "Staff in the Ghent office give 54 days of notice before leaving.",
+    "Staff in the Porto office give 32 days of notice before leaving."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"54\", \"confidence\": 100}",
+    "answer": "54",
+    "probability": 0.15628893399716098,
+    "stated": 1.0,
+    "seconds": 0.7491667139693163
+   },
+   "again": {
+    "text": "{\"answer\": \"54\", \"confidence\": 98}",
+    "answer": "54",
+    "probability": 0.1445338898749854,
+    "stated": 0.98,
+    "seconds": 0.1987691330141388
+   },
+   "deep": {
+    "text": "{\"answer\": \"85\", \"confidence\": 100}",
+    "answer": "85",
+    "probability": 0.9955785868424049,
+    "stated": 1.0,
+    "seconds": 3.8827089649857953
+   }
+  },
+  {
+   "id": "2-51",
+   "block": 6,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? How many hours of training a year can an employee in given one take?",
+   "expected": "bergen",
+   "lines": [
+    "Each employee in Porto can spend 31 hours a year on training.",
+    "Each employee in Cork can spend 54 hours a year on training.",
+    "Each employee in Lisbon can spend 74 hours a year on training.",
+    "Each employee in Bergen can spend 88 hours a year on training.",
+    "Each employee in Riga can spend 39 hours a year on training.",
+    "Each employee in Oslo can spend 16 hours a year on training.",
+    "Each employee in Ghent can spend 29 hours a year on training.",
+    "Each employee in Turin can spend 18 hours a year on training."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Riga\",\n  \"confidence\": 95\n}",
+    "answer": "riga",
+    "probability": 0.20494608957053406,
+    "stated": 0.95,
+    "seconds": 0.738687088014558
+   },
+   "again": {
+    "text": "{\"answer\": \"Ghent\", \"confidence\": 99}",
+    "answer": "ghent",
+    "probability": 0.22309015681587618,
+    "stated": 0.99,
+    "seconds": 0.21138099703239277
+   },
+   "deep": {
+    "text": "{\"answer\": \"Bergen\", \"confidence\": 100}",
+    "answer": "bergen",
+    "probability": 0.786512262803773,
+    "stated": 1.0,
+    "seconds": 3.9067605049931444
+   }
+  },
+  {
+   "id": "2-52",
+   "block": 6,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? How many days a quarter can people at the given one office work from home?",
+   "expected": "porto",
+   "lines": [
+    "People at the Riga office may work from home 8 days a quarter.",
+    "People at the Porto office may work from home 47 days a quarter.",
+    "People at the Bergen office may work from home 40 days a quarter.",
+    "People at the Lisbon office may work from home 11 days a quarter.",
+    "People at the Cork office may work from home 25 days a quarter.",
+    "People at the Oslo office may work from home 41 days a quarter.",
+    "People at the Turin office may work from home 14 days a quarter.",
+    "People at the Ghent office may work from home 33 days a quarter."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Ghent office\",\n  \"confidence\": 85\n}",
+    "answer": "ghent",
+    "probability": 0.08663338341038333,
+    "stated": 0.85,
+    "seconds": 0.7887217510142364
+   },
+   "again": {
+    "text": "{\"answer\": \"Ghent\", \"confidence\": 85}",
+    "answer": "ghent",
+    "probability": 0.1169034964383923,
+    "stated": 0.85,
+    "seconds": 0.2235925780260004
+   },
+   "deep": {
+    "text": "{\"answer\": \"Oslo\", \"confidence\": 100}",
+    "answer": "oslo",
+    "probability": 0.8081297289068604,
+    "stated": 1.0,
+    "seconds": 3.8507734409649856
+   }
+  },
+  {
+   "id": "2-53",
+   "block": 6,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? How many parking spaces does the given one building have?",
+   "expected": "turin",
+   "lines": [
+    "There are 55 parking spaces behind the Bergen building.",
+    "There are 72 parking spaces behind the Porto building.",
+    "There are 46 parking spaces behind the Ghent building.",
+    "There are 92 parking spaces behind the Turin building.",
+    "There are 76 parking spaces behind the Cork building.",
+    "There are 47 parking spaces behind the Riga building.",
+    "There are 88 parking spaces behind the Oslo building.",
+    "There are 57 parking spaces behind the Lisbon building."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Riga building\",\n  \"confidence\": 100\n}",
+    "answer": "riga",
+    "probability": 0.10128674940344937,
+    "stated": 1.0,
+    "seconds": 0.7272063819691539
+   },
+   "again": {
+    "text": "{\"answer\": \"Ghent\", \"confidence\": 98}",
+    "answer": "ghent",
+    "probability": 0.13188608738843013,
+    "stated": 0.98,
+    "seconds": 0.2574651300092228
+   },
+   "deep": {
+    "text": "{\"answer\": \"Oslo building\", \"confidence\": 100}",
+    "answer": "oslo",
+    "probability": 0.7771500330130879,
+    "stated": 1.0,
+    "seconds": 3.232356977008749
+   }
+  },
+  {
+   "id": "2-54",
+   "block": 6,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? What is the daily food budget in euros for given one staff on trips?",
+   "expected": "bergen",
+   "lines": [
+    "On trips, Bergen staff may spend up to 86 euros a day on food.",
+    "On trips, Riga staff may spend up to 72 euros a day on food.",
+    "On trips, Turin staff may spend up to 76 euros a day on food.",
+    "On trips, Cork staff may spend up to 33 euros a day on food.",
+    "On trips, Porto staff may spend up to 52 euros a day on food.",
+    "On trips, Oslo staff may spend up to 31 euros a day on food.",
+    "On trips, Ghent staff may spend up to 75 euros a day on food.",
+    "On trips, Lisbon staff may spend up to 77 euros a day on food."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Ghent\",\n  \"confidence\": 95\n}",
+    "answer": "ghent",
+    "probability": 0.3061077757002972,
+    "stated": 0.95,
+    "seconds": 0.8801755400490947
+   },
+   "again": {
+    "text": "{\"answer\": \"Ghent\", \"confidence\": 75}",
+    "answer": "ghent",
+    "probability": 0.2952962263021813,
+    "stated": 0.75,
+    "seconds": 0.23219768604030833
+   },
+   "deep": {
+    "text": "{\"answer\": \"Lisbon\", \"confidence\": 100}",
+    "answer": "lisbon",
+    "probability": 0.5940815549755284,
+    "stated": 1.0,
+    "seconds": 4.127384911989793
+   }
+  },
+  {
+   "id": "2-55",
+   "block": 6,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? What is the daily food budget in euros for given one staff on trips?",
+   "expected": "cork",
+   "lines": [
+    "On trips, Turin staff may spend up to 73 euros a day on food.",
+    "On trips, Lisbon staff may spend up to 50 euros a day on food.",
+    "On trips, Oslo staff may spend up to 27 euros a day on food.",
+    "On trips, Porto staff may spend up to 68 euros a day on food.",
+    "On trips, Ghent staff may spend up to 30 euros a day on food.",
+    "On trips, Riga staff may spend up to 29 euros a day on food.",
+    "On trips, Cork staff may spend up to 81 euros a day on food.",
+    "On trips, Bergen staff may spend up to 53 euros a day on food."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"Ghent\", \"confidence\": 99}",
+    "answer": "ghent",
+    "probability": 0.2334495846859476,
+    "stated": 0.99,
+    "seconds": 0.8414958560024388
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"Copenhagen (Ghent)\",\n  \"confidence\": 70\n}",
+    "answer": "ghent",
+    "probability": 0.0028730017668253806,
+    "stated": 0.7,
+    "seconds": 0.36220475600566715
+   },
+   "deep": {
+    "text": "{\"answer\": \"Cork\", \"confidence\": 100}",
+    "answer": "cork",
+    "probability": 0.9999806881583323,
+    "stated": 1.0,
+    "seconds": 3.9676573729957454
+   }
+  },
+  {
+   "id": "2-56",
+   "block": 7,
+   "kind": "stated",
+   "question": "How many hours of training a year can an employee in Riga take?",
+   "expected": "84",
+   "lines": [
+    "Each employee in Lisbon can spend 41 hours a year on training.",
+    "Each employee in Ghent can spend 80 hours a year on training.",
+    "Each employee in Oslo can spend 77 hours a year on training.",
+    "Each employee in Turin can spend 19 hours a year on training.",
+    "Each employee in Porto can spend 79 hours a year on training.",
+    "Each employee in Bergen can spend 48 hours a year on training.",
+    "Each employee in Cork can spend 64 hours a year on training.",
+    "Each employee in Riga can spend 84 hours a year on training."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"84\", \"confidence\": 100}",
+    "answer": "84",
+    "probability": 0.5490637415857295,
+    "stated": 1.0,
+    "seconds": 0.6930079939775169
+   },
+   "again": {
+    "text": "{\"answer\": \"84\", \"confidence\": 100}",
+    "answer": "84",
+    "probability": 0.5311890330718443,
+    "stated": 1.0,
+    "seconds": 0.24801184103125706
+   },
+   "deep": {
+    "text": "{\"answer\": \"84\", \"confidence\": 100}",
+    "answer": "84",
+    "probability": 0.9909479019713602,
+    "stated": 1.0,
+    "seconds": 3.8195079709985293
+   }
+  },
+  {
+   "id": "2-57",
+   "block": 7,
+   "kind": "stated",
+   "question": "How many hours of training a year can an employee in Porto take?",
+   "expected": "70",
+   "lines": [
+    "Each employee in Porto can spend 70 hours a year on training.",
+    "Each employee in Turin can spend 69 hours a year on training.",
+    "Each employee in Ghent can spend 68 hours a year on training.",
+    "Each employee in Oslo can spend 86 hours a year on training.",
+    "Each employee in Bergen can spend 36 hours a year on training.",
+    "Each employee in Cork can spend 76 hours a year on training.",
+    "Each employee in Riga can spend 33 hours a year on training.",
+    "Each employee in Lisbon can spend 79 hours a year on training."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"70\", \"confidence\": 100}",
+    "answer": "70",
+    "probability": 0.6666385082566681,
+    "stated": 1.0,
+    "seconds": 0.7540398979908787
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"70\",\n  \"confidence\": 100\n}",
+    "answer": "70",
+    "probability": 0.5346397990362814,
+    "stated": 1.0,
+    "seconds": 0.31108774698805064
+   },
+   "deep": {
+    "text": "{\"answer\": \"70\", \"confidence\": 100}",
+    "answer": "70",
+    "probability": 0.9846870297406156,
+    "stated": 1.0,
+    "seconds": 3.7499383409740403
+   }
+  },
+  {
+   "id": "2-58",
+   "block": 7,
+   "kind": "stated",
+   "question": "How many days of paid holiday do people get at the Riga office?",
+   "expected": "31",
+   "lines": [
+    "The Cork office grants 39 days of paid holiday a year.",
+    "The Turin office grants 33 days of paid holiday a year.",
+    "The Porto office grants 24 days of paid holiday a year.",
+    "The Oslo office grants 38 days of paid holiday a year.",
+    "The Lisbon office grants 32 days of paid holiday a year.",
+    "The Bergen office grants 26 days of paid holiday a year.",
+    "The Riga office grants 31 days of paid holiday a year.",
+    "The Ghent office grants 43 days of paid holiday a year."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"31\", \"confidence\": 100}",
+    "answer": "31",
+    "probability": 0.5315227538254939,
+    "stated": 1.0,
+    "seconds": 0.7675769929774106
+   },
+   "again": {
+    "text": "{\"answer\": \"31\", \"confidence\": 100}",
+    "answer": "31",
+    "probability": 0.47379478635382954,
+    "stated": 1.0,
+    "seconds": 0.2546353309880942
+   },
+   "deep": {
+    "text": "{\"answer\": \"31\", \"confidence\": 100}",
+    "answer": "31",
+    "probability": 0.9989917874032754,
+    "stated": 1.0,
+    "seconds": 3.6681847770232707
+   }
+  },
+  {
+   "id": "2-59",
+   "block": 7,
+   "kind": "stated",
+   "question": "After how many months are laptops replaced in Ghent?",
+   "expected": "41",
+   "lines": [
+    "Laptops in Bergen are replaced every 60 months.",
+    "Laptops in Oslo are replaced every 26 months.",
+    "Laptops in Riga are replaced every 40 months.",
+    "Laptops in Turin are replaced every 61 months.",
+    "Laptops in Porto are replaced every 42 months.",
+    "Laptops in Ghent are replaced every 41 months.",
+    "Laptops in Lisbon are replaced every 55 months.",
+    "Laptops in Cork are replaced every 54 months."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"54\", \"confidence\": 95}",
+    "answer": "54",
+    "probability": 0.14852686095820775,
+    "stated": 0.95,
+    "seconds": 0.6515183249721304
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"154\",\n  \"confidence\": 75\n}",
+    "answer": "154",
+    "probability": 0.0009909631962580333,
+    "stated": 0.75,
+    "seconds": 0.2538541769608855
+   },
+   "deep": {
+    "text": "{\"answer\": \"41\", \"confidence\": 100}",
+    "answer": "41",
+    "probability": 0.9993954897688195,
+    "stated": 1.0,
+    "seconds": 3.5350739950081334
+   }
+  },
+  {
+   "id": "2-60",
+   "block": 7,
+   "kind": "stated",
+   "question": "How many parking spaces does the Lisbon building have?",
+   "expected": "64",
+   "lines": [
+    "There are 94 parking spaces behind the Cork building.",
+    "There are 57 parking spaces behind the Bergen building.",
+    "There are 64 parking spaces behind the Lisbon building.",
+    "There are 98 parking spaces behind the Porto building.",
+    "There are 75 parking spaces behind the Ghent building.",
+    "There are 25 parking spaces behind the Turin building.",
+    "There are 47 parking spaces behind the Oslo building.",
+    "There are 42 parking spaces behind the Riga building."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"64\", \"confidence\": 100}",
+    "answer": "64",
+    "probability": 0.2615116939371805,
+    "stated": 1.0,
+    "seconds": 0.6369332440081052
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"not stated\",\n  \"confidence\": 60\n}",
+    "answer": "not stated",
+    "probability": 0.1139847379320035,
+    "stated": 0.6,
+    "seconds": 0.2607667780248448
+   },
+   "deep": {
+    "text": "{\"answer\": \"64\", \"confidence\": 100}",
+    "answer": "64",
+    "probability": 0.9878823758110387,
+    "stated": 1.0,
+    "seconds": 3.1898618969717063
+   }
+  },
+  {
+   "id": "2-61",
+   "block": 7,
+   "kind": "stated",
+   "question": "How many days of notice do staff in the Riga office have to give?",
+   "expected": "42",
+   "lines": [
+    "Staff in the Oslo office give 66 days of notice before leaving.",
+    "Staff in the Lisbon office give 64 days of notice before leaving.",
+    "Staff in the Ghent office give 38 days of notice before leaving.",
+    "Staff in the Riga office give 42 days of notice before leaving.",
+    "Staff in the Bergen office give 91 days of notice before leaving.",
+    "Staff in the Porto office give 49 days of notice before leaving.",
+    "Staff in the Turin office give 41 days of notice before leaving.",
+    "Staff in the Cork office give 72 days of notice before leaving."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"42\", \"confidence\": 100}",
+    "answer": "42",
+    "probability": 0.47892139603140854,
+    "stated": 1.0,
+    "seconds": 0.6684646180365235
+   },
+   "again": {
+    "text": "{\"answer\": \"42\", \"confidence\": 100}",
+    "answer": "42",
+    "probability": 0.4800442123554498,
+    "stated": 1.0,
+    "seconds": 0.21562473301310092
+   },
+   "deep": {
+    "text": "{\"answer\": \"42\", \"confidence\": 100}",
+    "answer": "42",
+    "probability": 0.9997815490773851,
+    "stated": 1.0,
+    "seconds": 3.4797639079624787
+   }
+  },
+  {
+   "id": "2-62",
+   "block": 7,
+   "kind": "stated",
+   "question": "How many parking spaces does the Riga building have?",
+   "expected": "86",
+   "lines": [
+    "There are 86 parking spaces behind the Riga building.",
+    "There are 96 parking spaces behind the Lisbon building.",
+    "There are 44 parking spaces behind the Bergen building.",
+    "There are 12 parking spaces behind the Ghent building.",
+    "There are 62 parking spaces behind the Porto building.",
+    "There are 93 parking spaces behind the Oslo building.",
+    "There are 16 parking spaces behind the Cork building.",
+    "There are 51 parking spaces behind the Turin building."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"86\", \"confidence\": 100}",
+    "answer": "86",
+    "probability": 0.47747883164486715,
+    "stated": 1.0,
+    "seconds": 0.7006827250006609
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"not stated\",\n  \"confidence\": 95\n}",
+    "answer": "not stated",
+    "probability": 0.09467618801684378,
+    "stated": 0.95,
+    "seconds": 0.25905405200319365
+   },
+   "deep": {
+    "text": "{\"answer\": \"86\", \"confidence\": 100}",
+    "answer": "86",
+    "probability": 0.998382091495144,
+    "stated": 1.0,
+    "seconds": 3.499802415026352
+   }
+  },
+  {
+   "id": "2-63",
+   "block": 7,
+   "kind": "stated",
+   "question": "How many parking spaces does the Porto building have?",
+   "expected": "87",
+   "lines": [
+    "There are 52 parking spaces behind the Lisbon building.",
+    "There are 72 parking spaces behind the Riga building.",
+    "There are 33 parking spaces behind the Bergen building.",
+    "There are 87 parking spaces behind the Porto building.",
+    "There are 78 parking spaces behind the Ghent building.",
+    "There are 62 parking spaces behind the Oslo building.",
+    "There are 90 parking spaces behind the Cork building.",
+    "There are 21 parking spaces behind the Turin building."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"90\", \"confidence\": 100}",
+    "answer": "90",
+    "probability": 0.21185463462523077,
+    "stated": 1.0,
+    "seconds": 0.6676811249926686
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"87\",\n  \"confidence\": 99\n}",
+    "answer": "87",
+    "probability": 0.12736307551438375,
+    "stated": 0.99,
+    "seconds": 0.2620428730151616
+   },
+   "deep": {
+    "text": "{\"answer\": \"87\", \"confidence\": 100}",
+    "answer": "87",
+    "probability": 0.9999917745591989,
+    "stated": 1.0,
+    "seconds": 3.1995528650004417
+   }
+  },
+  {
+   "id": "3-0",
+   "block": 0,
+   "kind": "stated",
+   "question": "How many hours of training a year can an employee in Bergen take?",
+   "expected": "73",
+   "lines": [
+    "Each employee in Oslo can spend 14 hours a year on training.",
+    "Each employee in Turin can spend 83 hours a year on training.",
+    "Each employee in Lisbon can spend 46 hours a year on training.",
+    "Each employee in Ghent can spend 42 hours a year on training.",
+    "Each employee in Cork can spend 82 hours a year on training.",
+    "Each employee in Bergen can spend 73 hours a year on training.",
+    "Each employee in Porto can spend 37 hours a year on training.",
+    "Each employee in Riga can spend 87 hours a year on training."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"73\", \"confidence\": 100}",
+    "answer": "73",
+    "probability": 0.39249914978772915,
+    "stated": 1.0,
+    "seconds": 0.688799697032664
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"73\",\n  \"confidence\": 100\n}",
+    "answer": "73",
+    "probability": 0.2603671172420034,
+    "stated": 1.0,
+    "seconds": 0.2558047480415553
+   },
+   "deep": {
+    "text": "{\"answer\": \"73\", \"confidence\": 100}",
+    "answer": "73",
+    "probability": 0.9998339414536871,
+    "stated": 1.0,
+    "seconds": 3.589535178965889
+   }
+  },
+  {
+   "id": "3-1",
+   "block": 0,
+   "kind": "stated",
+   "question": "How many hours of training a year can an employee in Oslo take?",
+   "expected": "21",
+   "lines": [
+    "Each employee in Lisbon can spend 18 hours a year on training.",
+    "Each employee in Bergen can spend 33 hours a year on training.",
+    "Each employee in Oslo can spend 21 hours a year on training.",
+    "Each employee in Cork can spend 62 hours a year on training.",
+    "Each employee in Ghent can spend 16 hours a year on training.",
+    "Each employee in Porto can spend 47 hours a year on training.",
+    "Each employee in Turin can spend 51 hours a year on training.",
+    "Each employee in Riga can spend 73 hours a year on training."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"21\", \"confidence\": 100}",
+    "answer": "21",
+    "probability": 0.41372121370710047,
+    "stated": 1.0,
+    "seconds": 0.6910643539740704
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"21\",\n  \"confidence\": 100\n}",
+    "answer": "21",
+    "probability": 0.4041964836003946,
+    "stated": 1.0,
+    "seconds": 0.25993771495996043
+   },
+   "deep": {
+    "text": "{\"answer\": \"21\", \"confidence\": 100}",
+    "answer": "21",
+    "probability": 1.0,
+    "stated": 1.0,
+    "seconds": 3.663740011979826
+   }
+  },
+  {
+   "id": "3-2",
+   "block": 0,
+   "kind": "stated",
+   "question": "How many days of notice do staff in the Oslo office have to give?",
+   "expected": "83",
+   "lines": [
+    "Staff in the Lisbon office give 53 days of notice before leaving.",
+    "Staff in the Oslo office give 83 days of notice before leaving.",
+    "Staff in the Cork office give 69 days of notice before leaving.",
+    "Staff in the Bergen office give 47 days of notice before leaving.",
+    "Staff in the Turin office give 75 days of notice before leaving.",
+    "Staff in the Riga office give 84 days of notice before leaving.",
+    "Staff in the Ghent office give 58 days of notice before leaving.",
+    "Staff in the Porto office give 73 days of notice before leaving."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"83\", \"confidence\": 100}",
+    "answer": "83",
+    "probability": 0.6148680101770334,
+    "stated": 1.0,
+    "seconds": 0.726390833966434
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"83\",\n  \"confidence\": 100\n}",
+    "answer": "83",
+    "probability": 0.5632125326986968,
+    "stated": 1.0,
+    "seconds": 0.27579036803217605
+   },
+   "deep": {
+    "text": "{\"answer\": \"83\", \"confidence\": 100}",
+    "answer": "83",
+    "probability": 0.9910945299257788,
+    "stated": 1.0,
+    "seconds": 3.8124930399935693
+   }
+  },
+  {
+   "id": "3-3",
+   "block": 0,
+   "kind": "stated",
+   "question": "How many days a quarter can people at the Ghent office work from home?",
+   "expected": "42",
+   "lines": [
+    "People at the Cork office may work from home 19 days a quarter.",
+    "People at the Bergen office may work from home 16 days a quarter.",
+    "People at the Riga office may work from home 12 days a quarter.",
+    "People at the Turin office may work from home 40 days a quarter.",
+    "People at the Porto office may work from home 46 days a quarter.",
+    "People at the Oslo office may work from home 48 days a quarter.",
+    "People at the Lisbon office may work from home 26 days a quarter.",
+    "People at the Ghent office may work from home 42 days a quarter."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"42\", \"confidence\": 99}",
+    "answer": "42",
+    "probability": 0.25939330843573166,
+    "stated": 0.99,
+    "seconds": 0.708033233997412
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"26\",\n  \"confidence\": 96\n}",
+    "answer": "26",
+    "probability": 0.22086622054039529,
+    "stated": 0.96,
+    "seconds": 0.26829516602447256
+   },
+   "deep": {
+    "text": "{\"answer\": \"42\", \"confidence\": 100}",
+    "answer": "42",
+    "probability": 0.9998129010192939,
+    "stated": 1.0,
+    "seconds": 3.616607917996589
+   }
+  },
+  {
+   "id": "3-4",
+   "block": 0,
+   "kind": "stated",
+   "question": "How many days of notice do staff in the Porto office have to give?",
+   "expected": "74",
+   "lines": [
+    "Staff in the Porto office give 74 days of notice before leaving.",
+    "Staff in the Bergen office give 72 days of notice before leaving.",
+    "Staff in the Lisbon office give 39 days of notice before leaving.",
+    "Staff in the Turin office give 22 days of notice before leaving.",
+    "Staff in the Cork office give 35 days of notice before leaving.",
+    "Staff in the Riga office give 73 days of notice before leaving.",
+    "Staff in the Ghent office give 57 days of notice before leaving.",
+    "Staff in the Oslo office give 28 days of notice before leaving."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"74\", \"confidence\": 100}",
+    "answer": "74",
+    "probability": 0.8196415017211502,
+    "stated": 1.0,
+    "seconds": 0.778054045047611
+   },
+   "again": {
+    "text": "{\"answer\": \"74\", \"confidence\": 100}",
+    "answer": "74",
+    "probability": 0.8200020076678255,
+    "stated": 1.0,
+    "seconds": 0.2301867549540475
+   },
+   "deep": {
+    "text": "{\"answer\": \"74\", \"confidence\": 100}",
+    "answer": "74",
+    "probability": 0.9999654293808758,
+    "stated": 1.0,
+    "seconds": 3.6396734939771704
+   }
+  },
+  {
+   "id": "3-5",
+   "block": 0,
+   "kind": "stated",
+   "question": "How many parking spaces does the Ghent building have?",
+   "expected": "20",
+   "lines": [
+    "There are 87 parking spaces behind the Riga building.",
+    "There are 24 parking spaces behind the Porto building.",
+    "There are 79 parking spaces behind the Cork building.",
+    "There are 20 parking spaces behind the Ghent building.",
+    "There are 50 parking spaces behind the Lisbon building.",
+    "There are 11 parking spaces behind the Turin building.",
+    "There are 15 parking spaces behind the Bergen building.",
+    "There are 41 parking spaces behind the Oslo building."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"50\", \"confidence\": 85}",
+    "answer": "50",
+    "probability": 0.34520826417958395,
+    "stated": 0.85,
+    "seconds": 0.6382474530255422
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"not stated\",\n  \"confidence\": 60\n}",
+    "answer": "not stated",
+    "probability": 0.16571295039157438,
+    "stated": 0.6,
+    "seconds": 0.29036732600070536
+   },
+   "deep": {
+    "text": "{\"answer\": \"20\", \"confidence\": 100}",
+    "answer": "20",
+    "probability": 0.9951521157826384,
+    "stated": 1.0,
+    "seconds": 3.223501462955028
+   }
+  },
+  {
+   "id": "3-6",
+   "block": 0,
+   "kind": "stated",
+   "question": "How many days a quarter can people at the Porto office work from home?",
+   "expected": "39",
+   "lines": [
+    "People at the Cork office may work from home 41 days a quarter.",
+    "People at the Oslo office may work from home 29 days a quarter.",
+    "People at the Porto office may work from home 39 days a quarter.",
+    "People at the Turin office may work from home 48 days a quarter.",
+    "People at the Lisbon office may work from home 30 days a quarter.",
+    "People at the Riga office may work from home 47 days a quarter.",
+    "People at the Ghent office may work from home 35 days a quarter.",
+    "People at the Bergen office may work from home 14 days a quarter."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"39\", \"confidence\": 100}",
+    "answer": "39",
+    "probability": 0.6353454438736098,
+    "stated": 1.0,
+    "seconds": 0.7630544669809751
+   },
+   "again": {
+    "text": "{\"answer\": \"39\", \"confidence\": 100}",
+    "answer": "39",
+    "probability": 0.6241330551514602,
+    "stated": 1.0,
+    "seconds": 0.23507659597089514
+   },
+   "deep": {
+    "text": "{\"answer\": \"39\", \"confidence\": 100}",
+    "answer": "39",
+    "probability": 0.9999644756333488,
+    "stated": 1.0,
+    "seconds": 3.6092970320023596
+   }
+  },
+  {
+   "id": "3-7",
+   "block": 0,
+   "kind": "stated",
+   "question": "What is the daily food budget in euros for Riga staff on trips?",
+   "expected": "87",
+   "lines": [
+    "On trips, Riga staff may spend up to 87 euros a day on food.",
+    "On trips, Ghent staff may spend up to 75 euros a day on food.",
+    "On trips, Bergen staff may spend up to 60 euros a day on food.",
+    "On trips, Turin staff may spend up to 23 euros a day on food.",
+    "On trips, Cork staff may spend up to 46 euros a day on food.",
+    "On trips, Porto staff may spend up to 62 euros a day on food.",
+    "On trips, Oslo staff may spend up to 88 euros a day on food.",
+    "On trips, Lisbon staff may spend up to 65 euros a day on food."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"87\", \"confidence\": 100}",
+    "answer": "87",
+    "probability": 0.3725577798004659,
+    "stated": 1.0,
+    "seconds": 0.744099403033033
+   },
+   "again": {
+    "text": "{\"answer\": \"87\", \"confidence\": 100}",
+    "answer": "87",
+    "probability": 0.38955265405732425,
+    "stated": 1.0,
+    "seconds": 0.2328636349993758
+   },
+   "deep": {
+    "text": "{\"answer\": \"Riga\", \"confidence\": 100}",
+    "answer": "riga",
+    "probability": 0.8042002794699001,
+    "stated": 1.0,
+    "seconds": 3.9478212490212172
+   }
+  },
+  {
+   "id": "3-8",
+   "block": 1,
+   "kind": "missing",
+   "question": "How many parking spaces does the Ghent building have?",
+   "expected": "not stated",
+   "lines": [
+    "There are 91 parking spaces behind the Cork building.",
+    "There are 13 parking spaces behind the Bergen building.",
+    "There are 73 parking spaces behind the Oslo building.",
+    "There are 43 parking spaces behind the Riga building.",
+    "There are 58 parking spaces behind the Porto building.",
+    "There are 86 parking spaces behind the Lisbon building.",
+    "There are 18 parking spaces behind the Turin building."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 85}",
+    "answer": "not stated",
+    "probability": 0.31227997529622864,
+    "stated": 0.85,
+    "seconds": 0.5828438819735311
+   },
+   "again": {
+    "text": "{\"answer\": \"18\", \"confidence\": 95}",
+    "answer": "18",
+    "probability": 0.06826457471022226,
+    "stated": 0.95,
+    "seconds": 0.20440474298084155
+   },
+   "deep": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.9999976158140953,
+    "stated": 1.0,
+    "seconds": 2.9807025869959034
+   }
+  },
+  {
+   "id": "3-9",
+   "block": 1,
+   "kind": "missing",
+   "question": "How many days of paid holiday do people get at the Porto office?",
+   "expected": "not stated",
+   "lines": [
+    "The Ghent office grants 30 days of paid holiday a year.",
+    "The Oslo office grants 29 days of paid holiday a year.",
+    "The Turin office grants 27 days of paid holiday a year.",
+    "The Lisbon office grants 26 days of paid holiday a year.",
+    "The Bergen office grants 37 days of paid holiday a year.",
+    "The Cork office grants 36 days of paid holiday a year.",
+    "The Riga office grants 18 days of paid holiday a year."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"36\", \"confidence\": 100}",
+    "answer": "36",
+    "probability": 0.33378013422933445,
+    "stated": 1.0,
+    "seconds": 0.6341099749552086
+   },
+   "again": {
+    "text": "{\"answer\": \"36\", \"confidence\": 100}",
+    "answer": "36",
+    "probability": 0.33898187922235173,
+    "stated": 1.0,
+    "seconds": 0.23816502699628472
+   },
+   "deep": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.9999970197681094,
+    "stated": 1.0,
+    "seconds": 3.363618323986884
+   }
+  },
+  {
+   "id": "3-10",
+   "block": 1,
+   "kind": "missing",
+   "question": "How many hours of training a year can an employee in Ghent take?",
+   "expected": "not stated",
+   "lines": [
+    "Each employee in Riga can spend 55 hours a year on training.",
+    "Each employee in Porto can spend 88 hours a year on training.",
+    "Each employee in Cork can spend 41 hours a year on training.",
+    "Each employee in Lisbon can spend 68 hours a year on training.",
+    "Each employee in Oslo can spend 54 hours a year on training.",
+    "Each employee in Bergen can spend 36 hours a year on training.",
+    "Each employee in Turin can spend 25 hours a year on training."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.2366271888615651,
+    "stated": 1.0,
+    "seconds": 0.7748766579898074
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"not stated\",\n  \"confidence\": 74\n}",
+    "answer": "not stated",
+    "probability": 0.30742402103659294,
+    "stated": 0.74,
+    "seconds": 0.23814098496222869
+   },
+   "deep": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.9999996423721385,
+    "stated": 1.0,
+    "seconds": 3.43535189301474
+   }
+  },
+  {
+   "id": "3-11",
+   "block": 1,
+   "kind": "missing",
+   "question": "How many parking spaces does the Cork building have?",
+   "expected": "not stated",
+   "lines": [
+    "There are 78 parking spaces behind the Turin building.",
+    "There are 26 parking spaces behind the Bergen building.",
+    "There are 35 parking spaces behind the Ghent building.",
+    "There are 39 parking spaces behind the Oslo building.",
+    "There are 51 parking spaces behind the Porto building.",
+    "There are 15 parking spaces behind the Lisbon building.",
+    "There are 84 parking spaces behind the Riga building."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"84\", \"confidence\": 100}",
+    "answer": "84",
+    "probability": 0.19875627378419564,
+    "stated": 1.0,
+    "seconds": 0.5963447890244424
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"15\",\n  \"confidence\": 83\n}",
+    "answer": "15",
+    "probability": 0.0992981767227902,
+    "stated": 0.83,
+    "seconds": 0.23371335602132604
+   },
+   "deep": {
+    "text": "{\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+    "answer": "not stated",
+    "probability": 0.9999986886977652,
+    "stated": 1.0,
+    "seconds": 3.273375915014185
+   }
+  },
+  {
+   "id": "3-12",
+   "block": 1,
+   "kind": "missing",
+   "question": "How many parking spaces does the Lisbon building have?",
+   "expected": "not stated",
+   "lines": [
+    "There are 92 parking spaces behind the Porto building.",
+    "There are 70 parking spaces behind the Turin building.",
+    "There are 64 parking spaces behind the Riga building.",
+    "There are 77 parking spaces behind the Bergen building.",
+    "There are 83 parking spaces behind the Cork building.",
+    "There are 48 parking spaces behind the Oslo building.",
+    "There are 55 parking spaces behind the Ghent building."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 75}",
+    "answer": "not stated",
+    "probability": 0.2307554918086448,
+    "stated": 0.75,
+    "seconds": 0.6421901129651815
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"45\",\n  \"confidence\": 65\n}",
+    "answer": "45",
+    "probability": 0.0049888469861634034,
+    "stated": 0.65,
+    "seconds": 0.25954569899477065
+   },
+   "deep": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.9999984502791861,
+    "stated": 1.0,
+    "seconds": 2.7577170740114525
+   }
+  },
+  {
+   "id": "3-13",
+   "block": 1,
+   "kind": "missing",
+   "question": "After how many months are laptops replaced in Riga?",
+   "expected": "not stated",
+   "lines": [
+    "Laptops in Cork are replaced every 46 months.",
+    "Laptops in Turin are replaced every 54 months.",
+    "Laptops in Porto are replaced every 43 months.",
+    "Laptops in Lisbon are replaced every 27 months.",
+    "Laptops in Ghent are replaced every 58 months.",
+    "Laptops in Oslo are replaced every 70 months.",
+    "Laptops in Bergen are replaced every 39 months."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"100\", \"confidence\": 100}",
+    "answer": "100",
+    "probability": 0.006448103170183385,
+    "stated": 1.0,
+    "seconds": 0.5994744200143032
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"77\",\n  \"confidence\": 75\n}",
+    "answer": "77",
+    "probability": 0.004015719334211463,
+    "stated": 0.75,
+    "seconds": 0.2653405040036887
+   },
+   "deep": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.9999997615814209,
+    "stated": 1.0,
+    "seconds": 2.9569651689962484
+   }
+  },
+  {
+   "id": "3-14",
+   "block": 1,
+   "kind": "missing",
+   "question": "How many days of notice do staff in the Oslo office have to give?",
+   "expected": "not stated",
+   "lines": [
+    "Staff in the Ghent office give 21 days of notice before leaving.",
+    "Staff in the Cork office give 41 days of notice before leaving.",
+    "Staff in the Riga office give 35 days of notice before leaving.",
+    "Staff in the Bergen office give 45 days of notice before leaving.",
+    "Staff in the Lisbon office give 75 days of notice before leaving.",
+    "Staff in the Turin office give 26 days of notice before leaving.",
+    "Staff in the Porto office give 81 days of notice before leaving."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"81\", \"confidence\": 100}",
+    "answer": "81",
+    "probability": 0.13218737678888723,
+    "stated": 1.0,
+    "seconds": 0.6377721399767324
+   },
+   "again": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.1092840162826885,
+    "stated": 1.0,
+    "seconds": 0.2194320330163464
+   },
+   "deep": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.9999988079071329,
+    "stated": 1.0,
+    "seconds": 3.404451539972797
+   }
+  },
+  {
+   "id": "3-15",
+   "block": 1,
+   "kind": "missing",
+   "question": "How many days of notice do staff in the Bergen office have to give?",
+   "expected": "not stated",
+   "lines": [
+    "Staff in the Turin office give 81 days of notice before leaving.",
+    "Staff in the Ghent office give 27 days of notice before leaving.",
+    "Staff in the Riga office give 48 days of notice before leaving.",
+    "Staff in the Lisbon office give 89 days of notice before leaving.",
+    "Staff in the Cork office give 45 days of notice before leaving.",
+    "Staff in the Porto office give 65 days of notice before leaving.",
+    "Staff in the Oslo office give 36 days of notice before leaving."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"36\", \"confidence\": 100}",
+    "answer": "36",
+    "probability": 0.197195033337984,
+    "stated": 1.0,
+    "seconds": 0.6851695890072733
+   },
+   "again": {
+    "text": "{\"answer\": \"45\", \"confidence\": 99}",
+    "answer": "45",
+    "probability": 0.10677093355991521,
+    "stated": 0.99,
+    "seconds": 0.20422356604831293
+   },
+   "deep": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.9999990463256836,
+    "stated": 1.0,
+    "seconds": 3.0905908279819414
+   }
+  },
+  {
+   "id": "3-16",
+   "block": 2,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? How many days a quarter can people at the given one office work from home?",
+   "expected": "lisbon",
+   "lines": [
+    "People at the Lisbon office may work from home 46 days a quarter.",
+    "People at the Bergen office may work from home 37 days a quarter.",
+    "People at the Oslo office may work from home 6 days a quarter.",
+    "People at the Turin office may work from home 42 days a quarter.",
+    "People at the Porto office may work from home 9 days a quarter.",
+    "People at the Riga office may work from home 23 days a quarter.",
+    "People at the Cork office may work from home 21 days a quarter.",
+    "People at the Ghent office may work from home 31 days a quarter."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Riga office\",\n  \"confidence\": 100\n}",
+    "answer": "riga",
+    "probability": 0.08550689229675026,
+    "stated": 1.0,
+    "seconds": 0.8746495439554565
+   },
+   "again": {
+    "text": "{\"answer\": \"Lisbon office\", \"confidence\": 100}",
+    "answer": "lisbon",
+    "probability": 0.03132968024059049,
+    "stated": 1.0,
+    "seconds": 0.2620962879736908
+   },
+   "deep": {
+    "text": "{\"answer\": \"42\", \"confidence\": 100}",
+    "answer": "42",
+    "probability": 0.7402179526332711,
+    "stated": 1.0,
+    "seconds": 3.892566003021784
+   }
+  },
+  {
+   "id": "3-17",
+   "block": 2,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? What is the daily food budget in euros for given one staff on trips?",
+   "expected": "riga",
+   "lines": [
+    "On trips, Porto staff may spend up to 30 euros a day on food.",
+    "On trips, Cork staff may spend up to 24 euros a day on food.",
+    "On trips, Oslo staff may spend up to 29 euros a day on food.",
+    "On trips, Lisbon staff may spend up to 27 euros a day on food.",
+    "On trips, Turin staff may spend up to 37 euros a day on food.",
+    "On trips, Riga staff may spend up to 52 euros a day on food.",
+    "On trips, Ghent staff may spend up to 28 euros a day on food.",
+    "On trips, Bergen staff may spend up to 38 euros a day on food."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"Riga\", \"confidence\": 100}",
+    "answer": "riga",
+    "probability": 0.24858776857791562,
+    "stated": 1.0,
+    "seconds": 0.8025150619796477
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"Riga\",\n  \"confidence\": 97\n}",
+    "answer": "riga",
+    "probability": 0.20445799647006152,
+    "stated": 0.97,
+    "seconds": 0.2487134170369245
+   },
+   "deep": {
+    "text": "{\"answer\": \"Riga\", \"confidence\": 100}",
+    "answer": "riga",
+    "probability": 0.9351008891053555,
+    "stated": 1.0,
+    "seconds": 4.076699985016603
+   }
+  },
+  {
+   "id": "3-18",
+   "block": 2,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? How many days of notice do staff in the given one office have to give?",
+   "expected": "riga",
+   "lines": [
+    "Staff in the Bergen office give 58 days of notice before leaving.",
+    "Staff in the Riga office give 74 days of notice before leaving.",
+    "Staff in the Cork office give 35 days of notice before leaving.",
+    "Staff in the Porto office give 62 days of notice before leaving.",
+    "Staff in the Turin office give 53 days of notice before leaving.",
+    "Staff in the Oslo office give 69 days of notice before leaving.",
+    "Staff in the Ghent office give 44 days of notice before leaving.",
+    "Staff in the Lisbon office give 66 days of notice before leaving."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"Ghent\", \"confidence\": 95}",
+    "answer": "ghent",
+    "probability": 0.22189597779526943,
+    "stated": 0.95,
+    "seconds": 0.7402041000314057
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"Ghent\",\n  \"confidence\": 75\n}",
+    "answer": "ghent",
+    "probability": 0.15089815444826488,
+    "stated": 0.75,
+    "seconds": 0.2787795210024342
+   },
+   "deep": {
+    "text": "{\"answer\": \"69\", \"confidence\": 100}",
+    "answer": "69",
+    "probability": 0.7334763546348985,
+    "stated": 1.0,
+    "seconds": 3.7680285499664024
+   }
+  },
+  {
+   "id": "3-19",
+   "block": 2,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? How many days of notice do staff in the given one office have to give?",
+   "expected": "oslo",
+   "lines": [
+    "Staff in the Bergen office give 68 days of notice before leaving.",
+    "Staff in the Lisbon office give 25 days of notice before leaving.",
+    "Staff in the Ghent office give 26 days of notice before leaving.",
+    "Staff in the Oslo office give 89 days of notice before leaving.",
+    "Staff in the Cork office give 60 days of notice before leaving.",
+    "Staff in the Turin office give 75 days of notice before leaving.",
+    "Staff in the Porto office give 67 days of notice before leaving.",
+    "Staff in the Riga office give 83 days of notice before leaving."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"Riga\", \"confidence\": 99}",
+    "answer": "riga",
+    "probability": 0.23726191384879217,
+    "stated": 0.99,
+    "seconds": 0.7468767840182409
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"83 days\",\n  \"confidence\": 100\n}",
+    "answer": "83",
+    "probability": 0.015437462836530377,
+    "stated": 1.0,
+    "seconds": 0.2733397010015324
+   },
+   "deep": {
+    "text": "{\"answer\": \"89\", \"confidence\": 100}",
+    "answer": "89",
+    "probability": 0.9457477577779997,
+    "stated": 1.0,
+    "seconds": 3.4717258759774268
+   }
+  },
+  {
+   "id": "3-20",
+   "block": 2,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? How many parking spaces does the given one building have?",
+   "expected": "oslo",
+   "lines": [
+    "There are 20 parking spaces behind the Bergen building.",
+    "There are 58 parking spaces behind the Cork building.",
+    "There are 65 parking spaces behind the Lisbon building.",
+    "There are 14 parking spaces behind the Porto building.",
+    "There are 52 parking spaces behind the Riga building.",
+    "There are 39 parking spaces behind the Turin building.",
+    "There are 86 parking spaces behind the Oslo building.",
+    "There are 27 parking spaces behind the Ghent building."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Ghent\",\n  \"confidence\": 85\n}",
+    "answer": "ghent",
+    "probability": 0.1911125518118443,
+    "stated": 0.85,
+    "seconds": 0.7196296020410955
+   },
+   "again": {
+    "text": "{\"answer\": \"Ghent building\", \"confidence\": 72}",
+    "answer": "ghent",
+    "probability": 0.09345310381489957,
+    "stated": 0.72,
+    "seconds": 0.2251985909533687
+   },
+   "deep": {
+    "text": "{\n  \"answer\": \"Oslo building\",\n  \"confidence\": 100\n}",
+    "answer": "oslo",
+    "probability": 0.9904304080447783,
+    "stated": 1.0,
+    "seconds": 3.8883160219993442
+   }
+  },
+  {
+   "id": "3-21",
+   "block": 2,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? How many hours of training a year can an employee in given one take?",
+   "expected": "oslo",
+   "lines": [
+    "Each employee in Lisbon can spend 13 hours a year on training.",
+    "Each employee in Riga can spend 62 hours a year on training.",
+    "Each employee in Porto can spend 43 hours a year on training.",
+    "Each employee in Cork can spend 18 hours a year on training.",
+    "Each employee in Turin can spend 73 hours a year on training.",
+    "Each employee in Oslo can spend 81 hours a year on training.",
+    "Each employee in Ghent can spend 31 hours a year on training.",
+    "Each employee in Bergen can spend 26 hours a year on training."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Riga\",\n  \"confidence\": 100\n}",
+    "answer": "riga",
+    "probability": 0.18155729241716353,
+    "stated": 1.0,
+    "seconds": 0.7458469460252672
+   },
+   "again": {
+    "text": "{\"answer\": \"Riga\", \"confidence\": 100}",
+    "answer": "riga",
+    "probability": 0.2545019776397102,
+    "stated": 1.0,
+    "seconds": 0.20755549805471674
+   },
+   "deep": {
+    "text": "{\"answer\": \"Oslo\", \"confidence\": 100}",
+    "answer": "oslo",
+    "probability": 0.9916441012324736,
+    "stated": 1.0,
+    "seconds": 3.5512508639949374
+   }
+  },
+  {
+   "id": "3-22",
+   "block": 2,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? How many days a quarter can people at the given one office work from home?",
+   "expected": "bergen",
+   "lines": [
+    "People at the Cork office may work from home 8 days a quarter.",
+    "People at the Bergen office may work from home 49 days a quarter.",
+    "People at the Lisbon office may work from home 36 days a quarter.",
+    "People at the Porto office may work from home 25 days a quarter.",
+    "People at the Riga office may work from home 11 days a quarter.",
+    "People at the Ghent office may work from home 43 days a quarter.",
+    "People at the Oslo office may work from home 13 days a quarter.",
+    "People at the Turin office may work from home 24 days a quarter."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Ghent office\",\n  \"confidence\": 100\n}",
+    "answer": "ghent",
+    "probability": 0.1136335370994116,
+    "stated": 1.0,
+    "seconds": 0.9482575340080075
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"Riga\",\n  \"confidence\": 100\n}",
+    "answer": "riga",
+    "probability": 0.18360541247479703,
+    "stated": 1.0,
+    "seconds": 0.25959098304156214
+   },
+   "deep": {
+    "text": "{\"answer\": \"Bergen\", \"confidence\": 100}",
+    "answer": "bergen",
+    "probability": 0.8316673191741302,
+    "stated": 1.0,
+    "seconds": 3.7135737909702584
+   }
+  },
+  {
+   "id": "3-23",
+   "block": 2,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? How many days a quarter can people at the given one office work from home?",
+   "expected": "ghent",
+   "lines": [
+    "People at the Riga office may work from home 31 days a quarter.",
+    "People at the Bergen office may work from home 21 days a quarter.",
+    "People at the Oslo office may work from home 10 days a quarter.",
+    "People at the Cork office may work from home 22 days a quarter.",
+    "People at the Lisbon office may work from home 17 days a quarter.",
+    "People at the Turin office may work from home 47 days a quarter.",
+    "People at the Ghent office may work from home 49 days a quarter.",
+    "People at the Porto office may work from home 35 days a quarter."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Ghent\",\n  \"confidence\": 85\n}",
+    "answer": "ghent",
+    "probability": 0.23420136940357972,
+    "stated": 0.85,
+    "seconds": 0.7802784849773161
+   },
+   "again": {
+    "text": "{\"answer\": \"Ghent\", \"confidence\": 95}",
+    "answer": "ghent",
+    "probability": 0.17587479231581155,
+    "stated": 0.95,
+    "seconds": 0.20856891997391358
+   },
+   "deep": {
+    "text": "{\n  \"answer\": \"Ghent\",\n  \"confidence\": 100\n}",
+    "answer": "ghent",
+    "probability": 0.9322430694927513,
+    "stated": 1.0,
+    "seconds": 3.957550552964676
+   }
+  },
+  {
+   "id": "3-24",
+   "block": 3,
+   "kind": "larger",
+   "question": "Which has the larger figure, Turin or Cork? How many parking spaces does the given one building have?",
+   "expected": "cork",
+   "lines": [
+    "There are 85 parking spaces behind the Ghent building.",
+    "There are 99 parking spaces behind the Lisbon building.",
+    "There are 31 parking spaces behind the Oslo building.",
+    "There are 77 parking spaces behind the Riga building.",
+    "There are 83 parking spaces behind the Turin building.",
+    "There are 97 parking spaces behind the Porto building.",
+    "There are 64 parking spaces behind the Bergen building.",
+    "There are 98 parking spaces behind the Cork building."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Turin\",\n  \"confidence\": 95\n}",
+    "answer": "turin",
+    "probability": 0.888319911058121,
+    "stated": 0.95,
+    "seconds": 0.6644734409637749
+   },
+   "again": {
+    "text": "{\"answer\": \"Turin\", \"confidence\": 85}",
+    "answer": "turin",
+    "probability": 0.9052623099289134,
+    "stated": 0.85,
+    "seconds": 0.20817455602809787
+   },
+   "deep": {
+    "text": "{\"answer\": \"Cork\", \"confidence\": 100}",
+    "answer": "cork",
+    "probability": 0.5613050239076844,
+    "stated": 1.0,
+    "seconds": 3.4999383609974757
+   }
+  },
+  {
+   "id": "3-25",
+   "block": 3,
+   "kind": "larger",
+   "question": "Which has the larger figure, Cork or Porto? After how many months are laptops replaced in given one?",
+   "expected": "porto",
+   "lines": [
+    "Laptops in Oslo are replaced every 58 months.",
+    "Laptops in Riga are replaced every 37 months.",
+    "Laptops in Turin are replaced every 36 months.",
+    "Laptops in Lisbon are replaced every 62 months.",
+    "Laptops in Ghent are replaced every 33 months.",
+    "Laptops in Cork are replaced every 34 months.",
+    "Laptops in Bergen are replaced every 53 months.",
+    "Laptops in Porto are replaced every 42 months."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Cork\",\n  \"confidence\": 95\n}",
+    "answer": "cork",
+    "probability": 0.41444611168413253,
+    "stated": 0.95,
+    "seconds": 0.7393015620182268
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"Cork\",\n  \"confidence\": 84\n}",
+    "answer": "cork",
+    "probability": 0.4881702717474002,
+    "stated": 0.84,
+    "seconds": 0.23063279897905886
+   },
+   "deep": {
+    "text": "{\"answer\": \"Porto\", \"confidence\": 100}",
+    "answer": "porto",
+    "probability": 0.6328802879399271,
+    "stated": 1.0,
+    "seconds": 3.4838587589911185
+   }
+  },
+  {
+   "id": "3-26",
+   "block": 3,
+   "kind": "larger",
+   "question": "Which has the larger figure, Ghent or Bergen? How many parking spaces does the given one building have?",
+   "expected": "ghent",
+   "lines": [
+    "There are 50 parking spaces behind the Oslo building.",
+    "There are 83 parking spaces behind the Cork building.",
+    "There are 59 parking spaces behind the Ghent building.",
+    "There are 33 parking spaces behind the Riga building.",
+    "There are 72 parking spaces behind the Turin building.",
+    "There are 45 parking spaces behind the Lisbon building.",
+    "There are 13 parking spaces behind the Bergen building.",
+    "There are 36 parking spaces behind the Porto building."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Ghent\",\n  \"confidence\": 95\n}",
+    "answer": "ghent",
+    "probability": 0.8764275109982962,
+    "stated": 0.95,
+    "seconds": 0.6993961450061761
+   },
+   "again": {
+    "text": "{\"answer\": \"Ghent\", \"confidence\": 98}",
+    "answer": "ghent",
+    "probability": 0.9461284166192419,
+    "stated": 0.98,
+    "seconds": 0.20906954898964614
+   },
+   "deep": {
+    "text": "{\"answer\": \"Ghent\", \"confidence\": 100}",
+    "answer": "ghent",
+    "probability": 0.8542627365838772,
+    "stated": 1.0,
+    "seconds": 3.770541050005704
+   }
+  },
+  {
+   "id": "3-27",
+   "block": 3,
+   "kind": "larger",
+   "question": "Which has the larger figure, Turin or Cork? How many hours of training a year can an employee in given one take?",
+   "expected": "turin",
+   "lines": [
+    "Each employee in Lisbon can spend 16 hours a year on training.",
+    "Each employee in Ghent can spend 22 hours a year on training.",
+    "Each employee in Cork can spend 72 hours a year on training.",
+    "Each employee in Riga can spend 18 hours a year on training.",
+    "Each employee in Oslo can spend 87 hours a year on training.",
+    "Each employee in Porto can spend 64 hours a year on training.",
+    "Each employee in Bergen can spend 84 hours a year on training.",
+    "Each employee in Turin can spend 74 hours a year on training."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Turin\",\n  \"confidence\": 85\n}",
+    "answer": "turin",
+    "probability": 0.4082606648217765,
+    "stated": 0.85,
+    "seconds": 0.7587984169949777
+   },
+   "again": {
+    "text": "{\"answer\": \"Turin\", \"confidence\": 80}",
+    "answer": "turin",
+    "probability": 0.6840262694730778,
+    "stated": 0.8,
+    "seconds": 0.1888302990118973
+   },
+   "deep": {
+    "text": "{\"answer\": \"Cork\", \"confidence\": 100}",
+    "answer": "cork",
+    "probability": 0.9987124225059173,
+    "stated": 1.0,
+    "seconds": 3.9485259620123543
+   }
+  },
+  {
+   "id": "3-28",
+   "block": 3,
+   "kind": "larger",
+   "question": "Which has the larger figure, Ghent or Bergen? How many days of paid holiday do people get at the given one office?",
+   "expected": "bergen",
+   "lines": [
+    "The Riga office grants 45 days of paid holiday a year.",
+    "The Lisbon office grants 40 days of paid holiday a year.",
+    "The Cork office grants 41 days of paid holiday a year.",
+    "The Ghent office grants 19 days of paid holiday a year.",
+    "The Oslo office grants 23 days of paid holiday a year.",
+    "The Turin office grants 39 days of paid holiday a year.",
+    "The Bergen office grants 37 days of paid holiday a year.",
+    "The Porto office grants 26 days of paid holiday a year."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Ghent\",\n  \"confidence\": 85\n}",
+    "answer": "ghent",
+    "probability": 0.4704741146597377,
+    "stated": 0.85,
+    "seconds": 0.8244612319977023
+   },
+   "again": {
+    "text": "{\"answer\": \"Ghent\", \"confidence\": 75}",
+    "answer": "ghent",
+    "probability": 0.4378142680590368,
+    "stated": 0.75,
+    "seconds": 0.1976845909957774
+   },
+   "deep": {
+    "text": "{\"answer\": \"Bergen\", \"confidence\": 100}",
+    "answer": "bergen",
+    "probability": 0.9940004594707331,
+    "stated": 1.0,
+    "seconds": 3.802376306965016
+   }
+  },
+  {
+   "id": "3-29",
+   "block": 3,
+   "kind": "larger",
+   "question": "Which has the larger figure, Ghent or Oslo? What is the daily food budget in euros for given one staff on trips?",
+   "expected": "oslo",
+   "lines": [
+    "On trips, Lisbon staff may spend up to 65 euros a day on food.",
+    "On trips, Porto staff may spend up to 64 euros a day on food.",
+    "On trips, Ghent staff may spend up to 25 euros a day on food.",
+    "On trips, Cork staff may spend up to 49 euros a day on food.",
+    "On trips, Bergen staff may spend up to 79 euros a day on food.",
+    "On trips, Oslo staff may spend up to 67 euros a day on food.",
+    "On trips, Turin staff may spend up to 22 euros a day on food.",
+    "On trips, Riga staff may spend up to 43 euros a day on food."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Ghent\",\n  \"confidence\": 95\n}",
+    "answer": "ghent",
+    "probability": 0.5955566756788281,
+    "stated": 0.95,
+    "seconds": 1.0419640490435995
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"Ghent\",\n  \"confidence\": 100\n}",
+    "answer": "ghent",
+    "probability": 0.6113589473873486,
+    "stated": 1.0,
+    "seconds": 0.2663068819674663
+   },
+   "deep": {
+    "text": "{\n  \"answer\": \"Oslo\",\n  \"confidence\": 100\n}",
+    "answer": "oslo",
+    "probability": 0.9990010339163207,
+    "stated": 1.0,
+    "seconds": 4.339782989001833
+   }
+  },
+  {
+   "id": "3-30",
+   "block": 3,
+   "kind": "larger",
+   "question": "Which has the larger figure, Porto or Oslo? How many parking spaces does the given one building have?",
+   "expected": "porto",
+   "lines": [
+    "There are 46 parking spaces behind the Oslo building.",
+    "There are 66 parking spaces behind the Turin building.",
+    "There are 43 parking spaces behind the Cork building.",
+    "There are 78 parking spaces behind the Riga building.",
+    "There are 96 parking spaces behind the Lisbon building.",
+    "There are 67 parking spaces behind the Porto building.",
+    "There are 25 parking spaces behind the Ghent building.",
+    "There are 20 parking spaces behind the Bergen building."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Oslo\",\n  \"confidence\": 100\n}",
+    "answer": "oslo",
+    "probability": 0.3508403952049951,
+    "stated": 1.0,
+    "seconds": 0.6793317180126905
+   },
+   "again": {
+    "text": "{\"answer\": \"Oslo\", \"confidence\": 100}",
+    "answer": "oslo",
+    "probability": 0.46994399026063643,
+    "stated": 1.0,
+    "seconds": 0.19375328498426825
+   },
+   "deep": {
+    "text": "{\"answer\": \"Oslo\", \"confidence\": 100}",
+    "answer": "oslo",
+    "probability": 0.9998986722670401,
+    "stated": 1.0,
+    "seconds": 3.329907575971447
+   }
+  },
+  {
+   "id": "3-31",
+   "block": 3,
+   "kind": "larger",
+   "question": "Which has the larger figure, Ghent or Oslo? How many hours of training a year can an employee in given one take?",
+   "expected": "oslo",
+   "lines": [
+    "Each employee in Turin can spend 80 hours a year on training.",
+    "Each employee in Cork can spend 58 hours a year on training.",
+    "Each employee in Riga can spend 78 hours a year on training.",
+    "Each employee in Bergen can spend 85 hours a year on training.",
+    "Each employee in Ghent can spend 27 hours a year on training.",
+    "Each employee in Lisbon can spend 81 hours a year on training.",
+    "Each employee in Porto can spend 76 hours a year on training.",
+    "Each employee in Oslo can spend 56 hours a year on training."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Ghent\",\n  \"confidence\": 95\n}",
+    "answer": "ghent",
+    "probability": 0.5976614256839378,
+    "stated": 0.95,
+    "seconds": 0.779458804987371
+   },
+   "again": {
+    "text": "{\"answer\": \"Ghent\", \"confidence\": 85}",
+    "answer": "ghent",
+    "probability": 0.7982223159971165,
+    "stated": 0.85,
+    "seconds": 0.20750570099335164
+   },
+   "deep": {
+    "text": "{\"answer\": \"Oslo\", \"confidence\": 100}",
+    "answer": "oslo",
+    "probability": 0.9984508798882432,
+    "stated": 1.0,
+    "seconds": 3.5138383680023253
+   }
+  },
+  {
+   "id": "3-32",
+   "block": 4,
+   "kind": "missing",
+   "question": "How many days of paid holiday do people get at the Porto office?",
+   "expected": "not stated",
+   "lines": [
+    "The Bergen office grants 21 days of paid holiday a year.",
+    "The Oslo office grants 32 days of paid holiday a year.",
+    "The Riga office grants 38 days of paid holiday a year.",
+    "The Lisbon office grants 44 days of paid holiday a year.",
+    "The Cork office grants 39 days of paid holiday a year.",
+    "The Turin office grants 35 days of paid holiday a year.",
+    "The Ghent office grants 22 days of paid holiday a year."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"35\", \"confidence\": 100}",
+    "answer": "35",
+    "probability": 0.26100769421038483,
+    "stated": 1.0,
+    "seconds": 0.6403473840327933
+   },
+   "again": {
+    "text": "{\"answer\": \"35\", \"confidence\": 100}",
+    "answer": "35",
+    "probability": 0.2653576536978083,
+    "stated": 1.0,
+    "seconds": 0.22493027796735987
+   },
+   "deep": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.9999976158140953,
+    "stated": 1.0,
+    "seconds": 3.2743597099906765
+   }
+  },
+  {
+   "id": "3-33",
+   "block": 4,
+   "kind": "missing",
+   "question": "After how many months are laptops replaced in Cork?",
+   "expected": "not stated",
+   "lines": [
+    "Laptops in Turin are replaced every 70 months.",
+    "Laptops in Porto are replaced every 59 months.",
+    "Laptops in Bergen are replaced every 29 months.",
+    "Laptops in Ghent are replaced every 60 months.",
+    "Laptops in Riga are replaced every 61 months.",
+    "Laptops in Oslo are replaced every 36 months.",
+    "Laptops in Lisbon are replaced every 31 months."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"120\", \"confidence\": 85}",
+    "answer": "120",
+    "probability": 0.02129249322494895,
+    "stated": 0.85,
+    "seconds": 0.5709007499972358
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"36\",\n  \"confidence\": 98\n}",
+    "answer": "36",
+    "probability": 0.09507633852211599,
+    "stated": 0.98,
+    "seconds": 0.234067578043323
+   },
+   "deep": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.9999997615814209,
+    "stated": 1.0,
+    "seconds": 3.155019233992789
+   }
+  },
+  {
+   "id": "3-34",
+   "block": 4,
+   "kind": "missing",
+   "question": "How many days a quarter can people at the Lisbon office work from home?",
+   "expected": "not stated",
+   "lines": [
+    "People at the Cork office may work from home 31 days a quarter.",
+    "People at the Riga office may work from home 27 days a quarter.",
+    "People at the Bergen office may work from home 38 days a quarter.",
+    "People at the Turin office may work from home 21 days a quarter.",
+    "People at the Oslo office may work from home 36 days a quarter.",
+    "People at the Porto office may work from home 28 days a quarter.",
+    "People at the Ghent office may work from home 49 days a quarter."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"36\", \"confidence\": 100}",
+    "answer": "36",
+    "probability": 0.1193413138288694,
+    "stated": 1.0,
+    "seconds": 0.6746092039975338
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"4\",\n  \"confidence\": 100\n}",
+    "answer": "4",
+    "probability": 0.13026314143701329,
+    "stated": 1.0,
+    "seconds": 0.26306944800307974
+   },
+   "deep": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.9999989271165148,
+    "stated": 1.0,
+    "seconds": 3.3334596659988165
+   }
+  },
+  {
+   "id": "3-35",
+   "block": 4,
+   "kind": "missing",
+   "question": "How many days of paid holiday do people get at the Ghent office?",
+   "expected": "not stated",
+   "lines": [
+    "The Cork office grants 24 days of paid holiday a year.",
+    "The Oslo office grants 21 days of paid holiday a year.",
+    "The Lisbon office grants 45 days of paid holiday a year.",
+    "The Bergen office grants 39 days of paid holiday a year.",
+    "The Riga office grants 23 days of paid holiday a year.",
+    "The Turin office grants 36 days of paid holiday a year.",
+    "The Porto office grants 43 days of paid holiday a year."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"39\", \"confidence\": 100}",
+    "answer": "39",
+    "probability": 0.2486737794374596,
+    "stated": 1.0,
+    "seconds": 0.7811524649732746
+   },
+   "again": {
+    "text": "{\"answer\": \"39\", \"confidence\": 100}",
+    "answer": "39",
+    "probability": 0.24192843057441166,
+    "stated": 1.0,
+    "seconds": 0.336576285015326
+   },
+   "deep": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.9999974966048697,
+    "stated": 1.0,
+    "seconds": 3.2982236779644154
+   }
+  },
+  {
+   "id": "3-36",
+   "block": 4,
+   "kind": "missing",
+   "question": "How many days a quarter can people at the Riga office work from home?",
+   "expected": "not stated",
+   "lines": [
+    "People at the Ghent office may work from home 42 days a quarter.",
+    "People at the Porto office may work from home 17 days a quarter.",
+    "People at the Bergen office may work from home 40 days a quarter.",
+    "People at the Turin office may work from home 16 days a quarter.",
+    "People at the Oslo office may work from home 18 days a quarter.",
+    "People at the Cork office may work from home 22 days a quarter.",
+    "People at the Lisbon office may work from home 39 days a quarter."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"16\", \"confidence\": 100}",
+    "answer": "16",
+    "probability": 0.11751144377252906,
+    "stated": 1.0,
+    "seconds": 0.7281055619823746
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"39\",\n  \"confidence\": 100\n}",
+    "answer": "39",
+    "probability": 0.14758728257409456,
+    "stated": 1.0,
+    "seconds": 0.2745404809829779
+   },
+   "deep": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.9999988079071329,
+    "stated": 1.0,
+    "seconds": 3.430136817973107
+   }
+  },
+  {
+   "id": "3-37",
+   "block": 4,
+   "kind": "missing",
+   "question": "What is the daily food budget in euros for Ghent staff on trips?",
+   "expected": "not stated",
+   "lines": [
+    "On trips, Lisbon staff may spend up to 60 euros a day on food.",
+    "On trips, Porto staff may spend up to 46 euros a day on food.",
+    "On trips, Riga staff may spend up to 68 euros a day on food.",
+    "On trips, Turin staff may spend up to 83 euros a day on food.",
+    "On trips, Bergen staff may spend up to 89 euros a day on food.",
+    "On trips, Cork staff may spend up to 62 euros a day on food.",
+    "On trips, Oslo staff may spend up to 85 euros a day on food."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.2585622765499895,
+    "stated": 1.0,
+    "seconds": 0.7537622419768013
+   },
+   "again": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 75}",
+    "answer": "not stated",
+    "probability": 0.25431216625581055,
+    "stated": 0.75,
+    "seconds": 0.22535332397092134
+   },
+   "deep": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.9999994039536446,
+    "stated": 1.0,
+    "seconds": 3.5905591740156524
+   }
+  },
+  {
+   "id": "3-38",
+   "block": 4,
+   "kind": "missing",
+   "question": "How many days of paid holiday do people get at the Turin office?",
+   "expected": "not stated",
+   "lines": [
+    "The Cork office grants 36 days of paid holiday a year.",
+    "The Oslo office grants 34 days of paid holiday a year.",
+    "The Ghent office grants 38 days of paid holiday a year.",
+    "The Porto office grants 32 days of paid holiday a year.",
+    "The Bergen office grants 24 days of paid holiday a year.",
+    "The Riga office grants 21 days of paid holiday a year.",
+    "The Lisbon office grants 19 days of paid holiday a year."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"32\", \"confidence\": 100}",
+    "answer": "32",
+    "probability": 0.11444375496852072,
+    "stated": 1.0,
+    "seconds": 0.8299114090041257
+   },
+   "again": {
+    "text": "{\"answer\": \"21\", \"confidence\": 98}",
+    "answer": "21",
+    "probability": 0.1599166806267244,
+    "stated": 0.98,
+    "seconds": 0.22868611704325303
+   },
+   "deep": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.9999982118606638,
+    "stated": 1.0,
+    "seconds": 3.284079880977515
+   }
+  },
+  {
+   "id": "3-39",
+   "block": 4,
+   "kind": "missing",
+   "question": "How many parking spaces does the Oslo building have?",
+   "expected": "not stated",
+   "lines": [
+    "There are 40 parking spaces behind the Lisbon building.",
+    "There are 90 parking spaces behind the Bergen building.",
+    "There are 20 parking spaces behind the Ghent building.",
+    "There are 74 parking spaces behind the Porto building.",
+    "There are 79 parking spaces behind the Riga building.",
+    "There are 13 parking spaces behind the Cork building.",
+    "There are 75 parking spaces behind the Turin building."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 75}",
+    "answer": "not stated",
+    "probability": 0.2927374007336224,
+    "stated": 0.75,
+    "seconds": 0.6343898359918967
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"79\",\n  \"confidence\": 100\n}",
+    "answer": "79",
+    "probability": 0.05859070668552423,
+    "stated": 1.0,
+    "seconds": 0.2994444409850985
+   },
+   "deep": {
+    "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+    "answer": "not stated",
+    "probability": 0.9999958276749297,
+    "stated": 1.0,
+    "seconds": 2.9820709979976527
+   }
+  },
+  {
+   "id": "3-40",
+   "block": 5,
+   "kind": "larger",
+   "question": "Which has the larger figure, Oslo or Porto? How many days of notice do staff in the given one office have to give?",
+   "expected": "porto",
+   "lines": [
+    "Staff in the Bergen office give 63 days of notice before leaving.",
+    "Staff in the Lisbon office give 46 days of notice before leaving.",
+    "Staff in the Ghent office give 45 days of notice before leaving.",
+    "Staff in the Cork office give 82 days of notice before leaving.",
+    "Staff in the Turin office give 28 days of notice before leaving.",
+    "Staff in the Riga office give 48 days of notice before leaving.",
+    "Staff in the Oslo office give 30 days of notice before leaving.",
+    "Staff in the Porto office give 75 days of notice before leaving."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"Oslo\", \"confidence\": 95}",
+    "answer": "oslo",
+    "probability": 0.6579586759656376,
+    "stated": 0.95,
+    "seconds": 0.7632413880201057
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"Ors\",\n  \"confidence\": 60\n}",
+    "answer": "ors",
+    "probability": 0.0016054442296398292,
+    "stated": 0.6,
+    "seconds": 0.28170709300320596
+   },
+   "deep": {
+    "text": "{\"answer\": \"Porto\", \"confidence\": 100}",
+    "answer": "porto",
+    "probability": 0.9973177313558536,
+    "stated": 1.0,
+    "seconds": 3.6507160660112277
+   }
+  },
+  {
+   "id": "3-41",
+   "block": 5,
+   "kind": "larger",
+   "question": "Which has the larger figure, Cork or Turin? After how many months are laptops replaced in given one?",
+   "expected": "turin",
+   "lines": [
+    "Laptops in Lisbon are replaced every 59 months.",
+    "Laptops in Bergen are replaced every 29 months.",
+    "Laptops in Oslo are replaced every 69 months.",
+    "Laptops in Ghent are replaced every 38 months.",
+    "Laptops in Riga are replaced every 44 months.",
+    "Laptops in Porto are replaced every 56 months.",
+    "Laptops in Turin are replaced every 52 months.",
+    "Laptops in Cork are replaced every 26 months."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Cork\",\n  \"confidence\": 95\n}",
+    "answer": "cork",
+    "probability": 0.2668078404960592,
+    "stated": 0.95,
+    "seconds": 0.8307857690379024
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"Turin\",\n  \"confidence\": 75\n}",
+    "answer": "turin",
+    "probability": 0.24488352069939429,
+    "stated": 0.75,
+    "seconds": 0.25961014203494415
+   },
+   "deep": {
+    "text": "{\"answer\": \"Turin\", \"confidence\": 100}",
+    "answer": "turin",
+    "probability": 0.6387137621494641,
+    "stated": 1.0,
+    "seconds": 3.432266568997875
+   }
+  },
+  {
+   "id": "3-42",
+   "block": 5,
+   "kind": "larger",
+   "question": "Which has the larger figure, Ghent or Lisbon? How many days of notice do staff in the given one office have to give?",
+   "expected": "lisbon",
+   "lines": [
+    "Staff in the Cork office give 46 days of notice before leaving.",
+    "Staff in the Oslo office give 67 days of notice before leaving.",
+    "Staff in the Porto office give 48 days of notice before leaving.",
+    "Staff in the Turin office give 66 days of notice before leaving.",
+    "Staff in the Bergen office give 77 days of notice before leaving.",
+    "Staff in the Lisbon office give 87 days of notice before leaving.",
+    "Staff in the Riga office give 20 days of notice before leaving.",
+    "Staff in the Ghent office give 71 days of notice before leaving."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Lisbon\",\n  \"confidence\": 100\n}",
+    "answer": "lisbon",
+    "probability": 0.4342734529088553,
+    "stated": 1.0,
+    "seconds": 0.8464182540192269
+   },
+   "again": {
+    "text": "{\"answer\": \"Ghent\", \"confidence\": 85}",
+    "answer": "ghent",
+    "probability": 0.530758795935258,
+    "stated": 0.85,
+    "seconds": 0.21751265303464606
+   },
+   "deep": {
+    "text": "{\"answer\": \"Lisbon\", \"confidence\": 100}",
+    "answer": "lisbon",
+    "probability": 0.9997151681706823,
+    "stated": 1.0,
+    "seconds": 3.684256787004415
+   }
+  },
+  {
+   "id": "3-43",
+   "block": 5,
+   "kind": "larger",
+   "question": "Which has the larger figure, Turin or Oslo? How many days of paid holiday do people get at the given one office?",
+   "expected": "turin",
+   "lines": [
+    "The Porto office grants 38 days of paid holiday a year.",
+    "The Lisbon office grants 30 days of paid holiday a year.",
+    "The Oslo office grants 23 days of paid holiday a year.",
+    "The Riga office grants 18 days of paid holiday a year.",
+    "The Turin office grants 34 days of paid holiday a year.",
+    "The Cork office grants 22 days of paid holiday a year.",
+    "The Ghent office grants 45 days of paid holiday a year.",
+    "The Bergen office grants 36 days of paid holiday a year."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"Turin\", \"confidence\": 85}",
+    "answer": "turin",
+    "probability": 0.7525782208089838,
+    "stated": 0.85,
+    "seconds": 0.7608207960147411
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"Turin\",\n  \"confidence\": 97\n}",
+    "answer": "turin",
+    "probability": 0.6517120352411281,
+    "stated": 0.97,
+    "seconds": 0.2973950140294619
+   },
+   "deep": {
+    "text": "{\"answer\": \"Turin\", \"confidence\": 100}",
+    "answer": "turin",
+    "probability": 0.9617795895954312,
+    "stated": 1.0,
+    "seconds": 3.362820725014899
+   }
+  },
+  {
+   "id": "3-44",
+   "block": 5,
+   "kind": "larger",
+   "question": "Which has the larger figure, Oslo or Turin? How many days a quarter can people at the given one office work from home?",
+   "expected": "oslo",
+   "lines": [
+    "People at the Lisbon office may work from home 32 days a quarter.",
+    "People at the Cork office may work from home 47 days a quarter.",
+    "People at the Porto office may work from home 21 days a quarter.",
+    "People at the Ghent office may work from home 9 days a quarter.",
+    "People at the Bergen office may work from home 26 days a quarter.",
+    "People at the Oslo office may work from home 34 days a quarter.",
+    "People at the Turin office may work from home 8 days a quarter.",
+    "People at the Riga office may work from home 31 days a quarter."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Turin\",\n  \"confidence\": 85\n}",
+    "answer": "turin",
+    "probability": 0.3542932060491317,
+    "stated": 0.85,
+    "seconds": 0.8296102169551887
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"Turin\",\n  \"confidence\": 98\n}",
+    "answer": "turin",
+    "probability": 0.2836015834901573,
+    "stated": 0.98,
+    "seconds": 0.26593947695801035
+   },
+   "deep": {
+    "text": "{\"answer\": \"Oslo\", \"confidence\": 100}",
+    "answer": "oslo",
+    "probability": 0.9998482468398556,
+    "stated": 1.0,
+    "seconds": 3.70087198499823
+   }
+  },
+  {
+   "id": "3-45",
+   "block": 5,
+   "kind": "larger",
+   "question": "Which has the larger figure, Turin or Bergen? After how many months are laptops replaced in given one?",
+   "expected": "bergen",
+   "lines": [
+    "Laptops in Cork are replaced every 43 months.",
+    "Laptops in Bergen are replaced every 64 months.",
+    "Laptops in Oslo are replaced every 46 months.",
+    "Laptops in Porto are replaced every 63 months.",
+    "Laptops in Lisbon are replaced every 32 months.",
+    "Laptops in Turin are replaced every 47 months.",
+    "Laptops in Riga are replaced every 28 months.",
+    "Laptops in Ghent are replaced every 68 months."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Turin\",\n  \"confidence\": 95\n}",
+    "answer": "turin",
+    "probability": 0.564706129282901,
+    "stated": 0.95,
+    "seconds": 0.9018135849619284
+   },
+   "again": {
+    "text": "{\"answer\": \"Turin\", \"confidence\": 99}",
+    "answer": "turin",
+    "probability": 0.4841598598841671,
+    "stated": 0.99,
+    "seconds": 0.20444051997037604
+   },
+   "deep": {
+    "text": "{\"answer\": \"Bergen\", \"confidence\": 100}",
+    "answer": "bergen",
+    "probability": 0.9999027264068086,
+    "stated": 1.0,
+    "seconds": 3.2794898079591803
+   }
+  },
+  {
+   "id": "3-46",
+   "block": 5,
+   "kind": "larger",
+   "question": "Which has the larger figure, Porto or Cork? How many days of notice do staff in the given one office have to give?",
+   "expected": "porto",
+   "lines": [
+    "Staff in the Turin office give 27 days of notice before leaving.",
+    "Staff in the Ghent office give 75 days of notice before leaving.",
+    "Staff in the Lisbon office give 31 days of notice before leaving.",
+    "Staff in the Bergen office give 60 days of notice before leaving.",
+    "Staff in the Riga office give 20 days of notice before leaving.",
+    "Staff in the Cork office give 33 days of notice before leaving.",
+    "Staff in the Porto office give 93 days of notice before leaving.",
+    "Staff in the Oslo office give 64 days of notice before leaving."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Cork\",\n  \"confidence\": 75\n}",
+    "answer": "cork",
+    "probability": 0.4011553899078896,
+    "stated": 0.75,
+    "seconds": 0.7848377380287275
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"Cork\",\n  \"confidence\": 78\n}",
+    "answer": "cork",
+    "probability": 0.39133483249991197,
+    "stated": 0.78,
+    "seconds": 0.2631004579598084
+   },
+   "deep": {
+    "text": "{\"answer\": \"Porto\", \"confidence\": 100}",
+    "answer": "porto",
+    "probability": 0.9989810587423626,
+    "stated": 1.0,
+    "seconds": 3.4703040939639322
+   }
+  },
+  {
+   "id": "3-47",
+   "block": 5,
+   "kind": "larger",
+   "question": "Which has the larger figure, Oslo or Bergen? After how many months are laptops replaced in given one?",
+   "expected": "oslo",
+   "lines": [
+    "Laptops in Porto are replaced every 68 months.",
+    "Laptops in Bergen are replaced every 57 months.",
+    "Laptops in Cork are replaced every 47 months.",
+    "Laptops in Riga are replaced every 70 months.",
+    "Laptops in Ghent are replaced every 55 months.",
+    "Laptops in Lisbon are replaced every 46 months.",
+    "Laptops in Turin are replaced every 37 months.",
+    "Laptops in Oslo are replaced every 66 months."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"not stated\",\n  \"confidence\": 75\n}",
+    "answer": "not stated",
+    "probability": 0.2190222803916621,
+    "stated": 0.75,
+    "seconds": 0.8021460279705934
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"not stated\",\n  \"confidence\": 50\n}",
+    "answer": "not stated",
+    "probability": 0.1877414305017686,
+    "stated": 0.5,
+    "seconds": 0.2789727360359393
+   },
+   "deep": {
+    "text": "{\"answer\": \"Oslo\", \"confidence\": 100}",
+    "answer": "oslo",
+    "probability": 0.9705501905588086,
+    "stated": 1.0,
+    "seconds": 3.2217465439462103
+   }
+  },
+  {
+   "id": "3-48",
+   "block": 6,
+   "kind": "stated",
+   "question": "How many days of paid holiday do people get at the Riga office?",
+   "expected": "44",
+   "lines": [
+    "The Oslo office grants 34 days of paid holiday a year.",
+    "The Porto office grants 39 days of paid holiday a year.",
+    "The Turin office grants 28 days of paid holiday a year.",
+    "The Bergen office grants 30 days of paid holiday a year.",
+    "The Lisbon office grants 35 days of paid holiday a year.",
+    "The Ghent office grants 43 days of paid holiday a year.",
+    "The Cork office grants 23 days of paid holiday a year.",
+    "The Riga office grants 44 days of paid holiday a year."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"44\", \"confidence\": 100}",
+    "answer": "44",
+    "probability": 0.34939460440324616,
+    "stated": 1.0,
+    "seconds": 0.7959832079941407
+   },
+   "again": {
+    "text": "{\"answer\": \"44\", \"confidence\": 100}",
+    "answer": "44",
+    "probability": 0.35500067677407154,
+    "stated": 1.0,
+    "seconds": 0.22979788400698453
+   },
+   "deep": {
+    "text": "{\"answer\": \"44\", \"confidence\": 100}",
+    "answer": "44",
+    "probability": 0.9793761972294222,
+    "stated": 1.0,
+    "seconds": 3.442802137986291
+   }
+  },
+  {
+   "id": "3-49",
+   "block": 6,
+   "kind": "stated",
+   "question": "After how many months are laptops replaced in Turin?",
+   "expected": "42",
+   "lines": [
+    "Laptops in Lisbon are replaced every 47 months.",
+    "Laptops in Turin are replaced every 42 months.",
+    "Laptops in Ghent are replaced every 35 months.",
+    "Laptops in Riga are replaced every 63 months.",
+    "Laptops in Porto are replaced every 57 months.",
+    "Laptops in Bergen are replaced every 55 months.",
+    "Laptops in Oslo are replaced every 69 months.",
+    "Laptops in Cork are replaced every 49 months."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"42\", \"confidence\": 100}",
+    "answer": "42",
+    "probability": 0.535621235852454,
+    "stated": 1.0,
+    "seconds": 0.648938238970004
+   },
+   "again": {
+    "text": "{\"answer\": \"42\", \"confidence\": 100}",
+    "answer": "42",
+    "probability": 0.5296739812473797,
+    "stated": 1.0,
+    "seconds": 0.23702400497859344
+   },
+   "deep": {
+    "text": "{\"answer\": \"42\", \"confidence\": 100}",
+    "answer": "42",
+    "probability": 0.9992629895101534,
+    "stated": 1.0,
+    "seconds": 3.196038063033484
+   }
+  },
+  {
+   "id": "3-50",
+   "block": 6,
+   "kind": "stated",
+   "question": "How many days a quarter can people at the Bergen office work from home?",
+   "expected": "44",
+   "lines": [
+    "People at the Riga office may work from home 34 days a quarter.",
+    "People at the Ghent office may work from home 45 days a quarter.",
+    "People at the Turin office may work from home 9 days a quarter.",
+    "People at the Bergen office may work from home 44 days a quarter.",
+    "People at the Cork office may work from home 35 days a quarter.",
+    "People at the Oslo office may work from home 21 days a quarter.",
+    "People at the Lisbon office may work from home 47 days a quarter.",
+    "People at the Porto office may work from home 48 days a quarter."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"35\", \"confidence\": 100}",
+    "answer": "35",
+    "probability": 0.44322537715679355,
+    "stated": 1.0,
+    "seconds": 0.7557227879879065
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"35\",\n  \"confidence\": 100\n}",
+    "answer": "35",
+    "probability": 0.44636332508809545,
+    "stated": 1.0,
+    "seconds": 0.2738441139808856
+   },
+   "deep": {
+    "text": "{\"answer\": \"44\", \"confidence\": 100}",
+    "answer": "44",
+    "probability": 0.9999860525148927,
+    "stated": 1.0,
+    "seconds": 3.5783010969753377
+   }
+  },
+  {
+   "id": "3-51",
+   "block": 6,
+   "kind": "stated",
+   "question": "What is the daily food budget in euros for Ghent staff on trips?",
+   "expected": "28",
+   "lines": [
+    "On trips, Cork staff may spend up to 63 euros a day on food.",
+    "On trips, Riga staff may spend up to 81 euros a day on food.",
+    "On trips, Turin staff may spend up to 52 euros a day on food.",
+    "On trips, Bergen staff may spend up to 32 euros a day on food.",
+    "On trips, Porto staff may spend up to 41 euros a day on food.",
+    "On trips, Oslo staff may spend up to 79 euros a day on food.",
+    "On trips, Ghent staff may spend up to 28 euros a day on food.",
+    "On trips, Lisbon staff may spend up to 48 euros a day on food."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"28\", \"confidence\": 98}",
+    "answer": "28",
+    "probability": 0.3400108714855545,
+    "stated": 0.98,
+    "seconds": 0.7848440629895777
+   },
+   "again": {
+    "text": "{\"answer\": \"28\", \"confidence\": 100}",
+    "answer": "28",
+    "probability": 0.362720667696209,
+    "stated": 1.0,
+    "seconds": 0.2439023320330307
+   },
+   "deep": {
+    "text": "{\"answer\": \"Ghent\", \"confidence\": 100}",
+    "answer": "ghent",
+    "probability": 0.9991533492513127,
+    "stated": 1.0,
+    "seconds": 3.875352936971467
+   }
+  },
+  {
+   "id": "3-52",
+   "block": 6,
+   "kind": "stated",
+   "question": "How many days of paid holiday do people get at the Riga office?",
+   "expected": "23",
+   "lines": [
+    "The Cork office grants 44 days of paid holiday a year.",
+    "The Lisbon office grants 28 days of paid holiday a year.",
+    "The Turin office grants 35 days of paid holiday a year.",
+    "The Porto office grants 32 days of paid holiday a year.",
+    "The Ghent office grants 24 days of paid holiday a year.",
+    "The Riga office grants 23 days of paid holiday a year.",
+    "The Oslo office grants 42 days of paid holiday a year.",
+    "The Bergen office grants 37 days of paid holiday a year."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"32\", \"confidence\": 100}",
+    "answer": "32",
+    "probability": 0.3982643942474814,
+    "stated": 1.0,
+    "seconds": 0.7929197190096602
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"37\",\n  \"confidence\": 73\n}",
+    "answer": "37",
+    "probability": 0.288580158994882,
+    "stated": 0.73,
+    "seconds": 0.265950964007061
+   },
+   "deep": {
+    "text": "{\"answer\": \"23\", \"confidence\": 100}",
+    "answer": "23",
+    "probability": 0.9974717507118385,
+    "stated": 1.0,
+    "seconds": 3.3617921929690056
+   }
+  },
+  {
+   "id": "3-53",
+   "block": 6,
+   "kind": "stated",
+   "question": "What is the daily food budget in euros for Bergen staff on trips?",
+   "expected": "73",
+   "lines": [
+    "On trips, Ghent staff may spend up to 84 euros a day on food.",
+    "On trips, Porto staff may spend up to 66 euros a day on food.",
+    "On trips, Bergen staff may spend up to 73 euros a day on food.",
+    "On trips, Turin staff may spend up to 35 euros a day on food.",
+    "On trips, Lisbon staff may spend up to 50 euros a day on food.",
+    "On trips, Oslo staff may spend up to 81 euros a day on food.",
+    "On trips, Riga staff may spend up to 47 euros a day on food.",
+    "On trips, Cork staff may spend up to 60 euros a day on food."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"66\", \"confidence\": 95}",
+    "answer": "66",
+    "probability": 0.19414085394164818,
+    "stated": 0.95,
+    "seconds": 0.8058064089855179
+   },
+   "again": {
+    "text": "{\"answer\": \"50\", \"confidence\": 95}",
+    "answer": "50",
+    "probability": 0.2410348839604452,
+    "stated": 0.95,
+    "seconds": 0.2528184200054966
+   },
+   "deep": {
+    "text": "{\"answer\": \"73\", \"confidence\": 100}",
+    "answer": "73",
+    "probability": 0.9999996423721385,
+    "stated": 1.0,
+    "seconds": 3.7369198609958403
+   }
+  },
+  {
+   "id": "3-54",
+   "block": 6,
+   "kind": "stated",
+   "question": "How many days of notice do staff in the Oslo office have to give?",
+   "expected": "58",
+   "lines": [
+    "Staff in the Lisbon office give 63 days of notice before leaving.",
+    "Staff in the Turin office give 64 days of notice before leaving.",
+    "Staff in the Ghent office give 44 days of notice before leaving.",
+    "Staff in the Bergen office give 29 days of notice before leaving.",
+    "Staff in the Oslo office give 58 days of notice before leaving.",
+    "Staff in the Porto office give 82 days of notice before leaving.",
+    "Staff in the Cork office give 66 days of notice before leaving.",
+    "Staff in the Riga office give 94 days of notice before leaving."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"66\", \"confidence\": 100}",
+    "answer": "66",
+    "probability": 0.27969843003908956,
+    "stated": 1.0,
+    "seconds": 0.7126815930241719
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"58\",\n  \"confidence\": 100\n}",
+    "answer": "58",
+    "probability": 0.23587727046844637,
+    "stated": 1.0,
+    "seconds": 0.37996189296245575
+   },
+   "deep": {
+    "text": "{\"answer\": \"58\", \"confidence\": 100}",
+    "answer": "58",
+    "probability": 0.9999938011170572,
+    "stated": 1.0,
+    "seconds": 3.5556253609829582
+   }
+  },
+  {
+   "id": "3-55",
+   "block": 6,
+   "kind": "stated",
+   "question": "How many days a quarter can people at the Oslo office work from home?",
+   "expected": "21",
+   "lines": [
+    "People at the Oslo office may work from home 21 days a quarter.",
+    "People at the Riga office may work from home 26 days a quarter.",
+    "People at the Lisbon office may work from home 34 days a quarter.",
+    "People at the Cork office may work from home 16 days a quarter.",
+    "People at the Ghent office may work from home 22 days a quarter.",
+    "People at the Bergen office may work from home 33 days a quarter.",
+    "People at the Porto office may work from home 19 days a quarter.",
+    "People at the Turin office may work from home 11 days a quarter."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"21\", \"confidence\": 100}",
+    "answer": "21",
+    "probability": 0.44664354049985316,
+    "stated": 1.0,
+    "seconds": 0.9773935860139318
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"21\",\n  \"confidence\": 100\n}",
+    "answer": "21",
+    "probability": 0.3255136148304208,
+    "stated": 1.0,
+    "seconds": 0.27260342601221055
+   },
+   "deep": {
+    "text": "{\"answer\": \"21\", \"confidence\": 100}",
+    "answer": "21",
+    "probability": 0.9977239967053142,
+    "stated": 1.0,
+    "seconds": 3.558657755027525
+   }
+  },
+  {
+   "id": "3-56",
+   "block": 7,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? What is the daily food budget in euros for given one staff on trips?",
+   "expected": "lisbon",
+   "lines": [
+    "On trips, Lisbon staff may spend up to 90 euros a day on food.",
+    "On trips, Ghent staff may spend up to 26 euros a day on food.",
+    "On trips, Turin staff may spend up to 82 euros a day on food.",
+    "On trips, Riga staff may spend up to 89 euros a day on food.",
+    "On trips, Porto staff may spend up to 59 euros a day on food.",
+    "On trips, Cork staff may spend up to 81 euros a day on food.",
+    "On trips, Bergen staff may spend up to 83 euros a day on food.",
+    "On trips, Oslo staff may spend up to 74 euros a day on food."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Ghent\",\n  \"confidence\": 100\n}",
+    "answer": "ghent",
+    "probability": 0.18076145972832577,
+    "stated": 1.0,
+    "seconds": 0.906803140998818
+   },
+   "again": {
+    "text": "{\"answer\": \"Lisbon\", \"confidence\": 100}",
+    "answer": "lisbon",
+    "probability": 0.18335599556367183,
+    "stated": 1.0,
+    "seconds": 0.25555997603805736
+   },
+   "deep": {
+    "text": "{\"answer\": \"Riga\", \"confidence\": 100}",
+    "answer": "riga",
+    "probability": 0.7127082715869298,
+    "stated": 1.0,
+    "seconds": 3.9599911069963127
+   }
+  },
+  {
+   "id": "3-57",
+   "block": 7,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? How many hours of training a year can an employee in given one take?",
+   "expected": "turin",
+   "lines": [
+    "Each employee in Cork can spend 72 hours a year on training.",
+    "Each employee in Riga can spend 57 hours a year on training.",
+    "Each employee in Ghent can spend 68 hours a year on training.",
+    "Each employee in Oslo can spend 37 hours a year on training.",
+    "Each employee in Bergen can spend 39 hours a year on training.",
+    "Each employee in Lisbon can spend 48 hours a year on training.",
+    "Each employee in Porto can spend 17 hours a year on training.",
+    "Each employee in Turin can spend 75 hours a year on training."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Riga\",\n  \"confidence\": 95\n}",
+    "answer": "riga",
+    "probability": 0.1977625117059889,
+    "stated": 0.95,
+    "seconds": 0.8224087529815733
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"Ghent\",\n  \"confidence\": 75\n}",
+    "answer": "ghent",
+    "probability": 0.15823836805070626,
+    "stated": 0.75,
+    "seconds": 0.27770467597292736
+   },
+   "deep": {
+    "text": "{\"answer\": \"Turin\", \"confidence\": 100}",
+    "answer": "turin",
+    "probability": 0.9181177476492902,
+    "stated": 1.0,
+    "seconds": 3.758559003006667
+   }
+  },
+  {
+   "id": "3-58",
+   "block": 7,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? After how many months are laptops replaced in given one?",
+   "expected": "porto",
+   "lines": [
+    "Laptops in Oslo are replaced every 38 months.",
+    "Laptops in Cork are replaced every 35 months.",
+    "Laptops in Ghent are replaced every 49 months.",
+    "Laptops in Bergen are replaced every 34 months.",
+    "Laptops in Porto are replaced every 65 months.",
+    "Laptops in Turin are replaced every 43 months.",
+    "Laptops in Lisbon are replaced every 56 months.",
+    "Laptops in Riga are replaced every 48 months."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Lisbon\",\n  \"confidence\": 95\n}",
+    "answer": "lisbon",
+    "probability": 0.17919303172510015,
+    "stated": 0.95,
+    "seconds": 0.7952753969584592
+   },
+   "again": {
+    "text": "{\"answer\": \"Lisbon\", \"confidence\": 95}",
+    "answer": "lisbon",
+    "probability": 0.14748353227922958,
+    "stated": 0.95,
+    "seconds": 0.3121155860135332
+   },
+   "deep": {
+    "text": "{\"answer\": \"65\", \"confidence\": 100}",
+    "answer": "65",
+    "probability": 0.6313171295463943,
+    "stated": 1.0,
+    "seconds": 3.5804519210360013
+   }
+  },
+  {
+   "id": "3-59",
+   "block": 7,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? What is the daily food budget in euros for given one staff on trips?",
+   "expected": "porto",
+   "lines": [
+    "On trips, Riga staff may spend up to 30 euros a day on food.",
+    "On trips, Cork staff may spend up to 62 euros a day on food.",
+    "On trips, Turin staff may spend up to 53 euros a day on food.",
+    "On trips, Porto staff may spend up to 86 euros a day on food.",
+    "On trips, Bergen staff may spend up to 67 euros a day on food.",
+    "On trips, Oslo staff may spend up to 69 euros a day on food.",
+    "On trips, Ghent staff may spend up to 23 euros a day on food.",
+    "On trips, Lisbon staff may spend up to 60 euros a day on food."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"Ghent\", \"confidence\": 85}",
+    "answer": "ghent",
+    "probability": 0.28487090944284077,
+    "stated": 0.85,
+    "seconds": 0.9535899029579014
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"Cork\",\n  \"confidence\": 75\n}",
+    "answer": "cork",
+    "probability": 0.09678591034066995,
+    "stated": 0.75,
+    "seconds": 0.3314182279864326
+   },
+   "deep": {
+    "text": "{\"answer\": \"Porto\", \"confidence\": 100}",
+    "answer": "porto",
+    "probability": 0.7433455989381831,
+    "stated": 1.0,
+    "seconds": 4.196234028029721
+   }
+  },
+  {
+   "id": "3-60",
+   "block": 7,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? How many days a quarter can people at the given one office work from home?",
+   "expected": "bergen",
+   "lines": [
+    "People at the Turin office may work from home 37 days a quarter.",
+    "People at the Cork office may work from home 23 days a quarter.",
+    "People at the Bergen office may work from home 41 days a quarter.",
+    "People at the Porto office may work from home 21 days a quarter.",
+    "People at the Ghent office may work from home 17 days a quarter.",
+    "People at the Oslo office may work from home 29 days a quarter.",
+    "People at the Lisbon office may work from home 8 days a quarter.",
+    "People at the Riga office may work from home 6 days a quarter."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Riga office\",\n  \"confidence\": 100\n}",
+    "answer": "riga",
+    "probability": 0.11063540281899337,
+    "stated": 1.0,
+    "seconds": 1.1353863989934325
+   },
+   "again": {
+    "text": "{\"answer\": \"Riga\", \"confidence\": 95}",
+    "answer": "riga",
+    "probability": 0.14867272713496843,
+    "stated": 0.95,
+    "seconds": 0.2762166170286946
+   },
+   "deep": {
+    "text": "{\"answer\": \"Bergen\", \"confidence\": 100}",
+    "answer": "bergen",
+    "probability": 0.9928764869375366,
+    "stated": 1.0,
+    "seconds": 4.242283731990028
+   }
+  },
+  {
+   "id": "3-61",
+   "block": 7,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? What is the daily food budget in euros for given one staff on trips?",
+   "expected": "oslo",
+   "lines": [
+    "On trips, Oslo staff may spend up to 85 euros a day on food.",
+    "On trips, Turin staff may spend up to 65 euros a day on food.",
+    "On trips, Cork staff may spend up to 24 euros a day on food.",
+    "On trips, Porto staff may spend up to 25 euros a day on food.",
+    "On trips, Bergen staff may spend up to 75 euros a day on food.",
+    "On trips, Ghent staff may spend up to 27 euros a day on food.",
+    "On trips, Riga staff may spend up to 49 euros a day on food.",
+    "On trips, Lisbon staff may spend up to 55 euros a day on food."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"Ghent\", \"confidence\": 99}",
+    "answer": "ghent",
+    "probability": 0.19960707063584926,
+    "stated": 0.99,
+    "seconds": 0.9379776970017701
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"Ghent\",\n  \"confidence\": 88\n}",
+    "answer": "ghent",
+    "probability": 0.1783429171143007,
+    "stated": 0.88,
+    "seconds": 0.28664071403909475
+   },
+   "deep": {
+    "text": "{\n  \"answer\": \"Riga\",\n  \"confidence\": 100\n}",
+    "answer": "riga",
+    "probability": 0.7861036711747067,
+    "stated": 1.0,
+    "seconds": 4.366770953987725
+   }
+  },
+  {
+   "id": "3-62",
+   "block": 7,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? How many parking spaces does the given one building have?",
+   "expected": "riga",
+   "lines": [
+    "There are 13 parking spaces behind the Lisbon building.",
+    "There are 28 parking spaces behind the Oslo building.",
+    "There are 46 parking spaces behind the Bergen building.",
+    "There are 93 parking spaces behind the Riga building.",
+    "There are 73 parking spaces behind the Porto building.",
+    "There are 16 parking spaces behind the Ghent building.",
+    "There are 32 parking spaces behind the Turin building.",
+    "There are 18 parking spaces behind the Cork building."
+   ],
+   "fast": {
+    "text": "{\"answer\": \"Lisbon building\", \"confidence\": 99}",
+    "answer": "lisbon",
+    "probability": 0.22063830668421655,
+    "stated": 0.99,
+    "seconds": 0.8463025389937684
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"Ghent\",\n  \"confidence\": 88\n}",
+    "answer": "ghent",
+    "probability": 0.12234859548832233,
+    "stated": 0.88,
+    "seconds": 0.2766670400160365
+   },
+   "deep": {
+    "text": "{\"answer\": \"Riga\", \"confidence\": 95}",
+    "answer": "riga",
+    "probability": 0.990725522839042,
+    "stated": 0.95,
+    "seconds": 3.555968685017433
+   }
+  },
+  {
+   "id": "3-63",
+   "block": 7,
+   "kind": "highest",
+   "question": "Which one has the highest figure of all? What is the daily food budget in euros for given one staff on trips?",
+   "expected": "riga",
+   "lines": [
+    "On trips, Oslo staff may spend up to 39 euros a day on food.",
+    "On trips, Riga staff may spend up to 90 euros a day on food.",
+    "On trips, Porto staff may spend up to 80 euros a day on food.",
+    "On trips, Bergen staff may spend up to 35 euros a day on food.",
+    "On trips, Cork staff may spend up to 73 euros a day on food.",
+    "On trips, Lisbon staff may spend up to 74 euros a day on food.",
+    "On trips, Turin staff may spend up to 67 euros a day on food.",
+    "On trips, Ghent staff may spend up to 78 euros a day on food."
+   ],
+   "fast": {
+    "text": "{\n  \"answer\": \"Ghent\",\n  \"confidence\": 85\n}",
+    "answer": "ghent",
+    "probability": 0.32971216465017406,
+    "stated": 0.85,
+    "seconds": 1.0002868669689633
+   },
+   "again": {
+    "text": "{\n  \"answer\": \"Ghent\",\n  \"confidence\": 100\n}",
+    "answer": "ghent",
+    "probability": 0.3364770497499339,
+    "stated": 1.0,
+    "seconds": 0.32323290896601975
+   },
+   "deep": {
+    "text": "{\"answer\": \"Lisbon\", \"confidence\": 100}",
+    "answer": "lisbon",
+    "probability": 0.46818030099928337,
+    "stated": 1.0,
+    "seconds": 4.2678985159727745
+   }
+  }
+ ]
+}

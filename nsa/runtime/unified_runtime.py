@@ -409,10 +409,11 @@ class UnifiedCognitiveRuntime:
 
             started = self._timer()
             proposal = None
-            disagreement = None
+            disagreement = first = None
             if self.allocator is not None:
-                if self.agreement is not None:
+                if self.agreement is not None or getattr(self.allocator, "asks_fast_first", False):
                     first = await self._propose(self.model, make_context({"depth": Depth.FAST.value, "sample": 0}))
+                if self.agreement is not None:
                     answer = self.agreement(first)
                     if answer is None and self.short_circuit_agreement:
                         disagreement = 1.0
@@ -440,13 +441,14 @@ class UnifiedCognitiveRuntime:
                     disagreement=disagreement,
                     agreed=before.agreed_performance,
                     previous_unsupported=bool(before.decisions) and before.decisions[-1].supported is False,
+                    fast_confidence=first.confidence if first is not None else None,
                 )
                 depth, reason = self.allocator.decide(inputs)
                 depth = Depth(depth)
                 metadata["depth"] = depth.value
                 if depth is Depth.DEEP and self.deep_model is not None:
                     model = self.deep_model
-                elif depth is Depth.FAST and self.agreement is not None:
+                elif depth is Depth.FAST and first is not None:
                     proposal = first
             if proposal is None:
                 proposal = await self._propose(model, make_context({}))

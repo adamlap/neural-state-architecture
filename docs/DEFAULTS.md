@@ -59,7 +59,8 @@ observation. Only models with a `judge` method are used as judges; today that is
 | Part | Evidence | What would change it |
 |---|---|---|
 | Information seeker | Removing it raised the full setup from 54 to 68 of 120 | A version that beats retrieval alone |
-| Fast and deep allocator | No better than random routing (54 and 53 of 120) | A better signal; confidence and surprise are untested |
+| Fast and deep allocator (`AdaptiveDepthAllocator`) | No better than random routing (54 and 53 of 120) | Replaced by the next row |
+| Thinking again when the fast answer was improbable (`ConfidenceAllocator`) | Beats random routing, but always using the deeper model is still more accurate (193 against 145 of 256) | Nothing: it saves time, see below |
 | Agreement check | Removing it: 59 against 54, within noise | A clear gain |
 | Linked retrieval | Finds both memories in 200 of 200 two-step questions worded unlike its design task, against 5. But the 3B model answered only 84 of 120 correctly with it, 81 without (p = 0.70) | More correct answers from a model |
 | Anticipation | 91 against 89 of 120 for retrieval | A gain larger than noise |
@@ -120,11 +121,43 @@ same check cost many correct answers (54 to 32). Most of its unanswered cases ma
 most one lookup, so a retry had little new to go on. The check here is exact and its lookup tool never errs; a looser one will do less. It was not run
 with unlinked retrieval.
 
+## When speed matters: think again only when unsure
+
+```python
+runtime = UnifiedCognitiveRuntime(fast_model, deep_model=deep_model, allocator=ConfidenceAllocator())
+```
+
+The fast model answers first. The deeper one is asked only when that answer had a
+probability below 0.25, taken from its word probabilities (`answer_probability`) and not
+from what the model says about itself. The model must put it in `CognitiveProposal.confidence`.
+
+The limit was chosen on 128 development questions and frozen. On 256 unseen ones
+(Qwen 0.5B, then 3B; seeds 101 to 104; replayed on recorded answers, not run live):
+
+| | Right | Random choice, same share | Deep share | Seconds a question |
+|---|---:|---:|---:|---:|
+| Fast only | 73 | | 0% | 0.7 |
+| **Probability below 0.25** | **145** | 119 (p < 0.001) | 39% | 2.1 |
+| Two fast samples disagree | 142 | 122 (p < 0.001) | 41% | about 2.4 |
+| Recent confidence, averaged | 140 | 123, but no gain in mixed order | 42% | |
+| Surprise, averaged | 167 | 157, but no gain in mixed order | 70% | |
+| Confidence the model states | 76 | 79 | 5% | |
+| Deep only | 193 | | 100% | 3.5 |
+
+- The averages helped only because questions of one kind came in blocks of eight. In
+  shuffled order they gained nothing, and on development questions nothing clear either.
+- Most of the gain is telling kinds of question apart. Within one kind it is small, and
+  on "which is larger" the fast model was often wrong and sure of it.
+- One pair of models and generated questions. The limit depends on the model.
+- Basing surprise on similar past questions was tried on development data and was no
+  better than the plain rule.
+
+(`experiments/cognitive_allocation/effort_signals.py` and `effort_replay.py`)
+
 ## Next: use each part only where it helps
 
 Ideas, not results. Each must beat retrieval alone on fresh cases.
 
 1. Questions whose answer needs every dependency checked: 17 of 30 correct at best.
 2. Seeker: only when memory has no clear match for the question.
-3. Deeper thinking: when confidence falls or surprise rises.
-4. Vector memory: only when the original text is gone.
+3. Vector memory: only when the original text is gone.

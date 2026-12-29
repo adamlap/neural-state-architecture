@@ -52,6 +52,8 @@ _EXPORTS = {
     "AdaptiveDepthAllocator": ("nsa.runtime.allocation", "AdaptiveDepthAllocator"),
     "AllocationInputs": ("nsa.runtime.allocation", "AllocationInputs"),
     "CognitiveAllocator": ("nsa.runtime.allocation", "CognitiveAllocator"),
+    "ConfidenceAllocator": ("nsa.runtime.allocation", "ConfidenceAllocator"),
+    "answer_probability": ("nsa.runtime.allocation", "answer_probability"),
     "DecisionRecord": ("nsa.runtime.allocation", "DecisionRecord"),
     "Depth": ("nsa.runtime.allocation", "Depth"),
     "FixedDepthAllocator": ("nsa.runtime.allocation", "FixedDepthAllocator"),
