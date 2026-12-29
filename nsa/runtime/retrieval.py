@@ -57,9 +57,8 @@ class MemoryRetriever:
     With ``linked``, records naming a rare query word come first, followed by
     records that share another rare word with them (one hop).
 
-    With ``fallback``, return the last ``max_records`` usable records on a weak match: no
-    word that is rare in memory matched, and nothing was similar enough. A question
-    in other words then sees all of memory instead of nothing, or the wrong part.
+    With ``fallback``, return the last ``max_records`` eligible records when
+    neither a distinctive term nor a close embedding matches.
     """
 
     max_records: int = 5
@@ -106,12 +105,14 @@ class MemoryRetriever:
         similarities = None
         if self.embed is not None and usable:
             similarities = self._similarities(text, [record.content for record in usable])
-        ranked = []
+        words = [terms(record.content) for record in usable]
         close = similarities is not None and any(value >= self.min_similarity for value in similarities)
-        if self.fallback and not close and not self._names_something(usable, wanted):
+        frequencies = self._rare_words(words) if self.linked or (self.fallback and not close) else None
+        if self.fallback and not close and frequencies is not None and not (frequencies[1] & wanted):
             return tuple(usable[-self.max_records:])
+        ranked = []
         for index, record in enumerate(usable):
-            shared = len(wanted & terms(record.content))
+            shared = len(wanted & words[index])
             score = float(shared)
             relevant = shared >= self.min_shared_terms
             if similarities is not None:
@@ -122,8 +123,8 @@ class MemoryRetriever:
                 ranked.append(((score, verified, record.confidence, record.created_at), record))
         ranked.sort(key=lambda item: item[0], reverse=True)
         found = [record for _, record in ranked]
-        if self.linked:
-            found = self._follow_links(usable, found, wanted)
+        if self.linked and frequencies is not None:
+            found = self._follow_links(usable, found, wanted, words, *frequencies)
         return tuple(found[: self.max_records])
 
     @staticmethod
@@ -132,14 +133,10 @@ class MemoryRetriever:
         limit = max(2, len(words) // 4)
         return counts, frozenset(word for word, count in counts.items() if count <= limit)
 
-    def _names_something(self, usable: Sequence[MemoryRecord], wanted: frozenset[str]) -> bool:
-        return bool(self._rare_words([terms(record.content) for record in usable])[1] & wanted)
-
     def _follow_links(
-        self, usable: list[MemoryRecord], found: list[MemoryRecord], wanted: frozenset[str]
+        self, usable: list[MemoryRecord], found: list[MemoryRecord], wanted: frozenset[str],
+        words: Sequence[frozenset[str]], counts: Counter, rare: frozenset[str],
     ) -> list[MemoryRecord]:
-        words = [terms(record.content) for record in usable]
-        counts, rare = self._rare_words(words)
         by_record = dict(zip(map(id, usable), words))
         seeds = [record for record in found if by_record[id(record)] & wanted & rare]
         bridges = {word for record in seeds for word in by_record[id(record)]} & rare - wanted

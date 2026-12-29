@@ -37,6 +37,25 @@ def test_ranking_prefers_relevance_then_verification_and_skips_unusable_records(
     assert [item.record_id for item in found] == ["verified", "provisional", "weak"]
 
 
+@pytest.mark.parametrize("linked", [False, True])
+def test_fallback_and_ranking_share_record_tokens(monkeypatch, linked):
+    from nsa.runtime import retrieval
+
+    original = retrieval.terms
+    calls = []
+
+    def counted(text):
+        calls.append(text)
+        return original(text)
+
+    monkeypatch.setattr(retrieval, "terms", counted)
+    memory = tuple(record(str(index), f"service node{index}") for index in range(10))
+    query = "where is node7"
+    found = MemoryRetriever(fallback=True, linked=linked).retrieve(memory, (query,), now=10.0)
+    assert found[0] == memory[7]
+    assert sorted(calls) == sorted([query, *(item.content for item in memory)])
+
+
 def test_linked_retrieval_follows_a_rare_shared_word_only_when_enabled():
     memory = (
         record("link", "checkout service depends on billing service"),
