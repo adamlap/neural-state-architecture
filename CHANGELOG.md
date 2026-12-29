@@ -5,6 +5,11 @@ before 0.6.0 were not documented here; see git history.
 
 ## [Unreleased]
 
+### One prompt for NSA's state
+
+- `render_context(context, instructions, max_tokens=..., count_tokens=...)` writes the runtime's state as a prompt for any text model and holds the whole prompt under the limit.
+- `COPIED_ANSWER`: reply instructions that have the model copy and judge a note before answering. Correct answers on notes in other words rose from 21 to 40 of 60 with Qwen 3B.
+
 ### Smaller checkpoints
 
 - Governed checkpoints store lineage as ranges of records, so they grow in step with the records and not with their square. Nothing is lost. Older checkpoints still open; versions before this one cannot open new ones.

@@ -87,6 +87,45 @@ The optional ceiling sums the token count of each selected record's content.
 It excludes framing, tools, observations and the rest of the request. Oversized
 records are skipped whole so smaller ones can fit. Storage does not change.
 
+## Showing state to a text model
+
+A text model needs NSA's state as a prompt. `render_context` writes it: the memories
+the runtime picked, observations, the current goal, a rejected answer or a changed
+pattern, then the task and your reply instructions. Empty parts are left out.
+
+```python
+from nsa import COPIED_ANSWER, render_context
+
+async def propose(self, context):
+    prompt = render_context(context, COPIED_ANSWER, max_tokens=2000, count_tokens=count_tokens)
+```
+
+- The limit covers the whole prompt. Entries that do not fit are left out whole; if the
+  task and instructions alone do not fit, it raises `ValueError`.
+- Notes are marked verified or unverified only when both kinds are shown.
+- Beliefs, information needs and the averages are not shown, because their effect has not
+  been measured. `LatentTransformersModel` keeps its own way of showing the averages.
+- Everything the runtime shows may be in the prompt. Mind which service receives it.
+
+`COPIED_ANSWER` has the model copy the matching note and judge it before answering. Use
+it when answers are copied from notes. Qwen 3B, held-out cases, rules set beforehand
+(`experiments/cognitive_allocation/shared_context.py`), correct answers:
+
+| | Hand-written prompt | `render_context` | with `COPIED_ANSWER` |
+|---|---:|---:|---:|
+| Service facts (90) | 60 | 61 | 60 |
+| Boat notes in other words, answer there (60) | 15 | 21 | **40** |
+| Boat notes, answer not there (30) | 30 | 30 | 30 |
+| Fault finding with lookups (80) | 56 | 59 | not tried |
+
+- `render_context` does at least as well as the hand-written prompts (171 against 161 of
+  260). The lead may be chance (p = 0.17 on the first 180, 0.66 on fault finding).
+- `COPIED_ANSWER` beats it on notes in other words (p < 0.001), not on service facts, and
+  takes about 1.8 times as long.
+- On development cases it still made up an answer for 2 of 24 questions without one.
+  Copying without judging the note did so for 6. Saying "the notes may use other words"
+  helped on one set and hurt on the next.
+
 ## Off, and why
 
 | Part | Evidence | What would change it |

@@ -19,6 +19,13 @@ def context(memory=(), observations=(), **options):
     )
 
 
+def test_public_instructions_are_the_ones_measured():
+    from experiments.cognitive_allocation.shared_context import CHECK
+    from nsa import COPIED_ANSWER
+
+    assert COPIED_ANSWER == CHECK
+
+
 def test_empty_parts_are_left_out():
     assert render_context(context(), "One number.") == "Question: Which port?\nOne number."
 
