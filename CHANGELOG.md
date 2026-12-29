@@ -5,6 +5,10 @@ before 0.6.0 were not documented here; see git history.
 
 ## [Unreleased]
 
+### Sensory assistant answers from checked log lines
+
+- With models of 3B and up, `ask()` has the model copy the log line it answers from. NSA compares the copy with the log and asks again when that line does not exist. `SensoryAssistant(quote_first=False)` turns it off; `ask()` also returns the line as `quote`.
+
 ### Ready-made evidence check
 
 - `AnswerInResults`: `evidence=AnswerInResults()` rejects answers that no tool result supports. Off by default; meant for answers copied from results, not worked out.

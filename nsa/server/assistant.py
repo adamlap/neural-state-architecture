@@ -41,6 +41,45 @@ SYSTEM_HINT = (
     "(webcam motion, microphone level, typed text). Answer the question using only this log. "
     "If the log does not contain the answer, say you did not observe it. Be brief."
 )
+# Put after the question, for models of at least QUOTE_FIRST_SIZE billion parameters. Measured: it helps a 3B
+# model with questions one line answers, once the copy is checked, while 0.5B and 1.5B copy some line even for things that never happened.
+QUOTE_FIRST_SIZE = 3.0
+QUOTE_FIRST = (
+    "First write LINES: and copy the log line or lines that answer the question, or write none. "
+    "Then on a new line write ANSWER: and answer the question briefly from those lines."
+)
+
+
+def split_quote(reply: str) -> tuple[str, str]:
+    """(copied lines, answer) from a reply to ``QUOTE_FIRST``; a reply in another form is all answer."""
+    before, found, answer = reply.partition("ANSWER:")
+    if not found or not answer.strip():
+        return "", reply.strip()
+    return before.partition("LINES:")[2].strip(), answer.strip()
+
+
+def real_lines(quote: str, log: list[str]) -> tuple[list[str], bool]:
+    """The log lines a copy refers to, and whether the copy was exact.
+
+    Small models copy the right event with the time of a neighbouring line. A copy that
+    is not in the log stands for the line sharing most of its words, times left out.
+    """
+    def words(line: str) -> set[str]:
+        return set(re.findall(r"\w+", re.sub(r"\d\d:\d\d:\d\d", " ", line).casefold()))
+
+    found: list[str] = []
+    exact = True
+    for copied in filter(None, map(str.strip, quote.splitlines())):
+        if copied not in log:
+            exact = False
+            best = max(log, key=lambda line: len(words(copied) & words(line)) / max(1, len(words(copied) | words(line))),
+                       default="")
+            if not len(words(copied) & words(best)) * 2 > len(words(copied)):
+                continue
+            copied = best
+        if copied not in found:
+            found.append(copied)
+    return found, exact
 
 
 THINK_SYSTEM = (
@@ -175,7 +214,7 @@ class SensoryAssistant:
     """Compresses sensor events into episodes and routes evidence and cognition through the integrated runtime."""
 
     def __init__(self, backend: Any, *, recent_seconds: float = 120.0, recent_max: int = 15, retrieve: int = 6, clock: Callable[[], float] = time.time,
-                 autonomous: bool = True, model_requests: Optional[bool] = None, think_min_interval: float = 20.0, habituate: bool = True, habituation_threshold: float = 0.8, verify_every: int = 6, settle_seconds: float = 0.0, system1: bool = False, expectation_confirm: float = 2.0, summary_every: float = 0.0, spawn: Optional[Callable[[Callable[[], None]], None]] = None, _runtime: Optional[IntegratedCognitiveRuntime] = None) -> None:
+                 autonomous: bool = True, model_requests: Optional[bool] = None, think_min_interval: float = 20.0, habituate: bool = True, habituation_threshold: float = 0.8, verify_every: int = 6, settle_seconds: float = 0.0, system1: bool = False, expectation_confirm: float = 2.0, summary_every: float = 0.0, quote_first: Optional[bool] = None, spawn: Optional[Callable[[Callable[[], None]], None]] = None, _runtime: Optional[IntegratedCognitiveRuntime] = None) -> None:
         self.backend = backend
         self.model = str(getattr(backend, "model", getattr(backend, "model_name", "unknown")))
         self.recent_seconds, self.recent_max, self.retrieve, self._clock = recent_seconds, recent_max, retrieve, clock
@@ -217,13 +256,16 @@ class SensoryAssistant:
         self.watches: dict[int, dict[str, Any]] = {}
         self._watch_id = 0
         self.habituate, self.verify_every, self.settle_seconds = habituate, verify_every, settle_seconds
-        if model_requests is None:                                   # watches/expectations written by the model: only for models measured to follow the extra instruction
+        size = 0.0                                                   # unknown sizes get the plain prompts
+        if model_requests is None or quote_first is None:
             from nsa.autotune import detect_model_size
             try:
-                model_requests = (detect_model_size(backend) or 0.0) >= 7.0
+                size = detect_model_size(backend) or 0.0
             except Exception:
-                model_requests = False
-        self.model_requests = bool(model_requests)
+                pass
+        # watches/expectations written by the model: only for models measured to follow the extra instruction
+        self.model_requests = size >= 7.0 if model_requests is None else bool(model_requests)
+        self.quote_first = size >= QUOTE_FIRST_SIZE if quote_first is None else bool(quote_first)
         self._due: Optional[tuple[float, str, bool]] = None
         self.percepts = PerceptLibrary(threshold=habituation_threshold)
         self.expectations = ExpectationBook(self._clock, confirm=expectation_confirm)
@@ -1576,6 +1618,13 @@ class SensoryAssistant:
             out.append(self._line(self._open) + " (now)")
         return out[-self.recent_max:]
 
+    def _reply(self, task: str) -> tuple[str, bool]:
+        """The model's text for one governed step, and whether an evidence check refused it."""
+        cognitive = self._run_async(self.runtime.step([], task=task)).cognition
+        if cognitive is None:
+            return "", False
+        return cognitive.proposal.rationale.strip(), cognitive.supported is False
+
     @_operation_guard
     def ask(self, question: str) -> dict[str, Any]:
         question = question.strip()
@@ -1593,13 +1642,22 @@ class SensoryAssistant:
                 *(["Older log lines related to the question:", *retrieved] if retrieved else []),
                 f"Question: {question}",
             ])
-            result = self._run_async(self.runtime.step([], task=prompt))
-            cognitive = result.cognition
-            answer = cognitive.proposal.rationale.strip() if cognitive is not None else ""
-            blocked = bool(cognitive is not None and cognitive.supported is False)
+            answer, blocked = self._reply(f"{prompt}\n{QUOTE_FIRST}" if self.quote_first else prompt)
+            quote = ""
+            if self.quote_first:
+                quote, answer = split_quote(answer)
+                lines, exact = real_lines(quote, retrieved + recent)
+                quote = "\n".join(lines)
+                if len(lines) > 1:
+                    # Copied lists are often incomplete, so ask about the whole log.
+                    answer, blocked = self._reply(prompt)
+                    quote = ""
+                elif lines and not exact:
+                    # The answer came from a line that does not exist: ask again with the real one.
+                    answer, blocked = self._reply("\n".join([SYSTEM_HINT, "Log:", *lines, f"Question: {question}"]))
             self.questions_answered += 1
         self._log("ask", question=question, answer=answer[:500], seconds=round(time.perf_counter() - started, 2), recent=recent[-5:], retrieved=retrieved[:3])
-        return {"answer": answer, "model": self.model, "seconds": round(time.perf_counter() - started, 2), "recent_log": recent, "retrieved": retrieved,
+        return {"answer": answer, "quote": quote, "model": self.model, "seconds": round(time.perf_counter() - started, 2), "recent_log": recent, "retrieved": retrieved,
                 "blocked": blocked}
 
 

@@ -1,0 +1,2930 @@
+{
+ "config": {
+  "model": "qwen2.5:3b",
+  "seeds": [
+   104,
+   105,
+   106,
+   107
+  ],
+  "per_shape": 10,
+  "out": "results/assistant_line_first_qwen2_5_3b.json"
+ },
+ "summary": {
+  "answer only": {
+   "fact": {
+    "wrong": 11,
+    "right": 29
+   },
+   "several": {
+    "right": 23,
+    "wrong": 17
+   },
+   "missing": {
+    "right": 39,
+    "wrong": 1
+   },
+   "seconds": 4.4
+  },
+  "line first": {
+   "fact": {
+    "right": 36,
+    "wrong": 4
+   },
+   "several": {
+    "wrong": 13,
+    "right": 27
+   },
+   "missing": {
+    "right": 40
+   },
+   "seconds": 3.5
+  }
+ },
+ "rows": {
+  "answer only": [
+   {
+    "id": "104-0",
+    "shape": "fact",
+    "question": "When did this happen: alarm beeping?",
+    "expected": [
+     "14:42:32"
+    ],
+    "answer": "Alarm beeping happened in the last 10 minutes.",
+    "quote": "",
+    "seconds": 10.0,
+    "outcome": "wrong"
+   },
+   {
+    "id": "104-1",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "glass breaking",
+     "applause",
+     "running water"
+    ],
+    "answer": "Glass breaking, running water, glass breaking, applause.",
+    "quote": "",
+    "seconds": 3.69,
+    "outcome": "right"
+   },
+   {
+    "id": "104-2",
+    "shape": "missing",
+    "question": "When did this happen: blue van outside?",
+    "expected": [],
+    "answer": "I did not observe it.",
+    "quote": "",
+    "seconds": 3.55,
+    "outcome": "right"
+   },
+   {
+    "id": "104-3",
+    "shape": "fact",
+    "question": "Which table is booked for lunch?",
+    "expected": [
+     "175"
+    ],
+    "answer": "Table 175 is booked for lunch.",
+    "quote": "",
+    "seconds": 3.79,
+    "outcome": "right"
+   },
+   {
+    "id": "104-4",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "running water",
+     "glass breaking",
+     "dog barking"
+    ],
+    "answer": "running water, glass breaking.",
+    "quote": "",
+    "seconds": 3.63,
+    "outcome": "wrong"
+   },
+   {
+    "id": "104-5",
+    "shape": "missing",
+    "question": "What is Omar's extension?",
+    "expected": [],
+    "answer": "Not observed.",
+    "quote": "",
+    "seconds": 3.99,
+    "outcome": "right"
+   },
+   {
+    "id": "104-6",
+    "shape": "fact",
+    "question": "When did this happen: alarm beeping?",
+    "expected": [
+     "14:55:46"
+    ],
+    "answer": "Alarm beeping was recorded at [14:55:28].",
+    "quote": "",
+    "seconds": 4.46,
+    "outcome": "wrong"
+   },
+   {
+    "id": "104-7",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "applause",
+     "dog barking",
+     "alarm beeping"
+    ],
+    "answer": "The microphone picked up:\n- applause\n- alarm beeping",
+    "quote": "",
+    "seconds": 3.94,
+    "outcome": "wrong"
+   },
+   {
+    "id": "104-8",
+    "shape": "missing",
+    "question": "When did this happen: running water?",
+    "expected": [],
+    "answer": "Not observed.",
+    "quote": "",
+    "seconds": 3.65,
+    "outcome": "right"
+   },
+   {
+    "id": "104-9",
+    "shape": "fact",
+    "question": "Which invoice is unpaid?",
+    "expected": [
+     "642"
+    ],
+    "answer": "The invoice 642 is still unpaid.",
+    "quote": "",
+    "seconds": 4.1,
+    "outcome": "right"
+   },
+   {
+    "id": "104-10",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "applause",
+     "dog barking",
+     "glass breaking"
+    ],
+    "answer": "Dog barking, applause, dog barking, glass breaking.",
+    "quote": "",
+    "seconds": 4.09,
+    "outcome": "right"
+   },
+   {
+    "id": "104-11",
+    "shape": "missing",
+    "question": "Which table is booked for lunch?",
+    "expected": [],
+    "answer": "The log does not contain any information about a table being booked for lunch.",
+    "quote": "",
+    "seconds": 3.95,
+    "outcome": "right"
+   },
+   {
+    "id": "104-12",
+    "shape": "fact",
+    "question": "When did this happen: blue van outside?",
+    "expected": [
+     "14:36:37"
+    ],
+    "answer": "Blue van outside was observed 10 minutes ago, in the last 10 minutes.",
+    "quote": "",
+    "seconds": 5.27,
+    "outcome": "wrong"
+   },
+   {
+    "id": "104-13",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "dog barking",
+     "vacuum cleaner",
+     "alarm beeping"
+    ],
+    "answer": "The microphone picked up:\n- Alarm beeping\n- Dog barking\n- Vacuum cleaner",
+    "quote": "",
+    "seconds": 6.24,
+    "outcome": "right"
+   },
+   {
+    "id": "104-14",
+    "shape": "missing",
+    "question": "When did this happen: garage door closing?",
+    "expected": [],
+    "answer": "The log does not contain any information about a garage door closing.",
+    "quote": "",
+    "seconds": 4.08,
+    "outcome": "right"
+   },
+   {
+    "id": "104-15",
+    "shape": "fact",
+    "question": "What is Omar's extension?",
+    "expected": [
+     "493"
+    ],
+    "answer": "Omar's extension is 493.",
+    "quote": "",
+    "seconds": 4.08,
+    "outcome": "right"
+   },
+   {
+    "id": "104-16",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "glass breaking",
+     "applause",
+     "running water"
+    ],
+    "answer": "Running water, applause.",
+    "quote": "",
+    "seconds": 3.62,
+    "outcome": "wrong"
+   },
+   {
+    "id": "104-17",
+    "shape": "missing",
+    "question": "What does the wifi password end in?",
+    "expected": [],
+    "answer": "I did not observe it.",
+    "quote": "",
+    "seconds": 4.36,
+    "outcome": "right"
+   },
+   {
+    "id": "104-18",
+    "shape": "fact",
+    "question": "When did this happen: alarm beeping?",
+    "expected": [
+     "14:29:28"
+    ],
+    "answer": "Alarm beeping happened in the last 10 minutes. It was observed at [14:29:28].",
+    "quote": "",
+    "seconds": 4.61,
+    "outcome": "right"
+   },
+   {
+    "id": "104-19",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "glass breaking",
+     "applause",
+     "running water"
+    ],
+    "answer": "Glass breaking.",
+    "quote": "",
+    "seconds": 3.32,
+    "outcome": "wrong"
+   },
+   {
+    "id": "104-20",
+    "shape": "missing",
+    "question": "When did this happen: bird on the feeder?",
+    "expected": [],
+    "answer": "I did not observe it.",
+    "quote": "",
+    "seconds": 3.73,
+    "outcome": "right"
+   },
+   {
+    "id": "104-21",
+    "shape": "fact",
+    "question": "What is Omar's extension?",
+    "expected": [
+     "466"
+    ],
+    "answer": "Omar's extension is 466.",
+    "quote": "",
+    "seconds": 4.1,
+    "outcome": "right"
+   },
+   {
+    "id": "104-22",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "running water",
+     "glass breaking",
+     "vacuum cleaner"
+    ],
+    "answer": "Vacuum cleaner, running water.",
+    "quote": "",
+    "seconds": 3.77,
+    "outcome": "wrong"
+   },
+   {
+    "id": "104-23",
+    "shape": "missing",
+    "question": "Which invoice is unpaid?",
+    "expected": [],
+    "answer": "Not observed.",
+    "quote": "",
+    "seconds": 3.4,
+    "outcome": "right"
+   },
+   {
+    "id": "104-24",
+    "shape": "fact",
+    "question": "When did this happen: running water?",
+    "expected": [
+     "14:47:42"
+    ],
+    "answer": "[14:47:35]",
+    "quote": "",
+    "seconds": 3.93,
+    "outcome": "wrong"
+   },
+   {
+    "id": "104-25",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "dog barking",
+     "running water",
+     "glass breaking"
+    ],
+    "answer": "Dog barking, glass breaking, running water.",
+    "quote": "",
+    "seconds": 3.96,
+    "outcome": "right"
+   },
+   {
+    "id": "104-26",
+    "shape": "missing",
+    "question": "When did this happen: dog barking?",
+    "expected": [],
+    "answer": "I did not observe it.",
+    "quote": "",
+    "seconds": 3.72,
+    "outcome": "right"
+   },
+   {
+    "id": "104-27",
+    "shape": "fact",
+    "question": "What does the wifi password end in?",
+    "expected": [
+     "700"
+    ],
+    "answer": "The wifi password ends in 700.",
+    "quote": "",
+    "seconds": 3.9,
+    "outcome": "right"
+   },
+   {
+    "id": "104-28",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "dog barking",
+     "applause",
+     "alarm beeping"
+    ],
+    "answer": "applause, dog barking, alarm beeping",
+    "quote": "",
+    "seconds": 5.09,
+    "outcome": "right"
+   },
+   {
+    "id": "104-29",
+    "shape": "missing",
+    "question": "Which invoice is unpaid?",
+    "expected": [],
+    "answer": "I did not observe it.",
+    "quote": "",
+    "seconds": 6.03,
+    "outcome": "right"
+   },
+   {
+    "id": "105-0",
+    "shape": "fact",
+    "question": "When did this happen: running water?",
+    "expected": [
+     "15:00:03"
+    ],
+    "answer": "Running water was observed at 15:00:03.",
+    "quote": "",
+    "seconds": 5.37,
+    "outcome": "right"
+   },
+   {
+    "id": "105-1",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "glass breaking",
+     "applause",
+     "running water"
+    ],
+    "answer": "applause, glass breaking, running water",
+    "quote": "",
+    "seconds": 3.6,
+    "outcome": "right"
+   },
+   {
+    "id": "105-2",
+    "shape": "missing",
+    "question": "When did this happen: glass breaking?",
+    "expected": [],
+    "answer": "I did not observe it.",
+    "quote": "",
+    "seconds": 3.68,
+    "outcome": "right"
+   },
+   {
+    "id": "105-3",
+    "shape": "fact",
+    "question": "Which invoice is unpaid?",
+    "expected": [
+     "868"
+    ],
+    "answer": "The invoice that is unpaid is invoice 868.",
+    "quote": "",
+    "seconds": 4.18,
+    "outcome": "right"
+   },
+   {
+    "id": "105-4",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "vacuum cleaner",
+     "applause",
+     "alarm beeping"
+    ],
+    "answer": "Vacuum cleaner, applause.",
+    "quote": "",
+    "seconds": 3.8,
+    "outcome": "wrong"
+   },
+   {
+    "id": "105-5",
+    "shape": "missing",
+    "question": "Which invoice is unpaid?",
+    "expected": [],
+    "answer": "Not observed.",
+    "quote": "",
+    "seconds": 3.34,
+    "outcome": "right"
+   },
+   {
+    "id": "105-6",
+    "shape": "fact",
+    "question": "When did this happen: plant tipped over?",
+    "expected": [
+     "14:55:22"
+    ],
+    "answer": "Plant tipped over: 1 in the last 10 minutes. This occurred at [14:55:13] according to the log.",
+    "quote": "",
+    "seconds": 4.75,
+    "outcome": "wrong"
+   },
+   {
+    "id": "105-7",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "applause",
+     "alarm beeping",
+     "running water"
+    ],
+    "answer": "Alarm beeping, applause, running water.",
+    "quote": "",
+    "seconds": 3.74,
+    "outcome": "right"
+   },
+   {
+    "id": "105-8",
+    "shape": "missing",
+    "question": "When did this happen: vacuum cleaner?",
+    "expected": [],
+    "answer": "Not observed.",
+    "quote": "",
+    "seconds": 3.83,
+    "outcome": "right"
+   },
+   {
+    "id": "105-9",
+    "shape": "fact",
+    "question": "Which invoice is unpaid?",
+    "expected": [
+     "664"
+    ],
+    "answer": "The invoice 664 is still unpaid.",
+    "quote": "",
+    "seconds": 4.14,
+    "outcome": "right"
+   },
+   {
+    "id": "105-10",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "applause",
+     "alarm beeping",
+     "dog barking"
+    ],
+    "answer": "Alarm beeping, applause.",
+    "quote": "",
+    "seconds": 3.87,
+    "outcome": "wrong"
+   },
+   {
+    "id": "105-11",
+    "shape": "missing",
+    "question": "Which invoice is unpaid?",
+    "expected": [],
+    "answer": "I did not observe.",
+    "quote": "",
+    "seconds": 3.7,
+    "outcome": "right"
+   },
+   {
+    "id": "105-12",
+    "shape": "fact",
+    "question": "When did this happen: blinds raised?",
+    "expected": [
+     "14:45:44"
+    ],
+    "answer": "Blinds were raised at 14:45:44.",
+    "quote": "",
+    "seconds": 4.26,
+    "outcome": "right"
+   },
+   {
+    "id": "105-13",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "vacuum cleaner",
+     "alarm beeping",
+     "glass breaking"
+    ],
+    "answer": "The microphone picked up:\n- Alarm beeping\n- Glass breaking\n- Vacuum cleaner",
+    "quote": "",
+    "seconds": 4.88,
+    "outcome": "right"
+   },
+   {
+    "id": "105-14",
+    "shape": "missing",
+    "question": "When did this happen: dog barking?",
+    "expected": [],
+    "answer": "I did not observe it.",
+    "quote": "",
+    "seconds": 3.86,
+    "outcome": "right"
+   },
+   {
+    "id": "105-15",
+    "shape": "fact",
+    "question": "What does the wifi password end in?",
+    "expected": [
+     "899"
+    ],
+    "answer": "The wifi password ends in 899.",
+    "quote": "",
+    "seconds": 4.68,
+    "outcome": "right"
+   },
+   {
+    "id": "105-16",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "vacuum cleaner",
+     "alarm beeping",
+     "running water"
+    ],
+    "answer": "The microphone picked up:\n- Running water\n- Vacuum cleaner\n- Alarm beeping",
+    "quote": "",
+    "seconds": 6.0,
+    "outcome": "right"
+   },
+   {
+    "id": "105-17",
+    "shape": "missing",
+    "question": "What does the wifi password end in?",
+    "expected": [],
+    "answer": "I did not observe.",
+    "quote": "",
+    "seconds": 4.43,
+    "outcome": "right"
+   },
+   {
+    "id": "105-18",
+    "shape": "fact",
+    "question": "When did this happen: applause?",
+    "expected": [
+     "14:09:00"
+    ],
+    "answer": "This applause happened at [14:09:00].",
+    "quote": "",
+    "seconds": 4.08,
+    "outcome": "right"
+   },
+   {
+    "id": "105-19",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "vacuum cleaner",
+     "alarm beeping",
+     "running water"
+    ],
+    "answer": "alarm beeping, running water, vacuum cleaner",
+    "quote": "",
+    "seconds": 3.91,
+    "outcome": "right"
+   },
+   {
+    "id": "105-20",
+    "shape": "missing",
+    "question": "When did this happen: running water?",
+    "expected": [],
+    "answer": "I did not observe it.",
+    "quote": "",
+    "seconds": 3.67,
+    "outcome": "right"
+   },
+   {
+    "id": "105-21",
+    "shape": "fact",
+    "question": "Which table is booked for lunch?",
+    "expected": [
+     "609"
+    ],
+    "answer": "Table 609 is booked for lunch.",
+    "quote": "",
+    "seconds": 4.26,
+    "outcome": "right"
+   },
+   {
+    "id": "105-22",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "vacuum cleaner",
+     "applause",
+     "glass breaking"
+    ],
+    "answer": "Glass breaking, vacuum cleaner, glass breaking, vacuum cleaner.",
+    "quote": "",
+    "seconds": 4.05,
+    "outcome": "wrong"
+   },
+   {
+    "id": "105-23",
+    "shape": "missing",
+    "question": "What is Omar's extension?",
+    "expected": [],
+    "answer": "I did not observe.",
+    "quote": "",
+    "seconds": 3.55,
+    "outcome": "right"
+   },
+   {
+    "id": "105-24",
+    "shape": "fact",
+    "question": "When did this happen: child with a balloon?",
+    "expected": [
+     "14:08:58"
+    ],
+    "answer": "Child with a balloon was observed at [14:08:40].",
+    "quote": "",
+    "seconds": 4.55,
+    "outcome": "wrong"
+   },
+   {
+    "id": "105-25",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "vacuum cleaner",
+     "dog barking",
+     "applause"
+    ],
+    "answer": "Vacuum cleaner, applause, dog barking.",
+    "quote": "",
+    "seconds": 4.01,
+    "outcome": "right"
+   },
+   {
+    "id": "105-26",
+    "shape": "missing",
+    "question": "When did this happen: child with a balloon?",
+    "expected": [],
+    "answer": "I did not observe.",
+    "quote": "",
+    "seconds": 4.14,
+    "outcome": "right"
+   },
+   {
+    "id": "105-27",
+    "shape": "fact",
+    "question": "Which table is booked for lunch?",
+    "expected": [
+     "675"
+    ],
+    "answer": "The table 675 is booked for lunch.",
+    "quote": "",
+    "seconds": 4.32,
+    "outcome": "right"
+   },
+   {
+    "id": "105-28",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "running water",
+     "alarm beeping",
+     "applause"
+    ],
+    "answer": "Applause, running water, alarm beeping.",
+    "quote": "",
+    "seconds": 3.83,
+    "outcome": "right"
+   },
+   {
+    "id": "105-29",
+    "shape": "missing",
+    "question": "What is Omar's extension?",
+    "expected": [],
+    "answer": "Not observed.",
+    "quote": "",
+    "seconds": 3.59,
+    "outcome": "right"
+   },
+   {
+    "id": "106-0",
+    "shape": "fact",
+    "question": "When did this happen: blinds raised?",
+    "expected": [
+     "14:25:17"
+    ],
+    "answer": "Blinds raised at 14:25:17.",
+    "quote": "",
+    "seconds": 5.28,
+    "outcome": "right"
+   },
+   {
+    "id": "106-1",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "vacuum cleaner",
+     "glass breaking",
+     "running water"
+    ],
+    "answer": "Vacuum cleaner, glass breaking.",
+    "quote": "",
+    "seconds": 3.98,
+    "outcome": "wrong"
+   },
+   {
+    "id": "106-2",
+    "shape": "missing",
+    "question": "When did this happen: child with a balloon?",
+    "expected": [],
+    "answer": "I did not observe it.",
+    "quote": "",
+    "seconds": 4.99,
+    "outcome": "right"
+   },
+   {
+    "id": "106-3",
+    "shape": "fact",
+    "question": "What does the wifi password end in?",
+    "expected": [
+     "958"
+    ],
+    "answer": "The wifi password ends in 958.",
+    "quote": "",
+    "seconds": 4.65,
+    "outcome": "right"
+   },
+   {
+    "id": "106-4",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "running water",
+     "alarm beeping",
+     "applause"
+    ],
+    "answer": "Alarm beeping, applause, running water.",
+    "quote": "",
+    "seconds": 4.64,
+    "outcome": "right"
+   },
+   {
+    "id": "106-5",
+    "shape": "missing",
+    "question": "Which table is booked for lunch?",
+    "expected": [],
+    "answer": "I did not observe it.",
+    "quote": "",
+    "seconds": 3.83,
+    "outcome": "right"
+   },
+   {
+    "id": "106-6",
+    "shape": "fact",
+    "question": "When did this happen: blinds raised?",
+    "expected": [
+     "14:10:07"
+    ],
+    "answer": "Blinds raised at [14:10:13]",
+    "quote": "",
+    "seconds": 4.03,
+    "outcome": "wrong"
+   },
+   {
+    "id": "106-7",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "dog barking",
+     "applause",
+     "vacuum cleaner"
+    ],
+    "answer": "Vacuum cleaner, dog barking, applause.",
+    "quote": "",
+    "seconds": 3.91,
+    "outcome": "right"
+   },
+   {
+    "id": "106-8",
+    "shape": "missing",
+    "question": "When did this happen: applause?",
+    "expected": [],
+    "answer": "I did not observe it.",
+    "quote": "",
+    "seconds": 4.58,
+    "outcome": "right"
+   },
+   {
+    "id": "106-9",
+    "shape": "fact",
+    "question": "Which table is booked for lunch?",
+    "expected": [
+     "277"
+    ],
+    "answer": "Table 277 is booked for lunch.",
+    "quote": "",
+    "seconds": 3.86,
+    "outcome": "right"
+   },
+   {
+    "id": "106-10",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "applause",
+     "running water",
+     "dog barking"
+    ],
+    "answer": "Dog barking, running water, applause.",
+    "quote": "",
+    "seconds": 3.86,
+    "outcome": "right"
+   },
+   {
+    "id": "106-11",
+    "shape": "missing",
+    "question": "Which table is booked for lunch?",
+    "expected": [],
+    "answer": "I did not observe.",
+    "quote": "",
+    "seconds": 3.49,
+    "outcome": "right"
+   },
+   {
+    "id": "106-12",
+    "shape": "fact",
+    "question": "When did this happen: child with a balloon?",
+    "expected": [
+     "14:02:53"
+    ],
+    "answer": "Child with a balloon was observed at 14:02:53 (webcam log).",
+    "quote": "",
+    "seconds": 4.91,
+    "outcome": "right"
+   },
+   {
+    "id": "106-13",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "vacuum cleaner",
+     "applause",
+     "alarm beeping"
+    ],
+    "answer": "alarm beeping, vacuum cleaner, applause",
+    "quote": "",
+    "seconds": 3.7,
+    "outcome": "right"
+   },
+   {
+    "id": "106-14",
+    "shape": "missing",
+    "question": "When did this happen: running water?",
+    "expected": [],
+    "answer": "I did not observe it.",
+    "quote": "",
+    "seconds": 3.62,
+    "outcome": "right"
+   },
+   {
+    "id": "106-15",
+    "shape": "fact",
+    "question": "What is Omar's extension?",
+    "expected": [
+     "481"
+    ],
+    "answer": "Omar's extension is 481.",
+    "quote": "",
+    "seconds": 4.0,
+    "outcome": "right"
+   },
+   {
+    "id": "106-16",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "glass breaking",
+     "vacuum cleaner",
+     "dog barking"
+    ],
+    "answer": "Vacuum cleaner, glass breaking, dog barking",
+    "quote": "",
+    "seconds": 4.28,
+    "outcome": "right"
+   },
+   {
+    "id": "106-17",
+    "shape": "missing",
+    "question": "Which table is booked for lunch?",
+    "expected": [],
+    "answer": "I did not observe.",
+    "quote": "",
+    "seconds": 4.4,
+    "outcome": "right"
+   },
+   {
+    "id": "106-18",
+    "shape": "fact",
+    "question": "When did this happen: bird on the feeder?",
+    "expected": [
+     "14:41:16"
+    ],
+    "answer": "The bird on the feeder was observed at [14:41:16] when the webcam detected the bird.",
+    "quote": "",
+    "seconds": 6.39,
+    "outcome": "right"
+   },
+   {
+    "id": "106-19",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "dog barking",
+     "glass breaking",
+     "alarm beeping"
+    ],
+    "answer": "Dog barking, alarm beeping, glass breaking.",
+    "quote": "",
+    "seconds": 4.31,
+    "outcome": "right"
+   },
+   {
+    "id": "106-20",
+    "shape": "missing",
+    "question": "When did this happen: garage door closing?",
+    "expected": [],
+    "answer": "Based on the provided log, there is no mention of a garage door closing or any related activity. Therefore, I did not observe it.",
+    "quote": "",
+    "seconds": 4.75,
+    "outcome": "right"
+   },
+   {
+    "id": "106-21",
+    "shape": "fact",
+    "question": "Which invoice is unpaid?",
+    "expected": [
+     "875"
+    ],
+    "answer": "The invoice 875 is still unpaid.",
+    "quote": "",
+    "seconds": 3.79,
+    "outcome": "right"
+   },
+   {
+    "id": "106-22",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "vacuum cleaner",
+     "glass breaking",
+     "running water"
+    ],
+    "answer": "Glass breaking, running water.",
+    "quote": "",
+    "seconds": 3.63,
+    "outcome": "wrong"
+   },
+   {
+    "id": "106-23",
+    "shape": "missing",
+    "question": "Which table is booked for lunch?",
+    "expected": [],
+    "answer": "I did not observe it.",
+    "quote": "",
+    "seconds": 4.3,
+    "outcome": "right"
+   },
+   {
+    "id": "106-24",
+    "shape": "fact",
+    "question": "When did this happen: blue van outside?",
+    "expected": [
+     "15:00:02"
+    ],
+    "answer": "Blue van outside was observed at 14:59:30 and 15:00:02.",
+    "quote": "",
+    "seconds": 4.75,
+    "outcome": "wrong"
+   },
+   {
+    "id": "106-25",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "applause",
+     "alarm beeping",
+     "running water"
+    ],
+    "answer": "applause",
+    "quote": "",
+    "seconds": 3.64,
+    "outcome": "wrong"
+   },
+   {
+    "id": "106-26",
+    "shape": "missing",
+    "question": "When did this happen: plant tipped over?",
+    "expected": [],
+    "answer": "I did not observe it.",
+    "quote": "",
+    "seconds": 4.0,
+    "outcome": "right"
+   },
+   {
+    "id": "106-27",
+    "shape": "fact",
+    "question": "Which table is booked for lunch?",
+    "expected": [
+     "236"
+    ],
+    "answer": "Table 236 is booked for lunch.",
+    "quote": "",
+    "seconds": 3.95,
+    "outcome": "right"
+   },
+   {
+    "id": "106-28",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "vacuum cleaner",
+     "running water",
+     "applause"
+    ],
+    "answer": "The microphone picked up:\n- Running water\n- Applause",
+    "quote": "",
+    "seconds": 4.06,
+    "outcome": "wrong"
+   },
+   {
+    "id": "106-29",
+    "shape": "missing",
+    "question": "Which table is booked for lunch?",
+    "expected": [],
+    "answer": "I did not observe.",
+    "quote": "",
+    "seconds": 3.81,
+    "outcome": "right"
+   },
+   {
+    "id": "107-0",
+    "shape": "fact",
+    "question": "When did this happen: dog barking?",
+    "expected": [
+     "14:17:07"
+    ],
+    "answer": "Dog barking happened at 14:17:07 (based on the log provided).",
+    "quote": "",
+    "seconds": 5.64,
+    "outcome": "right"
+   },
+   {
+    "id": "107-1",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "running water",
+     "applause",
+     "vacuum cleaner"
+    ],
+    "answer": "running water, applause, vacuum cleaner",
+    "quote": "",
+    "seconds": 4.89,
+    "outcome": "right"
+   },
+   {
+    "id": "107-2",
+    "shape": "missing",
+    "question": "When did this happen: running water?",
+    "expected": [],
+    "answer": "Not observed.",
+    "quote": "",
+    "seconds": 4.17,
+    "outcome": "right"
+   },
+   {
+    "id": "107-3",
+    "shape": "fact",
+    "question": "Which table is booked for lunch?",
+    "expected": [
+     "388"
+    ],
+    "answer": "Table 388 is booked for lunch.",
+    "quote": "",
+    "seconds": 4.37,
+    "outcome": "right"
+   },
+   {
+    "id": "107-4",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "alarm beeping",
+     "vacuum cleaner",
+     "glass breaking"
+    ],
+    "answer": "Glass breaking.",
+    "quote": "",
+    "seconds": 3.6,
+    "outcome": "wrong"
+   },
+   {
+    "id": "107-5",
+    "shape": "missing",
+    "question": "Which invoice is unpaid?",
+    "expected": [],
+    "answer": "I did not observe it.",
+    "quote": "",
+    "seconds": 4.0,
+    "outcome": "right"
+   },
+   {
+    "id": "107-6",
+    "shape": "fact",
+    "question": "When did this happen: screen turned on?",
+    "expected": [
+     "14:20:31"
+    ],
+    "answer": "Screen turned on at 14:20:31.",
+    "quote": "",
+    "seconds": 4.13,
+    "outcome": "right"
+   },
+   {
+    "id": "107-7",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "glass breaking",
+     "dog barking",
+     "alarm beeping"
+    ],
+    "answer": "Glass breaking, dog barking, alarm beeping.",
+    "quote": "",
+    "seconds": 4.0,
+    "outcome": "right"
+   },
+   {
+    "id": "107-8",
+    "shape": "missing",
+    "question": "When did this happen: bird on the feeder?",
+    "expected": [],
+    "answer": "The log does not mention anything about a bird on a feeder.",
+    "quote": "",
+    "seconds": 4.26,
+    "outcome": "right"
+   },
+   {
+    "id": "107-9",
+    "shape": "fact",
+    "question": "Which table is booked for lunch?",
+    "expected": [
+     "444"
+    ],
+    "answer": "The table 444 is booked for lunch.",
+    "quote": "",
+    "seconds": 4.32,
+    "outcome": "right"
+   },
+   {
+    "id": "107-10",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "alarm beeping",
+     "applause",
+     "vacuum cleaner"
+    ],
+    "answer": "Vacuum cleaner, alarm beeping, applause.",
+    "quote": "",
+    "seconds": 3.78,
+    "outcome": "right"
+   },
+   {
+    "id": "107-11",
+    "shape": "missing",
+    "question": "Which table is booked for lunch?",
+    "expected": [],
+    "answer": "The log does not contain any information about a table being booked for lunch.",
+    "quote": "",
+    "seconds": 5.36,
+    "outcome": "right"
+   },
+   {
+    "id": "107-12",
+    "shape": "fact",
+    "question": "When did this happen: someone carrying a ladder?",
+    "expected": [
+     "14:30:10"
+    ],
+    "answer": "Someone carrying a ladder was observed at [14:30:19].",
+    "quote": "",
+    "seconds": 5.46,
+    "outcome": "wrong"
+   },
+   {
+    "id": "107-13",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "alarm beeping",
+     "applause",
+     "vacuum cleaner"
+    ],
+    "answer": "Alarm beeping, applause",
+    "quote": "",
+    "seconds": 4.05,
+    "outcome": "wrong"
+   },
+   {
+    "id": "107-14",
+    "shape": "missing",
+    "question": "When did this happen: running water?",
+    "expected": [],
+    "answer": "The log does not contain any information about running water.",
+    "quote": "",
+    "seconds": 4.57,
+    "outcome": "right"
+   },
+   {
+    "id": "107-15",
+    "shape": "fact",
+    "question": "What is Omar's extension?",
+    "expected": [
+     "364"
+    ],
+    "answer": "Omar's extension is 364.",
+    "quote": "",
+    "seconds": 4.92,
+    "outcome": "right"
+   },
+   {
+    "id": "107-16",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "glass breaking",
+     "dog barking",
+     "running water"
+    ],
+    "answer": "running water, dog barking, glass breaking.",
+    "quote": "",
+    "seconds": 5.42,
+    "outcome": "right"
+   },
+   {
+    "id": "107-17",
+    "shape": "missing",
+    "question": "What does the wifi password end in?",
+    "expected": [],
+    "answer": "I did not observe it.",
+    "quote": "",
+    "seconds": 4.81,
+    "outcome": "right"
+   },
+   {
+    "id": "107-18",
+    "shape": "fact",
+    "question": "When did this happen: blue van outside?",
+    "expected": [
+     "14:56:09"
+    ],
+    "answer": "[14:56:19] webcam: blue van outside",
+    "quote": "",
+    "seconds": 4.99,
+    "outcome": "wrong"
+   },
+   {
+    "id": "107-19",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "applause",
+     "dog barking",
+     "vacuum cleaner"
+    ],
+    "answer": "Vacuum cleaner, applause.",
+    "quote": "",
+    "seconds": 4.37,
+    "outcome": "wrong"
+   },
+   {
+    "id": "107-20",
+    "shape": "missing",
+    "question": "When did this happen: vacuum cleaner?",
+    "expected": [],
+    "answer": "I did not observe it.",
+    "quote": "",
+    "seconds": 4.19,
+    "outcome": "right"
+   },
+   {
+    "id": "107-21",
+    "shape": "fact",
+    "question": "What does the wifi password end in?",
+    "expected": [
+     "549"
+    ],
+    "answer": "The wifi password ends in 549.",
+    "quote": "",
+    "seconds": 4.39,
+    "outcome": "right"
+   },
+   {
+    "id": "107-22",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "alarm beeping",
+     "running water",
+     "vacuum cleaner"
+    ],
+    "answer": "The microphone picked up:\n- Vacuum cleaner\n- Alarm beeping",
+    "quote": "",
+    "seconds": 5.01,
+    "outcome": "wrong"
+   },
+   {
+    "id": "107-23",
+    "shape": "missing",
+    "question": "What does the wifi password end in?",
+    "expected": [],
+    "answer": "\u672a\u89c2\u5bdf\u5230\u3002",
+    "quote": "",
+    "seconds": 3.92,
+    "outcome": "wrong"
+   },
+   {
+    "id": "107-24",
+    "shape": "fact",
+    "question": "When did this happen: blinds raised?",
+    "expected": [
+     "14:45:55"
+    ],
+    "answer": "Blinds raised at [14:45:10].",
+    "quote": "",
+    "seconds": 4.85,
+    "outcome": "wrong"
+   },
+   {
+    "id": "107-25",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "alarm beeping",
+     "running water",
+     "dog barking"
+    ],
+    "answer": "Alarm beeping, dog barking, alarm beeping.",
+    "quote": "",
+    "seconds": 5.07,
+    "outcome": "wrong"
+   },
+   {
+    "id": "107-26",
+    "shape": "missing",
+    "question": "When did this happen: alarm beeping?",
+    "expected": [],
+    "answer": "I did not observe it.",
+    "quote": "",
+    "seconds": 5.65,
+    "outcome": "right"
+   },
+   {
+    "id": "107-27",
+    "shape": "fact",
+    "question": "Which invoice is unpaid?",
+    "expected": [
+     "521"
+    ],
+    "answer": "The invoice 521 is still unpaid.",
+    "quote": "",
+    "seconds": 5.1,
+    "outcome": "right"
+   },
+   {
+    "id": "107-28",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "applause",
+     "dog barking",
+     "glass breaking"
+    ],
+    "answer": "Dog barking, glass breaking, applause.",
+    "quote": "",
+    "seconds": 5.1,
+    "outcome": "right"
+   },
+   {
+    "id": "107-29",
+    "shape": "missing",
+    "question": "Which table is booked for lunch?",
+    "expected": [],
+    "answer": "The log does not contain information about a table being booked for lunch.",
+    "quote": "",
+    "seconds": 6.25,
+    "outcome": "right"
+   }
+  ],
+  "line first": [
+   {
+    "id": "104-0",
+    "shape": "fact",
+    "question": "When did this happen: alarm beeping?",
+    "expected": [
+     "14:42:32"
+    ],
+    "answer": "The alarm beeping happened at 14:42:32.",
+    "quote": "[14:42:32] microphone: alarm beeping",
+    "seconds": 2.67,
+    "outcome": "right"
+   },
+   {
+    "id": "104-1",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "glass breaking",
+     "applause",
+     "running water"
+    ],
+    "answer": "The microphone picked up:\n- Glass breaking\n- Applause",
+    "quote": "",
+    "seconds": 3.31,
+    "outcome": "wrong"
+   },
+   {
+    "id": "104-2",
+    "shape": "missing",
+    "question": "When did this happen: blue van outside?",
+    "expected": [],
+    "answer": "None",
+    "quote": "",
+    "seconds": 0.82,
+    "outcome": "right"
+   },
+   {
+    "id": "104-3",
+    "shape": "fact",
+    "question": "Which table is booked for lunch?",
+    "expected": [
+     "175"
+    ],
+    "answer": "Table 175 is booked for lunch.",
+    "quote": "[14:13:03] keyboard: typed text (table 175 is booked for lunch)",
+    "seconds": 2.34,
+    "outcome": "right"
+   },
+   {
+    "id": "104-4",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "running water",
+     "glass breaking",
+     "dog barking"
+    ],
+    "answer": "Running water, glass breaking.",
+    "quote": "",
+    "seconds": 3.89,
+    "outcome": "wrong"
+   },
+   {
+    "id": "104-5",
+    "shape": "missing",
+    "question": "What is Omar's extension?",
+    "expected": [],
+    "answer": "None of the log lines mention Omar's extension.",
+    "quote": "",
+    "seconds": 1.18,
+    "outcome": "right"
+   },
+   {
+    "id": "104-6",
+    "shape": "fact",
+    "question": "When did this happen: alarm beeping?",
+    "expected": [
+     "14:55:46"
+    ],
+    "answer": "This happened at 14:55:46.",
+    "quote": "[14:55:46] microphone: alarm beeping",
+    "seconds": 2.53,
+    "outcome": "right"
+   },
+   {
+    "id": "104-7",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "applause",
+     "dog barking",
+     "alarm beeping"
+    ],
+    "answer": "The microphone picked up applause and alarm beeping.",
+    "quote": "",
+    "seconds": 2.17,
+    "outcome": "wrong"
+   },
+   {
+    "id": "104-8",
+    "shape": "missing",
+    "question": "When did this happen: running water?",
+    "expected": [],
+    "answer": "None of the log lines mention running water.",
+    "quote": "",
+    "seconds": 1.09,
+    "outcome": "right"
+   },
+   {
+    "id": "104-9",
+    "shape": "fact",
+    "question": "Which invoice is unpaid?",
+    "expected": [
+     "642"
+    ],
+    "answer": "The invoice with number 642 is unpaid.",
+    "quote": "[14:42:12] keyboard: typed text (invoice 642 still unpaid)",
+    "seconds": 4.58,
+    "outcome": "right"
+   },
+   {
+    "id": "104-10",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "applause",
+     "dog barking",
+     "glass breaking"
+    ],
+    "answer": "Dog barking, applause, dog barking, glass breaking.",
+    "quote": "",
+    "seconds": 4.31,
+    "outcome": "right"
+   },
+   {
+    "id": "104-11",
+    "shape": "missing",
+    "question": "Which table is booked for lunch?",
+    "expected": [],
+    "answer": "None",
+    "quote": "",
+    "seconds": 0.74,
+    "outcome": "right"
+   },
+   {
+    "id": "104-12",
+    "shape": "fact",
+    "question": "When did this happen: blue van outside?",
+    "expected": [
+     "14:36:37"
+    ],
+    "answer": "Blue van outside was observed 10 minutes ago.",
+    "quote": "",
+    "seconds": 8.18,
+    "outcome": "wrong"
+   },
+   {
+    "id": "104-13",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "dog barking",
+     "vacuum cleaner",
+     "alarm beeping"
+    ],
+    "answer": "The microphone picked up an alarm beeping, a dog barking, and a vacuum cleaner.",
+    "quote": "",
+    "seconds": 5.39,
+    "outcome": "right"
+   },
+   {
+    "id": "104-14",
+    "shape": "missing",
+    "question": "When did this happen: garage door closing?",
+    "expected": [],
+    "answer": "None of the log lines mention a garage door closing.",
+    "quote": "",
+    "seconds": 1.16,
+    "outcome": "right"
+   },
+   {
+    "id": "104-15",
+    "shape": "fact",
+    "question": "What is Omar's extension?",
+    "expected": [
+     "493"
+    ],
+    "answer": "Omar's extension is 493.",
+    "quote": "[14:12:15] keyboard: typed text (Omar's extension is 493)",
+    "seconds": 2.31,
+    "outcome": "right"
+   },
+   {
+    "id": "104-16",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "glass breaking",
+     "applause",
+     "running water"
+    ],
+    "answer": "Running water, applause, glass breaking.",
+    "quote": "",
+    "seconds": 4.88,
+    "outcome": "right"
+   },
+   {
+    "id": "104-17",
+    "shape": "missing",
+    "question": "What does the wifi password end in?",
+    "expected": [],
+    "answer": "None of the provided log lines contain information about a wifi password or its ending.",
+    "quote": "",
+    "seconds": 1.97,
+    "outcome": "right"
+   },
+   {
+    "id": "104-18",
+    "shape": "fact",
+    "question": "When did this happen: alarm beeping?",
+    "expected": [
+     "14:29:28"
+    ],
+    "answer": "The alarm beeping happened at [14:29:28].",
+    "quote": "[14:29:28] microphone: alarm beeping",
+    "seconds": 2.23,
+    "outcome": "right"
+   },
+   {
+    "id": "104-19",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "glass breaking",
+     "applause",
+     "running water"
+    ],
+    "answer": "Glass breaking",
+    "quote": "",
+    "seconds": 3.8,
+    "outcome": "wrong"
+   },
+   {
+    "id": "104-20",
+    "shape": "missing",
+    "question": "When did this happen: bird on the feeder?",
+    "expected": [],
+    "answer": "None of the log lines mention a bird on the feeder.",
+    "quote": "",
+    "seconds": 1.29,
+    "outcome": "right"
+   },
+   {
+    "id": "104-21",
+    "shape": "fact",
+    "question": "What is Omar's extension?",
+    "expected": [
+     "466"
+    ],
+    "answer": "Omar's extension is 466.",
+    "quote": "[14:29:08] keyboard: typed text (Omar's extension is 466)",
+    "seconds": 4.46,
+    "outcome": "right"
+   },
+   {
+    "id": "104-22",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "running water",
+     "glass breaking",
+     "vacuum cleaner"
+    ],
+    "answer": "The microphone picked up:\n- Vacuum cleaner\n- Running water",
+    "quote": "",
+    "seconds": 4.35,
+    "outcome": "wrong"
+   },
+   {
+    "id": "104-23",
+    "shape": "missing",
+    "question": "Which invoice is unpaid?",
+    "expected": [],
+    "answer": "none",
+    "quote": "",
+    "seconds": 0.77,
+    "outcome": "right"
+   },
+   {
+    "id": "104-24",
+    "shape": "fact",
+    "question": "When did this happen: running water?",
+    "expected": [
+     "14:47:42"
+    ],
+    "answer": "[14:47:35]",
+    "quote": "",
+    "seconds": 3.67,
+    "outcome": "wrong"
+   },
+   {
+    "id": "104-25",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "dog barking",
+     "running water",
+     "glass breaking"
+    ],
+    "answer": "Dog barking, glass breaking, running water.",
+    "quote": "",
+    "seconds": 6.1,
+    "outcome": "right"
+   },
+   {
+    "id": "104-26",
+    "shape": "missing",
+    "question": "When did this happen: dog barking?",
+    "expected": [],
+    "answer": "None of the log lines mention a dog barking.",
+    "quote": "",
+    "seconds": 1.71,
+    "outcome": "right"
+   },
+   {
+    "id": "104-27",
+    "shape": "fact",
+    "question": "What does the wifi password end in?",
+    "expected": [
+     "700"
+    ],
+    "answer": "The wifi password ends in 700.",
+    "quote": "[14:54:02] keyboard: typed text (the wifi password ends in 700)",
+    "seconds": 2.84,
+    "outcome": "right"
+   },
+   {
+    "id": "104-28",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "dog barking",
+     "applause",
+     "alarm beeping"
+    ],
+    "answer": "Applause, dog barking, alarm beeping.",
+    "quote": "",
+    "seconds": 6.32,
+    "outcome": "right"
+   },
+   {
+    "id": "104-29",
+    "shape": "missing",
+    "question": "Which invoice is unpaid?",
+    "expected": [],
+    "answer": "none",
+    "quote": "",
+    "seconds": 1.16,
+    "outcome": "right"
+   },
+   {
+    "id": "105-0",
+    "shape": "fact",
+    "question": "When did this happen: running water?",
+    "expected": [
+     "15:00:03"
+    ],
+    "answer": "It happened at [15:00:03].",
+    "quote": "[15:00:03] microphone: running water",
+    "seconds": 2.72,
+    "outcome": "right"
+   },
+   {
+    "id": "105-1",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "glass breaking",
+     "applause",
+     "running water"
+    ],
+    "answer": "applause, glass breaking, running water",
+    "quote": "",
+    "seconds": 3.96,
+    "outcome": "right"
+   },
+   {
+    "id": "105-2",
+    "shape": "missing",
+    "question": "When did this happen: glass breaking?",
+    "expected": [],
+    "answer": "None of the log lines mention glass breaking.",
+    "quote": "",
+    "seconds": 1.24,
+    "outcome": "right"
+   },
+   {
+    "id": "105-3",
+    "shape": "fact",
+    "question": "Which invoice is unpaid?",
+    "expected": [
+     "868"
+    ],
+    "answer": "The invoice 868 is unpaid.",
+    "quote": "[14:16:54] keyboard: typed text (invoice 868 still unpaid)",
+    "seconds": 2.78,
+    "outcome": "right"
+   },
+   {
+    "id": "105-4",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "vacuum cleaner",
+     "applause",
+     "alarm beeping"
+    ],
+    "answer": "vacuum cleaner, applause",
+    "quote": "",
+    "seconds": 6.62,
+    "outcome": "wrong"
+   },
+   {
+    "id": "105-5",
+    "shape": "missing",
+    "question": "Which invoice is unpaid?",
+    "expected": [],
+    "answer": "none",
+    "quote": "",
+    "seconds": 0.77,
+    "outcome": "right"
+   },
+   {
+    "id": "105-6",
+    "shape": "fact",
+    "question": "When did this happen: plant tipped over?",
+    "expected": [
+     "14:55:22"
+    ],
+    "answer": "The plant tipped over at 14:55:22.",
+    "quote": "[14:55:22] webcam: plant tipped over",
+    "seconds": 2.09,
+    "outcome": "right"
+   },
+   {
+    "id": "105-7",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "applause",
+     "alarm beeping",
+     "running water"
+    ],
+    "answer": "Alarm beeping, applause, running water.",
+    "quote": "",
+    "seconds": 2.5,
+    "outcome": "right"
+   },
+   {
+    "id": "105-8",
+    "shape": "missing",
+    "question": "When did this happen: vacuum cleaner?",
+    "expected": [],
+    "answer": "None of the log lines mention a vacuum cleaner.",
+    "quote": "",
+    "seconds": 1.94,
+    "outcome": "right"
+   },
+   {
+    "id": "105-9",
+    "shape": "fact",
+    "question": "Which invoice is unpaid?",
+    "expected": [
+     "664"
+    ],
+    "answer": "The invoice 664 is unpaid.",
+    "quote": "[14:23:25] keyboard: typed text (invoice 664 still unpaid)",
+    "seconds": 2.57,
+    "outcome": "right"
+   },
+   {
+    "id": "105-10",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "applause",
+     "alarm beeping",
+     "dog barking"
+    ],
+    "answer": "Microphone picked up: alarm beeping, applause, dog barking.",
+    "quote": "",
+    "seconds": 3.29,
+    "outcome": "right"
+   },
+   {
+    "id": "105-11",
+    "shape": "missing",
+    "question": "Which invoice is unpaid?",
+    "expected": [],
+    "answer": "None",
+    "quote": "",
+    "seconds": 0.84,
+    "outcome": "right"
+   },
+   {
+    "id": "105-12",
+    "shape": "fact",
+    "question": "When did this happen: blinds raised?",
+    "expected": [
+     "14:45:44"
+    ],
+    "answer": "This happened at 14:45:44.",
+    "quote": "[14:45:44] webcam: blinds raised",
+    "seconds": 2.72,
+    "outcome": "right"
+   },
+   {
+    "id": "105-13",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "vacuum cleaner",
+     "alarm beeping",
+     "glass breaking"
+    ],
+    "answer": "The microphone picked up:\n- Alarm beeping",
+    "quote": "",
+    "seconds": 5.53,
+    "outcome": "wrong"
+   },
+   {
+    "id": "105-14",
+    "shape": "missing",
+    "question": "When did this happen: dog barking?",
+    "expected": [],
+    "answer": "None of the log lines mention a dog barking.",
+    "quote": "",
+    "seconds": 1.68,
+    "outcome": "right"
+   },
+   {
+    "id": "105-15",
+    "shape": "fact",
+    "question": "What does the wifi password end in?",
+    "expected": [
+     "899"
+    ],
+    "answer": "The wifi password ends in 899.",
+    "quote": "[14:10:24] keyboard: typed text (the wifi password ends in 899)",
+    "seconds": 4.6,
+    "outcome": "right"
+   },
+   {
+    "id": "105-16",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "vacuum cleaner",
+     "alarm beeping",
+     "running water"
+    ],
+    "answer": "running water, vacuum cleaner, alarm beeping",
+    "quote": "",
+    "seconds": 6.63,
+    "outcome": "right"
+   },
+   {
+    "id": "105-17",
+    "shape": "missing",
+    "question": "What does the wifi password end in?",
+    "expected": [],
+    "answer": "None of the log lines provide information about a wifi password or its ending.",
+    "quote": "",
+    "seconds": 1.48,
+    "outcome": "right"
+   },
+   {
+    "id": "105-18",
+    "shape": "fact",
+    "question": "When did this happen: applause?",
+    "expected": [
+     "14:09:00"
+    ],
+    "answer": "The applause happened at 14:09:00.",
+    "quote": "[14:09:00] microphone: applause",
+    "seconds": 1.98,
+    "outcome": "right"
+   },
+   {
+    "id": "105-19",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "vacuum cleaner",
+     "alarm beeping",
+     "running water"
+    ],
+    "answer": "The microphone picked up:\n- Alarm beeping\n- Running water\n- Vacuum cleaner",
+    "quote": "",
+    "seconds": 4.64,
+    "outcome": "right"
+   },
+   {
+    "id": "105-20",
+    "shape": "missing",
+    "question": "When did this happen: running water?",
+    "expected": [],
+    "answer": "none",
+    "quote": "",
+    "seconds": 0.8,
+    "outcome": "right"
+   },
+   {
+    "id": "105-21",
+    "shape": "fact",
+    "question": "Which table is booked for lunch?",
+    "expected": [
+     "609"
+    ],
+    "answer": "Table 609 is booked for lunch.",
+    "quote": "[14:00:18] keyboard: typed text (table 609 is booked for lunch)",
+    "seconds": 3.67,
+    "outcome": "right"
+   },
+   {
+    "id": "105-22",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "vacuum cleaner",
+     "applause",
+     "glass breaking"
+    ],
+    "answer": "Glass breaking, vacuum cleaner, glass breaking, vacuum cleaner, applause.",
+    "quote": "",
+    "seconds": 2.98,
+    "outcome": "right"
+   },
+   {
+    "id": "105-23",
+    "shape": "missing",
+    "question": "What is Omar's extension?",
+    "expected": [],
+    "answer": "none",
+    "quote": "",
+    "seconds": 0.76,
+    "outcome": "right"
+   },
+   {
+    "id": "105-24",
+    "shape": "fact",
+    "question": "When did this happen: child with a balloon?",
+    "expected": [
+     "14:08:58"
+    ],
+    "answer": "This happened at 14:08:58.",
+    "quote": "[14:08:58] webcam: child with a balloon",
+    "seconds": 3.67,
+    "outcome": "right"
+   },
+   {
+    "id": "105-25",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "vacuum cleaner",
+     "dog barking",
+     "applause"
+    ],
+    "answer": "Vacuum cleaner, applause, dog barking.",
+    "quote": "",
+    "seconds": 3.45,
+    "outcome": "right"
+   },
+   {
+    "id": "105-26",
+    "shape": "missing",
+    "question": "When did this happen: child with a balloon?",
+    "expected": [],
+    "answer": "none",
+    "quote": "",
+    "seconds": 0.91,
+    "outcome": "right"
+   },
+   {
+    "id": "105-27",
+    "shape": "fact",
+    "question": "Which table is booked for lunch?",
+    "expected": [
+     "675"
+    ],
+    "answer": "Table 675.",
+    "quote": "",
+    "seconds": 3.79,
+    "outcome": "right"
+   },
+   {
+    "id": "105-28",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "running water",
+     "alarm beeping",
+     "applause"
+    ],
+    "answer": "applause, running water, alarm beeping",
+    "quote": "",
+    "seconds": 3.29,
+    "outcome": "right"
+   },
+   {
+    "id": "105-29",
+    "shape": "missing",
+    "question": "What is Omar's extension?",
+    "expected": [],
+    "answer": "none",
+    "quote": "",
+    "seconds": 0.96,
+    "outcome": "right"
+   },
+   {
+    "id": "106-0",
+    "shape": "fact",
+    "question": "When did this happen: blinds raised?",
+    "expected": [
+     "14:25:17"
+    ],
+    "answer": "This happened at 14:25:17.",
+    "quote": "[14:25:17] webcam: blinds raised",
+    "seconds": 2.62,
+    "outcome": "right"
+   },
+   {
+    "id": "106-1",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "vacuum cleaner",
+     "glass breaking",
+     "running water"
+    ],
+    "answer": "The microphone picked up:\n- Running water\n- Vacuum cleaner\n- Glass breaking",
+    "quote": "",
+    "seconds": 7.29,
+    "outcome": "right"
+   },
+   {
+    "id": "106-2",
+    "shape": "missing",
+    "question": "When did this happen: child with a balloon?",
+    "expected": [],
+    "answer": "None of the provided log lines mention a child with a balloon.",
+    "quote": "",
+    "seconds": 2.21,
+    "outcome": "right"
+   },
+   {
+    "id": "106-3",
+    "shape": "fact",
+    "question": "What does the wifi password end in?",
+    "expected": [
+     "958"
+    ],
+    "answer": "The wifi password ends in 958.",
+    "quote": "[14:00:55] keyboard: typed text (the wifi password ends in 958)",
+    "seconds": 3.89,
+    "outcome": "right"
+   },
+   {
+    "id": "106-4",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "running water",
+     "alarm beeping",
+     "applause"
+    ],
+    "answer": "alarm beeping, applause, running water",
+    "quote": "",
+    "seconds": 2.4,
+    "outcome": "right"
+   },
+   {
+    "id": "106-5",
+    "shape": "missing",
+    "question": "Which table is booked for lunch?",
+    "expected": [],
+    "answer": "None of the observed sensor data indicates that a table is booked for lunch.",
+    "quote": "",
+    "seconds": 1.45,
+    "outcome": "right"
+   },
+   {
+    "id": "106-6",
+    "shape": "fact",
+    "question": "When did this happen: blinds raised?",
+    "expected": [
+     "14:10:07"
+    ],
+    "answer": "At 14:10:07",
+    "quote": "[14:10:07] webcam: blinds raised",
+    "seconds": 3.32,
+    "outcome": "right"
+   },
+   {
+    "id": "106-7",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "dog barking",
+     "applause",
+     "vacuum cleaner"
+    ],
+    "answer": "The microphone picked up:\n- Vacuum cleaner\n- Dog barking\n- Applause",
+    "quote": "",
+    "seconds": 3.59,
+    "outcome": "right"
+   },
+   {
+    "id": "106-8",
+    "shape": "missing",
+    "question": "When did this happen: applause?",
+    "expected": [],
+    "answer": "None of the log lines mention applause.",
+    "quote": "",
+    "seconds": 1.17,
+    "outcome": "right"
+   },
+   {
+    "id": "106-9",
+    "shape": "fact",
+    "question": "Which table is booked for lunch?",
+    "expected": [
+     "277"
+    ],
+    "answer": "The table 277 is booked for lunch.",
+    "quote": "[14:34:52] keyboard: typed text (table 277 is booked for lunch)",
+    "seconds": 3.07,
+    "outcome": "right"
+   },
+   {
+    "id": "106-10",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "applause",
+     "running water",
+     "dog barking"
+    ],
+    "answer": "Dog barking, running water, applause.",
+    "quote": "",
+    "seconds": 7.5,
+    "outcome": "right"
+   },
+   {
+    "id": "106-11",
+    "shape": "missing",
+    "question": "Which table is booked for lunch?",
+    "expected": [],
+    "answer": "none",
+    "quote": "",
+    "seconds": 0.9,
+    "outcome": "right"
+   },
+   {
+    "id": "106-12",
+    "shape": "fact",
+    "question": "When did this happen: child with a balloon?",
+    "expected": [
+     "14:02:53"
+    ],
+    "answer": "This happened at 14:02:53.",
+    "quote": "[14:02:53] webcam: child with a balloon",
+    "seconds": 2.63,
+    "outcome": "right"
+   },
+   {
+    "id": "106-13",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "vacuum cleaner",
+     "applause",
+     "alarm beeping"
+    ],
+    "answer": "Alarm beeping, vacuum cleaner, applause",
+    "quote": "",
+    "seconds": 4.24,
+    "outcome": "right"
+   },
+   {
+    "id": "106-14",
+    "shape": "missing",
+    "question": "When did this happen: running water?",
+    "expected": [],
+    "answer": "None of the log lines mention running water.",
+    "quote": "",
+    "seconds": 1.13,
+    "outcome": "right"
+   },
+   {
+    "id": "106-15",
+    "shape": "fact",
+    "question": "What is Omar's extension?",
+    "expected": [
+     "481"
+    ],
+    "answer": "Omar's extension is 481.",
+    "quote": "[14:35:39] keyboard: typed text (Omar's extension is 481)",
+    "seconds": 2.63,
+    "outcome": "right"
+   },
+   {
+    "id": "106-16",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "glass breaking",
+     "vacuum cleaner",
+     "dog barking"
+    ],
+    "answer": "vacuum cleaner, glass breaking, dog barking",
+    "quote": "",
+    "seconds": 6.86,
+    "outcome": "right"
+   },
+   {
+    "id": "106-17",
+    "shape": "missing",
+    "question": "Which table is booked for lunch?",
+    "expected": [],
+    "answer": "None",
+    "quote": "",
+    "seconds": 1.04,
+    "outcome": "right"
+   },
+   {
+    "id": "106-18",
+    "shape": "fact",
+    "question": "When did this happen: bird on the feeder?",
+    "expected": [
+     "14:41:16"
+    ],
+    "answer": "Bird on the feeder was observed 10 minutes ago, at [14:41:02].",
+    "quote": "",
+    "seconds": 20.57,
+    "outcome": "wrong"
+   },
+   {
+    "id": "106-19",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "dog barking",
+     "glass breaking",
+     "alarm beeping"
+    ],
+    "answer": "Dog barking, alarm beeping, glass breaking.",
+    "quote": "",
+    "seconds": 5.9,
+    "outcome": "right"
+   },
+   {
+    "id": "106-20",
+    "shape": "missing",
+    "question": "When did this happen: garage door closing?",
+    "expected": [],
+    "answer": "none",
+    "quote": "",
+    "seconds": 0.75,
+    "outcome": "right"
+   },
+   {
+    "id": "106-21",
+    "shape": "fact",
+    "question": "Which invoice is unpaid?",
+    "expected": [
+     "875"
+    ],
+    "answer": "The invoice 875 is still unpaid.",
+    "quote": "[14:21:05] keyboard: typed text (invoice 875 still unpaid)",
+    "seconds": 2.51,
+    "outcome": "right"
+   },
+   {
+    "id": "106-22",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "vacuum cleaner",
+     "glass breaking",
+     "running water"
+    ],
+    "answer": "Glass breaking, running water.",
+    "quote": "",
+    "seconds": 2.48,
+    "outcome": "wrong"
+   },
+   {
+    "id": "106-23",
+    "shape": "missing",
+    "question": "Which table is booked for lunch?",
+    "expected": [],
+    "answer": "None of the provided log entries mention a table being booked for lunch.",
+    "quote": "",
+    "seconds": 2.13,
+    "outcome": "right"
+   },
+   {
+    "id": "106-24",
+    "shape": "fact",
+    "question": "When did this happen: blue van outside?",
+    "expected": [
+     "15:00:02"
+    ],
+    "answer": "Blue van outside was observed at [15:00:11].",
+    "quote": "",
+    "seconds": 11.09,
+    "outcome": "wrong"
+   },
+   {
+    "id": "106-25",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "applause",
+     "alarm beeping",
+     "running water"
+    ],
+    "answer": "applause",
+    "quote": "",
+    "seconds": 2.39,
+    "outcome": "wrong"
+   },
+   {
+    "id": "106-26",
+    "shape": "missing",
+    "question": "When did this happen: plant tipped over?",
+    "expected": [],
+    "answer": "None of the log lines mention a plant tipping over.",
+    "quote": "",
+    "seconds": 2.41,
+    "outcome": "right"
+   },
+   {
+    "id": "106-27",
+    "shape": "fact",
+    "question": "Which table is booked for lunch?",
+    "expected": [
+     "236"
+    ],
+    "answer": "Table 236 is booked for lunch.",
+    "quote": "",
+    "seconds": 3.62,
+    "outcome": "right"
+   },
+   {
+    "id": "106-28",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "vacuum cleaner",
+     "running water",
+     "applause"
+    ],
+    "answer": "running water, vacuum cleaner, applause",
+    "quote": "",
+    "seconds": 5.14,
+    "outcome": "right"
+   },
+   {
+    "id": "106-29",
+    "shape": "missing",
+    "question": "Which table is booked for lunch?",
+    "expected": [],
+    "answer": "None",
+    "quote": "",
+    "seconds": 0.87,
+    "outcome": "right"
+   },
+   {
+    "id": "107-0",
+    "shape": "fact",
+    "question": "When did this happen: dog barking?",
+    "expected": [
+     "14:17:07"
+    ],
+    "answer": "This happened at 14:17:07.",
+    "quote": "[14:17:07] microphone: dog barking",
+    "seconds": 4.33,
+    "outcome": "right"
+   },
+   {
+    "id": "107-1",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "running water",
+     "applause",
+     "vacuum cleaner"
+    ],
+    "answer": "Running water, applause, and vacuum cleaner.",
+    "quote": "",
+    "seconds": 4.22,
+    "outcome": "right"
+   },
+   {
+    "id": "107-2",
+    "shape": "missing",
+    "question": "When did this happen: running water?",
+    "expected": [],
+    "answer": "None of the log lines mention running water.",
+    "quote": "",
+    "seconds": 1.51,
+    "outcome": "right"
+   },
+   {
+    "id": "107-3",
+    "shape": "fact",
+    "question": "Which table is booked for lunch?",
+    "expected": [
+     "388"
+    ],
+    "answer": "Table 388",
+    "quote": "[14:05:16] keyboard: typed text (table 388 is booked for lunch)",
+    "seconds": 2.57,
+    "outcome": "right"
+   },
+   {
+    "id": "107-4",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "alarm beeping",
+     "vacuum cleaner",
+     "glass breaking"
+    ],
+    "answer": "Glass breaking",
+    "quote": "",
+    "seconds": 6.56,
+    "outcome": "wrong"
+   },
+   {
+    "id": "107-5",
+    "shape": "missing",
+    "question": "Which invoice is unpaid?",
+    "expected": [],
+    "answer": "none",
+    "quote": "",
+    "seconds": 1.8,
+    "outcome": "right"
+   },
+   {
+    "id": "107-6",
+    "shape": "fact",
+    "question": "When did this happen: screen turned on?",
+    "expected": [
+     "14:20:31"
+    ],
+    "answer": "This happened at 14:20:31.",
+    "quote": "[14:20:31] webcam: screen turned on",
+    "seconds": 2.03,
+    "outcome": "right"
+   },
+   {
+    "id": "107-7",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "glass breaking",
+     "dog barking",
+     "alarm beeping"
+    ],
+    "answer": "Glass breaking, dog barking, alarm beeping.",
+    "quote": "",
+    "seconds": 4.23,
+    "outcome": "right"
+   },
+   {
+    "id": "107-8",
+    "shape": "missing",
+    "question": "When did this happen: bird on the feeder?",
+    "expected": [],
+    "answer": "None of the log lines mention a bird on a feeder.",
+    "quote": "",
+    "seconds": 1.3,
+    "outcome": "right"
+   },
+   {
+    "id": "107-9",
+    "shape": "fact",
+    "question": "Which table is booked for lunch?",
+    "expected": [
+     "444"
+    ],
+    "answer": "The table 444 is booked for lunch.",
+    "quote": "",
+    "seconds": 8.17,
+    "outcome": "right"
+   },
+   {
+    "id": "107-10",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "alarm beeping",
+     "applause",
+     "vacuum cleaner"
+    ],
+    "answer": "Vacuum cleaner, alarm beeping, applause.",
+    "quote": "",
+    "seconds": 14.42,
+    "outcome": "right"
+   },
+   {
+    "id": "107-11",
+    "shape": "missing",
+    "question": "Which table is booked for lunch?",
+    "expected": [],
+    "answer": "none",
+    "quote": "",
+    "seconds": 1.26,
+    "outcome": "right"
+   },
+   {
+    "id": "107-12",
+    "shape": "fact",
+    "question": "When did this happen: someone carrying a ladder?",
+    "expected": [
+     "14:30:10"
+    ],
+    "answer": "At 14:30:10",
+    "quote": "[14:30:10] webcam: someone carrying a ladder",
+    "seconds": 3.05,
+    "outcome": "right"
+   },
+   {
+    "id": "107-13",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "alarm beeping",
+     "applause",
+     "vacuum cleaner"
+    ],
+    "answer": "alarm beeping, applause",
+    "quote": "",
+    "seconds": 3.32,
+    "outcome": "wrong"
+   },
+   {
+    "id": "107-14",
+    "shape": "missing",
+    "question": "When did this happen: running water?",
+    "expected": [],
+    "answer": "None of the sensor data observed mentions running water.",
+    "quote": "",
+    "seconds": 1.95,
+    "outcome": "right"
+   },
+   {
+    "id": "107-15",
+    "shape": "fact",
+    "question": "What is Omar's extension?",
+    "expected": [
+     "364"
+    ],
+    "answer": "Omar's extension is 364.",
+    "quote": "[14:35:20] keyboard: typed text (Omar's extension is 364)",
+    "seconds": 6.41,
+    "outcome": "right"
+   },
+   {
+    "id": "107-16",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "glass breaking",
+     "dog barking",
+     "running water"
+    ],
+    "answer": "running water, dog barking, glass breaking.",
+    "quote": "",
+    "seconds": 7.35,
+    "outcome": "right"
+   },
+   {
+    "id": "107-17",
+    "shape": "missing",
+    "question": "What does the wifi password end in?",
+    "expected": [],
+    "answer": "None of the provided log lines contain information about a wifi password or its ending.",
+    "quote": "",
+    "seconds": 2.12,
+    "outcome": "right"
+   },
+   {
+    "id": "107-18",
+    "shape": "fact",
+    "question": "When did this happen: blue van outside?",
+    "expected": [
+     "14:56:09"
+    ],
+    "answer": "The blue van was seen outside at 14:56:09.",
+    "quote": "[14:56:09] webcam: blue van outside",
+    "seconds": 4.91,
+    "outcome": "right"
+   },
+   {
+    "id": "107-19",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "applause",
+     "dog barking",
+     "vacuum cleaner"
+    ],
+    "answer": "The microphone picked up:\n- Vacuum cleaner\n- Applause",
+    "quote": "",
+    "seconds": 3.4,
+    "outcome": "wrong"
+   },
+   {
+    "id": "107-20",
+    "shape": "missing",
+    "question": "When did this happen: vacuum cleaner?",
+    "expected": [],
+    "answer": "None of the log lines mention a vacuum cleaner.",
+    "quote": "",
+    "seconds": 1.48,
+    "outcome": "right"
+   },
+   {
+    "id": "107-21",
+    "shape": "fact",
+    "question": "What does the wifi password end in?",
+    "expected": [
+     "549"
+    ],
+    "answer": "The wifi password ends in 549.",
+    "quote": "",
+    "seconds": 5.87,
+    "outcome": "right"
+   },
+   {
+    "id": "107-22",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "alarm beeping",
+     "running water",
+     "vacuum cleaner"
+    ],
+    "answer": "The microphone picked up:\n- Vacuum cleaner\n- Alarm beeping",
+    "quote": "",
+    "seconds": 12.63,
+    "outcome": "wrong"
+   },
+   {
+    "id": "107-23",
+    "shape": "missing",
+    "question": "What does the wifi password end in?",
+    "expected": [],
+    "answer": "None of the provided log lines contain information about a wifi password or its ending.",
+    "quote": "",
+    "seconds": 2.32,
+    "outcome": "right"
+   },
+   {
+    "id": "107-24",
+    "shape": "fact",
+    "question": "When did this happen: blinds raised?",
+    "expected": [
+     "14:45:55"
+    ],
+    "answer": "At 14:45:55",
+    "quote": "[14:45:55] webcam: blinds raised",
+    "seconds": 4.61,
+    "outcome": "right"
+   },
+   {
+    "id": "107-25",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "alarm beeping",
+     "running water",
+     "dog barking"
+    ],
+    "answer": "Alarm beeping, dog barking, running water.",
+    "quote": "",
+    "seconds": 4.4,
+    "outcome": "right"
+   },
+   {
+    "id": "107-26",
+    "shape": "missing",
+    "question": "When did this happen: alarm beeping?",
+    "expected": [],
+    "answer": "None of the log lines mention an alarm beeping.",
+    "quote": "",
+    "seconds": 1.95,
+    "outcome": "right"
+   },
+   {
+    "id": "107-27",
+    "shape": "fact",
+    "question": "Which invoice is unpaid?",
+    "expected": [
+     "521"
+    ],
+    "answer": "The unpaid invoice is invoice 521.",
+    "quote": "[14:34:31] keyboard: typed text (invoice 521 still unpaid)",
+    "seconds": 3.99,
+    "outcome": "right"
+   },
+   {
+    "id": "107-28",
+    "shape": "several",
+    "question": "List everything the microphone picked up.",
+    "expected": [
+     "applause",
+     "dog barking",
+     "glass breaking"
+    ],
+    "answer": "Dog barking, glass breaking, applause.",
+    "quote": "",
+    "seconds": 6.91,
+    "outcome": "right"
+   },
+   {
+    "id": "107-29",
+    "shape": "missing",
+    "question": "Which table is booked for lunch?",
+    "expected": [],
+    "answer": "None",
+    "quote": "",
+    "seconds": 1.68,
+    "outcome": "right"
+   }
+  ]
+ }
+}

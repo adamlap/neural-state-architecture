@@ -11,6 +11,7 @@ run shows it helps and its known costs are dealt with. Pass `None` to turn one o
 | Memory retrieval (`retriever`) | Qwen 3B on 120 held-out incident cases: 88 correct with it, 40 without |
 | Goal and need focus (`focus`) | Naming the top goal among 30: 18 of 20 with it, 0 of 20 without (0.5B); 7 and 5 (3B). No effect in the incident cases (54 and 53 of 120) |
 | Averages of the model's judgements (`appraiser`) | Trend questions: 75 of 80 with them, 40 without, 33 with the order shuffled (Qwen 0.5B, seed 41) |
+| Copying the log line first, in the sensory assistant (`quote_first`) | 103 of 120 log questions right with it, 91 without (3B, p = 0.008). Only for models of 3B and up |
 
 What had to be fixed first:
 
@@ -29,6 +30,24 @@ What had to be fixed first:
   the question asks how things are going. Fact recall with and without them is now
   the same: 33, 31 and 40 of 40 by phrasing (seed 13). On questions written before the
   check was run on them, it was right for 20 of 20 trend questions and 20 of 20 others.
+- **Copying a line first was not enough.** The 3B model often copied the right event with
+  the time of its neighbour, and answered lists from an incomplete copy. NSA now compares
+  the copy with the log. One line: if it is not there word for word, the question is asked
+  again with the real line. Several lines: it is asked again with the plain prompt. None:
+  "I did not observe it" stands.
+
+  | Unseen questions (3B, seeds 104 to 107) | Plain prompt | Line first, checked |
+  |---|---:|---:|
+  | One fact | 29 of 40 | 36 of 40 |
+  | A list | 23 of 40 | 27 of 40 |
+  | Never happened | 39 of 40 | 40 of 40 |
+
+  Lists get the same prompt either way, so that difference is chance. An earlier version
+  that used copied lists scored 72 against 70 of 90 and was rejected. On 36 development
+  cases, copying (that version) made 1.5B worse (18 against 23) and 0.5B too (8 against
+  11): they copy some line even for things that never happened. Models above 3B are
+  untested. A corrected line or a list costs a second model call.
+  (`experiments/cognitive_allocation/assistant_quote.py`)
 
 Side effects to know about: an information need that is not raised again expires after
 eight cycles, repeated goals merge, and judging costs one short model call for each
@@ -105,8 +124,7 @@ with unlinked retrieval.
 
 Ideas, not results. Each must beat retrieval alone on fresh cases.
 
-1. Asking for the supporting line before the answer, in the prompts NSA itself writes.
-2. Questions whose answer needs every dependency checked: 17 of 30 correct at best.
-3. Seeker: only when memory has no clear match for the question.
-4. Deeper thinking: when confidence falls or surprise rises.
-5. Vector memory: only when the original text is gone.
+1. Questions whose answer needs every dependency checked: 17 of 30 correct at best.
+2. Seeker: only when memory has no clear match for the question.
+3. Deeper thinking: when confidence falls or surprise rises.
+4. Vector memory: only when the original text is gone.
