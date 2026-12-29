@@ -27,8 +27,9 @@ What had to be fixed first:
   | Word match only | 20 / 20 | 0 / 0 |
   | **Default** | **20 / 20** | **3 / 5** |
 
-  The bounded fallback can omit an older fact. These historical results do
-  not measure its accuracy.
+  The bounded fallback can omit an older fact. In other wording, the expected value
+  was among the five shown for 39 of 200 questions (seeds 1 to 20, no model), partly
+  by coincidence. Searching by meaning helps, see below.
 - **The averages distracted from factual questions.** They are now mentioned only when
   the question asks how things are going. Fact recall with and without them is now
   the same: 33, 31 and 40 of 40 by phrasing (seed 13). On questions written before the
@@ -56,7 +57,9 @@ What had to be fixed first:
   missing source for a specific answer or a conflicting `HH:MM:SS` time on
   a single line suppresses the answer (`unsupported`). A verbatim answer
   can be `supported`. Other free text is `unverified`, and an explicit
-  refusal to answer can be `abstained`. Matching text does not establish
+  denial without digits, such as "None of the log lines mention applause", is
+  `abstained` and kept. Replayed on the 120 answers above, the checks held back 4 wrong
+  and 4 right ones. Matching text does not establish
   that the line answers the question. The historical scores above predate
   these checks.
 
@@ -74,6 +77,7 @@ observation. Only models with a `judge` method are used as judges; today that is
 | Thinking again when the fast answer was improbable (`ConfidenceAllocator`) | Beats random routing, but always using the deeper model is still more accurate (193 against 145 of 256) | Nothing: it saves time, see below |
 | Agreement check | Removing it: 59 against 54, within noise | A clear gain |
 | Linked retrieval | Finds both memories in 200 of 200 two-step questions worded unlike its design task, against 5. But the 3B model answered only 84 of 120 correctly with it, 81 without (p = 0.70) | More correct answers from a model |
+| Searching memory by meaning (`MemoryRetriever(embed=...)`) | Finds far more, but answers rose only from 73 to 82 of 144 (p = 0.14), see below | More correct answers from a model |
 | Anticipation | 91 against 89 of 120 for retrieval | A gain larger than noise |
 | Geometry, holographic field | Holographic recall found 136 of 200, word matching 155 | A use where they win |
 
@@ -158,6 +162,28 @@ questions, where it scored 70 against 53 for one lookup:
   the first page, it answered only 16 of 37: it often misses a line in other words.
 
 (`experiments/cognitive_allocation/look_again.py`)
+
+## Searching memory by meaning
+
+```python
+runtime = UnifiedCognitiveRuntime(model, retriever=MemoryRetriever(embed=TransformersEmbedder(), fallback=True))
+```
+
+Worth turning on when questions use other words than the memory and the model reads well.
+Three of about 56 notes shown, unseen questions in other words (3B, seeds 105 to 107):
+
+| | Right note shown | Answered from it | "Not in the notes" right | All right |
+|---|---:|---:|---:|---:|
+| Words | 43 of 96 | 26 of 96 | 47 of 48 | 73 of 144 |
+| Meaning | 96 of 96 | 34 of 96 | 48 of 48 | 82 of 144 (p = 0.14) |
+
+- The model is now the limit: with the right note shown, it said "not stated" 62 times.
+- On service questions in other words it found the value for 64 of 100, against 18.
+  With the same wording both always found it.
+- It loads a 90 MB model that takes about 700 MB of memory with PyTorch. The first search
+  embeds every note (1.3 s for 512); later ones take a few milliseconds.
+
+(`experiments/cognitive_allocation/search_by_meaning.py`)
 
 ## When speed matters: think again only when unsure
 

@@ -13,6 +13,7 @@ before 0.6.0 were not documented here; see git history.
 ### Sensory assistant answers from checked log lines
 
 - With models of 3B and up, `ask()` has the model copy the log line it answers from. NSA compares the copy with the log and asks again when that line does not exist. `SensoryAssistant(quote_first=False)` turns it off; `ask()` also returns the line as `quote`.
+- The check that holds back answers without a log line no longer deletes denials in the model's own words, such as "None of the log lines mention applause".
 
 ### Ready-made evidence check
 

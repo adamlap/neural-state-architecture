@@ -91,6 +91,19 @@ def test_abstention_and_unverified_are_distinct():
     assert out["evidence_status"] == "unverified"
 
 
+@pytest.mark.parametrize("answer", ["None of the log lines mention applause.", "none", "I didn\u2019t see a van.",
+                                    "No, nothing in the log says so.", "I do not have that information."])
+def test_a_denial_in_the_models_own_words_is_kept(answer):
+    out, _, _ = ask(f"LINES: none\nANSWER: {answer}")
+    assert out["answer"] == answer and not out["blocked"] and out["evidence_status"] == "abstained"
+
+
+@pytest.mark.parametrize("answer", ["None before 09:09:09.", "Nobody but Omar came."])
+def test_a_claim_worded_like_a_denial_still_needs_a_line(answer):
+    out, _, _ = ask(f"LINES: none\nANSWER: {answer}")
+    assert out["blocked"] and not out["answer"]
+
+
 def test_it_can_be_turned_off():
     out, prompts, _ = ask("LINES: x\nANSWER: y", quote_first=False)
     assert out["answer"] == "LINES: x\nANSWER: y" and QUOTE_FIRST not in prompts[0]

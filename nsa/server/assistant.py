@@ -58,6 +58,17 @@ def split_quote(reply: str) -> tuple[str, str]:
     return before.partition("LINES:")[2].strip(), answer.strip()
 
 
+def says_not_seen(answer: str) -> bool:
+    """Whether an answer only says that nothing was observed: "None of the log lines mention applause."
+
+    A digit makes it a specific claim, which needs a line behind it.
+    """
+    return not re.search(r"\d", answer) and bool(re.match(
+        r"\W*(?:none|no|not|nothing|never|unknown|i (?:did not|didn't|have not|haven't|do not|don't|cannot|can't))\b",
+        answer.casefold().replace("\u2019", "'"),
+    ))
+
+
 def real_lines(quote: str, log: list[str]) -> tuple[list[str], bool]:
     """The log lines a copy refers to, and whether the copy was exact.
 
@@ -1656,8 +1667,7 @@ class SensoryAssistant:
                 elif lines and not exact:
                     # The answer came from a line that does not exist: ask again with the real one.
                     answer, blocked = self._reply("\n".join([SYSTEM_HINT, "Log:", *lines, f"Question: {question}"]))
-                abstained = answer.casefold().rstrip(".!") in {"i did not observe it", "not observed", "unknown"}
-                if abstained or not answer:
+                if not answer or (not lines and says_not_seen(answer)):
                     status = "abstained"
                 elif not lines or any(time not in quote for time in re.findall(r"\b\d\d:\d\d:\d\d\b", answer)
                                       if len(lines) == 1):

@@ -1,0 +1,5634 @@
+{
+ "config": {
+  "base_url": "http://localhost:11434",
+  "model": "qwen2.5:3b",
+  "seeds": [
+   105,
+   106,
+   107
+  ],
+  "count": 48,
+  "k": 3,
+  "same_words": false,
+  "search_only": false,
+  "out": "/tmp/claude-1000/-home-adam-dev-neural-state-architecture/d17fc8bc-8910-44d2-b31e-d0fb0aa94074/scratchpad/meaning_heldout_105_107.json"
+ },
+ "rows": [
+  {
+   "id": "105-0",
+   "kind": "stated",
+   "question": "How deep can the Plover moor, going by its ground tackle?",
+   "expected": "83",
+   "needed": "The Plover carries 83 metres of anchor chain.",
+   "shown": {
+    "words": [
+     "The Plover carries 83 metres of anchor chain.",
+     "Top speed: the Plover reaches 36 knots in calm water.",
+     "A crew of 15 is required to sail the Plover offshore."
+    ],
+    "meaning": [
+     "The Plover carries 83 metres of anchor chain.",
+     "Top speed: the Plover reaches 36 knots in calm water.",
+     "A crew of 15 is required to sail the Plover offshore."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00019091099966317415,
+    "meaning": 0.13579431996913627
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9993966836384401,
+     "stated": 1.0,
+     "seconds": 7.25283961801324
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9995064748711464,
+     "stated": 1.0,
+     "seconds": 0.9082594210049137
+    }
+   }
+  },
+  {
+   "id": "105-1",
+   "kind": "stated",
+   "question": "When is maintenance of the Dunlin motor due?",
+   "expected": "400",
+   "needed": "Have the Dunlin engine serviced after every 400 running hours.",
+   "shown": {
+    "words": [
+     "A crew of 16 is required to sail the Dunlin offshore.",
+     "Top speed: the Dunlin reaches 17 knots in calm water.",
+     "Below deck, the Dunlin sleeps 7 people."
+    ],
+    "meaning": [
+     "Have the Dunlin engine serviced after every 400 running hours.",
+     "Fill the Dunlin with no more than 33 litres of diesel.",
+     "Top speed: the Dunlin reaches 17 knots in calm water."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011112599167972803,
+    "meaning": 0.11236196797108278
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999958276753844,
+     "stated": 1.0,
+     "seconds": 2.529606530966703
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.5643360968551332,
+     "stated": 1.0,
+     "seconds": 2.676509443030227
+    }
+   }
+  },
+  {
+   "id": "105-2",
+   "kind": "missing",
+   "question": "How quick is the Dunlin?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Below deck, the Dunlin sleeps 9 people.",
+     "Have the Dunlin engine serviced after every 242 running hours.",
+     "Hiring the Dunlin costs 241 euros per hour."
+    ],
+    "meaning": [
+     "Hiring the Dunlin costs 241 euros per hour.",
+     "The Dunlin carries 33 metres of anchor chain.",
+     "Have the Dunlin engine serviced after every 242 running hours."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00012094504199922085,
+    "meaning": 0.10882096702698618
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999992847444048,
+     "stated": 1.0,
+     "seconds": 2.687834753014613
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999983310706,
+     "stated": 1.0,
+     "seconds": 2.5497196589712985
+    }
+   }
+  },
+  {
+   "id": "105-3",
+   "kind": "stated",
+   "question": "When is maintenance of the Curlew motor due?",
+   "expected": "102",
+   "needed": "Have the Curlew engine serviced after every 102 running hours.",
+   "shown": {
+    "words": [
+     "Top speed: the Curlew reaches 16 knots in calm water.",
+     "The Curlew carries 42 metres of anchor chain.",
+     "Fill the Curlew with no more than 71 litres of diesel."
+    ],
+    "meaning": [
+     "Have the Curlew engine serviced after every 102 running hours.",
+     "Fill the Curlew with no more than 71 litres of diesel.",
+     "Hiring the Curlew costs 116 euros per hour."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011242803884670138,
+    "meaning": 0.1253106759977527
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999815226105481,
+     "stated": 1.0,
+     "seconds": 2.611853873007931
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9777360548804968,
+     "stated": 1.0,
+     "seconds": 2.657390612002928
+    }
+   }
+  },
+  {
+   "id": "105-4",
+   "kind": "stated",
+   "question": "How many guests can stay overnight on the Osprey?",
+   "expected": "8",
+   "needed": "Below deck, the Osprey sleeps 8 people.",
+   "shown": {
+    "words": [
+     "Have the Osprey engine serviced after every 398 running hours.",
+     "A crew of 6 is required to sail the Osprey offshore.",
+     "The Osprey carries 49 metres of anchor chain."
+    ],
+    "meaning": [
+     "Below deck, the Osprey sleeps 8 people.",
+     "A crew of 6 is required to sail the Osprey offshore.",
+     "Hiring the Osprey costs 114 euros per hour."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00017162400763481855,
+    "meaning": 0.11477210401790217
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999997615814209,
+     "stated": 1.0,
+     "seconds": 2.6522121349698864
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.7147161635403407,
+     "stated": 1.0,
+     "seconds": 2.686098738980945
+    }
+   }
+  },
+  {
+   "id": "105-5",
+   "kind": "missing",
+   "question": "How many guests can stay overnight on the Heron?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "A crew of 10 is required to sail the Heron offshore.",
+     "Have the Heron engine serviced after every 201 running hours.",
+     "Fill the Heron with no more than 68 litres of diesel."
+    ],
+    "meaning": [
+     "A crew of 10 is required to sail the Heron offshore.",
+     "Fill the Heron with no more than 68 litres of diesel.",
+     "Top speed: the Heron reaches 21 knots in calm water."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00010882096830755472,
+    "meaning": 0.11011496896389872
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999995231628986,
+     "stated": 1.0,
+     "seconds": 2.679247801017482
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999971389784719,
+     "stated": 1.0,
+     "seconds": 2.3434397110249847
+    }
+   }
+  },
+  {
+   "id": "105-6",
+   "kind": "stated",
+   "question": "What is the rental rate of the Petrel?",
+   "expected": "212",
+   "needed": "Hiring the Petrel costs 212 euros per hour.",
+   "shown": {
+    "words": [
+     "The Petrel carries 39 metres of anchor chain.",
+     "Hiring the Petrel costs 212 euros per hour.",
+     "Have the Petrel engine serviced after every 96 running hours."
+    ],
+    "meaning": [
+     "Hiring the Petrel costs 212 euros per hour.",
+     "Below deck, the Petrel sleeps 9 people.",
+     "The Petrel carries 39 metres of anchor chain."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.0001139620435424149,
+    "meaning": 0.11598771897843108
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"212 euros\", \"confidence\": 100}",
+     "answer": "212",
+     "probability": 0.975445062996976,
+     "stated": 1.0,
+     "seconds": 2.775478278985247
+    },
+    "meaning": {
+     "text": "{\"answer\": \"212 euros\", \"confidence\": 100}",
+     "answer": "212",
+     "probability": 0.9952665810222556,
+     "stated": 1.0,
+     "seconds": 2.612266922951676
+    }
+   }
+  },
+  {
+   "id": "105-7",
+   "kind": "stated",
+   "question": "How many guests can stay overnight on the Petrel?",
+   "expected": "2",
+   "needed": "Below deck, the Petrel sleeps 2 people.",
+   "shown": {
+    "words": [
+     "Top speed: the Petrel reaches 19 knots in calm water.",
+     "A crew of 4 is required to sail the Petrel offshore.",
+     "Have the Petrel engine serviced after every 56 running hours."
+    ],
+    "meaning": [
+     "Below deck, the Petrel sleeps 2 people.",
+     "A crew of 4 is required to sail the Petrel offshore.",
+     "Fill the Petrel with no more than 61 litres of diesel."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011735799489542842,
+    "meaning": 0.1102845009882003
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999996423721669,
+     "stated": 1.0,
+     "seconds": 2.6796528340200894
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9778821258665301,
+     "stated": 1.0,
+     "seconds": 2.697365097992588
+    }
+   }
+  },
+  {
+   "id": "105-8",
+   "kind": "missing",
+   "question": "When is maintenance of the Petrel motor due?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "A crew of 8 is required to sail the Petrel offshore.",
+     "The Petrel carries 36 metres of anchor chain.",
+     "Top speed: the Petrel reaches 17 knots in calm water."
+    ],
+    "meaning": [
+     "Fill the Petrel with no more than 36 litres of diesel.",
+     "Hiring the Petrel costs 164 euros per hour.",
+     "A crew of 8 is required to sail the Petrel offshore."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011737894965335727,
+    "meaning": 0.11438124300912023
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999978542334418,
+     "stated": 1.0,
+     "seconds": 2.5481300830142573
+    },
+    "meaning": {
+     "text": "{\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "answer": "not stated",
+     "probability": 0.9999980926513672,
+     "stated": 1.0,
+     "seconds": 2.669111638038885
+    }
+   }
+  },
+  {
+   "id": "105-9",
+   "kind": "stated",
+   "question": "How quick is the Curlew?",
+   "expected": "48",
+   "needed": "Top speed: the Curlew reaches 48 knots in calm water.",
+   "shown": {
+    "words": [
+     "Hiring the Curlew costs 116 euros per hour.",
+     "Have the Curlew engine serviced after every 104 running hours.",
+     "A crew of 16 is required to sail the Curlew offshore."
+    ],
+    "meaning": [
+     "Top speed: the Curlew reaches 48 knots in calm water.",
+     "The Curlew carries 82 metres of anchor chain.",
+     "Hiring the Curlew costs 116 euros per hour."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011672696564346552,
+    "meaning": 0.11288634402444586
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999934434918104,
+     "stated": 1.0,
+     "seconds": 2.352988919999916
+    },
+    "meaning": {
+     "text": "{\"answer\": \"48 knots\", \"confidence\": 100}",
+     "answer": "48",
+     "probability": 0.7259021774834616,
+     "stated": 1.0,
+     "seconds": 2.53341948101297
+    }
+   }
+  },
+  {
+   "id": "105-10",
+   "kind": "stated",
+   "question": "How deep can the Avocet moor, going by its ground tackle?",
+   "expected": "37",
+   "needed": "The Avocet carries 37 metres of anchor chain.",
+   "shown": {
+    "words": [
+     "Fill the Avocet with no more than 93 litres of diesel.",
+     "The Avocet carries 37 metres of anchor chain.",
+     "Have the Avocet engine serviced after every 337 running hours."
+    ],
+    "meaning": [
+     "The Avocet carries 37 metres of anchor chain.",
+     "A crew of 10 is required to sail the Avocet offshore.",
+     "Top speed: the Avocet reaches 13 knots in calm water."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.0001314349938184023,
+    "meaning": 0.11968919000355527
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9998720890347979,
+     "stated": 1.0,
+     "seconds": 2.613732398021966
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999585153433538,
+     "stated": 1.0,
+     "seconds": 2.698795431992039
+    }
+   }
+  },
+  {
+   "id": "105-11",
+   "kind": "missing",
+   "question": "How many sailors must be aboard the Petrel on open sea?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Fill the Petrel with no more than 76 litres of diesel.",
+     "The Petrel carries 56 metres of anchor chain.",
+     "Have the Petrel engine serviced after every 104 running hours."
+    ],
+    "meaning": [
+     "Below deck, the Petrel sleeps 5 people.",
+     "The Petrel carries 56 metres of anchor chain.",
+     "Top speed: the Petrel reaches 20 knots in calm water."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011528399772942066,
+    "meaning": 0.10615229001268744
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999997615814209,
+     "stated": 1.0,
+     "seconds": 2.5242493550176732
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9995831854614816,
+     "stated": 1.0,
+     "seconds": 2.35689180099871
+    }
+   }
+  },
+  {
+   "id": "105-12",
+   "kind": "stated",
+   "question": "How quick is the Osprey?",
+   "expected": "22",
+   "needed": "Top speed: the Osprey reaches 22 knots in calm water.",
+   "shown": {
+    "words": [
+     "Hiring the Osprey costs 200 euros per hour.",
+     "Have the Osprey engine serviced after every 184 running hours.",
+     "Top speed: the Osprey reaches 22 knots in calm water."
+    ],
+    "meaning": [
+     "Top speed: the Osprey reaches 22 knots in calm water.",
+     "Hiring the Osprey costs 200 euros per hour.",
+     "The Osprey carries 39 metres of anchor chain."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011682696640491486,
+    "meaning": 0.10938750900095329
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"22 knots\", \"confidence\": 100}",
+     "answer": "22",
+     "probability": 0.9228540334355796,
+     "stated": 1.0,
+     "seconds": 2.508367847010959
+    },
+    "meaning": {
+     "text": "{\"answer\": \"22 knots\", \"confidence\": 100}",
+     "answer": "22",
+     "probability": 0.9813303241661282,
+     "stated": 1.0,
+     "seconds": 2.499656995991245
+    }
+   }
+  },
+  {
+   "id": "105-13",
+   "kind": "stated",
+   "question": "How many sailors must be aboard the Avocet on open sea?",
+   "expected": "4",
+   "needed": "A crew of 4 is required to sail the Avocet offshore.",
+   "shown": {
+    "words": [
+     "A crew of 4 is required to sail the Avocet offshore.",
+     "The Avocet carries 82 metres of anchor chain.",
+     "Fill the Avocet with no more than 70 litres of diesel."
+    ],
+    "meaning": [
+     "A crew of 4 is required to sail the Avocet offshore.",
+     "Below deck, the Avocet sleeps 9 people.",
+     "The Avocet carries 82 metres of anchor chain."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00016471999697387218,
+    "meaning": 0.11218888201983646
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.994557932892514,
+     "stated": 1.0,
+     "seconds": 2.6128157500061207
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9499226324971635,
+     "stated": 1.0,
+     "seconds": 2.436191387998406
+    }
+   }
+  },
+  {
+   "id": "105-14",
+   "kind": "missing",
+   "question": "How deep can the Petrel moor, going by its ground tackle?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Fill the Petrel with no more than 86 litres of diesel.",
+     "Have the Petrel engine serviced after every 202 running hours.",
+     "A crew of 4 is required to sail the Petrel offshore."
+    ],
+    "meaning": [
+     "Top speed: the Petrel reaches 27 knots in calm water.",
+     "A crew of 4 is required to sail the Petrel offshore.",
+     "Below deck, the Petrel sleeps 4 people."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011726695811375976,
+    "meaning": 0.10827637300826609
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.999997735024813,
+     "stated": 1.0,
+     "seconds": 2.5252317399717867
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999885559277575,
+     "stated": 1.0,
+     "seconds": 2.6673876239801757
+    }
+   }
+  },
+  {
+   "id": "105-15",
+   "kind": "stated",
+   "question": "When is maintenance of the Falcon motor due?",
+   "expected": "62",
+   "needed": "Have the Falcon engine serviced after every 62 running hours.",
+   "shown": {
+    "words": [
+     "A crew of 6 is required to sail the Falcon offshore.",
+     "Have the Falcon engine serviced after every 62 running hours.",
+     "Hiring the Falcon costs 178 euros per hour."
+    ],
+    "meaning": [
+     "Have the Falcon engine serviced after every 62 running hours.",
+     "Fill the Falcon with no more than 48 litres of diesel.",
+     "Hiring the Falcon costs 178 euros per hour."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00012033298844471574,
+    "meaning": 0.10651459399377927
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999179844855091,
+     "stated": 1.0,
+     "seconds": 2.523599705018569
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999532701226862,
+     "stated": 1.0,
+     "seconds": 2.436605855997186
+    }
+   }
+  },
+  {
+   "id": "105-16",
+   "kind": "stated",
+   "question": "What is the rental rate of the Osprey?",
+   "expected": "285",
+   "needed": "Hiring the Osprey costs 285 euros per hour.",
+   "shown": {
+    "words": [
+     "Below deck, the Osprey sleeps 7 people.",
+     "Top speed: the Osprey reaches 24 knots in calm water.",
+     "Fill the Osprey with no more than 87 litres of diesel."
+    ],
+    "meaning": [
+     "Hiring the Osprey costs 285 euros per hour.",
+     "Below deck, the Osprey sleeps 7 people.",
+     "Top speed: the Osprey reaches 24 knots in calm water."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011828000424429774,
+    "meaning": 0.10499609302496538
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999996423721385,
+     "stated": 1.0,
+     "seconds": 2.583261481951922
+    },
+    "meaning": {
+     "text": "{\"answer\": \"285 euros\", \"confidence\": 100}",
+     "answer": "285",
+     "probability": 0.9950395601451902,
+     "stated": 1.0,
+     "seconds": 2.6487797549925745
+    }
+   }
+  },
+  {
+   "id": "105-17",
+   "kind": "missing",
+   "question": "How deep can the Falcon moor, going by its ground tackle?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Below deck, the Falcon sleeps 12 people.",
+     "Have the Falcon engine serviced after every 188 running hours.",
+     "A crew of 12 is required to sail the Falcon offshore."
+    ],
+    "meaning": [
+     "Top speed: the Falcon reaches 40 knots in calm water.",
+     "A crew of 12 is required to sail the Falcon offshore.",
+     "Below deck, the Falcon sleeps 12 people."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.000124762998893857,
+    "meaning": 0.10915140900760889
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999878406687519,
+     "stated": 1.0,
+     "seconds": 2.3711318129790016
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999847412416336,
+     "stated": 1.0,
+     "seconds": 2.379939556994941
+    }
+   }
+  },
+  {
+   "id": "105-18",
+   "kind": "stated",
+   "question": "What does the tank of the Petrel hold?",
+   "expected": "81",
+   "needed": "Fill the Petrel with no more than 81 litres of diesel.",
+   "shown": {
+    "words": [
+     "Below deck, the Petrel sleeps 3 people.",
+     "Top speed: the Petrel reaches 13 knots in calm water.",
+     "Have the Petrel engine serviced after every 287 running hours."
+    ],
+    "meaning": [
+     "Fill the Petrel with no more than 81 litres of diesel.",
+     "The Petrel carries 46 metres of anchor chain.",
+     "Top speed: the Petrel reaches 13 knots in calm water."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.000126035010907799,
+    "meaning": 0.11682562401983887
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999990463257973,
+     "stated": 1.0,
+     "seconds": 2.530534263991285
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9960337323731955,
+     "stated": 1.0,
+     "seconds": 2.525370373041369
+    }
+   }
+  },
+  {
+   "id": "105-19",
+   "kind": "stated",
+   "question": "What is the rental rate of the Petrel?",
+   "expected": "155",
+   "needed": "Hiring the Petrel costs 155 euros per hour.",
+   "shown": {
+    "words": [
+     "Below deck, the Petrel sleeps 3 people.",
+     "A crew of 11 is required to sail the Petrel offshore.",
+     "Have the Petrel engine serviced after every 101 running hours."
+    ],
+    "meaning": [
+     "Hiring the Petrel costs 155 euros per hour.",
+     "Below deck, the Petrel sleeps 3 people.",
+     "The Petrel carries 88 metres of anchor chain."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00012334896018728614,
+    "meaning": 0.10552775196265429
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999996423721385,
+     "stated": 1.0,
+     "seconds": 2.6201380930142477
+    },
+    "meaning": {
+     "text": "{\"answer\": \"155 euros\", \"confidence\": 100}",
+     "answer": "155",
+     "probability": 0.9935369003434633,
+     "stated": 1.0,
+     "seconds": 2.511915582988877
+    }
+   }
+  },
+  {
+   "id": "105-20",
+   "kind": "missing",
+   "question": "How quick is the Falcon?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Below deck, the Falcon sleeps 14 people.",
+     "Have the Falcon engine serviced after every 155 running hours.",
+     "Fill the Falcon with no more than 87 litres of diesel."
+    ],
+    "meaning": [
+     "Hiring the Falcon costs 125 euros per hour.",
+     "The Falcon carries 67 metres of anchor chain.",
+     "Fill the Falcon with no more than 87 litres of diesel."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011275894939899445,
+    "meaning": 0.10480261704651639
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999946355855585,
+     "stated": 1.0,
+     "seconds": 2.559817633999046
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999970197699284,
+     "stated": 1.0,
+     "seconds": 2.6884673800086603
+    }
+   }
+  },
+  {
+   "id": "105-21",
+   "kind": "stated",
+   "question": "What does the tank of the Petrel hold?",
+   "expected": "36",
+   "needed": "Fill the Petrel with no more than 36 litres of diesel.",
+   "shown": {
+    "words": [
+     "Fill the Petrel with no more than 36 litres of diesel.",
+     "The Petrel carries 46 metres of anchor chain.",
+     "Have the Petrel engine serviced after every 132 running hours."
+    ],
+    "meaning": [
+     "Fill the Petrel with no more than 36 litres of diesel.",
+     "The Petrel carries 46 metres of anchor chain.",
+     "Top speed: the Petrel reaches 25 knots in calm water."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00012044399045407772,
+    "meaning": 0.10250435001216829
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.8757322763759753,
+     "stated": 1.0,
+     "seconds": 2.6433500979910605
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9986067425918872,
+     "stated": 1.0,
+     "seconds": 2.1432565380237065
+    }
+   }
+  },
+  {
+   "id": "105-22",
+   "kind": "stated",
+   "question": "How many guests can stay overnight on the Petrel?",
+   "expected": "13",
+   "needed": "Below deck, the Petrel sleeps 13 people.",
+   "shown": {
+    "words": [
+     "Fill the Petrel with no more than 47 litres of diesel.",
+     "Hiring the Petrel costs 176 euros per hour.",
+     "The Petrel carries 29 metres of anchor chain."
+    ],
+    "meaning": [
+     "Below deck, the Petrel sleeps 13 people.",
+     "A crew of 9 is required to sail the Petrel offshore.",
+     "Fill the Petrel with no more than 47 litres of diesel."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011395197361707687,
+    "meaning": 0.10878151003271341
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999997615814209,
+     "stated": 1.0,
+     "seconds": 2.301151530991774
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.920713169100601,
+     "stated": 1.0,
+     "seconds": 2.6270482679829
+    }
+   }
+  },
+  {
+   "id": "105-23",
+   "kind": "missing",
+   "question": "What is the rental rate of the Falcon?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Fill the Falcon with no more than 45 litres of diesel.",
+     "The Falcon carries 39 metres of anchor chain.",
+     "A crew of 10 is required to sail the Falcon offshore."
+    ],
+    "meaning": [
+     "Below deck, the Falcon sleeps 6 people.",
+     "Fill the Falcon with no more than 45 litres of diesel.",
+     "Top speed: the Falcon reaches 37 knots in calm water."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011754903243854642,
+    "meaning": 0.11472225998295471
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999994039535594,
+     "stated": 1.0,
+     "seconds": 2.5756429019966163
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999998807907176,
+     "stated": 1.0,
+     "seconds": 2.467773638025392
+    }
+   }
+  },
+  {
+   "id": "105-24",
+   "kind": "stated",
+   "question": "How quick is the Heron?",
+   "expected": "42",
+   "needed": "Top speed: the Heron reaches 42 knots in calm water.",
+   "shown": {
+    "words": [
+     "Have the Heron engine serviced after every 163 running hours.",
+     "Fill the Heron with no more than 35 litres of diesel.",
+     "Hiring the Heron costs 210 euros per hour."
+    ],
+    "meaning": [
+     "Top speed: the Heron reaches 42 knots in calm water.",
+     "The Heron carries 85 metres of anchor chain.",
+     "Fill the Heron with no more than 35 litres of diesel."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.0001191810006275773,
+    "meaning": 0.10395553999114782
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999995231628986,
+     "stated": 1.0,
+     "seconds": 2.441970866988413
+    },
+    "meaning": {
+     "text": "{\"answer\": \"42 knots\", \"confidence\": 100}",
+     "answer": "42",
+     "probability": 0.9425927299381199,
+     "stated": 1.0,
+     "seconds": 2.6772756230202504
+    }
+   }
+  },
+  {
+   "id": "105-25",
+   "kind": "stated",
+   "question": "When is maintenance of the Petrel motor due?",
+   "expected": "200",
+   "needed": "Have the Petrel engine serviced after every 200 running hours.",
+   "shown": {
+    "words": [
+     "Below deck, the Petrel sleeps 4 people.",
+     "The Petrel carries 43 metres of anchor chain.",
+     "A crew of 13 is required to sail the Petrel offshore."
+    ],
+    "meaning": [
+     "Have the Petrel engine serviced after every 200 running hours.",
+     "Fill the Petrel with no more than 40 litres of diesel.",
+     "A crew of 13 is required to sail the Petrel offshore."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.0001281389850191772,
+    "meaning": 0.10439145698910579
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999980926513672,
+     "stated": 1.0,
+     "seconds": 2.4845534799969755
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9986668886444554,
+     "stated": 1.0,
+     "seconds": 2.5478944489732385
+    }
+   }
+  },
+  {
+   "id": "105-26",
+   "kind": "missing",
+   "question": "How many guests can stay overnight on the Petrel?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Have the Petrel engine serviced after every 369 running hours.",
+     "A crew of 7 is required to sail the Petrel offshore.",
+     "Hiring the Petrel costs 177 euros per hour."
+    ],
+    "meaning": [
+     "A crew of 7 is required to sail the Petrel offshore.",
+     "Fill the Petrel with no more than 74 litres of diesel.",
+     "Have the Petrel engine serviced after every 369 running hours."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011563498992472887,
+    "meaning": 0.10895793297095224
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999996423721385,
+     "stated": 1.0,
+     "seconds": 2.744981430005282
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999998807907176,
+     "stated": 1.0,
+     "seconds": 2.6270751190022565
+    }
+   }
+  },
+  {
+   "id": "105-27",
+   "kind": "stated",
+   "question": "How deep can the Heron moor, going by its ground tackle?",
+   "expected": "57",
+   "needed": "The Heron carries 57 metres of anchor chain.",
+   "shown": {
+    "words": [
+     "The Heron carries 57 metres of anchor chain.",
+     "A crew of 11 is required to sail the Heron offshore.",
+     "Top speed: the Heron reaches 35 knots in calm water."
+    ],
+    "meaning": [
+     "Top speed: the Heron reaches 35 knots in calm water.",
+     "The Heron carries 57 metres of anchor chain.",
+     "Fill the Heron with no more than 42 litres of diesel."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011936196824535728,
+    "meaning": 0.11338044801959768
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999874830529126,
+     "stated": 1.0,
+     "seconds": 2.6718733909656294
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9998074207226545,
+     "stated": 1.0,
+     "seconds": 2.6571455670055
+    }
+   }
+  },
+  {
+   "id": "105-28",
+   "kind": "stated",
+   "question": "How deep can the Dunlin moor, going by its ground tackle?",
+   "expected": "89",
+   "needed": "The Dunlin carries 89 metres of anchor chain.",
+   "shown": {
+    "words": [
+     "Top speed: the Dunlin reaches 33 knots in calm water.",
+     "Fill the Dunlin with no more than 84 litres of diesel.",
+     "Below deck, the Dunlin sleeps 14 people."
+    ],
+    "meaning": [
+     "The Dunlin carries 89 metres of anchor chain.",
+     "Top speed: the Dunlin reaches 33 knots in calm water.",
+     "A crew of 6 is required to sail the Dunlin offshore."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011879100929945707,
+    "meaning": 0.11164348997408524
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999492169648169,
+     "stated": 1.0,
+     "seconds": 2.5696852449909784
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9923353623155493,
+     "stated": 1.0,
+     "seconds": 2.715664395946078
+    }
+   }
+  },
+  {
+   "id": "105-29",
+   "kind": "missing",
+   "question": "How deep can the Dunlin moor, going by its ground tackle?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Fill the Dunlin with no more than 54 litres of diesel.",
+     "Have the Dunlin engine serviced after every 144 running hours.",
+     "Hiring the Dunlin costs 214 euros per hour."
+    ],
+    "meaning": [
+     "Top speed: the Dunlin reaches 11 knots in calm water.",
+     "A crew of 14 is required to sail the Dunlin offshore.",
+     "Below deck, the Dunlin sleeps 11 people."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.0001248429762199521,
+    "meaning": 0.16394470899831504
+   },
+   "answers": {
+    "words": {
+     "text": "{\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "answer": "not stated",
+     "probability": 0.9999991655349802,
+     "stated": 1.0,
+     "seconds": 2.873505760973785
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999698401127973,
+     "stated": 1.0,
+     "seconds": 2.530136607005261
+    }
+   }
+  },
+  {
+   "id": "105-30",
+   "kind": "stated",
+   "question": "What is the rental rate of the Petrel?",
+   "expected": "223",
+   "needed": "Hiring the Petrel costs 223 euros per hour.",
+   "shown": {
+    "words": [
+     "Top speed: the Petrel reaches 20 knots in calm water.",
+     "A crew of 5 is required to sail the Petrel offshore.",
+     "Hiring the Petrel costs 223 euros per hour."
+    ],
+    "meaning": [
+     "Hiring the Petrel costs 223 euros per hour.",
+     "Below deck, the Petrel sleeps 6 people.",
+     "Fill the Petrel with no more than 54 litres of diesel."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00016118300845846534,
+    "meaning": 0.10787651099963114
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"223 euros\", \"confidence\": 100}",
+     "answer": "223",
+     "probability": 0.998142211806981,
+     "stated": 1.0,
+     "seconds": 2.6067094409954734
+    },
+    "meaning": {
+     "text": "{\"answer\": \"223 euros\", \"confidence\": 100}",
+     "answer": "223",
+     "probability": 0.9447517321566586,
+     "stated": 1.0,
+     "seconds": 2.8609858890413307
+    }
+   }
+  },
+  {
+   "id": "105-31",
+   "kind": "stated",
+   "question": "How many guests can stay overnight on the Osprey?",
+   "expected": "4",
+   "needed": "Below deck, the Osprey sleeps 4 people.",
+   "shown": {
+    "words": [
+     "Have the Osprey engine serviced after every 66 running hours.",
+     "Hiring the Osprey costs 236 euros per hour.",
+     "Fill the Osprey with no more than 43 litres of diesel."
+    ],
+    "meaning": [
+     "Below deck, the Osprey sleeps 4 people.",
+     "A crew of 15 is required to sail the Osprey offshore.",
+     "Hiring the Osprey costs 236 euros per hour."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00015931000234559178,
+    "meaning": 0.11329368996666744
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999996423721385,
+     "stated": 1.0,
+     "seconds": 2.8213471709750593
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9435565010227305,
+     "stated": 1.0,
+     "seconds": 2.6190501280361786
+    }
+   }
+  },
+  {
+   "id": "105-32",
+   "kind": "missing",
+   "question": "What is the rental rate of the Petrel?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "A crew of 3 is required to sail the Petrel offshore.",
+     "Below deck, the Petrel sleeps 2 people.",
+     "Top speed: the Petrel reaches 30 knots in calm water."
+    ],
+    "meaning": [
+     "Below deck, the Petrel sleeps 2 people.",
+     "Top speed: the Petrel reaches 30 knots in calm water.",
+     "Have the Petrel engine serviced after every 217 running hours."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011894095223397017,
+    "meaning": 0.10262171702925116
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999991655349802,
+     "stated": 1.0,
+     "seconds": 2.7332976260222495
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999996423721385,
+     "stated": 1.0,
+     "seconds": 2.6790343539905734
+    }
+   }
+  },
+  {
+   "id": "105-33",
+   "kind": "stated",
+   "question": "How many sailors must be aboard the Falcon on open sea?",
+   "expected": "12",
+   "needed": "A crew of 12 is required to sail the Falcon offshore.",
+   "shown": {
+    "words": [
+     "Below deck, the Falcon sleeps 2 people.",
+     "The Falcon carries 43 metres of anchor chain.",
+     "Hiring the Falcon costs 227 euros per hour."
+    ],
+    "meaning": [
+     "A crew of 12 is required to sail the Falcon offshore.",
+     "Below deck, the Falcon sleeps 2 people.",
+     "The Falcon carries 43 metres of anchor chain."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00012676598271355033,
+    "meaning": 0.10702406300697476
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999969005608875,
+     "stated": 1.0,
+     "seconds": 2.4182979009929113
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9895991296677613,
+     "stated": 1.0,
+     "seconds": 2.416233693016693
+    }
+   }
+  },
+  {
+   "id": "105-34",
+   "kind": "stated",
+   "question": "What does the tank of the Plover hold?",
+   "expected": "61",
+   "needed": "Fill the Plover with no more than 61 litres of diesel.",
+   "shown": {
+    "words": [
+     "Hiring the Plover costs 256 euros per hour.",
+     "The Plover carries 63 metres of anchor chain.",
+     "Below deck, the Plover sleeps 2 people."
+    ],
+    "meaning": [
+     "Fill the Plover with no more than 61 litres of diesel.",
+     "The Plover carries 63 metres of anchor chain.",
+     "Top speed: the Plover reaches 27 knots in calm water."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00015185499796643853,
+    "meaning": 0.10540486697573215
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999977350237899,
+     "stated": 1.0,
+     "seconds": 2.5802482169819996
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.987451506915061,
+     "stated": 1.0,
+     "seconds": 2.494310054986272
+    }
+   }
+  },
+  {
+   "id": "105-35",
+   "kind": "missing",
+   "question": "How quick is the Dunlin?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Below deck, the Dunlin sleeps 3 people.",
+     "A crew of 5 is required to sail the Dunlin offshore.",
+     "Have the Dunlin engine serviced after every 77 running hours."
+    ],
+    "meaning": [
+     "The Dunlin carries 69 metres of anchor chain.",
+     "Hiring the Dunlin costs 117 euros per hour.",
+     "Have the Dunlin engine serviced after every 77 running hours."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011815998004749417,
+    "meaning": 0.10984746203757823
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.999995470049754,
+     "stated": 1.0,
+     "seconds": 2.39904468995519
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999980926518788,
+     "stated": 1.0,
+     "seconds": 2.425473276991397
+    }
+   }
+  },
+  {
+   "id": "105-36",
+   "kind": "stated",
+   "question": "What is the rental rate of the Curlew?",
+   "expected": "299",
+   "needed": "Hiring the Curlew costs 299 euros per hour.",
+   "shown": {
+    "words": [
+     "The Curlew carries 68 metres of anchor chain.",
+     "Below deck, the Curlew sleeps 11 people.",
+     "Have the Curlew engine serviced after every 394 running hours."
+    ],
+    "meaning": [
+     "Hiring the Curlew costs 299 euros per hour.",
+     "Below deck, the Curlew sleeps 11 people.",
+     "The Curlew carries 68 metres of anchor chain."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011906103463843465,
+    "meaning": 0.10316184698604047
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999996423721385,
+     "stated": 1.0,
+     "seconds": 2.601205390994437
+    },
+    "meaning": {
+     "text": "{\"answer\": \"299 euros\", \"confidence\": 100}",
+     "answer": "299",
+     "probability": 0.9944623508295206,
+     "stated": 1.0,
+     "seconds": 2.630571430956479
+    }
+   }
+  },
+  {
+   "id": "105-37",
+   "kind": "stated",
+   "question": "How quick is the Osprey?",
+   "expected": "48",
+   "needed": "Top speed: the Osprey reaches 48 knots in calm water.",
+   "shown": {
+    "words": [
+     "Below deck, the Osprey sleeps 3 people.",
+     "Fill the Osprey with no more than 33 litres of diesel.",
+     "Hiring the Osprey costs 126 euros per hour."
+    ],
+    "meaning": [
+     "Top speed: the Osprey reaches 48 knots in calm water.",
+     "The Osprey carries 47 metres of anchor chain.",
+     "Hiring the Osprey costs 126 euros per hour."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011393101885914803,
+    "meaning": 0.11515421496005729
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999989271166854,
+     "stated": 1.0,
+     "seconds": 2.543547216046136
+    },
+    "meaning": {
+     "text": "{\"answer\": \"48 knots\", \"confidence\": 100}",
+     "answer": "48",
+     "probability": 0.9343225010529063,
+     "stated": 1.0,
+     "seconds": 2.619992459018249
+    }
+   }
+  },
+  {
+   "id": "105-38",
+   "kind": "missing",
+   "question": "How many guests can stay overnight on the Avocet?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Have the Avocet engine serviced after every 352 running hours.",
+     "A crew of 16 is required to sail the Avocet offshore.",
+     "Hiring the Avocet costs 266 euros per hour."
+    ],
+    "meaning": [
+     "A crew of 16 is required to sail the Avocet offshore.",
+     "Hiring the Avocet costs 266 euros per hour.",
+     "Fill the Avocet with no more than 57 litres of diesel."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011908099986612797,
+    "meaning": 0.10895105899544433
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999997615814209,
+     "stated": 1.0,
+     "seconds": 2.8088706840062514
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999990463256836,
+     "stated": 1.0,
+     "seconds": 2.6756350040086545
+    }
+   }
+  },
+  {
+   "id": "105-39",
+   "kind": "stated",
+   "question": "How deep can the Dunlin moor, going by its ground tackle?",
+   "expected": "86",
+   "needed": "The Dunlin carries 86 metres of anchor chain.",
+   "shown": {
+    "words": [
+     "The Dunlin carries 86 metres of anchor chain.",
+     "Top speed: the Dunlin reaches 34 knots in calm water.",
+     "Below deck, the Dunlin sleeps 10 people."
+    ],
+    "meaning": [
+     "The Dunlin carries 86 metres of anchor chain.",
+     "Top speed: the Dunlin reaches 34 knots in calm water.",
+     "A crew of 10 is required to sail the Dunlin offshore."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00012650596909224987,
+    "meaning": 0.10468759294599295
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9889321057015052,
+     "stated": 1.0,
+     "seconds": 2.653693075000774
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9876906963714299,
+     "stated": 1.0,
+     "seconds": 2.2885443209670484
+    }
+   }
+  },
+  {
+   "id": "105-40",
+   "kind": "stated",
+   "question": "How many guests can stay overnight on the Plover?",
+   "expected": "13",
+   "needed": "Below deck, the Plover sleeps 13 people.",
+   "shown": {
+    "words": [
+     "A crew of 10 is required to sail the Plover offshore.",
+     "Fill the Plover with no more than 84 litres of diesel.",
+     "Top speed: the Plover reaches 48 knots in calm water."
+    ],
+    "meaning": [
+     "Below deck, the Plover sleeps 13 people.",
+     "A crew of 10 is required to sail the Plover offshore.",
+     "Hiring the Plover costs 155 euros per hour."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011997303226962686,
+    "meaning": 0.1317350820172578
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999979734431079,
+     "stated": 1.0,
+     "seconds": 2.61073066201061
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9987005042028908,
+     "stated": 1.0,
+     "seconds": 2.4838417139835656
+    }
+   }
+  },
+  {
+   "id": "105-41",
+   "kind": "missing",
+   "question": "How many sailors must be aboard the Falcon on open sea?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Below deck, the Falcon sleeps 9 people.",
+     "Hiring the Falcon costs 115 euros per hour.",
+     "The Falcon carries 43 metres of anchor chain."
+    ],
+    "meaning": [
+     "The Falcon carries 43 metres of anchor chain.",
+     "Below deck, the Falcon sleeps 9 people.",
+     "Top speed: the Falcon reaches 44 knots in calm water."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.0001968329888768494,
+    "meaning": 0.10472889302764088
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9990782768099914,
+     "stated": 1.0,
+     "seconds": 2.3310088529833592
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9990560437350215,
+     "stated": 1.0,
+     "seconds": 2.45176237099804
+    }
+   }
+  },
+  {
+   "id": "105-42",
+   "kind": "stated",
+   "question": "When is maintenance of the Petrel motor due?",
+   "expected": "193",
+   "needed": "Have the Petrel engine serviced after every 193 running hours.",
+   "shown": {
+    "words": [
+     "A crew of 12 is required to sail the Petrel offshore.",
+     "The Petrel carries 41 metres of anchor chain.",
+     "Fill the Petrel with no more than 32 litres of diesel."
+    ],
+    "meaning": [
+     "Have the Petrel engine serviced after every 193 running hours.",
+     "Fill the Petrel with no more than 32 litres of diesel.",
+     "A crew of 12 is required to sail the Petrel offshore."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00014413997996598482,
+    "meaning": 0.10974042199086398
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999951124232282,
+     "stated": 1.0,
+     "seconds": 2.604952992987819
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9308394681106277,
+     "stated": 1.0,
+     "seconds": 2.5684717220137827
+    }
+   }
+  },
+  {
+   "id": "105-43",
+   "kind": "stated",
+   "question": "How many guests can stay overnight on the Avocet?",
+   "expected": "2",
+   "needed": "Below deck, the Avocet sleeps 2 people.",
+   "shown": {
+    "words": [
+     "Top speed: the Avocet reaches 32 knots in calm water.",
+     "A crew of 18 is required to sail the Avocet offshore.",
+     "Below deck, the Avocet sleeps 2 people."
+    ],
+    "meaning": [
+     "Below deck, the Avocet sleeps 2 people.",
+     "A crew of 18 is required to sail the Avocet offshore.",
+     "Hiring the Avocet costs 276 euros per hour."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00012014398816972971,
+    "meaning": 0.11079112900188193
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"2\", \"confidence\": 100}",
+     "answer": "2",
+     "probability": 0.9341912894646034,
+     "stated": 1.0,
+     "seconds": 2.5761219579726458
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9473747249400518,
+     "stated": 1.0,
+     "seconds": 2.9160315160406753
+    }
+   }
+  },
+  {
+   "id": "105-44",
+   "kind": "missing",
+   "question": "How many sailors must be aboard the Heron on open sea?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Have the Heron engine serviced after every 373 running hours.",
+     "Below deck, the Heron sleeps 14 people.",
+     "Fill the Heron with no more than 40 litres of diesel."
+    ],
+    "meaning": [
+     "The Heron carries 35 metres of anchor chain.",
+     "Top speed: the Heron reaches 22 knots in calm water.",
+     "Below deck, the Heron sleeps 14 people."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00012830999912694097,
+    "meaning": 0.11268814495997503
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"14\", \"confidence\": 100}",
+     "answer": "14",
+     "probability": 0.6208591306610349,
+     "stated": 1.0,
+     "seconds": 2.6177976860199124
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9961970520100012,
+     "stated": 1.0,
+     "seconds": 2.529023915005382
+    }
+   }
+  },
+  {
+   "id": "105-45",
+   "kind": "stated",
+   "question": "What is the rental rate of the Falcon?",
+   "expected": "78",
+   "needed": "Hiring the Falcon costs 78 euros per hour.",
+   "shown": {
+    "words": [
+     "The Falcon carries 89 metres of anchor chain.",
+     "Top speed: the Falcon reaches 27 knots in calm water.",
+     "Fill the Falcon with no more than 75 litres of diesel."
+    ],
+    "meaning": [
+     "Hiring the Falcon costs 78 euros per hour.",
+     "Fill the Falcon with no more than 75 litres of diesel.",
+     "Below deck, the Falcon sleeps 9 people."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011946202721446753,
+    "meaning": 0.11290400399593636
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999992847442911,
+     "stated": 1.0,
+     "seconds": 2.444646438001655
+    },
+    "meaning": {
+     "text": "{\"answer\": \"78 euros\", \"confidence\": 100}",
+     "answer": "78",
+     "probability": 0.8942926873209159,
+     "stated": 1.0,
+     "seconds": 2.6648610470001586
+    }
+   }
+  },
+  {
+   "id": "105-46",
+   "kind": "stated",
+   "question": "How many guests can stay overnight on the Plover?",
+   "expected": "5",
+   "needed": "Below deck, the Plover sleeps 5 people.",
+   "shown": {
+    "words": [
+     "A crew of 10 is required to sail the Plover offshore.",
+     "Below deck, the Plover sleeps 5 people.",
+     "Have the Plover engine serviced after every 243 running hours."
+    ],
+    "meaning": [
+     "Below deck, the Plover sleeps 5 people.",
+     "A crew of 10 is required to sail the Plover offshore.",
+     "Hiring the Plover costs 204 euros per hour."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.0001428480027243495,
+    "meaning": 0.14985574496677145
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.5134557606356733,
+     "stated": 1.0,
+     "seconds": 2.667276491993107
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9797553055053467,
+     "stated": 1.0,
+     "seconds": 2.6530246430193074
+    }
+   }
+  },
+  {
+   "id": "105-47",
+   "kind": "missing",
+   "question": "How many sailors must be aboard the Heron on open sea?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "The Heron carries 79 metres of anchor chain.",
+     "Fill the Heron with no more than 82 litres of diesel.",
+     "Top speed: the Heron reaches 31 knots in calm water."
+    ],
+    "meaning": [
+     "Below deck, the Heron sleeps 13 people.",
+     "The Heron carries 79 metres of anchor chain.",
+     "Top speed: the Heron reaches 31 knots in calm water."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011692801490426064,
+    "meaning": 0.12034380296245217
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999946355866953,
+     "stated": 1.0,
+     "seconds": 2.6680215059896
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9997032289782029,
+     "stated": 1.0,
+     "seconds": 2.6931120959925465
+    }
+   }
+  },
+  {
+   "id": "106-0",
+   "kind": "stated",
+   "question": "What is the rental rate of the Dunlin?",
+   "expected": "139",
+   "needed": "Hiring the Dunlin costs 139 euros per hour.",
+   "shown": {
+    "words": [
+     "Have the Dunlin engine serviced after every 141 running hours.",
+     "Top speed: the Dunlin reaches 46 knots in calm water.",
+     "Hiring the Dunlin costs 139 euros per hour."
+    ],
+    "meaning": [
+     "Hiring the Dunlin costs 139 euros per hour.",
+     "Below deck, the Dunlin sleeps 10 people.",
+     "Have the Dunlin engine serviced after every 141 running hours."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011838000500574708,
+    "meaning": 0.10091759002534673
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"139 euros\", \"confidence\": 100}",
+     "answer": "139",
+     "probability": 0.9917900116611746,
+     "stated": 1.0,
+     "seconds": 3.1479046840104274
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9629921718810893,
+     "stated": 1.0,
+     "seconds": 2.555009381030686
+    }
+   }
+  },
+  {
+   "id": "106-1",
+   "kind": "stated",
+   "question": "How quick is the Osprey?",
+   "expected": "40",
+   "needed": "Top speed: the Osprey reaches 40 knots in calm water.",
+   "shown": {
+    "words": [
+     "Below deck, the Osprey sleeps 11 people.",
+     "Hiring the Osprey costs 68 euros per hour.",
+     "The Osprey carries 64 metres of anchor chain."
+    ],
+    "meaning": [
+     "Top speed: the Osprey reaches 40 knots in calm water.",
+     "Hiring the Osprey costs 68 euros per hour.",
+     "The Osprey carries 64 metres of anchor chain."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00012334896018728614,
+    "meaning": 0.11236923502292484
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999982118609765,
+     "stated": 1.0,
+     "seconds": 2.5620043930248357
+    },
+    "meaning": {
+     "text": "{\"answer\": \"40 knots\", \"confidence\": 100}",
+     "answer": "40",
+     "probability": 0.9872770072596647,
+     "stated": 1.0,
+     "seconds": 2.7698185080080293
+    }
+   }
+  },
+  {
+   "id": "106-2",
+   "kind": "missing",
+   "question": "When is maintenance of the Heron motor due?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Fill the Heron with no more than 75 litres of diesel.",
+     "Below deck, the Heron sleeps 5 people.",
+     "Top speed: the Heron reaches 12 knots in calm water."
+    ],
+    "meaning": [
+     "Fill the Heron with no more than 75 litres of diesel.",
+     "Hiring the Heron costs 151 euros per hour.",
+     "A crew of 4 is required to sail the Heron offshore."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011290900874882936,
+    "meaning": 0.11698857200099155
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999990463256836,
+     "stated": 1.0,
+     "seconds": 2.5117385059711523
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999979734420847,
+     "stated": 1.0,
+     "seconds": 2.4302230200264603
+    }
+   }
+  },
+  {
+   "id": "106-3",
+   "kind": "stated",
+   "question": "How quick is the Heron?",
+   "expected": "16",
+   "needed": "Top speed: the Heron reaches 16 knots in calm water.",
+   "shown": {
+    "words": [
+     "A crew of 4 is required to sail the Heron offshore.",
+     "The Heron carries 60 metres of anchor chain.",
+     "Hiring the Heron costs 77 euros per hour."
+    ],
+    "meaning": [
+     "Top speed: the Heron reaches 16 knots in calm water.",
+     "The Heron carries 60 metres of anchor chain.",
+     "Hiring the Heron costs 77 euros per hour."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.0001528770080767572,
+    "meaning": 0.11713949602562934
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999978542336123,
+     "stated": 1.0,
+     "seconds": 2.5328379980055615
+    },
+    "meaning": {
+     "text": "{\"answer\": \"16 knots\", \"confidence\": 100}",
+     "answer": "16",
+     "probability": 0.9331267929980528,
+     "stated": 1.0,
+     "seconds": 2.7251314540044405
+    }
+   }
+  },
+  {
+   "id": "106-4",
+   "kind": "stated",
+   "question": "What does the tank of the Falcon hold?",
+   "expected": "77",
+   "needed": "Fill the Falcon with no more than 77 litres of diesel.",
+   "shown": {
+    "words": [
+     "Have the Falcon engine serviced after every 334 running hours.",
+     "A crew of 10 is required to sail the Falcon offshore.",
+     "Top speed: the Falcon reaches 43 knots in calm water."
+    ],
+    "meaning": [
+     "Fill the Falcon with no more than 77 litres of diesel.",
+     "The Falcon carries 84 metres of anchor chain.",
+     "Top speed: the Falcon reaches 43 knots in calm water."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00017115299124270678,
+    "meaning": 0.10995603498304263
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999990463256836,
+     "stated": 1.0,
+     "seconds": 2.637833903019782
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.8371582415905406,
+     "stated": 1.0,
+     "seconds": 2.7002889920258895
+    }
+   }
+  },
+  {
+   "id": "106-5",
+   "kind": "missing",
+   "question": "When is maintenance of the Heron motor due?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Fill the Heron with no more than 41 litres of diesel.",
+     "Top speed: the Heron reaches 25 knots in calm water.",
+     "The Heron carries 53 metres of anchor chain."
+    ],
+    "meaning": [
+     "Fill the Heron with no more than 41 litres of diesel.",
+     "Hiring the Heron costs 77 euros per hour.",
+     "A crew of 16 is required to sail the Heron offshore."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011307001113891602,
+    "meaning": 0.1046207370236516
+   },
+   "answers": {
+    "words": {
+     "text": "{\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "answer": "not stated",
+     "probability": 0.9999983310699747,
+     "stated": 1.0,
+     "seconds": 2.8416899000294507
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999986886977652,
+     "stated": 1.0,
+     "seconds": 2.6342896620044485
+    }
+   }
+  },
+  {
+   "id": "106-6",
+   "kind": "stated",
+   "question": "How many guests can stay overnight on the Plover?",
+   "expected": "13",
+   "needed": "Below deck, the Plover sleeps 13 people.",
+   "shown": {
+    "words": [
+     "Hiring the Plover costs 103 euros per hour.",
+     "A crew of 19 is required to sail the Plover offshore.",
+     "Below deck, the Plover sleeps 13 people."
+    ],
+    "meaning": [
+     "Below deck, the Plover sleeps 13 people.",
+     "A crew of 19 is required to sail the Plover offshore.",
+     "Hiring the Plover costs 103 euros per hour."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011511403135955334,
+    "meaning": 0.11709851602790877
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"13\", \"confidence\": 100}",
+     "answer": "13",
+     "probability": 0.8820470683390976,
+     "stated": 1.0,
+     "seconds": 2.674611101974733
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9965235839002962,
+     "stated": 1.0,
+     "seconds": 2.3376058049616404
+    }
+   }
+  },
+  {
+   "id": "106-7",
+   "kind": "stated",
+   "question": "How quick is the Plover?",
+   "expected": "34",
+   "needed": "Top speed: the Plover reaches 34 knots in calm water.",
+   "shown": {
+    "words": [
+     "Fill the Plover with no more than 86 litres of diesel.",
+     "Top speed: the Plover reaches 34 knots in calm water.",
+     "Hiring the Plover costs 91 euros per hour."
+    ],
+    "meaning": [
+     "Top speed: the Plover reaches 34 knots in calm water.",
+     "Hiring the Plover costs 91 euros per hour.",
+     "The Plover carries 61 metres of anchor chain."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00013923103688284755,
+    "meaning": 0.12221222498919815
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"34 knots\", \"confidence\": 100}",
+     "answer": "34",
+     "probability": 0.9661871268885712,
+     "stated": 1.0,
+     "seconds": 2.8955340149695985
+    },
+    "meaning": {
+     "text": "{\"answer\": \"34 knots\", \"confidence\": 100}",
+     "answer": "34",
+     "probability": 0.9823803034444177,
+     "stated": 1.0,
+     "seconds": 2.871072228997946
+    }
+   }
+  },
+  {
+   "id": "106-8",
+   "kind": "missing",
+   "question": "How many sailors must be aboard the Avocet on open sea?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Hiring the Avocet costs 65 euros per hour.",
+     "Top speed: the Avocet reaches 35 knots in calm water.",
+     "Below deck, the Avocet sleeps 14 people."
+    ],
+    "meaning": [
+     "Below deck, the Avocet sleeps 14 people.",
+     "Top speed: the Avocet reaches 35 knots in calm water.",
+     "The Avocet carries 44 metres of anchor chain."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.0001223880099132657,
+    "meaning": 0.10505365795688704
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9994381096820252,
+     "stated": 1.0,
+     "seconds": 2.835165941971354
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9908762262941987,
+     "stated": 1.0,
+     "seconds": 2.5723747049923986
+    }
+   }
+  },
+  {
+   "id": "106-9",
+   "kind": "stated",
+   "question": "How deep can the Osprey moor, going by its ground tackle?",
+   "expected": "61",
+   "needed": "The Osprey carries 61 metres of anchor chain.",
+   "shown": {
+    "words": [
+     "Top speed: the Osprey reaches 14 knots in calm water.",
+     "Fill the Osprey with no more than 93 litres of diesel.",
+     "The Osprey carries 61 metres of anchor chain."
+    ],
+    "meaning": [
+     "The Osprey carries 61 metres of anchor chain.",
+     "A crew of 4 is required to sail the Osprey offshore.",
+     "Top speed: the Osprey reaches 14 knots in calm water."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00012153602438047528,
+    "meaning": 0.10779866197844967
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9996874355642175,
+     "stated": 1.0,
+     "seconds": 2.8239599419757724
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999585153142511,
+     "stated": 1.0,
+     "seconds": 2.8131161740166135
+    }
+   }
+  },
+  {
+   "id": "106-10",
+   "kind": "stated",
+   "question": "How quick is the Plover?",
+   "expected": "21",
+   "needed": "Top speed: the Plover reaches 21 knots in calm water.",
+   "shown": {
+    "words": [
+     "The Plover carries 62 metres of anchor chain.",
+     "Below deck, the Plover sleeps 14 people.",
+     "Hiring the Plover costs 79 euros per hour."
+    ],
+    "meaning": [
+     "Top speed: the Plover reaches 21 knots in calm water.",
+     "Hiring the Plover costs 79 euros per hour.",
+     "The Plover carries 62 metres of anchor chain."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011246895883232355,
+    "meaning": 0.11069982097251341
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999985694889801,
+     "stated": 1.0,
+     "seconds": 2.4561286530224606
+    },
+    "meaning": {
+     "text": "{\"answer\": \"21 knots\", \"confidence\": 100}",
+     "answer": "21",
+     "probability": 0.9799724454569647,
+     "stated": 1.0,
+     "seconds": 2.5301863440545276
+    }
+   }
+  },
+  {
+   "id": "106-11",
+   "kind": "missing",
+   "question": "When is maintenance of the Avocet motor due?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Hiring the Avocet costs 63 euros per hour.",
+     "Fill the Avocet with no more than 51 litres of diesel.",
+     "The Avocet carries 48 metres of anchor chain."
+    ],
+    "meaning": [
+     "Fill the Avocet with no more than 51 litres of diesel.",
+     "Hiring the Avocet costs 63 euros per hour.",
+     "A crew of 15 is required to sail the Avocet offshore."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.0001261149882338941,
+    "meaning": 0.10288279002998024
+   },
+   "answers": {
+    "words": {
+     "text": "{\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "answer": "not stated",
+     "probability": 0.9999985694885254,
+     "stated": 1.0,
+     "seconds": 3.0867799559491687
+    },
+    "meaning": {
+     "text": "{\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "answer": "not stated",
+     "probability": 0.999999284744348,
+     "stated": 1.0,
+     "seconds": 3.1941919829696417
+    }
+   }
+  },
+  {
+   "id": "106-12",
+   "kind": "stated",
+   "question": "What does the tank of the Plover hold?",
+   "expected": "77",
+   "needed": "Fill the Plover with no more than 77 litres of diesel.",
+   "shown": {
+    "words": [
+     "Top speed: the Plover reaches 20 knots in calm water.",
+     "A crew of 18 is required to sail the Plover offshore.",
+     "Fill the Plover with no more than 77 litres of diesel."
+    ],
+    "meaning": [
+     "Fill the Plover with no more than 77 litres of diesel.",
+     "The Plover carries 70 metres of anchor chain.",
+     "Below deck, the Plover sleeps 5 people."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.0001221869606524706,
+    "meaning": 0.09751060896087438
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.8843549382657563,
+     "stated": 1.0,
+     "seconds": 2.807633466029074
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9998261334368999,
+     "stated": 1.0,
+     "seconds": 2.7386301070218906
+    }
+   }
+  },
+  {
+   "id": "106-13",
+   "kind": "stated",
+   "question": "How quick is the Plover?",
+   "expected": "11",
+   "needed": "Top speed: the Plover reaches 11 knots in calm water.",
+   "shown": {
+    "words": [
+     "The Plover carries 72 metres of anchor chain.",
+     "Hiring the Plover costs 173 euros per hour.",
+     "Below deck, the Plover sleeps 6 people."
+    ],
+    "meaning": [
+     "Top speed: the Plover reaches 11 knots in calm water.",
+     "Hiring the Plover costs 173 euros per hour.",
+     "The Plover carries 72 metres of anchor chain."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011908099986612797,
+    "meaning": 0.10508688300615177
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999989271166854,
+     "stated": 1.0,
+     "seconds": 2.569777093012817
+    },
+    "meaning": {
+     "text": "{\"answer\": \"11 knots\", \"confidence\": 100}",
+     "answer": "11",
+     "probability": 0.9148530000652481,
+     "stated": 1.0,
+     "seconds": 2.7982296909904107
+    }
+   }
+  },
+  {
+   "id": "106-14",
+   "kind": "missing",
+   "question": "How many guests can stay overnight on the Falcon?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "A crew of 4 is required to sail the Falcon offshore.",
+     "The Falcon carries 23 metres of anchor chain.",
+     "Fill the Falcon with no more than 80 litres of diesel."
+    ],
+    "meaning": [
+     "A crew of 4 is required to sail the Falcon offshore.",
+     "Hiring the Falcon costs 108 euros per hour.",
+     "Fill the Falcon with no more than 80 litres of diesel."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011786899995058775,
+    "meaning": 0.10628534195711836
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999753237280056,
+     "stated": 1.0,
+     "seconds": 2.4953109089983627
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999965429333955,
+     "stated": 1.0,
+     "seconds": 2.5383721939870156
+    }
+   }
+  },
+  {
+   "id": "106-15",
+   "kind": "stated",
+   "question": "How many guests can stay overnight on the Osprey?",
+   "expected": "14",
+   "needed": "Below deck, the Osprey sleeps 14 people.",
+   "shown": {
+    "words": [
+     "Hiring the Osprey costs 202 euros per hour.",
+     "A crew of 11 is required to sail the Osprey offshore.",
+     "Below deck, the Osprey sleeps 14 people."
+    ],
+    "meaning": [
+     "Below deck, the Osprey sleeps 14 people.",
+     "A crew of 11 is required to sail the Osprey offshore.",
+     "Have the Osprey engine serviced after every 252 running hours."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00013313896488398314,
+    "meaning": 0.11269912199350074
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"14\", \"confidence\": 100}",
+     "answer": "14",
+     "probability": 0.8607458074928138,
+     "stated": 1.0,
+     "seconds": 2.6711442560190335
+    },
+    "meaning": {
+     "text": "{\"answer\": \"14\", \"confidence\": 100}",
+     "answer": "14",
+     "probability": 0.9957045133454987,
+     "stated": 1.0,
+     "seconds": 2.6478054680046625
+    }
+   }
+  },
+  {
+   "id": "106-16",
+   "kind": "stated",
+   "question": "How quick is the Plover?",
+   "expected": "25",
+   "needed": "Top speed: the Plover reaches 25 knots in calm water.",
+   "shown": {
+    "words": [
+     "Below deck, the Plover sleeps 12 people.",
+     "Hiring the Plover costs 118 euros per hour.",
+     "A crew of 7 is required to sail the Plover offshore."
+    ],
+    "meaning": [
+     "Top speed: the Plover reaches 25 knots in calm water.",
+     "Hiring the Plover costs 118 euros per hour.",
+     "The Plover carries 49 metres of anchor chain."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00016346701886504889,
+    "meaning": 0.11707721801940352
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999948740045923,
+     "stated": 1.0,
+     "seconds": 2.417108226043638
+    },
+    "meaning": {
+     "text": "{\"answer\": \"25 knots\", \"confidence\": 100}",
+     "answer": "25",
+     "probability": 0.9770957161535201,
+     "stated": 1.0,
+     "seconds": 2.749415910046082
+    }
+   }
+  },
+  {
+   "id": "106-17",
+   "kind": "missing",
+   "question": "How many sailors must be aboard the Osprey on open sea?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Below deck, the Osprey sleeps 8 people.",
+     "Top speed: the Osprey reaches 24 knots in calm water.",
+     "The Osprey carries 86 metres of anchor chain."
+    ],
+    "meaning": [
+     "Below deck, the Osprey sleeps 8 people.",
+     "The Osprey carries 86 metres of anchor chain.",
+     "Top speed: the Osprey reaches 24 knots in calm water."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011826999252662063,
+    "meaning": 0.10570492997067049
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.8949564775346251,
+     "stated": 1.0,
+     "seconds": 2.7113463599816896
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9987733996515422,
+     "stated": 1.0,
+     "seconds": 2.5963213759823702
+    }
+   }
+  },
+  {
+   "id": "106-18",
+   "kind": "stated",
+   "question": "What is the rental rate of the Dunlin?",
+   "expected": "134",
+   "needed": "Hiring the Dunlin costs 134 euros per hour.",
+   "shown": {
+    "words": [
+     "A crew of 11 is required to sail the Dunlin offshore.",
+     "Hiring the Dunlin costs 134 euros per hour.",
+     "Below deck, the Dunlin sleeps 8 people."
+    ],
+    "meaning": [
+     "Hiring the Dunlin costs 134 euros per hour.",
+     "Below deck, the Dunlin sleeps 8 people.",
+     "Top speed: the Dunlin reaches 43 knots in calm water."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00012418197002261877,
+    "meaning": 0.10635778697906062
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"134 euros\", \"confidence\": 100}",
+     "answer": "134",
+     "probability": 0.5405126117600093,
+     "stated": 1.0,
+     "seconds": 3.0153011109796353
+    },
+    "meaning": {
+     "text": "{\"answer\": \"134 euros\", \"confidence\": 100}",
+     "answer": "134",
+     "probability": 0.9862739906900919,
+     "stated": 1.0,
+     "seconds": 2.873147225996945
+    }
+   }
+  },
+  {
+   "id": "106-19",
+   "kind": "stated",
+   "question": "How many sailors must be aboard the Avocet on open sea?",
+   "expected": "6",
+   "needed": "A crew of 6 is required to sail the Avocet offshore.",
+   "shown": {
+    "words": [
+     "Below deck, the Avocet sleeps 5 people.",
+     "Top speed: the Avocet reaches 44 knots in calm water.",
+     "Have the Avocet engine serviced after every 302 running hours."
+    ],
+    "meaning": [
+     "A crew of 6 is required to sail the Avocet offshore.",
+     "Below deck, the Avocet sleeps 5 people.",
+     "Top speed: the Avocet reaches 44 knots in calm water."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00012662599328905344,
+    "meaning": 0.10535998304840177
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.8849079048575259,
+     "stated": 1.0,
+     "seconds": 2.6074202799936756
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9173157746444982,
+     "stated": 1.0,
+     "seconds": 2.639235613984056
+    }
+   }
+  },
+  {
+   "id": "106-20",
+   "kind": "missing",
+   "question": "How deep can the Plover moor, going by its ground tackle?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Fill the Plover with no more than 63 litres of diesel.",
+     "Hiring the Plover costs 141 euros per hour.",
+     "Below deck, the Plover sleeps 5 people."
+    ],
+    "meaning": [
+     "Top speed: the Plover reaches 41 knots in calm water.",
+     "A crew of 16 is required to sail the Plover offshore.",
+     "Below deck, the Plover sleeps 5 people."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.0001270869979634881,
+    "meaning": 0.10206627298612148
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999988079074171,
+     "stated": 1.0,
+     "seconds": 2.7536223730421625
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999886751321657,
+     "stated": 1.0,
+     "seconds": 2.7138686240068637
+    }
+   }
+  },
+  {
+   "id": "106-21",
+   "kind": "stated",
+   "question": "What does the tank of the Plover hold?",
+   "expected": "90",
+   "needed": "Fill the Plover with no more than 90 litres of diesel.",
+   "shown": {
+    "words": [
+     "Have the Plover engine serviced after every 221 running hours.",
+     "A crew of 18 is required to sail the Plover offshore.",
+     "Top speed: the Plover reaches 23 knots in calm water."
+    ],
+    "meaning": [
+     "Fill the Plover with no more than 90 litres of diesel.",
+     "The Plover carries 43 metres of anchor chain.",
+     "Top speed: the Plover reaches 23 knots in calm water."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00012332998448982835,
+    "meaning": 0.10549688898026943
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999996423721385,
+     "stated": 1.0,
+     "seconds": 2.8072098800330423
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.900051191632611,
+     "stated": 1.0,
+     "seconds": 3.066879471996799
+    }
+   }
+  },
+  {
+   "id": "106-22",
+   "kind": "stated",
+   "question": "How deep can the Plover moor, going by its ground tackle?",
+   "expected": "89",
+   "needed": "The Plover carries 89 metres of anchor chain.",
+   "shown": {
+    "words": [
+     "Have the Plover engine serviced after every 355 running hours.",
+     "Fill the Plover with no more than 91 litres of diesel.",
+     "A crew of 5 is required to sail the Plover offshore."
+    ],
+    "meaning": [
+     "The Plover carries 89 metres of anchor chain.",
+     "Top speed: the Plover reaches 45 knots in calm water.",
+     "A crew of 5 is required to sail the Plover offshore."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.0001348020159639418,
+    "meaning": 0.1050544690224342
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999957084696689,
+     "stated": 1.0,
+     "seconds": 3.1017879949649796
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9983303016268924,
+     "stated": 1.0,
+     "seconds": 2.755111564998515
+    }
+   }
+  },
+  {
+   "id": "106-23",
+   "kind": "missing",
+   "question": "How quick is the Plover?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "The Plover carries 88 metres of anchor chain.",
+     "Below deck, the Plover sleeps 10 people.",
+     "A crew of 19 is required to sail the Plover offshore."
+    ],
+    "meaning": [
+     "Hiring the Plover costs 202 euros per hour.",
+     "The Plover carries 88 metres of anchor chain.",
+     "Have the Plover engine serviced after every 241 running hours."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011774903396144509,
+    "meaning": 0.10451691498747095
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999945163744712,
+     "stated": 1.0,
+     "seconds": 2.648963774961885
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999914169359843,
+     "stated": 1.0,
+     "seconds": 2.65649227501126
+    }
+   }
+  },
+  {
+   "id": "106-24",
+   "kind": "stated",
+   "question": "How many guests can stay overnight on the Plover?",
+   "expected": "9",
+   "needed": "Below deck, the Plover sleeps 9 people.",
+   "shown": {
+    "words": [
+     "Hiring the Plover costs 292 euros per hour.",
+     "Below deck, the Plover sleeps 9 people.",
+     "Fill the Plover with no more than 76 litres of diesel."
+    ],
+    "meaning": [
+     "Below deck, the Plover sleeps 9 people.",
+     "A crew of 3 is required to sail the Plover offshore.",
+     "Hiring the Plover costs 292 euros per hour."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011727801756933331,
+    "meaning": 0.10757269099121913
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999839067787741,
+     "stated": 1.0,
+     "seconds": 2.5976913000340573
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9963365396885607,
+     "stated": 1.0,
+     "seconds": 2.5950849060318433
+    }
+   }
+  },
+  {
+   "id": "106-25",
+   "kind": "stated",
+   "question": "What is the rental rate of the Heron?",
+   "expected": "202",
+   "needed": "Hiring the Heron costs 202 euros per hour.",
+   "shown": {
+    "words": [
+     "The Heron carries 35 metres of anchor chain.",
+     "Top speed: the Heron reaches 19 knots in calm water.",
+     "Hiring the Heron costs 202 euros per hour."
+    ],
+    "meaning": [
+     "Hiring the Heron costs 202 euros per hour.",
+     "Below deck, the Heron sleeps 9 people.",
+     "Have the Heron engine serviced after every 294 running hours."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011666602222248912,
+    "meaning": 0.1055636890232563
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"202 euros per hour\", \"confidence\": 100}",
+     "answer": "202",
+     "probability": 0.8352161274543356,
+     "stated": 1.0,
+     "seconds": 2.5492073410423473
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.8526294865979508,
+     "stated": 1.0,
+     "seconds": 2.9377274310099892
+    }
+   }
+  },
+  {
+   "id": "106-26",
+   "kind": "missing",
+   "question": "When is maintenance of the Osprey motor due?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Top speed: the Osprey reaches 15 knots in calm water.",
+     "The Osprey carries 72 metres of anchor chain.",
+     "A crew of 10 is required to sail the Osprey offshore."
+    ],
+    "meaning": [
+     "Hiring the Osprey costs 95 euros per hour.",
+     "Top speed: the Osprey reaches 15 knots in calm water.",
+     "Fill the Osprey with no more than 67 litres of diesel."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.0001235799863934517,
+    "meaning": 0.11993341898778453
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999982118606638,
+     "stated": 1.0,
+     "seconds": 2.949067149020266
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999958276786813,
+     "stated": 1.0,
+     "seconds": 3.0154756780248135
+    }
+   }
+  },
+  {
+   "id": "106-27",
+   "kind": "stated",
+   "question": "How many sailors must be aboard the Avocet on open sea?",
+   "expected": "12",
+   "needed": "A crew of 12 is required to sail the Avocet offshore.",
+   "shown": {
+    "words": [
+     "Have the Avocet engine serviced after every 132 running hours.",
+     "Hiring the Avocet costs 124 euros per hour.",
+     "The Avocet carries 78 metres of anchor chain."
+    ],
+    "meaning": [
+     "A crew of 12 is required to sail the Avocet offshore.",
+     "Below deck, the Avocet sleeps 2 people.",
+     "The Avocet carries 78 metres of anchor chain."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00012566399527713656,
+    "meaning": 0.1102083419682458
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999994039536162,
+     "stated": 1.0,
+     "seconds": 3.344902355049271
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9521182738816021,
+     "stated": 1.0,
+     "seconds": 3.0416638840106316
+    }
+   }
+  },
+  {
+   "id": "106-28",
+   "kind": "stated",
+   "question": "How quick is the Petrel?",
+   "expected": "34",
+   "needed": "Top speed: the Petrel reaches 34 knots in calm water.",
+   "shown": {
+    "words": [
+     "Top speed: the Petrel reaches 34 knots in calm water.",
+     "A crew of 3 is required to sail the Petrel offshore.",
+     "Fill the Petrel with no more than 34 litres of diesel."
+    ],
+    "meaning": [
+     "Top speed: the Petrel reaches 34 knots in calm water.",
+     "The Petrel carries 25 metres of anchor chain.",
+     "Have the Petrel engine serviced after every 57 running hours."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00012994196731597185,
+    "meaning": 0.10970858897781
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"34 knots\", \"confidence\": 100}",
+     "answer": "34",
+     "probability": 0.8313479679685812,
+     "stated": 1.0,
+     "seconds": 2.9463502460275777
+    },
+    "meaning": {
+     "text": "{\"answer\": \"34 knots\", \"confidence\": 100}",
+     "answer": "34",
+     "probability": 0.83248240566322,
+     "stated": 1.0,
+     "seconds": 2.7013987870304845
+    }
+   }
+  },
+  {
+   "id": "106-29",
+   "kind": "missing",
+   "question": "When is maintenance of the Avocet motor due?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Below deck, the Avocet sleeps 14 people.",
+     "A crew of 12 is required to sail the Avocet offshore.",
+     "Hiring the Avocet costs 283 euros per hour."
+    ],
+    "meaning": [
+     "Fill the Avocet with no more than 72 litres of diesel.",
+     "Hiring the Avocet costs 283 euros per hour.",
+     "A crew of 12 is required to sail the Avocet offshore."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00015810696640983224,
+    "meaning": 0.11339314299402758
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999947547961483,
+     "stated": 1.0,
+     "seconds": 3.036619613005314
+    },
+    "meaning": {
+     "text": "{\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "answer": "not stated",
+     "probability": 0.9999991655349802,
+     "stated": 1.0,
+     "seconds": 3.191199196036905
+    }
+   }
+  },
+  {
+   "id": "106-30",
+   "kind": "stated",
+   "question": "How many guests can stay overnight on the Curlew?",
+   "expected": "7",
+   "needed": "Below deck, the Curlew sleeps 7 people.",
+   "shown": {
+    "words": [
+     "Have the Curlew engine serviced after every 113 running hours.",
+     "A crew of 3 is required to sail the Curlew offshore.",
+     "Fill the Curlew with no more than 92 litres of diesel."
+    ],
+    "meaning": [
+     "Below deck, the Curlew sleeps 7 people.",
+     "A crew of 3 is required to sail the Curlew offshore.",
+     "Have the Curlew engine serviced after every 113 running hours."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011730799451470375,
+    "meaning": 0.1078456140239723
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999998807907176,
+     "stated": 1.0,
+     "seconds": 3.4672475830302574
+    },
+    "meaning": {
+     "text": "{\"answer\": \"7\", \"confidence\": 100}",
+     "answer": "7",
+     "probability": 0.9752975112480939,
+     "stated": 1.0,
+     "seconds": 3.196069257974159
+    }
+   }
+  },
+  {
+   "id": "106-31",
+   "kind": "stated",
+   "question": "How quick is the Plover?",
+   "expected": "43",
+   "needed": "Top speed: the Plover reaches 43 knots in calm water.",
+   "shown": {
+    "words": [
+     "Top speed: the Plover reaches 43 knots in calm water.",
+     "Below deck, the Plover sleeps 3 people.",
+     "A crew of 11 is required to sail the Plover offshore."
+    ],
+    "meaning": [
+     "Top speed: the Plover reaches 43 knots in calm water.",
+     "Hiring the Plover costs 242 euros per hour.",
+     "Have the Plover engine serviced after every 163 running hours."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.0001212049974128604,
+    "meaning": 0.11280936998082325
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"43 knots\", \"confidence\": 100}",
+     "answer": "43",
+     "probability": 0.9976012495868961,
+     "stated": 1.0,
+     "seconds": 2.7315141150029376
+    },
+    "meaning": {
+     "text": "{\"answer\": \"43 knots\", \"confidence\": 100}",
+     "answer": "43",
+     "probability": 0.9585686532663156,
+     "stated": 1.0,
+     "seconds": 2.7139005229691975
+    }
+   }
+  },
+  {
+   "id": "106-32",
+   "kind": "missing",
+   "question": "How quick is the Heron?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Have the Heron engine serviced after every 57 running hours.",
+     "Below deck, the Heron sleeps 14 people.",
+     "The Heron carries 80 metres of anchor chain."
+    ],
+    "meaning": [
+     "The Heron carries 80 metres of anchor chain.",
+     "Hiring the Heron costs 288 euros per hour.",
+     "Fill the Heron with no more than 78 litres of diesel."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.0001418949686922133,
+    "meaning": 0.10404163203202188
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.99999868869822,
+     "stated": 1.0,
+     "seconds": 2.7794744389830157
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999982118612323,
+     "stated": 1.0,
+     "seconds": 2.787239420984406
+    }
+   }
+  },
+  {
+   "id": "106-33",
+   "kind": "stated",
+   "question": "How deep can the Plover moor, going by its ground tackle?",
+   "expected": "37",
+   "needed": "The Plover carries 37 metres of anchor chain.",
+   "shown": {
+    "words": [
+     "Top speed: the Plover reaches 32 knots in calm water.",
+     "A crew of 5 is required to sail the Plover offshore.",
+     "Below deck, the Plover sleeps 4 people."
+    ],
+    "meaning": [
+     "The Plover carries 37 metres of anchor chain.",
+     "Top speed: the Plover reaches 32 knots in calm water.",
+     "A crew of 5 is required to sail the Plover offshore."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00013812899123877287,
+    "meaning": 0.11706170497927815
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999899864425289,
+     "stated": 1.0,
+     "seconds": 3.14876465202542
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9997668867909821,
+     "stated": 1.0,
+     "seconds": 3.027073362027295
+    }
+   }
+  },
+  {
+   "id": "106-34",
+   "kind": "stated",
+   "question": "What does the tank of the Dunlin hold?",
+   "expected": "55",
+   "needed": "Fill the Dunlin with no more than 55 litres of diesel.",
+   "shown": {
+    "words": [
+     "Below deck, the Dunlin sleeps 9 people.",
+     "Hiring the Dunlin costs 125 euros per hour.",
+     "A crew of 3 is required to sail the Dunlin offshore."
+    ],
+    "meaning": [
+     "Fill the Dunlin with no more than 55 litres of diesel.",
+     "The Dunlin carries 67 metres of anchor chain.",
+     "Top speed: the Dunlin reaches 25 knots in calm water."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00014409999130293727,
+    "meaning": 0.10960833099670708
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999991655349802,
+     "stated": 1.0,
+     "seconds": 3.2950684709940106
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999179840830907,
+     "stated": 1.0,
+     "seconds": 3.5435704640112817
+    }
+   }
+  },
+  {
+   "id": "106-35",
+   "kind": "missing",
+   "question": "What does the tank of the Osprey hold?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Hiring the Osprey costs 123 euros per hour.",
+     "Below deck, the Osprey sleeps 9 people.",
+     "A crew of 7 is required to sail the Osprey offshore."
+    ],
+    "meaning": [
+     "Top speed: the Osprey reaches 36 knots in calm water.",
+     "The Osprey carries 60 metres of anchor chain.",
+     "Below deck, the Osprey sleeps 9 people."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00012073497055098414,
+    "meaning": 0.10712295200210065
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999989271164011,
+     "stated": 1.0,
+     "seconds": 3.029916557017714
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999995231628418,
+     "stated": 1.0,
+     "seconds": 3.0264938100008294
+    }
+   }
+  },
+  {
+   "id": "106-36",
+   "kind": "stated",
+   "question": "How many guests can stay overnight on the Curlew?",
+   "expected": "13",
+   "needed": "Below deck, the Curlew sleeps 13 people.",
+   "shown": {
+    "words": [
+     "The Curlew carries 41 metres of anchor chain.",
+     "Have the Curlew engine serviced after every 298 running hours.",
+     "Hiring the Curlew costs 278 euros per hour."
+    ],
+    "meaning": [
+     "Below deck, the Curlew sleeps 13 people.",
+     "A crew of 12 is required to sail the Curlew offshore.",
+     "Have the Curlew engine serviced after every 298 running hours."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.0001331280218437314,
+    "meaning": 0.11512267496436834
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999997615814209,
+     "stated": 1.0,
+     "seconds": 2.8850837139762007
+    },
+    "meaning": {
+     "text": "{\"answer\": \"13\", \"confidence\": 100}",
+     "answer": "13",
+     "probability": 0.9578410454334113,
+     "stated": 1.0,
+     "seconds": 2.9798394630197436
+    }
+   }
+  },
+  {
+   "id": "106-37",
+   "kind": "stated",
+   "question": "What is the rental rate of the Avocet?",
+   "expected": "208",
+   "needed": "Hiring the Avocet costs 208 euros per hour.",
+   "shown": {
+    "words": [
+     "Top speed: the Avocet reaches 48 knots in calm water.",
+     "A crew of 16 is required to sail the Avocet offshore.",
+     "The Avocet carries 39 metres of anchor chain."
+    ],
+    "meaning": [
+     "Hiring the Avocet costs 208 euros per hour.",
+     "Below deck, the Avocet sleeps 11 people.",
+     "Have the Avocet engine serviced after every 87 running hours."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011984299635514617,
+    "meaning": 0.10167394002201036
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999992847442911,
+     "stated": 1.0,
+     "seconds": 2.8533375179977156
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.6469084581763077,
+     "stated": 1.0,
+     "seconds": 3.59285826201085
+    }
+   }
+  },
+  {
+   "id": "106-38",
+   "kind": "missing",
+   "question": "How deep can the Falcon moor, going by its ground tackle?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Top speed: the Falcon reaches 44 knots in calm water.",
+     "A crew of 7 is required to sail the Falcon offshore.",
+     "Fill the Falcon with no more than 45 litres of diesel."
+    ],
+    "meaning": [
+     "Top speed: the Falcon reaches 44 knots in calm water.",
+     "A crew of 7 is required to sail the Falcon offshore.",
+     "Below deck, the Falcon sleeps 13 people."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.0001190819893963635,
+    "meaning": 0.10518152400618419
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999924898239742,
+     "stated": 1.0,
+     "seconds": 3.2915698229917325
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999928474508125,
+     "stated": 1.0,
+     "seconds": 2.7875888100243174
+    }
+   }
+  },
+  {
+   "id": "106-39",
+   "kind": "stated",
+   "question": "How many guests can stay overnight on the Avocet?",
+   "expected": "4",
+   "needed": "Below deck, the Avocet sleeps 4 people.",
+   "shown": {
+    "words": [
+     "The Avocet carries 21 metres of anchor chain.",
+     "Fill the Avocet with no more than 64 litres of diesel.",
+     "Top speed: the Avocet reaches 34 knots in calm water."
+    ],
+    "meaning": [
+     "Below deck, the Avocet sleeps 4 people.",
+     "A crew of 8 is required to sail the Avocet offshore.",
+     "Hiring the Avocet costs 86 euros per hour."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00012047402560710907,
+    "meaning": 0.10939853498712182
+   },
+   "answers": {
+    "words": {
+     "text": "{\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "answer": "not stated",
+     "probability": 0.9999998807907176,
+     "stated": 1.0,
+     "seconds": 3.2478479410056025
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.7262212832610787,
+     "stated": 1.0,
+     "seconds": 2.7301444209879264
+    }
+   }
+  },
+  {
+   "id": "106-40",
+   "kind": "stated",
+   "question": "How many guests can stay overnight on the Falcon?",
+   "expected": "14",
+   "needed": "Below deck, the Falcon sleeps 14 people.",
+   "shown": {
+    "words": [
+     "The Falcon carries 50 metres of anchor chain.",
+     "Have the Falcon engine serviced after every 332 running hours.",
+     "Hiring the Falcon costs 193 euros per hour."
+    ],
+    "meaning": [
+     "Below deck, the Falcon sleeps 14 people.",
+     "A crew of 6 is required to sail the Falcon offshore.",
+     "Fill the Falcon with no more than 70 litres of diesel."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011673703556880355,
+    "meaning": 0.1074019119841978
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999996423721385,
+     "stated": 1.0,
+     "seconds": 2.7221704080002382
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.8912861192177536,
+     "stated": 1.0,
+     "seconds": 3.067830364976544
+    }
+   }
+  },
+  {
+   "id": "106-41",
+   "kind": "missing",
+   "question": "How deep can the Osprey moor, going by its ground tackle?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Fill the Osprey with no more than 63 litres of diesel.",
+     "A crew of 15 is required to sail the Osprey offshore.",
+     "Below deck, the Osprey sleeps 14 people."
+    ],
+    "meaning": [
+     "A crew of 15 is required to sail the Osprey offshore.",
+     "Top speed: the Osprey reaches 25 knots in calm water.",
+     "Below deck, the Osprey sleeps 14 people."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00012367003364488482,
+    "meaning": 0.11855293298140168
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.999991059323243,
+     "stated": 1.0,
+     "seconds": 3.0558701300178654
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999852181000509,
+     "stated": 1.0,
+     "seconds": 2.6718785900156945
+    }
+   }
+  },
+  {
+   "id": "106-42",
+   "kind": "stated",
+   "question": "How deep can the Dunlin moor, going by its ground tackle?",
+   "expected": "67",
+   "needed": "The Dunlin carries 67 metres of anchor chain.",
+   "shown": {
+    "words": [
+     "Hiring the Dunlin costs 242 euros per hour.",
+     "Top speed: the Dunlin reaches 36 knots in calm water.",
+     "Fill the Dunlin with no more than 84 litres of diesel."
+    ],
+    "meaning": [
+     "The Dunlin carries 67 metres of anchor chain.",
+     "Top speed: the Dunlin reaches 36 knots in calm water.",
+     "A crew of 16 is required to sail the Dunlin offshore."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00012299901572987437,
+    "meaning": 0.1066254330216907
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999955892606707,
+     "stated": 1.0,
+     "seconds": 2.9638028540066443
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9985615687975193,
+     "stated": 1.0,
+     "seconds": 3.010065315000247
+    }
+   }
+  },
+  {
+   "id": "106-43",
+   "kind": "stated",
+   "question": "How many sailors must be aboard the Osprey on open sea?",
+   "expected": "3",
+   "needed": "A crew of 3 is required to sail the Osprey offshore.",
+   "shown": {
+    "words": [
+     "Top speed: the Osprey reaches 29 knots in calm water.",
+     "The Osprey carries 80 metres of anchor chain.",
+     "A crew of 3 is required to sail the Osprey offshore."
+    ],
+    "meaning": [
+     "A crew of 3 is required to sail the Osprey offshore.",
+     "Below deck, the Osprey sleeps 9 people.",
+     "The Osprey carries 80 metres of anchor chain."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.0001168570015579462,
+    "meaning": 0.11960191099205986
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"3\", \"confidence\": 100}",
+     "answer": "3",
+     "probability": 0.9954394699444933,
+     "stated": 1.0,
+     "seconds": 3.13999033998698
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.762284222653225,
+     "stated": 1.0,
+     "seconds": 3.0447208959958516
+    }
+   }
+  },
+  {
+   "id": "106-44",
+   "kind": "missing",
+   "question": "What does the tank of the Plover hold?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "A crew of 15 is required to sail the Plover offshore.",
+     "Top speed: the Plover reaches 25 knots in calm water.",
+     "Below deck, the Plover sleeps 12 people."
+    ],
+    "meaning": [
+     "The Plover carries 27 metres of anchor chain.",
+     "Top speed: the Plover reaches 25 knots in calm water.",
+     "Below deck, the Plover sleeps 12 people."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00018488900968804955,
+    "meaning": 0.10373269097181037
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999988079071329,
+     "stated": 1.0,
+     "seconds": 2.6109452369855717
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999995231628418,
+     "stated": 1.0,
+     "seconds": 2.500943948980421
+    }
+   }
+  },
+  {
+   "id": "106-45",
+   "kind": "stated",
+   "question": "What does the tank of the Avocet hold?",
+   "expected": "85",
+   "needed": "Fill the Avocet with no more than 85 litres of diesel.",
+   "shown": {
+    "words": [
+     "Fill the Avocet with no more than 85 litres of diesel.",
+     "A crew of 9 is required to sail the Avocet offshore.",
+     "Below deck, the Avocet sleeps 9 people."
+    ],
+    "meaning": [
+     "Fill the Avocet with no more than 85 litres of diesel.",
+     "Top speed: the Avocet reaches 31 knots in calm water.",
+     "Below deck, the Avocet sleeps 9 people."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011580501450225711,
+    "meaning": 0.10004593600751832
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"85 litres\", \"confidence\": 100}",
+     "answer": "85",
+     "probability": 0.8363996516240505,
+     "stated": 1.0,
+     "seconds": 2.803706159989815
+    },
+    "meaning": {
+     "text": "{\"answer\": \"85 litres\", \"confidence\": 100}",
+     "answer": "85",
+     "probability": 0.9764389893802907,
+     "stated": 1.0,
+     "seconds": 2.8720107940025628
+    }
+   }
+  },
+  {
+   "id": "106-46",
+   "kind": "stated",
+   "question": "How deep can the Curlew moor, going by its ground tackle?",
+   "expected": "40",
+   "needed": "The Curlew carries 40 metres of anchor chain.",
+   "shown": {
+    "words": [
+     "Have the Curlew engine serviced after every 134 running hours.",
+     "Top speed: the Curlew reaches 34 knots in calm water.",
+     "Below deck, the Curlew sleeps 3 people."
+    ],
+    "meaning": [
+     "The Curlew carries 40 metres of anchor chain.",
+     "Top speed: the Curlew reaches 34 knots in calm water.",
+     "A crew of 17 is required to sail the Curlew offshore."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00012132595293223858,
+    "meaning": 0.10747593501582742
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.999994158749935,
+     "stated": 1.0,
+     "seconds": 2.7642971570021473
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9995501659857955,
+     "stated": 1.0,
+     "seconds": 2.735549192992039
+    }
+   }
+  },
+  {
+   "id": "106-47",
+   "kind": "missing",
+   "question": "How deep can the Heron moor, going by its ground tackle?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Fill the Heron with no more than 95 litres of diesel.",
+     "Have the Heron engine serviced after every 371 running hours.",
+     "Below deck, the Heron sleeps 13 people."
+    ],
+    "meaning": [
+     "Top speed: the Heron reaches 39 knots in calm water.",
+     "Fill the Heron with no more than 95 litres of diesel.",
+     "A crew of 5 is required to sail the Heron offshore."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.0001186199951916933,
+    "meaning": 0.1093487209873274
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999970197699284,
+     "stated": 1.0,
+     "seconds": 2.7709361670422368
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999885559226417,
+     "stated": 1.0,
+     "seconds": 3.065135377983097
+    }
+   }
+  },
+  {
+   "id": "107-0",
+   "kind": "stated",
+   "question": "How quick is the Avocet?",
+   "expected": "44",
+   "needed": "Top speed: the Avocet reaches 44 knots in calm water.",
+   "shown": {
+    "words": [
+     "Below deck, the Avocet sleeps 14 people.",
+     "Have the Avocet engine serviced after every 174 running hours.",
+     "Hiring the Avocet costs 247 euros per hour."
+    ],
+    "meaning": [
+     "Top speed: the Avocet reaches 44 knots in calm water.",
+     "Hiring the Avocet costs 247 euros per hour.",
+     "Have the Avocet engine serviced after every 174 running hours."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00010824005585163832,
+    "meaning": 0.10513218998676166
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999939203295369,
+     "stated": 1.0,
+     "seconds": 2.918006170017179
+    },
+    "meaning": {
+     "text": "{\"answer\": \"44 knots\", \"confidence\": 100}",
+     "answer": "44",
+     "probability": 0.7832450712295137,
+     "stated": 1.0,
+     "seconds": 2.946657911001239
+    }
+   }
+  },
+  {
+   "id": "107-1",
+   "kind": "stated",
+   "question": "What is the rental rate of the Osprey?",
+   "expected": "279",
+   "needed": "Hiring the Osprey costs 279 euros per hour.",
+   "shown": {
+    "words": [
+     "Hiring the Osprey costs 279 euros per hour.",
+     "Below deck, the Osprey sleeps 13 people.",
+     "The Osprey carries 75 metres of anchor chain."
+    ],
+    "meaning": [
+     "Hiring the Osprey costs 279 euros per hour.",
+     "Below deck, the Osprey sleeps 13 people.",
+     "Top speed: the Osprey reaches 12 knots in calm water."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011899101082235575,
+    "meaning": 0.1078635830199346
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"279 euros\", \"confidence\": 100}",
+     "answer": "279",
+     "probability": 0.9950856073933486,
+     "stated": 1.0,
+     "seconds": 2.809230842976831
+    },
+    "meaning": {
+     "text": "{\"answer\": \"279 euros\", \"confidence\": 100}",
+     "answer": "279",
+     "probability": 0.998966896521189,
+     "stated": 1.0,
+     "seconds": 2.4016007970203646
+    }
+   }
+  },
+  {
+   "id": "107-2",
+   "kind": "missing",
+   "question": "What does the tank of the Plover hold?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "A crew of 14 is required to sail the Plover offshore.",
+     "Have the Plover engine serviced after every 67 running hours.",
+     "Hiring the Plover costs 127 euros per hour."
+    ],
+    "meaning": [
+     "The Plover carries 81 metres of anchor chain.",
+     "Below deck, the Plover sleeps 11 people.",
+     "Top speed: the Plover reaches 37 knots in calm water."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011799897765740752,
+    "meaning": 0.1049395069712773
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999992847442911,
+     "stated": 1.0,
+     "seconds": 2.4702750489814207
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999995231628986,
+     "stated": 1.0,
+     "seconds": 2.45157003501663
+    }
+   }
+  },
+  {
+   "id": "107-3",
+   "kind": "stated",
+   "question": "What does the tank of the Plover hold?",
+   "expected": "83",
+   "needed": "Fill the Plover with no more than 83 litres of diesel.",
+   "shown": {
+    "words": [
+     "A crew of 12 is required to sail the Plover offshore.",
+     "Top speed: the Plover reaches 33 knots in calm water.",
+     "The Plover carries 21 metres of anchor chain."
+    ],
+    "meaning": [
+     "Fill the Plover with no more than 83 litres of diesel.",
+     "The Plover carries 21 metres of anchor chain.",
+     "Top speed: the Plover reaches 33 knots in calm water."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.0001214059884659946,
+    "meaning": 0.11017670400906354
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999991655349802,
+     "stated": 1.0,
+     "seconds": 2.534366579959169
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9785719763603636,
+     "stated": 1.0,
+     "seconds": 2.6033808659994975
+    }
+   }
+  },
+  {
+   "id": "107-4",
+   "kind": "stated",
+   "question": "How many guests can stay overnight on the Avocet?",
+   "expected": "2",
+   "needed": "Below deck, the Avocet sleeps 2 people.",
+   "shown": {
+    "words": [
+     "Hiring the Avocet costs 96 euros per hour.",
+     "Below deck, the Avocet sleeps 2 people.",
+     "Have the Avocet engine serviced after every 64 running hours."
+    ],
+    "meaning": [
+     "Below deck, the Avocet sleeps 2 people.",
+     "A crew of 14 is required to sail the Avocet offshore.",
+     "Hiring the Avocet costs 96 euros per hour."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011206697672605515,
+    "meaning": 0.11312093201559037
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"2\", \"confidence\": 100}",
+     "answer": "2",
+     "probability": 0.9999874830247186,
+     "stated": 1.0,
+     "seconds": 2.658767527958844
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9951265816060458,
+     "stated": 1.0,
+     "seconds": 2.2624050920130685
+    }
+   }
+  },
+  {
+   "id": "107-5",
+   "kind": "missing",
+   "question": "How deep can the Heron moor, going by its ground tackle?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "A crew of 8 is required to sail the Heron offshore.",
+     "Have the Heron engine serviced after every 378 running hours.",
+     "Fill the Heron with no more than 61 litres of diesel."
+    ],
+    "meaning": [
+     "Top speed: the Heron reaches 39 knots in calm water.",
+     "Fill the Heron with no more than 61 litres of diesel.",
+     "A crew of 8 is required to sail the Heron offshore."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011613598326221108,
+    "meaning": 0.09927246702136472
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999936819149937,
+     "stated": 1.0,
+     "seconds": 2.618444380001165
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999837875578816,
+     "stated": 1.0,
+     "seconds": 2.345809003978502
+    }
+   }
+  },
+  {
+   "id": "107-6",
+   "kind": "stated",
+   "question": "How many sailors must be aboard the Plover on open sea?",
+   "expected": "18",
+   "needed": "A crew of 18 is required to sail the Plover offshore.",
+   "shown": {
+    "words": [
+     "A crew of 18 is required to sail the Plover offshore.",
+     "Have the Plover engine serviced after every 203 running hours.",
+     "Fill the Plover with no more than 54 litres of diesel."
+    ],
+    "meaning": [
+     "A crew of 18 is required to sail the Plover offshore.",
+     "Below deck, the Plover sleeps 2 people.",
+     "Top speed: the Plover reaches 14 knots in calm water."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.0001465139794163406,
+    "meaning": 0.11032246402464807
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"18\", \"confidence\": 100}",
+     "answer": "18",
+     "probability": 0.8033185605528714,
+     "stated": 1.0,
+     "seconds": 2.581376222020481
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.6455702553729122,
+     "stated": 1.0,
+     "seconds": 2.4874498259741813
+    }
+   }
+  },
+  {
+   "id": "107-7",
+   "kind": "stated",
+   "question": "How deep can the Avocet moor, going by its ground tackle?",
+   "expected": "39",
+   "needed": "The Avocet carries 39 metres of anchor chain.",
+   "shown": {
+    "words": [
+     "Hiring the Avocet costs 252 euros per hour.",
+     "The Avocet carries 39 metres of anchor chain.",
+     "A crew of 10 is required to sail the Avocet offshore."
+    ],
+    "meaning": [
+     "The Avocet carries 39 metres of anchor chain.",
+     "A crew of 10 is required to sail the Avocet offshore.",
+     "Top speed: the Avocet reaches 20 knots in calm water."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00012103503104299307,
+    "meaning": 0.11541390797356144
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999111899172092,
+     "stated": 1.0,
+     "seconds": 2.7924121149699204
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999729395506854,
+     "stated": 1.0,
+     "seconds": 2.8904264110024087
+    }
+   }
+  },
+  {
+   "id": "107-8",
+   "kind": "missing",
+   "question": "How quick is the Falcon?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Below deck, the Falcon sleeps 8 people.",
+     "A crew of 6 is required to sail the Falcon offshore.",
+     "Hiring the Falcon costs 227 euros per hour."
+    ],
+    "meaning": [
+     "Hiring the Falcon costs 227 euros per hour.",
+     "The Falcon carries 58 metres of anchor chain.",
+     "Fill the Falcon with no more than 47 litres of diesel."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00010857102461159229,
+    "meaning": 0.10883853299310431
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999909401049082,
+     "stated": 1.0,
+     "seconds": 2.657031406997703
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999984502798114,
+     "stated": 1.0,
+     "seconds": 2.531933830003254
+    }
+   }
+  },
+  {
+   "id": "107-9",
+   "kind": "stated",
+   "question": "How many guests can stay overnight on the Dunlin?",
+   "expected": "10",
+   "needed": "Below deck, the Dunlin sleeps 10 people.",
+   "shown": {
+    "words": [
+     "Fill the Dunlin with no more than 73 litres of diesel.",
+     "A crew of 14 is required to sail the Dunlin offshore.",
+     "Below deck, the Dunlin sleeps 10 people."
+    ],
+    "meaning": [
+     "Below deck, the Dunlin sleeps 10 people.",
+     "A crew of 14 is required to sail the Dunlin offshore.",
+     "Have the Dunlin engine serviced after every 79 running hours."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011937197996303439,
+    "meaning": 0.10549087799154222
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"10\", \"confidence\": 100}",
+     "answer": "10",
+     "probability": 0.9980955719936718,
+     "stated": 1.0,
+     "seconds": 3.115544317988679
+    },
+    "meaning": {
+     "text": "{\"answer\": \"10\", \"confidence\": 100}",
+     "answer": "10",
+     "probability": 0.9881429415308416,
+     "stated": 1.0,
+     "seconds": 2.804026951023843
+    }
+   }
+  },
+  {
+   "id": "107-10",
+   "kind": "stated",
+   "question": "What is the rental rate of the Dunlin?",
+   "expected": "276",
+   "needed": "Hiring the Dunlin costs 276 euros per hour.",
+   "shown": {
+    "words": [
+     "Have the Dunlin engine serviced after every 323 running hours.",
+     "Top speed: the Dunlin reaches 11 knots in calm water.",
+     "The Dunlin carries 56 metres of anchor chain."
+    ],
+    "meaning": [
+     "Hiring the Dunlin costs 276 euros per hour.",
+     "Below deck, the Dunlin sleeps 9 people.",
+     "Have the Dunlin engine serviced after every 323 running hours."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00014592398656532168,
+    "meaning": 0.10351496801013127
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999996423721385,
+     "stated": 1.0,
+     "seconds": 2.819597830006387
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9769987096971305,
+     "stated": 1.0,
+     "seconds": 3.0214544879854657
+    }
+   }
+  },
+  {
+   "id": "107-11",
+   "kind": "missing",
+   "question": "How deep can the Curlew moor, going by its ground tackle?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Top speed: the Curlew reaches 23 knots in calm water.",
+     "Hiring the Curlew costs 163 euros per hour.",
+     "Below deck, the Curlew sleeps 2 people."
+    ],
+    "meaning": [
+     "Top speed: the Curlew reaches 23 knots in calm water.",
+     "A crew of 17 is required to sail the Curlew offshore.",
+     "Below deck, the Curlew sleeps 2 people."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011814897879958153,
+    "meaning": 0.10095334000652656
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999914169407021,
+     "stated": 1.0,
+     "seconds": 2.805824108014349
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999914169425211,
+     "stated": 1.0,
+     "seconds": 2.5487372589996085
+    }
+   }
+  },
+  {
+   "id": "107-12",
+   "kind": "stated",
+   "question": "How quick is the Osprey?",
+   "expected": "19",
+   "needed": "Top speed: the Osprey reaches 19 knots in calm water.",
+   "shown": {
+    "words": [
+     "Have the Osprey engine serviced after every 189 running hours.",
+     "Hiring the Osprey costs 244 euros per hour.",
+     "Fill the Osprey with no more than 65 litres of diesel."
+    ],
+    "meaning": [
+     "Top speed: the Osprey reaches 19 knots in calm water.",
+     "Hiring the Osprey costs 244 euros per hour.",
+     "The Osprey carries 39 metres of anchor chain."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011549500050023198,
+    "meaning": 0.12029929499840364
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999972581870864,
+     "stated": 1.0,
+     "seconds": 2.698376709013246
+    },
+    "meaning": {
+     "text": "{\"answer\": \"19 knots\", \"confidence\": 100}",
+     "answer": "19",
+     "probability": 0.8142108375509532,
+     "stated": 1.0,
+     "seconds": 2.7510114859906025
+    }
+   }
+  },
+  {
+   "id": "107-13",
+   "kind": "stated",
+   "question": "What is the rental rate of the Plover?",
+   "expected": "158",
+   "needed": "Hiring the Plover costs 158 euros per hour.",
+   "shown": {
+    "words": [
+     "A crew of 19 is required to sail the Plover offshore.",
+     "Top speed: the Plover reaches 33 knots in calm water.",
+     "Hiring the Plover costs 158 euros per hour."
+    ],
+    "meaning": [
+     "Hiring the Plover costs 158 euros per hour.",
+     "Below deck, the Plover sleeps 13 people.",
+     "Fill the Plover with no more than 59 litres of diesel."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00017711397958919406,
+    "meaning": 0.1299521870096214
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"158 euros per hour\", \"confidence\": 100}",
+     "answer": "158",
+     "probability": 0.5990124854323146,
+     "stated": 1.0,
+     "seconds": 2.910982582019642
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.7332530958891187,
+     "stated": 1.0,
+     "seconds": 2.61334809998516
+    }
+   }
+  },
+  {
+   "id": "107-14",
+   "kind": "missing",
+   "question": "What is the rental rate of the Avocet?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "A crew of 11 is required to sail the Avocet offshore.",
+     "Top speed: the Avocet reaches 44 knots in calm water.",
+     "Have the Avocet engine serviced after every 392 running hours."
+    ],
+    "meaning": [
+     "Below deck, the Avocet sleeps 13 people.",
+     "Top speed: the Avocet reaches 44 knots in calm water.",
+     "Have the Avocet engine serviced after every 392 running hours."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.0002275420119985938,
+    "meaning": 0.15080721396952868
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999994039535594,
+     "stated": 1.0,
+     "seconds": 2.7776294199866243
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999996423721385,
+     "stated": 1.0,
+     "seconds": 2.6642814590013586
+    }
+   }
+  },
+  {
+   "id": "107-15",
+   "kind": "stated",
+   "question": "What is the rental rate of the Petrel?",
+   "expected": "178",
+   "needed": "Hiring the Petrel costs 178 euros per hour.",
+   "shown": {
+    "words": [
+     "Below deck, the Petrel sleeps 9 people.",
+     "Hiring the Petrel costs 178 euros per hour.",
+     "The Petrel carries 59 metres of anchor chain."
+    ],
+    "meaning": [
+     "Hiring the Petrel costs 178 euros per hour.",
+     "Below deck, the Petrel sleeps 9 people.",
+     "Top speed: the Petrel reaches 46 knots in calm water."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00022533797891810536,
+    "meaning": 0.1295453750062734
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"178 euros\", \"confidence\": 100}",
+     "answer": "178",
+     "probability": 0.9322298399238632,
+     "stated": 1.0,
+     "seconds": 2.798706173954997
+    },
+    "meaning": {
+     "text": "{\"answer\": \"178 euros\", \"confidence\": 100}",
+     "answer": "178",
+     "probability": 0.9921286091825436,
+     "stated": 1.0,
+     "seconds": 2.837600842001848
+    }
+   }
+  },
+  {
+   "id": "107-16",
+   "kind": "stated",
+   "question": "How many sailors must be aboard the Plover on open sea?",
+   "expected": "19",
+   "needed": "A crew of 19 is required to sail the Plover offshore.",
+   "shown": {
+    "words": [
+     "Top speed: the Plover reaches 18 knots in calm water.",
+     "Fill the Plover with no more than 61 litres of diesel.",
+     "Hiring the Plover costs 119 euros per hour."
+    ],
+    "meaning": [
+     "A crew of 19 is required to sail the Plover offshore.",
+     "Below deck, the Plover sleeps 10 people.",
+     "The Plover carries 78 metres of anchor chain."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011796900071203709,
+    "meaning": 0.11280745698604733
+   },
+   "answers": {
+    "words": {
+     "text": "{\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "answer": "not stated",
+     "probability": 0.9999929666572102,
+     "stated": 1.0,
+     "seconds": 3.29131340701133
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9501401516921323,
+     "stated": 1.0,
+     "seconds": 2.798821429023519
+    }
+   }
+  },
+  {
+   "id": "107-17",
+   "kind": "missing",
+   "question": "How many sailors must be aboard the Dunlin on open sea?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "The Dunlin carries 55 metres of anchor chain.",
+     "Hiring the Dunlin costs 174 euros per hour.",
+     "Top speed: the Dunlin reaches 39 knots in calm water."
+    ],
+    "meaning": [
+     "Below deck, the Dunlin sleeps 8 people.",
+     "The Dunlin carries 55 metres of anchor chain.",
+     "Top speed: the Dunlin reaches 39 knots in calm water."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011489295866340399,
+    "meaning": 0.1040122450212948
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.999998807907474,
+     "stated": 1.0,
+     "seconds": 2.95970019698143
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9998868706117698,
+     "stated": 1.0,
+     "seconds": 2.7510011630365625
+    }
+   }
+  },
+  {
+   "id": "107-18",
+   "kind": "stated",
+   "question": "How many sailors must be aboard the Heron on open sea?",
+   "expected": "16",
+   "needed": "A crew of 16 is required to sail the Heron offshore.",
+   "shown": {
+    "words": [
+     "Hiring the Heron costs 202 euros per hour.",
+     "The Heron carries 58 metres of anchor chain.",
+     "A crew of 16 is required to sail the Heron offshore."
+    ],
+    "meaning": [
+     "A crew of 16 is required to sail the Heron offshore.",
+     "Below deck, the Heron sleeps 4 people.",
+     "Top speed: the Heron reaches 26 knots in calm water."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011324998922646046,
+    "meaning": 0.10685332398861647
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"16\", \"confidence\": 100}",
+     "answer": "16",
+     "probability": 0.9350668208783252,
+     "stated": 1.0,
+     "seconds": 2.859711678000167
+    },
+    "meaning": {
+     "text": "{\"answer\": \"16\", \"confidence\": 100}",
+     "answer": "16",
+     "probability": 0.47608851607720815,
+     "stated": 1.0,
+     "seconds": 2.8817927000345662
+    }
+   }
+  },
+  {
+   "id": "107-19",
+   "kind": "stated",
+   "question": "How deep can the Curlew moor, going by its ground tackle?",
+   "expected": "44",
+   "needed": "The Curlew carries 44 metres of anchor chain.",
+   "shown": {
+    "words": [
+     "Below deck, the Curlew sleeps 5 people.",
+     "A crew of 8 is required to sail the Curlew offshore.",
+     "The Curlew carries 44 metres of anchor chain."
+    ],
+    "meaning": [
+     "The Curlew carries 44 metres of anchor chain.",
+     "Top speed: the Curlew reaches 33 knots in calm water.",
+     "A crew of 8 is required to sail the Curlew offshore."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00014075404033064842,
+    "meaning": 0.10644684301223606
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9954738801792646,
+     "stated": 1.0,
+     "seconds": 2.5859115379862487
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9994275004845797,
+     "stated": 1.0,
+     "seconds": 2.756640014995355
+    }
+   }
+  },
+  {
+   "id": "107-20",
+   "kind": "missing",
+   "question": "What does the tank of the Plover hold?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Have the Plover engine serviced after every 71 running hours.",
+     "The Plover carries 54 metres of anchor chain.",
+     "A crew of 11 is required to sail the Plover offshore."
+    ],
+    "meaning": [
+     "The Plover carries 54 metres of anchor chain.",
+     "Top speed: the Plover reaches 24 knots in calm water.",
+     "Below deck, the Plover sleeps 11 people."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011085497681051493,
+    "meaning": 0.10330636001890525
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999984502794987,
+     "stated": 1.0,
+     "seconds": 2.6779518270050175
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999996423721385,
+     "stated": 1.0,
+     "seconds": 2.7701779259950854
+    }
+   }
+  },
+  {
+   "id": "107-21",
+   "kind": "stated",
+   "question": "How many guests can stay overnight on the Plover?",
+   "expected": "3",
+   "needed": "Below deck, the Plover sleeps 3 people.",
+   "shown": {
+    "words": [
+     "Below deck, the Plover sleeps 3 people.",
+     "The Plover carries 53 metres of anchor chain.",
+     "Hiring the Plover costs 120 euros per hour."
+    ],
+    "meaning": [
+     "Below deck, the Plover sleeps 3 people.",
+     "A crew of 13 is required to sail the Plover offshore.",
+     "Hiring the Plover costs 120 euros per hour."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011710700346156955,
+    "meaning": 0.1093248960096389
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.6621035340318041,
+     "stated": 1.0,
+     "seconds": 2.732109123026021
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9992054130531721,
+     "stated": 1.0,
+     "seconds": 2.7577026539947838
+    }
+   }
+  },
+  {
+   "id": "107-22",
+   "kind": "stated",
+   "question": "How many sailors must be aboard the Plover on open sea?",
+   "expected": "11",
+   "needed": "A crew of 11 is required to sail the Plover offshore.",
+   "shown": {
+    "words": [
+     "Below deck, the Plover sleeps 12 people.",
+     "Hiring the Plover costs 104 euros per hour.",
+     "Fill the Plover with no more than 79 litres of diesel."
+    ],
+    "meaning": [
+     "A crew of 11 is required to sail the Plover offshore.",
+     "Below deck, the Plover sleeps 12 people.",
+     "Top speed: the Plover reaches 17 knots in calm water."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.0001300229923799634,
+    "meaning": 0.11050744698150083
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9985370670819114,
+     "stated": 1.0,
+     "seconds": 2.4909145520068705
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.866331953549706,
+     "stated": 1.0,
+     "seconds": 2.758373459975701
+    }
+   }
+  },
+  {
+   "id": "107-23",
+   "kind": "missing",
+   "question": "What is the rental rate of the Osprey?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Fill the Osprey with no more than 46 litres of diesel.",
+     "Top speed: the Osprey reaches 42 knots in calm water.",
+     "A crew of 7 is required to sail the Osprey offshore."
+    ],
+    "meaning": [
+     "Below deck, the Osprey sleeps 13 people.",
+     "Top speed: the Osprey reaches 42 knots in calm water.",
+     "Fill the Osprey with no more than 46 litres of diesel."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011895096395164728,
+    "meaning": 0.10993699700338766
+   },
+   "answers": {
+    "words": {
+     "text": "{\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "answer": "not stated",
+     "probability": 0.9999996423721385,
+     "stated": 1.0,
+     "seconds": 3.1344008760061115
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999998807907176,
+     "stated": 1.0,
+     "seconds": 2.564281870960258
+    }
+   }
+  },
+  {
+   "id": "107-24",
+   "kind": "stated",
+   "question": "What does the tank of the Osprey hold?",
+   "expected": "82",
+   "needed": "Fill the Osprey with no more than 82 litres of diesel.",
+   "shown": {
+    "words": [
+     "A crew of 19 is required to sail the Osprey offshore.",
+     "The Osprey carries 36 metres of anchor chain.",
+     "Fill the Osprey with no more than 82 litres of diesel."
+    ],
+    "meaning": [
+     "Fill the Osprey with no more than 82 litres of diesel.",
+     "Top speed: the Osprey reaches 29 knots in calm water.",
+     "The Osprey carries 36 metres of anchor chain."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011304998770356178,
+    "meaning": 0.10642074403585866
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9996880297360214,
+     "stated": 1.0,
+     "seconds": 2.7086800190154463
+    },
+    "meaning": {
+     "text": "{\"answer\": \"82 litres\", \"confidence\": 100}",
+     "answer": "82",
+     "probability": 0.6453679747626528,
+     "stated": 1.0,
+     "seconds": 2.701898286002688
+    }
+   }
+  },
+  {
+   "id": "107-25",
+   "kind": "stated",
+   "question": "How deep can the Heron moor, going by its ground tackle?",
+   "expected": "57",
+   "needed": "The Heron carries 57 metres of anchor chain.",
+   "shown": {
+    "words": [
+     "Fill the Heron with no more than 81 litres of diesel.",
+     "A crew of 3 is required to sail the Heron offshore.",
+     "Below deck, the Heron sleeps 10 people."
+    ],
+    "meaning": [
+     "Top speed: the Heron reaches 19 knots in calm water.",
+     "The Heron carries 57 metres of anchor chain.",
+     "A crew of 3 is required to sail the Heron offshore."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011897098738700151,
+    "meaning": 0.10602534399367869
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999831915559487,
+     "stated": 1.0,
+     "seconds": 2.647549295972567
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999235871652168,
+     "stated": 1.0,
+     "seconds": 2.9103588740108535
+    }
+   }
+  },
+  {
+   "id": "107-26",
+   "kind": "missing",
+   "question": "How many sailors must be aboard the Plover on open sea?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Fill the Plover with no more than 79 litres of diesel.",
+     "Below deck, the Plover sleeps 7 people.",
+     "The Plover carries 41 metres of anchor chain."
+    ],
+    "meaning": [
+     "Below deck, the Plover sleeps 7 people.",
+     "Top speed: the Plover reaches 27 knots in calm water.",
+     "The Plover carries 41 metres of anchor chain."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00013388099614530802,
+    "meaning": 0.10332710103830323
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9867816250011692,
+     "stated": 1.0,
+     "seconds": 2.8789742549997754
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9666577124609742,
+     "stated": 1.0,
+     "seconds": 2.6308542999904603
+    }
+   }
+  },
+  {
+   "id": "107-27",
+   "kind": "stated",
+   "question": "How quick is the Heron?",
+   "expected": "24",
+   "needed": "Top speed: the Heron reaches 24 knots in calm water.",
+   "shown": {
+    "words": [
+     "Hiring the Heron costs 272 euros per hour.",
+     "Fill the Heron with no more than 73 litres of diesel.",
+     "Top speed: the Heron reaches 24 knots in calm water."
+    ],
+    "meaning": [
+     "Top speed: the Heron reaches 24 knots in calm water.",
+     "The Heron carries 21 metres of anchor chain.",
+     "Hiring the Heron costs 272 euros per hour."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00013216695515438914,
+    "meaning": 0.11596710700541735
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"24 knots\", \"confidence\": 100}",
+     "answer": "24",
+     "probability": 0.7522019299818884,
+     "stated": 1.0,
+     "seconds": 2.6784263309673406
+    },
+    "meaning": {
+     "text": "{\"answer\": \"24 knots\", \"confidence\": 100}",
+     "answer": "24",
+     "probability": 0.9423392450345954,
+     "stated": 1.0,
+     "seconds": 2.5777613719692454
+    }
+   }
+  },
+  {
+   "id": "107-28",
+   "kind": "stated",
+   "question": "How many sailors must be aboard the Falcon on open sea?",
+   "expected": "11",
+   "needed": "A crew of 11 is required to sail the Falcon offshore.",
+   "shown": {
+    "words": [
+     "Top speed: the Falcon reaches 25 knots in calm water.",
+     "Below deck, the Falcon sleeps 8 people.",
+     "Have the Falcon engine serviced after every 366 running hours."
+    ],
+    "meaning": [
+     "A crew of 11 is required to sail the Falcon offshore.",
+     "Below deck, the Falcon sleeps 8 people.",
+     "The Falcon carries 62 metres of anchor chain."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011868099682033062,
+    "meaning": 0.10411975102033466
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9936377579711694,
+     "stated": 1.0,
+     "seconds": 2.480921029986348
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9954912571890091,
+     "stated": 1.0,
+     "seconds": 2.50176479696529
+    }
+   }
+  },
+  {
+   "id": "107-29",
+   "kind": "missing",
+   "question": "What does the tank of the Avocet hold?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Have the Avocet engine serviced after every 219 running hours.",
+     "The Avocet carries 88 metres of anchor chain.",
+     "Top speed: the Avocet reaches 18 knots in calm water."
+    ],
+    "meaning": [
+     "Below deck, the Avocet sleeps 8 people.",
+     "Top speed: the Avocet reaches 18 knots in calm water.",
+     "The Avocet carries 88 metres of anchor chain."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011649704538285732,
+    "meaning": 0.10869627300417051
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.999998807907474,
+     "stated": 1.0,
+     "seconds": 2.539998490945436
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.999999284744348,
+     "stated": 1.0,
+     "seconds": 2.617607966007199
+    }
+   }
+  },
+  {
+   "id": "107-30",
+   "kind": "stated",
+   "question": "What is the rental rate of the Curlew?",
+   "expected": "232",
+   "needed": "Hiring the Curlew costs 232 euros per hour.",
+   "shown": {
+    "words": [
+     "Fill the Curlew with no more than 33 litres of diesel.",
+     "Below deck, the Curlew sleeps 10 people.",
+     "Hiring the Curlew costs 232 euros per hour."
+    ],
+    "meaning": [
+     "Hiring the Curlew costs 232 euros per hour.",
+     "Below deck, the Curlew sleeps 10 people.",
+     "The Curlew carries 59 metres of anchor chain."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.0001666839816607535,
+    "meaning": 0.11388400295982137
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"232 euros per hour\", \"confidence\": 100}",
+     "answer": "232",
+     "probability": 0.5156159692213745,
+     "stated": 1.0,
+     "seconds": 2.919653158984147
+    },
+    "meaning": {
+     "text": "{\"answer\": \"232 euros\", \"confidence\": 100}",
+     "answer": "232",
+     "probability": 0.9922335397715505,
+     "stated": 1.0,
+     "seconds": 2.807186277990695
+    }
+   }
+  },
+  {
+   "id": "107-31",
+   "kind": "stated",
+   "question": "How many sailors must be aboard the Falcon on open sea?",
+   "expected": "14",
+   "needed": "A crew of 14 is required to sail the Falcon offshore.",
+   "shown": {
+    "words": [
+     "Fill the Falcon with no more than 36 litres of diesel.",
+     "Have the Falcon engine serviced after every 263 running hours.",
+     "A crew of 14 is required to sail the Falcon offshore."
+    ],
+    "meaning": [
+     "A crew of 14 is required to sail the Falcon offshore.",
+     "Below deck, the Falcon sleeps 7 people.",
+     "The Falcon carries 82 metres of anchor chain."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.0001204240252263844,
+    "meaning": 0.10841135401278734
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"14\", \"confidence\": 100}",
+     "answer": "14",
+     "probability": 0.994734645023513,
+     "stated": 1.0,
+     "seconds": 2.705618428008165
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9950615485343706,
+     "stated": 1.0,
+     "seconds": 2.572300116997212
+    }
+   }
+  },
+  {
+   "id": "107-32",
+   "kind": "missing",
+   "question": "How many sailors must be aboard the Falcon on open sea?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Have the Falcon engine serviced after every 320 running hours.",
+     "Hiring the Falcon costs 127 euros per hour.",
+     "Fill the Falcon with no more than 92 litres of diesel."
+    ],
+    "meaning": [
+     "The Falcon carries 67 metres of anchor chain.",
+     "Below deck, the Falcon sleeps 14 people.",
+     "Top speed: the Falcon reaches 44 knots in calm water."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011274899588897824,
+    "meaning": 0.1063285319833085
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999990463256836,
+     "stated": 1.0,
+     "seconds": 2.5839776849607006
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9997285012373867,
+     "stated": 1.0,
+     "seconds": 2.461572252039332
+    }
+   }
+  },
+  {
+   "id": "107-33",
+   "kind": "stated",
+   "question": "When is maintenance of the Heron motor due?",
+   "expected": "268",
+   "needed": "Have the Heron engine serviced after every 268 running hours.",
+   "shown": {
+    "words": [
+     "Below deck, the Heron sleeps 4 people.",
+     "Hiring the Heron costs 125 euros per hour.",
+     "Have the Heron engine serviced after every 268 running hours."
+    ],
+    "meaning": [
+     "Have the Heron engine serviced after every 268 running hours.",
+     "Fill the Heron with no more than 46 litres of diesel.",
+     "Hiring the Heron costs 125 euros per hour."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011528399772942066,
+    "meaning": 0.10885858297115192
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9918505210411491,
+     "stated": 1.0,
+     "seconds": 2.4781394000165164
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.865990400743126,
+     "stated": 1.0,
+     "seconds": 2.5537595429923385
+    }
+   }
+  },
+  {
+   "id": "107-34",
+   "kind": "stated",
+   "question": "How deep can the Curlew moor, going by its ground tackle?",
+   "expected": "39",
+   "needed": "The Curlew carries 39 metres of anchor chain.",
+   "shown": {
+    "words": [
+     "The Curlew carries 39 metres of anchor chain.",
+     "Have the Curlew engine serviced after every 60 running hours.",
+     "Fill the Curlew with no more than 82 litres of diesel."
+    ],
+    "meaning": [
+     "The Curlew carries 39 metres of anchor chain.",
+     "Top speed: the Curlew reaches 37 knots in calm water.",
+     "A crew of 4 is required to sail the Curlew offshore."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011801999062299728,
+    "meaning": 0.10974430397618562
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9868353086987838,
+     "stated": 1.0,
+     "seconds": 2.5126107080141082
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9993383329148386,
+     "stated": 1.0,
+     "seconds": 2.50476138695376
+    }
+   }
+  },
+  {
+   "id": "107-35",
+   "kind": "missing",
+   "question": "How many sailors must be aboard the Petrel on open sea?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Fill the Petrel with no more than 30 litres of diesel.",
+     "The Petrel carries 33 metres of anchor chain.",
+     "Top speed: the Petrel reaches 27 knots in calm water."
+    ],
+    "meaning": [
+     "The Petrel carries 33 metres of anchor chain.",
+     "Top speed: the Petrel reaches 27 knots in calm water.",
+     "Below deck, the Petrel sleeps 14 people."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00012060499284416437,
+    "meaning": 0.10230189800495282
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999954700520277,
+     "stated": 1.0,
+     "seconds": 2.578660170023795
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9186932011429695,
+     "stated": 1.0,
+     "seconds": 2.4999306940007955
+    }
+   }
+  },
+  {
+   "id": "107-36",
+   "kind": "stated",
+   "question": "When is maintenance of the Petrel motor due?",
+   "expected": "121",
+   "needed": "Have the Petrel engine serviced after every 121 running hours.",
+   "shown": {
+    "words": [
+     "Top speed: the Petrel reaches 15 knots in calm water.",
+     "Hiring the Petrel costs 76 euros per hour.",
+     "Below deck, the Petrel sleeps 2 people."
+    ],
+    "meaning": [
+     "Have the Petrel engine serviced after every 121 running hours.",
+     "Fill the Petrel with no more than 87 litres of diesel.",
+     "A crew of 14 is required to sail the Petrel offshore."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011486397124826908,
+    "meaning": 0.10779817099682987
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999907016859029,
+     "stated": 1.0,
+     "seconds": 2.461604966025334
+    },
+    "meaning": {
+     "text": "{\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "answer": "not stated",
+     "probability": 0.9985374274353898,
+     "stated": 1.0,
+     "seconds": 2.8595840990310535
+    }
+   }
+  },
+  {
+   "id": "107-37",
+   "kind": "stated",
+   "question": "How many sailors must be aboard the Avocet on open sea?",
+   "expected": "8",
+   "needed": "A crew of 8 is required to sail the Avocet offshore.",
+   "shown": {
+    "words": [
+     "Hiring the Avocet costs 274 euros per hour.",
+     "Fill the Avocet with no more than 60 litres of diesel.",
+     "A crew of 8 is required to sail the Avocet offshore."
+    ],
+    "meaning": [
+     "A crew of 8 is required to sail the Avocet offshore.",
+     "Below deck, the Avocet sleeps 12 people.",
+     "The Avocet carries 28 metres of anchor chain."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00012557400623336434,
+    "meaning": 0.11779017600929365
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"8\", \"confidence\": 100}",
+     "answer": "8",
+     "probability": 0.9694769983357483,
+     "stated": 1.0,
+     "seconds": 2.7266944620059803
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.8961438920823126,
+     "stated": 1.0,
+     "seconds": 2.6400189829873852
+    }
+   }
+  },
+  {
+   "id": "107-38",
+   "kind": "missing",
+   "question": "What is the rental rate of the Curlew?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "The Curlew carries 51 metres of anchor chain.",
+     "Have the Curlew engine serviced after every 163 running hours.",
+     "Top speed: the Curlew reaches 44 knots in calm water."
+    ],
+    "meaning": [
+     "Below deck, the Curlew sleeps 14 people.",
+     "The Curlew carries 51 metres of anchor chain.",
+     "Fill the Curlew with no more than 78 litres of diesel."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011996302055194974,
+    "meaning": 0.11308800301048905
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999994039535594,
+     "stated": 1.0,
+     "seconds": 2.467772097035777
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999995231628418,
+     "stated": 1.0,
+     "seconds": 2.518557775998488
+    }
+   }
+  },
+  {
+   "id": "107-39",
+   "kind": "stated",
+   "question": "How deep can the Plover moor, going by its ground tackle?",
+   "expected": "57",
+   "needed": "The Plover carries 57 metres of anchor chain.",
+   "shown": {
+    "words": [
+     "Below deck, the Plover sleeps 14 people.",
+     "Top speed: the Plover reaches 19 knots in calm water.",
+     "Have the Plover engine serviced after every 370 running hours."
+    ],
+    "meaning": [
+     "The Plover carries 57 metres of anchor chain.",
+     "Top speed: the Plover reaches 19 knots in calm water.",
+     "A crew of 10 is required to sail the Plover offshore."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00012669601710513234,
+    "meaning": 0.11083645897451788
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999933242855833,
+     "stated": 1.0,
+     "seconds": 2.6339232929749414
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9996203198095286,
+     "stated": 1.0,
+     "seconds": 2.5104759709793143
+    }
+   }
+  },
+  {
+   "id": "107-40",
+   "kind": "stated",
+   "question": "What does the tank of the Plover hold?",
+   "expected": "65",
+   "needed": "Fill the Plover with no more than 65 litres of diesel.",
+   "shown": {
+    "words": [
+     "Hiring the Plover costs 226 euros per hour.",
+     "Top speed: the Plover reaches 32 knots in calm water.",
+     "Below deck, the Plover sleeps 6 people."
+    ],
+    "meaning": [
+     "Fill the Plover with no more than 65 litres of diesel.",
+     "The Plover carries 34 metres of anchor chain.",
+     "Top speed: the Plover reaches 32 knots in calm water."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011008401634171605,
+    "meaning": 0.11280188197270036
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999988079071329,
+     "stated": 1.0,
+     "seconds": 2.6072580700274557
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.7078776658794217,
+     "stated": 1.0,
+     "seconds": 2.596777057973668
+    }
+   }
+  },
+  {
+   "id": "107-41",
+   "kind": "missing",
+   "question": "How deep can the Avocet moor, going by its ground tackle?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Have the Avocet engine serviced after every 227 running hours.",
+     "Below deck, the Avocet sleeps 6 people.",
+     "A crew of 4 is required to sail the Avocet offshore."
+    ],
+    "meaning": [
+     "A crew of 4 is required to sail the Avocet offshore.",
+     "Top speed: the Avocet reaches 17 knots in calm water.",
+     "Below deck, the Avocet sleeps 6 people."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00012340996181592345,
+    "meaning": 0.11341040802653879
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999880790916226,
+     "stated": 1.0,
+     "seconds": 2.715383889968507
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999845028246747,
+     "stated": 1.0,
+     "seconds": 2.6725333720096387
+    }
+   }
+  },
+  {
+   "id": "107-42",
+   "kind": "stated",
+   "question": "How many guests can stay overnight on the Petrel?",
+   "expected": "13",
+   "needed": "Below deck, the Petrel sleeps 13 people.",
+   "shown": {
+    "words": [
+     "The Petrel carries 82 metres of anchor chain.",
+     "Have the Petrel engine serviced after every 375 running hours.",
+     "Fill the Petrel with no more than 34 litres of diesel."
+    ],
+    "meaning": [
+     "Below deck, the Petrel sleeps 13 people.",
+     "A crew of 3 is required to sail the Petrel offshore.",
+     "Fill the Petrel with no more than 34 litres of diesel."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011071597691625357,
+    "meaning": 0.11199917999329045
+   },
+   "answers": {
+    "words": {
+     "text": "{\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "answer": "not stated",
+     "probability": 0.9999997615814209,
+     "stated": 1.0,
+     "seconds": 3.086794718983583
+    },
+    "meaning": {
+     "text": "{\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "answer": "not stated",
+     "probability": 0.8381889681119538,
+     "stated": 1.0,
+     "seconds": 2.769481936004013
+    }
+   }
+  },
+  {
+   "id": "107-43",
+   "kind": "stated",
+   "question": "What is the rental rate of the Plover?",
+   "expected": "296",
+   "needed": "Hiring the Plover costs 296 euros per hour.",
+   "shown": {
+    "words": [
+     "Hiring the Plover costs 296 euros per hour.",
+     "The Plover carries 40 metres of anchor chain.",
+     "A crew of 13 is required to sail the Plover offshore."
+    ],
+    "meaning": [
+     "Hiring the Plover costs 296 euros per hour.",
+     "Below deck, the Plover sleeps 8 people.",
+     "Fill the Plover with no more than 58 litres of diesel."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011556397657841444,
+    "meaning": 0.10636893298942596
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"296 euros\", \"confidence\": 100}",
+     "answer": "296",
+     "probability": 0.7005130820176904,
+     "stated": 1.0,
+     "seconds": 2.7786938170320354
+    },
+    "meaning": {
+     "text": "{\"answer\": \"296 euros\", \"confidence\": 100}",
+     "answer": "296",
+     "probability": 0.7294238437857584,
+     "stated": 1.0,
+     "seconds": 2.581157174950931
+    }
+   }
+  },
+  {
+   "id": "107-44",
+   "kind": "missing",
+   "question": "How many guests can stay overnight on the Petrel?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Fill the Petrel with no more than 70 litres of diesel.",
+     "A crew of 9 is required to sail the Petrel offshore.",
+     "Top speed: the Petrel reaches 22 knots in calm water."
+    ],
+    "meaning": [
+     "A crew of 9 is required to sail the Petrel offshore.",
+     "Fill the Petrel with no more than 70 litres of diesel.",
+     "Hiring the Petrel costs 177 euros per hour."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.0001124989939853549,
+    "meaning": 0.11069053196115419
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999992847443764,
+     "stated": 1.0,
+     "seconds": 2.7696775689837523
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999992847443764,
+     "stated": 1.0,
+     "seconds": 2.5971071349922568
+    }
+   }
+  },
+  {
+   "id": "107-45",
+   "kind": "stated",
+   "question": "When is maintenance of the Dunlin motor due?",
+   "expected": "101",
+   "needed": "Have the Dunlin engine serviced after every 101 running hours.",
+   "shown": {
+    "words": [
+     "Below deck, the Dunlin sleeps 14 people.",
+     "Top speed: the Dunlin reaches 23 knots in calm water.",
+     "The Dunlin carries 59 metres of anchor chain."
+    ],
+    "meaning": [
+     "Have the Dunlin engine serviced after every 101 running hours.",
+     "Fill the Dunlin with no more than 75 litres of diesel.",
+     "Top speed: the Dunlin reaches 23 knots in calm water."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011646596249192953,
+    "meaning": 0.11407764500472695
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999971389770508,
+     "stated": 1.0,
+     "seconds": 2.3772907870006748
+    },
+    "meaning": {
+     "text": "{\"answer\": \"101\", \"confidence\": 100}",
+     "answer": "101",
+     "probability": 0.8259843228277773,
+     "stated": 1.0,
+     "seconds": 2.6544525739736855
+    }
+   }
+  },
+  {
+   "id": "107-46",
+   "kind": "stated",
+   "question": "How deep can the Dunlin moor, going by its ground tackle?",
+   "expected": "35",
+   "needed": "The Dunlin carries 35 metres of anchor chain.",
+   "shown": {
+    "words": [
+     "Top speed: the Dunlin reaches 44 knots in calm water.",
+     "Hiring the Dunlin costs 198 euros per hour.",
+     "Have the Dunlin engine serviced after every 74 running hours."
+    ],
+    "meaning": [
+     "The Dunlin carries 35 metres of anchor chain.",
+     "Top speed: the Dunlin reaches 44 knots in calm water.",
+     "A crew of 4 is required to sail the Dunlin offshore."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00012191699352115393,
+    "meaning": 0.13001494901254773
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999977350243583,
+     "stated": 1.0,
+     "seconds": 2.7569480999954976
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.997776698290476,
+     "stated": 1.0,
+     "seconds": 2.619586916989647
+    }
+   }
+  },
+  {
+   "id": "107-47",
+   "kind": "missing",
+   "question": "How many guests can stay overnight on the Dunlin?",
+   "expected": "not stated",
+   "needed": null,
+   "shown": {
+    "words": [
+     "Fill the Dunlin with no more than 58 litres of diesel.",
+     "The Dunlin carries 31 metres of anchor chain.",
+     "Top speed: the Dunlin reaches 31 knots in calm water."
+    ],
+    "meaning": [
+     "A crew of 9 is required to sail the Dunlin offshore.",
+     "Hiring the Dunlin costs 250 euros per hour.",
+     "Have the Dunlin engine serviced after every 185 running hours."
+    ]
+   },
+   "search_seconds": {
+    "words": 0.00011029501911252737,
+    "meaning": 0.10783403395907953
+   },
+   "answers": {
+    "words": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999997615814209,
+     "stated": 1.0,
+     "seconds": 2.653555627039168
+    },
+    "meaning": {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999990463256836,
+     "stated": 1.0,
+     "seconds": 2.669086942973081
+    }
+   }
+  }
+ ]
+}
