@@ -17,7 +17,9 @@ What had to be fixed first:
 
 - **Retrieval hid what it could not find.** Asked in other words, it showed nothing or
   the wrong part. It now narrows memory only when a distinctive word or a close
-  embedding matched, and otherwise shows all of it.
+  embedding matched. On a weak match, it now shows the last `max_records`
+  eligible entries (five by default). This limits records, not tokens. The
+  table below predates that limit and used all eligible entries on a miss.
 
   | Memory shown (65 records, seed 5) | Same wording, 0.5B / 3B | Other wording, 0.5B / 3B |
   |---|---:|---:|
@@ -25,7 +27,8 @@ What had to be fixed first:
   | Word match only | 20 / 20 | 0 / 0 |
   | **Default** | **20 / 20** | **3 / 5** |
 
-  Questions in other words are therefore no worse than before, and no better.
+  The bounded fallback can omit an older fact. These historical results do
+  not measure its accuracy.
 - **The averages distracted from factual questions.** They are now mentioned only when
   the question asks how things are going. Fact recall with and without them is now
   the same: 33, 31 and 40 of 40 by phrasing (seed 13). On questions written before the
@@ -48,6 +51,14 @@ What had to be fixed first:
   11): they copy some line even for things that never happened. Models above 3B are
   untested. A corrected line or a list costs a second model call.
   (`experiments/cognitive_allocation/assistant_quote.py`)
+
+  The current assistant also returns `evidence_status`. In quote mode, a
+  missing source for a specific answer or a conflicting `HH:MM:SS` time on
+  a single line suppresses the answer (`unsupported`). A verbatim answer
+  can be `supported`. Other free text is `unverified`, and an explicit
+  refusal to answer can be `abstained`. Matching text does not establish
+  that the line answers the question. The historical scores above predate
+  these checks.
 
 Side effects to know about: an information need that is not raised again expires after
 eight cycles, repeated goals merge, and judging costs one short model call for each
