@@ -47,6 +47,24 @@ def _data(value) -> None:
         raise ValueError("unsupported local record value")
 
 
+def _ranges(parents: tuple[str, ...], order: tuple[str, ...], position: dict[str, int]) -> list[list[int]]:
+    """Name parents by [start, stop) in record order.
+
+    A conclusion derives from everything shown so far, so listing the ids would
+    make the snapshot grow with the square of the number of records.
+    """
+    if parents == order[:len(parents)]:
+        return [[0, len(parents)]] if parents else []
+    runs: list[list[int]] = []
+    for parent in parents:
+        index = position[parent]
+        if runs and runs[-1][1] == index:
+            runs[-1][1] += 1
+        else:
+            runs.append([index, index + 1])
+    return runs
+
+
 def capture(monitor: ReferenceMonitor, principal: str, seen: frozenset[_Origin]) -> dict[str, Any]:
     def origins(values):
         if any(origin.owner != principal for origin in values):
@@ -66,16 +84,18 @@ def capture(monitor: ReferenceMonitor, principal: str, seen: frozenset[_Origin])
             raise AccessDenied("foreign domain")
         domains.append({'id': domain_id, 'category': category, 'scope': scope})
     _require(len(domains) == len(monitor._domains))
+    order = tuple(monitor._records)
+    position = {record_id: index for index, record_id in enumerate(order)}
     records = [
         {
             'id': record_id, 'domain': record.domain_id, 'kind': record.kind, 'source': record.source,
-            'parents': list(record.parents), 'origins': origins(record.origins), 'value': record.value,
+            'parents': _ranges(record.parents, order, position), 'origins': origins(record.origins), 'value': record.value,
             'integrity': int(record.integrity),
         }
         for record_id, record in monitor._records.items()
     ]
     snapshot = {
-        'version': 1, 'owner': principal, 'domains': domains, 'records': records,
+        'version': 2, 'owner': principal, 'domains': domains, 'records': records,
         'seen': origins(seen), 'audit': lines, 'head': head,
     }
     _, _, _, detached, _ = decode(snapshot, principal)
@@ -86,7 +106,7 @@ def capture(monitor: ReferenceMonitor, principal: str, seen: frozenset[_Origin])
 
 def decode(snapshot, principal: str):
     _shape(snapshot, 'version owner domains records seen audit head')
-    _require(type(snapshot['version']) is int and snapshot['version'] == 1)
+    _require(type(snapshot['version']) is int and snapshot['version'] in (1, 2))
     _require(type(principal) is str and bool(principal) and type(snapshot['owner']) is str)
     if snapshot['owner'] != principal:
         raise AccessDenied("local owner mismatch")
@@ -133,6 +153,22 @@ def decode(snapshot, principal: str):
         _require(len(ids) == len(set(ids)))
         return frozenset(domains[item] for item in ids)
 
+    order: list[str] = []
+    all_origins: list[frozenset[_Origin]] = []
+    all_integrity: list[IntegrityLabel] = []
+
+    def lineage(items) -> list[tuple[int, int]]:
+        """Parents as ranges of earlier records. Version 1 listed each id."""
+        _require(type(items) is list)
+        if snapshot['version'] == 1:
+            _require(all(_identifier(item) in position for item in items))
+            return [(position[item], position[item] + 1) for item in items]
+        for item in items:
+            _require(type(item) is list and len(item) == 2 and all(type(end) is int for end in item))
+            _require(0 <= item[0] < item[1] <= len(order))
+        return [(start, stop) for start, stop in items]
+
+    position: dict[str, int] = {}
     for row, target in zip(snapshot['records'], writes):
         _require(type(row) is dict)
         # Records saved before labels existed are not trusted.
@@ -150,11 +186,17 @@ def decode(snapshot, principal: str):
         if row['source'] != principal:
             raise AccessDenied("foreign record")
         inherited = origins(row['origins'])
-        _require(domains[domain_id] in inherited and type(row['parents']) is list)
-        for parent in row['parents']:
-            _require(_identifier(parent) in records and records[parent].origins <= inherited)
-            _require(integrity >= records[parent].integrity)
+        _require(domains[domain_id] in inherited)
+        parents: list[str] = []
+        for start, stop in lineage(row['parents']):
+            _require(all(found <= inherited for found in set(all_origins[start:stop])))
+            _require(integrity >= max(all_integrity[start:stop]))
+            parents += order[start:stop]
         _data(row['value'])
         records[record_id] = _Record(domain_id, copy.deepcopy(row['value']), row['kind'], principal,
-                                     tuple(row['parents']), inherited, integrity)
+                                     tuple(parents), inherited, integrity)
+        position[record_id] = len(order)
+        order.append(record_id)
+        all_origins.append(inherited)
+        all_integrity.append(integrity)
     return audit, keys, domains, records, origins(snapshot['seen'])

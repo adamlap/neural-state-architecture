@@ -92,7 +92,12 @@ def test_wrong_owner_and_shared_workspace_refused():
     lambda state: state['records'][0].update(domain='f' * 32),
     lambda state: state.update(seen=['f' * 32]),
     lambda state: state.update(grants=[]),
-    lambda state: state.update(version=2),
+    lambda state: state.update(version=3),
+    lambda state: state['records'][1].update(parents=[[1, 2]]),
+    lambda state: state['records'][1].update(parents=[[0, 2]]),
+    lambda state: state['records'][1].update(parents=[[0, 0]]),
+    lambda state: state['records'][1].update(parents=[[-1, 1]]),
+    lambda state: state['records'][1].update(parents=[[False, 1]]),
 ])
 def test_malformed_or_incomplete_snapshot_refused(damage):
     monitor, session = workspace()
@@ -113,3 +118,43 @@ def test_nested_authority_is_not_data(executable):
     monitor.write(session, domain, {'nested': [workspace if executable else session]})
     with pytest.raises(ValueError):
         monitor.local_snapshot(session)
+
+
+def test_lineage_ranges_keep_gaps_and_order():
+    monitor, session = workspace()
+    domain = monitor.create_domain(session, 'knowledge', 'goal')
+    ids = [monitor.write(session, domain, str(index)) for index in range(6)]
+    named = [ids[4], ids[0], ids[1], ids[3]]
+    child = monitor.write(session, domain, 'child', kind='derived', parents=named)
+    snapshot = monitor.local_snapshot(session)
+    assert snapshot['records'][-1]['parents'] == [[4, 5], [0, 2], [3, 4]]
+    restored, fresh = reopen(snapshot)
+    assert restored.provenance(fresh, child)['parents'] == tuple(named)
+
+
+def test_version_one_snapshot_still_opens():
+    monitor, session = workspace()
+    domain = monitor.create_domain(session, 'knowledge', 'goal')
+    ids = [monitor.write(session, domain, str(index)) for index in range(3)]
+    child = monitor.write(session, domain, 'child', kind='derived', parents=ids)
+    snapshot = monitor.local_snapshot(session)
+    snapshot['version'] = 1
+    for row in snapshot['records']:
+        row['parents'] = [ids[index] for start, stop in row['parents'] for index in range(start, stop)]
+    restored, fresh = reopen(snapshot)
+    assert restored.provenance(fresh, child)['parents'] == tuple(ids)
+    snapshot['records'][0]['parents'] = [ids[1]]
+    with pytest.raises(ValueError):
+        reopen(snapshot)
+
+
+def test_snapshot_grows_in_step_with_records():
+    def size(count):
+        monitor, session = workspace()
+        domain = monitor.create_domain(session, 'knowledge', 'goal')
+        ids = []
+        for _ in range(count):
+            ids.append(monitor.write(session, domain, 'x', kind='inferred', parents=ids))
+        return len(repr(monitor.local_snapshot(session)))
+
+    assert size(200) < 2.2 * size(100)

@@ -332,3 +332,25 @@ def test_stale_checkpoint_writer_cannot_replace_newer_generation(
     with pytest.raises(ValueError, match="stale checkpoint generation"):
         store.save(stale_checkpoint, stale_state)
     assert store.load() == (current_checkpoint, current_state, None)
+
+
+def test_save_reads_the_file_only_when_someone_else_wrote_it(tmp_path, checkpoint, monkeypatch):
+    path = tmp_path / "goal.json"
+    first, other = GoalStore(path), GoalStore(path)
+
+    def save(store, cycles):
+        state = CognitiveRuntimeState(revision=cycles, active_task="check")
+        store.save(replace(checkpoint, total_cycles=cycles, last_revision=cycles), state)
+
+    reads = []
+    load = GoalStore.load
+    monkeypatch.setattr(GoalStore, "load", lambda self: reads.append(self) or load(self))
+    save(first, 1)
+    save(first, 2)
+    assert reads == []
+    with pytest.raises(ValueError, match="stale"):
+        save(first, 1)
+    save(other, 5)
+    with pytest.raises(ValueError, match="stale"):
+        save(first, 3)
+    assert reads == [other, first]

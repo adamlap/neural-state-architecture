@@ -368,8 +368,12 @@ items, not release commitments. Measure each change against the simpler path.
 3. **Context (partial).** Memory content has an optional ceiling. Next bound
    complete requests with each adapter's tokenizer and disclosure rules.
 4. **Durability (partial).** Skip the redundant final running write at the
-   cycle limit. Require crash and replay parity before incremental storage.
-5. **Measurement (partial).** Extend copy and write counts with repeatable
+   cycle limit. Lineage is saved as ranges, so a checkpoint grows in step with
+   its records (300 cycles: 4.25 to 0.69 MB) instead of with their square. Each
+   save still rewrites the whole file, and lineage is still listed in full in
+   memory. Require crash and replay parity before incremental storage.
+5. **Measurement (partial).** Tests fail if checkpoint size grows faster than
+   its records or a save rereads its own file. Extend copy and write counts with repeatable
    median and p95 latency, resident memory, tokens and model calls by size.
 6. **Allocation (partial).** Default strategy rewards use pre-step context.
    Compare cost-aware routing with fixed and random policies on held-out tasks.

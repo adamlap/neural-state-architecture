@@ -5,6 +5,11 @@ before 0.6.0 were not documented here; see git history.
 
 ## [Unreleased]
 
+### Smaller checkpoints
+
+- Governed checkpoints store lineage as ranges of records, so they grow in step with the records and not with their square. Nothing is lost. Older checkpoints still open; versions before this one cannot open new ones.
+- A save no longer rereads the file it wrote itself. It still does when another writer changed it.
+
 ### Thinking again when unsure
 
 - `ConfidenceAllocator`: the fast model answers first, and the deeper one is asked only when that answer was improbable. Off by default: it saves time, and always using the deeper model stays more accurate.
@@ -24,7 +29,7 @@ before 0.6.0 were not documented here; see git history.
 ### Better defaults
 
 - **Changed behaviour:** `UnifiedCognitiveRuntime` now retrieves relevant memory, focuses goals and needs, and keeps averages of the model's judgements without configuration. Pass `retriever=None`, `focus=None` or `appraiser=None` to turn one off. See `docs/DEFAULTS.md`.
-- `MemoryRetriever(fallback=True)`, used by default, shows all memory when nothing clearly matches.
+- `MemoryRetriever(fallback=True)`, used by default, shows the most recent records when nothing clearly matches.
 - The averages are mentioned only when a question asks how things are going, so fact recall is unaffected.
 
 ### Latent state (experimental, opt-in)

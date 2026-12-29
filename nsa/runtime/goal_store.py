@@ -157,6 +157,24 @@ class GoalStore:
 
     def __init__(self, path: str | os.PathLike[str]) -> None:
         self.path = Path(path)
+        # The file this store last wrote: (its identity, goal id, revision, cycles).
+        self._written: tuple[tuple[int, int, int], str, int, int] | None = None
+
+    def _file_identity(self) -> tuple[int, int, int]:
+        found = self.path.stat()
+        return found.st_ino, found.st_mtime_ns, found.st_size
+
+    def _saved_position(self) -> tuple[str, int, int] | None:
+        """Goal id, revision and cycles on disk. Reads the file only if someone else changed it."""
+        if not self.path.is_file():
+            return None
+        if self._written is not None and self._written[0] == self._file_identity():
+            return self._written[1:]
+        try:
+            checkpoint, state, _ = self.load()
+        except (FileNotFoundError, ValueError):
+            return None
+        return checkpoint.goal.goal_id, state.revision, checkpoint.total_cycles
 
     @property
     def lock_path(self) -> Path:
@@ -219,20 +237,11 @@ class GoalStore:
         # A serialized writer lock prevents concurrent replacement, while this
         # monotonicity check prevents a caller holding an older in-memory copy
         # from replacing a newer committed revision or controller cycle.
-        if self.path.is_file():
-            try:
-                previous_checkpoint, previous_state, _ = self.load()
-            except (FileNotFoundError, ValueError):
-                previous_checkpoint = previous_state = None
-            if (
-                previous_checkpoint is not None
-                and previous_checkpoint.goal.goal_id == checkpoint.goal.goal_id
-                and (
-                    state.revision < previous_state.revision
-                    or checkpoint.total_cycles < previous_checkpoint.total_cycles
-                )
-            ):
-                raise ValueError("stale checkpoint generation")
+        previous = self._saved_position()
+        if previous is not None and previous[0] == checkpoint.goal.goal_id and (
+            state.revision < previous[1] or checkpoint.total_cycles < previous[2]
+        ):
+            raise ValueError("stale checkpoint generation")
         try:
             document = {
                 "version": 1, "goal_id": checkpoint.goal.goal_id,
@@ -255,6 +264,9 @@ class GoalStore:
                 temporary.flush()
                 os.fsync(temporary.fileno())
             replace_file(temporary_path, self.path)
+            self._written = (
+                self._file_identity(), checkpoint.goal.goal_id, state.revision, checkpoint.total_cycles,
+            )
             self._fsync_parent_directory()
         finally:
             if temporary_path is not None:
