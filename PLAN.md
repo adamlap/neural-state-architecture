@@ -355,6 +355,31 @@ protection once R starts.
 - **P2. Specification, architecture paper, demonstration scenarios, independent
   review.** The reviewer profile is a founder decision.
 
+## Efficient unified cognition [proposed sequence]
+
+Keep one authoritative state and independent authorization. These are work
+items, not release commitments. Measure each change against the simpler path.
+
+1. **Recall parity (implemented).** Fresh text guided recall in 60/60 local
+   ranking cases across governed and plain intake. This measures first rank,
+   not answer quality. Check restart, retry and removal in regression tests.
+2. **State copies (implemented for default recall and admission).** Share
+   private unchanged fields. Test copy counts and detached public snapshots.
+3. **Context (partial).** Memory content has an optional ceiling. Next bound
+   complete requests with each adapter's tokenizer and disclosure rules.
+4. **Durability (partial).** Skip the redundant final running write at the
+   cycle limit. Require crash and replay parity before incremental storage.
+5. **Measurement (partial).** Extend copy and write counts with repeatable
+   median and p95 latency, resident memory, tokens and model calls by size.
+6. **Allocation (partial).** Default strategy rewards use pre-step context.
+   Compare cost-aware routing with fixed and random policies on held-out tasks.
+7. **Reasoning.** Test evidence checks, contradiction handling and memory
+   consolidation across tasks. Report wrong answers separately from abstentions.
+8. **Prediction.** Compare calibrated forecasts and simulated action outcomes
+   with simple baselines before using them in live decisions.
+9. **Continuity.** Run bounded long-horizon restart and broadcast ablations.
+   Behavioral effects cannot establish subjective experience.
+
 ## Practical integration gates [proposed]
 
 Use the [governed local example](examples/quickstart.py) as the first

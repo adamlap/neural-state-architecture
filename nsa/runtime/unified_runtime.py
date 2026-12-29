@@ -154,6 +154,7 @@ class CognitiveRuntimeState:
     latent: LatentState | None = None
     trends: tuple[Trend, ...] = ()
     pending_appraisals: tuple[tuple[int, Any], ...] = ()
+    pending_retrieval: tuple[tuple[int, int], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -319,6 +320,10 @@ class UnifiedCognitiveRuntime:
 
     async def add_observation(self, observation: Any) -> CognitiveRuntimeState:
         """Append an observation without granting it authority or verified status."""
+        await self._append_observation(observation)
+        return self.state
+
+    async def _append_observation(self, observation: Any) -> None:
         if observation is None:
             raise ValueError("observation must not be None")
         async with self._lock:
@@ -328,8 +333,13 @@ class UnifiedCognitiveRuntime:
             pending = current.pending_appraisals
             if self.appraiser is not None:
                 pending = (pending + ((current.revision + 1, observation),))[-self._limits[0]:]
-            self._state = self._replace(current, observations=observations, pending_appraisals=pending)
-            return self.state
+            offset = len(current.observations) + 1 - len(observations)
+            positions = tuple((revision, index - offset) for revision, index in current.pending_retrieval
+                              if index >= offset)
+            self._state = self._replace(
+                current, observations=observations, pending_appraisals=pending,
+                pending_retrieval=positions + ((current.revision + 1, len(observations) - 1),),
+            )
 
     async def step(
         self,
@@ -368,13 +378,13 @@ class UnifiedCognitiveRuntime:
                 metadata["anticipation"] = anticipation.to_context()
             judgements = await self._judge(waiting + incoming)
             model = self.model
-            visible = copy.deepcopy(before)
+            retriever = self.retriever
+            visible = copy.deepcopy(replace(before, memory=(), anticipation_state=AnticipationState()))
+            if retriever is None:
+                visible = replace(visible, memory=before.memory)
             if self.appraiser is not None:
                 visible = replace(visible, trends=observe(before.trends, judgements))
                 metadata["trends"] = self._describe_trends(visible)
-            # Keep the bounded episode archive runtime-private; expose only
-            # the compact forecast/divergence assessment to the model.
-            visible = replace(visible, anticipation_state=AnticipationState())
             if self.anticipator is not None:
                 visible = replace(visible, anticipation=anticipation)
             if self.focus is not None:
@@ -387,14 +397,19 @@ class UnifiedCognitiveRuntime:
                 # Ranking is arithmetic; do not ask a model to redo it.
                 metadata["current_goal"] = copy.deepcopy(dict(visible.goals[0]))
             retrieved_ids: tuple[str, ...] = ()
-            if self.retriever is not None:
+            if retriever is not None:
                 query = [active_task]
                 query += [need.question for need in visible.information_needs]
                 query += [str(goal.get("goal", "")) for goal in visible.goals]
+                query += [observation_text(before.observations[index])
+                          for _, index in before.pending_retrieval]
                 query += [observation_text(item) for item in incoming]
                 # An embedder may be slow; keep the event loop free for intake.
+                source = before.memory
+                if type(retriever) is not MemoryRetriever or retriever.embed is not None or retriever.count_tokens is not None:
+                    source = copy.deepcopy(source)
                 records = await asyncio.to_thread(
-                    self.retriever.retrieve, visible.memory, query, float(self._clock()),
+                    retriever.retrieve, source, query, float(self._clock()),
                 )
                 visible = replace(visible, memory=records)
                 retrieved_ids = tuple(record.record_id for record in records)
@@ -703,6 +718,12 @@ class UnifiedCognitiveRuntime:
                         )},
                     )
 
+                dropped = max(0, len(current.observations) + len(incoming) + int(supported is False)
+                              + int(sought is not None and executed) - self._limits[0])
+                next_state = replace(next_state, pending_retrieval=tuple(
+                    (revision, index - dropped) for revision, index in current.pending_retrieval
+                    if revision > before.revision and index >= dropped
+                ))
                 self._state = next_state
                 step_result = CognitiveRuntimeStep(
                     revision_before=current.revision,
@@ -891,6 +912,10 @@ class UnifiedCognitiveRuntime:
 
     async def add_memory(self, record: MemoryRecord) -> CognitiveRuntimeState:
         """Add externally validated evidence; model proposals cannot self-verify memory."""
+        await self._append_memory(record)
+        return self.state
+
+    async def _append_memory(self, record: MemoryRecord) -> None:
         if not isinstance(record, MemoryRecord):
             raise TypeError("record must be MemoryRecord")
         if record.validation is MemoryValidation.VERIFIED and not record.evidence_ids:
@@ -899,7 +924,6 @@ class UnifiedCognitiveRuntime:
             current = self._state
             memory = (current.memory + (copy.deepcopy(record),))[-self._limits[3]:]
             self._state = self._replace(current, memory=memory)
-            return self.state
 
     async def forget(
         self,
@@ -916,12 +940,17 @@ class UnifiedCognitiveRuntime:
             drop_result = current.last_action_result is not None and current.last_action_result in observations
             clear_derived_anticipation = bool(gone or beliefs or predictions or observations)
             self._forgets += clear_derived_anticipation
+            retained = {index: item for index, item in enumerate(current.observations) if item not in observations}
+            positions = {old: new for new, old in enumerate(retained)}
             self._state = self._replace(
                 current,
                 memory=tuple(r for r in current.memory if r.record_id not in gone),
                 beliefs=tuple(b for b in current.beliefs if b not in beliefs),
                 predictions=tuple(p for p in current.predictions if p not in predictions),
-                observations=tuple(o for o in current.observations if o not in observations),
+                observations=tuple(retained.values()),
+                pending_retrieval=tuple(
+                    (revision, positions[index]) for revision, index in current.pending_retrieval if index in positions
+                ),
                 anticipation_state=(
                     AnticipationState() if clear_derived_anticipation else current.anticipation_state
                 ),
@@ -987,14 +1016,12 @@ class UnifiedCognitiveRuntime:
         ))[1]
 
     def _replace(self, state: CognitiveRuntimeState, **changes: Any) -> CognitiveRuntimeState:
-        values = {name: copy.deepcopy(getattr(state, name)) for name in state.__dataclass_fields__}
-        values.update(changes)
-        values["revision"] = state.revision + 1
+        changes["revision"] = state.revision + 1
         if "self_model" not in changes:
-            values["self_model"] = replace(
+            changes["self_model"] = replace(
                 state.self_model, state_revision=state.revision + 1
             )
-        return CognitiveRuntimeState(**values)
+        return replace(state, **changes)
 
 
 __all__ = [

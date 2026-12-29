@@ -92,6 +92,44 @@ async def test_pending_appraisal_survives_restart_once(saved):
 
 
 @pytest.mark.asyncio
+async def test_pending_retrieval_survives_restart_and_failed_proposal(saved):
+    path, runtime, checkpoint = saved
+    seen = []
+
+    class Retry:
+        async def propose(self, context):
+            seen.append(tuple(item.content for item in context.state.memory))
+            if len(seen) == 1:
+                raise RuntimeError("offline")
+            return CognitiveProposal()
+
+    newer = tuple(f"station{index}" for index in range(5))
+    for name in newer:
+        await runtime.add_memory(MemoryRecord(
+            name, MemoryKind.SEMANTIC, name, "test", 0.9, MemoryValidation.PROVISIONAL, 1.0,
+        ))
+    await runtime.add_observation({"text": "cloudy"})
+    state = runtime.state
+    runtime.checkpoint_writer(path)(replace(checkpoint, last_revision=state.revision), state)
+    resumed = GovernedCognitiveRuntime.restore_local(path, Retry(), principal="alice")[0]
+    with pytest.raises(RuntimeError, match="offline"):
+        await resumed.step("forecast")
+    await resumed.step("forecast")
+    await resumed.step("forecast")
+    assert seen == [("cloudy",), ("cloudy",), newer]
+
+
+def test_restore_rejects_invalid_pending_retrieval(saved):
+    path, _, _ = saved
+    store = GoalStore(path)
+    checkpoint, state, governance = store.load()
+    invalid = replace(state, pending_retrieval=((state.revision, len(state.observations)),))
+    store.save(checkpoint, invalid, governance=governance)
+    with pytest.raises(ValueError, match="invalid pending retrieval position"):
+        GovernedCognitiveRuntime.restore_local(path, Model(), principal="alice")
+
+
+@pytest.mark.asyncio
 async def test_controlled_restart_preserves_only_active_memory(tmp_path):
     path = tmp_path / "controlled.json"
     runtime = GovernedCognitiveRuntime.local(Model(), working_memory_controls=True, max_memory=2)

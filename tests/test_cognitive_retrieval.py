@@ -16,10 +16,102 @@ def record(record_id, content, validation=MemoryValidation.PROVISIONAL, expires_
     )
 
 
+@pytest.mark.asyncio
+async def test_default_recall_copies_only_selected_records(monkeypatch):
+    from dataclasses import replace
+
+    from nsa.runtime.unified_runtime import UnifiedCognitiveRuntime
+
+    runtime = UnifiedCognitiveRuntime(Spy())
+    for index in range(10):
+        await runtime.add_memory(record(str(index), f"station{index}"))
+    copied = []
+
+    def track(item, memo):
+        copied.append(item.record_id)
+        return replace(item)
+
+    monkeypatch.setattr(MemoryRecord, "__deepcopy__", track, raising=False)
+    await runtime.step("station1")
+    assert copied == ["1"]
+
+
 class Spy:
     async def propose(self, context):
         self.context = context
         return CognitiveProposal()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("governed", [True, False])
+@pytest.mark.parametrize("inline", [True, False])
+async def test_fresh_observation_guides_retrieval_once(governed, inline):
+    from nsa.runtime.governed_cognitive import GovernedCognitiveRuntime
+
+    model = Spy()
+    runtime = GovernedCognitiveRuntime.local(model) if governed else UnifiedCognitiveRuntime(model)
+    for index in range(10):
+        await runtime.add_memory(record(str(index), f"node{index} service region west"))
+    if not inline:
+        await runtime.add_observation("node1")
+    step = await runtime.step("diagnose", observations=("node1",) if inline else ())
+    assert step.retrieved_memory_ids == ("1",)
+    assert model.context.observations == ("node1",)
+    assert (await runtime.step("diagnose")).retrieved_memory_ids == ("5", "6", "7", "8", "9")
+
+
+@pytest.mark.asyncio
+async def test_private_revisions_share_memory_but_public_data_is_detached():
+    runtime = UnifiedCognitiveRuntime(Spy())
+    await runtime.add_memory(record("a", "alpha"))
+    owned = runtime._state.memory
+    source = {"text": "alpha", "values": [1]}
+    snapshot = await runtime.add_observation(source)
+    source["values"].append(2)
+    snapshot.observations[0]["values"].append(3)
+    assert runtime._state.memory is owned
+    assert snapshot.memory[0] is not owned[0]
+    assert runtime.state.observations[0]["values"] == [1]
+
+
+@pytest.mark.asyncio
+async def test_evidence_during_inference_survives_eviction_and_forgetting():
+    class Incoming(Spy):
+        async def propose(self, context):
+            if not hasattr(self, "context"):
+                await runtime.add_observation("discard")
+                await runtime.add_observation("node2")
+            return await super().propose(context)
+
+    runtime = UnifiedCognitiveRuntime(Incoming(), max_observations=2)
+    for index in range(10):
+        await runtime.add_memory(record(str(index), f"node{index}"))
+    await runtime.add_observation("node1")
+    assert (await runtime.step("diagnose")).retrieved_memory_ids == ("1",)
+    await runtime.forget(observations=("discard",))
+    assert (await runtime.step("diagnose")).retrieved_memory_ids == ("2",)
+    assert not runtime.state.pending_retrieval
+
+
+@pytest.mark.parametrize("linked", [True, False])
+def test_content_budget_skips_large_facts_without_truncating(linked):
+    memory = (record("a", "node1"), record("b", "node1 beta"), record("c", "node1 beta gamma delta"))
+    retriever = MemoryRetriever(fallback=True, linked=linked, max_content_tokens=3,
+                                count_tokens=lambda text: len(text.split()))
+    for query in ("node1 beta gamma", "missing"):
+        found = retriever.retrieve(memory, (query,), now=1.0)
+        assert {item.record_id for item in found} == {"a", "b"}
+        assert all(item in memory for item in found)
+    assert retriever.retrieve(memory, ("missing",), now=1.0) == memory[:2]
+
+
+def test_content_budget_validates_counter_and_allows_zero():
+    memory = (record("a", "alpha"),)
+    assert not MemoryRetriever(max_content_tokens=0, count_tokens=len).retrieve(memory, ("alpha",), 1.0)
+    with pytest.raises(ValueError, match="count_tokens"):
+        MemoryRetriever(max_content_tokens=1)
+    with pytest.raises(ValueError, match="nonnegative"):
+        MemoryRetriever(max_content_tokens=1, count_tokens=lambda _: -1).retrieve(memory, ("alpha",), 1.0)
 
 
 def test_ranking_prefers_relevance_then_verification_and_skips_unusable_records():

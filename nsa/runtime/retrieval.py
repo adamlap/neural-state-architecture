@@ -59,6 +59,10 @@ class MemoryRetriever:
 
     With ``fallback``, return the last ``max_records`` eligible records when
     neither a distinctive term nor a close embedding matches.
+
+    Set ``max_content_tokens`` and ``count_tokens`` together to budget the
+    sum of individual record contents. Prompt framing is not included.
+    Skip oversized records without truncation or changes to stored evidence.
     """
 
     max_records: int = 5
@@ -67,9 +71,18 @@ class MemoryRetriever:
     min_similarity: float = 0.3
     linked: bool = False
     fallback: bool = False
+    max_content_tokens: int | None = None
+    count_tokens: Callable[[str], int] | None = None
     _cache: dict = field(default_factory=dict, init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
+        if self.max_content_tokens is None:
+            if self.count_tokens is not None:
+                raise ValueError("count_tokens requires max_content_tokens")
+        elif type(self.max_content_tokens) is not int or self.max_content_tokens < 0:
+            raise ValueError("max_content_tokens must be a nonnegative integer")
+        elif not callable(self.count_tokens):
+            raise ValueError("max_content_tokens requires count_tokens")
         if self.max_records < 1 or self.min_shared_terms < 1:
             raise ValueError("retrieval limits must be >= 1")
         if not -1.0 <= self.min_similarity <= 1.0:
@@ -109,7 +122,7 @@ class MemoryRetriever:
         close = similarities is not None and any(value >= self.min_similarity for value in similarities)
         frequencies = self._rare_words(words) if self.linked or (self.fallback and not close) else None
         if self.fallback and not close and frequencies is not None and not (frequencies[1] & wanted):
-            return tuple(usable[-self.max_records:])
+            return self._fit(usable, newest_first=True)
         ranked = []
         for index, record in enumerate(usable):
             shared = len(wanted & words[index])
@@ -125,7 +138,25 @@ class MemoryRetriever:
         found = [record for _, record in ranked]
         if self.linked and frequencies is not None:
             found = self._follow_links(usable, found, wanted, words, *frequencies)
-        return tuple(found[: self.max_records])
+        return self._fit(found)
+
+    def _fit(self, records: list[MemoryRecord], *, newest_first: bool = False) -> tuple[MemoryRecord, ...]:
+        remaining = self.max_content_tokens
+        if remaining is None or self.count_tokens is None:
+            return tuple(records[-self.max_records:] if newest_first else records[:self.max_records])
+        selected = []
+        for record in reversed(records) if newest_first else records:
+            if not remaining or len(selected) == self.max_records:
+                break
+            cost = self.count_tokens(record.content)
+            if type(cost) is not int or cost < 0:
+                raise ValueError("count_tokens must return a nonnegative integer")
+            if cost <= remaining:
+                selected.append(record)
+                remaining -= cost
+        if newest_first:
+            selected.reverse()
+        return tuple(selected)
 
     @staticmethod
     def _rare_words(words: Sequence[frozenset[str]]) -> tuple[Counter, frozenset[str]]:

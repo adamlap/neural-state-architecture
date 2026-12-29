@@ -68,6 +68,25 @@ eight cycles, repeated goals merge, and judging costs one short model call for e
 observation. Only models with a `judge` method are used as judges; today that is
 `LatentTransformersModel`. Text backends such as Ollama are not asked to judge.
 
+## Bounding recalled memory
+
+Fresh observation strings and the `text` field of mappings help select memory
+for the next step. A failed proposal leaves previously admitted cues available
+for retry. A successful step consumes those cues, not the observations. Local
+governed checkpoints preserve pending cues while the observations remain stored.
+
+To limit memory content, pass a counter for your model to the retriever:
+
+```python
+retriever = MemoryRetriever(
+    max_records=5, fallback=True, max_content_tokens=512, count_tokens=count_tokens,
+)
+```
+
+The optional ceiling sums the token count of each selected record's content.
+It excludes framing, tools, observations and the rest of the request. Oversized
+records are skipped whole so smaller ones can fit. Storage does not change.
+
 ## Off, and why
 
 | Part | Evidence | What would change it |

@@ -42,6 +42,19 @@ async def test_runner_repeats_until_goal_is_verified_complete():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("cycles", [1, 3])
+async def test_budget_writes_one_durable_status_per_revision(cycles):
+    writes = []
+    runner = PersistentCognitionRunner(
+        UnifiedCognitiveRuntime(SequenceModel()), PersistentGoal("budget", "observe"),
+        is_complete=lambda *_: False,
+        checkpoint_writer=lambda checkpoint, state: writes.append((checkpoint.status, state.revision)),
+    )
+    await runner.run(max_cycles=cycles)
+    assert writes == [("running", revision) for revision in range(cycles)] + [("budget_exhausted", cycles)]
+
+
+@pytest.mark.asyncio
 async def test_runner_respects_cycle_budget_and_resumes_from_checkpoint():
     model = SequenceModel()
     runtime = UnifiedCognitiveRuntime(model)
@@ -250,7 +263,7 @@ def lookup_runtime(calls, *, granted, evidence_evaluator=None):
 ])
 async def test_governed_evidence_learning(verdict, enabled, granted, count, reward, expected_count, expected_reward):
     from nsa.runtime.persistent_progress import PersistentProgressMonitor, ProgressSignal
-    from nsa.runtime.persistent_strategy import GeometricStrategySelector
+    from nsa.runtime.persistent_strategy import GeometricStrategySelector, encode_runtime_context
 
     calls = []
     model, runtime = lookup_runtime(calls, granted=granted, evidence_evaluator=lambda question, result: verdict)
@@ -267,6 +280,7 @@ async def test_governed_evidence_learning(verdict, enabled, granted, count, rewa
             **({"learn_from_evidence": True} if enabled else {}),
         )
 
+    original_context = encode_runtime_context(runtime.state)
     first = await runner().run(max_cycles=1)
     assert first.status == "budget_exhausted"
     assert calls == (["lookup"] if granted else [])
@@ -276,6 +290,9 @@ async def test_governed_evidence_learning(verdict, enabled, granted, count, rewa
     assert signal.strategy_reward == expected_reward
     experiences = first.checkpoint.strategy_snapshot.experiences
     assert len(experiences) == int(expected_reward is not None)
+    if experiences:
+        assert experiences[0].context == original_context
+        assert experiences[0].context != encode_runtime_context(runtime.state)
     if expected_reward in (0.0, 1.0):
         resumed = await runner(first.checkpoint).run(max_cycles=1)
         assert resumed.status == "budget_exhausted"

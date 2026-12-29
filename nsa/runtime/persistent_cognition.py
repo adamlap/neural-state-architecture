@@ -319,6 +319,10 @@ class PersistentCognitionRunner:
                     continue
 
                 try:
+                    decision_context = (
+                        encode_runtime_context(self.runtime.state)
+                        if self.strategy_selector is not None and self.strategy_context_encoder is encode_runtime_context else None
+                    )
                     last_step = await self.runtime.step(
                         self.goal.objective,
                         context_metadata={
@@ -352,14 +356,15 @@ class PersistentCognitionRunner:
                     continue
 
                 cycles_run += 1
+                completed_state = self.runtime.state
                 self._checkpoint = replace(
                     self._checkpoint, total_cycles=self._checkpoint.total_cycles + 1,
-                    last_revision=self.runtime.state.revision, updated_at=float(self._clock()), last_error=None,
+                    last_revision=completed_state.revision, updated_at=float(self._clock()), last_error=None,
                 )
                 complete = False
                 try:
                     complete = bool(await self._maybe_await(
-                        self.is_complete(self.runtime.state, last_step)
+                        self.is_complete(completed_state, last_step)
                     ))
                     if self.progress_evaluator is not None:
                         signal = await self._maybe_await(
@@ -392,7 +397,7 @@ class PersistentCognitionRunner:
                         )
                         if signal.strategy_reward is not None:
                             self.strategy_selector.record_outcome(
-                                context, signal.strategy,
+                                decision_context if decision_context is not None else context, signal.strategy,
                                 reward=signal.strategy_reward,
                                 cost=signal.strategy_cost,
                             )
@@ -413,7 +418,8 @@ class PersistentCognitionRunner:
                 if complete:
                     await self._save("completed")
                     break
-                await self._save("running")
+                if cycles_run < max_cycles:
+                    await self._save("running")
 
             return PersistentRunResult(
                 self._checkpoint.status, cycles_run, self._checkpoint.total_cycles,

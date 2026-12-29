@@ -37,7 +37,7 @@ if TYPE_CHECKING:
 
 
 _CONTENT = ("memory", "beliefs", "predictions", "observations", "goals", "information_needs", "last_action_result",
-            "latent", "trends", "pending_appraisals")
+            "latent", "trends", "pending_appraisals", "pending_retrieval")
 _CONTROLLER_FIELDS = frozenset({
     "persistent", "persistent_goal_id", "persistent_cycle", "previous_error",
     "progress_assessment", "strategy_recommendation",
@@ -258,7 +258,7 @@ class GovernedCognitiveRuntime:
                 raise ValueError("memory id already admitted")
         record_id = self._write(self.memory_domain, record, "original", integrity=integrity)
         self._index_geometry(record_id, record.content, confidence=record.confidence)
-        await self._runtime.add_memory(record)
+        await self._runtime._append_memory(record)
         self._context[record_id] = ("memory_ids", record.record_id)
         if self._controls:
             self._sync_active_memory()
@@ -312,7 +312,7 @@ class GovernedCognitiveRuntime:
         record = self.monitor.read(self.session, record_id)
         if isinstance(record, MemoryRecord):
             self._index_geometry(record_id, record.content, confidence=record.confidence)
-        await self._runtime.add_memory(record)
+        await self._runtime._append_memory(record)
         self._context[record_id] = ("memory_ids", record.record_id)
         self._shared[record_id] = record.record_id
 
@@ -324,7 +324,7 @@ class GovernedCognitiveRuntime:
             self._index_geometry(record_id, observation)
             if self.geometry is not None:
                 self.geometry.observe(record_id, observation)
-        await self._runtime.add_observation(observation)
+        await self._runtime._append_observation(observation)
         self._context[record_id] = ("observations", observation)
         return record_id
 
@@ -452,6 +452,12 @@ def _validate_records(snapshot: dict, record_ids: list[str], context: dict,
         expected = admitted[field] if controlled and field == "memory" else admitted[field][-len(retained):]
         if tuple(expected) != retained:
             raise ValueError(f"inconsistent {field} records")
+    last_revision, last_index = 0, -1
+    for revision, index in state.pending_retrieval:
+        if (type(revision) is not int or type(index) is not int
+                or not last_revision < revision <= state.revision or not last_index < index < len(state.observations)):
+            raise ValueError("invalid pending retrieval position")
+        last_revision, last_index = revision, index
     sources = iter(admitted["observations"])
     previous_revision = 0
     for revision, value in state.pending_appraisals:
