@@ -45,9 +45,13 @@ class CognitiveSubstrate:
         self.switches=switches or CognitiveSwitches(); self.workspace_capacity=workspace_capacity
     @staticmethod
     def information_gain(prior_uncertainty:float,observation_confidence:float)->float:return _clip(_clip(prior_uncertainty)*_clip(observation_confidence))
-    def _candidates(self,observation:Any,confidence:float)->list[WorkspaceCandidate]:
+    def _candidates(self, observation: Any, confidence: float, prediction: PredictionState) -> list[WorkspaceCandidate]:
         text=str(observation); words=[w for w in text.split() if w]; novelty=1. if not words else min(1.,len(set(words))/max(1,len(words)))
-        return [WorkspaceCandidate("observation",observation,_clip(confidence),_clip(confidence),novelty,"perception"),WorkspaceCandidate("prediction_error",self._prediction_error(self._state_prediction,observation),.8,.8,novelty,"prediction")]
+        candidates = [WorkspaceCandidate("observation", observation, _clip(confidence), _clip(confidence), novelty, "perception")]
+        if self.switches.predictive_processing:
+            error = self._prediction_error(prediction, observation)
+            candidates.append(WorkspaceCandidate("prediction_error", error, error, .8, novelty, "prediction"))
+        return candidates
     @staticmethod
     def _prediction_error(prediction:PredictionState,observation:Any)->float:
         if not prediction.predictions:return 1.
@@ -72,7 +76,50 @@ class CognitiveSubstrate:
         nodes=("perception","prediction","attention","workspace","self"); edges=tuple((a,b,1.) for a,b in (("perception","prediction"),("prediction","attention"),("attention","workspace"),("workspace","self"),("self","prediction"))); active_factor=len(workspace.active)/max(1,workspace.capacity); integration=_clip(.30*active_factor+.30*(1.-prediction.mean_error)+.40*self_model.confidence); return replace(previous,nodes=nodes,edges=edges,integration=integration,causal_influence=edges)
     def _update_self_model(self,previous:SelfModelState,state:CognitiveState,observation:Any)->SelfModelState:
         if not self.switches.self_model:return previous
-        internal={"prediction_error":state.prediction.mean_error,"workspace_load":len(state.workspace.active)/max(1,state.workspace.capacity),"integration":state.integration.integration}; predicted=previous.predicted_self or internal; error=sum(abs(internal[k]-predicted.get(k,0.)) for k in internal)/len(internal); accuracy=_clip(1.-error); signal=_clip(.5*error+.5*(1.-accuracy)); return SelfModelState(internal,predicted,error,accuracy,signal,previous.update_count+1)
+        internal = {
+            "prediction_error": state.prediction.mean_error,
+            "workspace_load": len(state.workspace.active) / max(1, state.workspace.capacity),
+            "integration": state.integration.integration,
+        }
+        predicted = dict(previous.internal_state)
+        error = sum(abs(value - predicted.get(key, 0.0)) for key, value in internal.items()) / len(internal)
+        accuracy = _clip(1.0 - error) if predicted else 0.0
+        return SelfModelState(internal, predicted, error, accuracy, _clip(error), previous.update_count + 1)
+
     def transition(self,state:CognitiveState,observation:Any,*,confidence:float=1.,action:Any=None)->CognitiveState:
-        self._state_prediction=state.prediction; prediction=self._update_prediction(state.prediction,observation); workspace=self._select_workspace(self._candidates(observation,confidence),state.workspace); provisional=replace(state,prediction=prediction,workspace=workspace,last_observation=observation,last_action=action); self_model=self._update_self_model(state.self_model,provisional,observation); integration=self._integrate(state.integration,workspace,prediction,self_model); recurrence=_clip(1.-abs(integration.integration-state.integration.integration)) if self.switches.recurrence else 0.; gain=self.information_gain(prediction.uncertainty,confidence); metrics=CognitiveMetrics(workspace.ignition_count,_clip(len(workspace.active)/max(1,workspace.capacity)),prediction.mean_error,integration.integration,recurrence,self_model.confidence,_clip(.5*recurrence+.5*(1.-prediction.mean_error)),gain); trace=(state.recurrence_trace+("prediction","attention","workspace","integration","self_model"))[-64:]; return CognitiveState(state.cycle+1,workspace,prediction,integration,self_model,metrics,observation,action,trace,self.switches)
+        candidates = self._candidates(observation, confidence, state.prediction)
+        workspace = self._select_workspace(candidates, state.workspace)
+        prediction = self._update_prediction(state.prediction, observation)
+        recurrence = 0.0
+        if (self.switches.recurrence and self.switches.predictive_processing and self.switches.workspace
+                and "prediction_error" in state.workspace.active and state.prediction.predictions):
+            feedback = _clip(state.prediction.uncertainty * confidence)
+            forecasts = tuple(
+                replace(new, value=new.value + feedback * (new.value - old.value))
+                for old, new in zip(state.prediction.predictions, prediction.predictions)
+            )
+            recurrence = _clip(max(abs(new.value - base.value)
+                                   for new, base in zip(forecasts, prediction.predictions)))
+            prediction = replace(prediction, predictions=forecasts)
+
+        def downstream(signal: WorkspaceState) -> tuple[SelfModelState, IntegrationGraph]:
+            provisional = replace(state, prediction=prediction, workspace=signal,
+                                  last_observation=observation, last_action=action)
+            estimate = self._update_self_model(state.self_model, provisional, observation)
+            graph = self._integrate(state.integration, signal, prediction, estimate)
+            return estimate, graph
+
+        self_model, integration = downstream(workspace)
+        coverage = 0.0
+        if workspace.active:
+            silent_self, silent_graph = downstream(replace(workspace, active=()))
+            coverage = (int(self_model != silent_self) + int(integration != silent_graph)) / 2
+        metrics = CognitiveMetrics(
+            workspace.ignition_count, coverage, prediction.mean_error, integration.integration,
+            recurrence, self_model.confidence, _clip(1.0 - prediction.mean_error),
+            self.information_gain(prediction.uncertainty, confidence),
+        )
+        trace = (state.recurrence_trace + (("feedback",) if recurrence else ())) [-64:]
+        return CognitiveState(state.cycle + 1, workspace, prediction, integration, self_model,
+                              metrics, observation, action, trace, self.switches)
 __all__=["CognitiveMetrics","CognitiveState","CognitiveSubstrate","CognitiveSwitches","IntegrationGraph","Prediction","PredictionState","SelfModelState","WorkspaceCandidate","WorkspaceState"]

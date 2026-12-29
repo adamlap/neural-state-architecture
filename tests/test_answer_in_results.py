@@ -60,6 +60,33 @@ def test_saying_it_is_not_there_needs_a_look():
     assert check("not stated", OSLO, task=TASK, overlooked=None) is True
 
 
+def test_it_can_ask_for_a_second_look():
+    other = {"result": "The Oslo office grants 25 holidays."}
+    assert check("not stated", other, task=TASK, lookups=2) is False
+    assert check("not stated", other, other, task=TASK, lookups=2) is True
+    assert check("47", OSLO, task=TASK, lookups=2) is True
+    with pytest.raises(ValueError):
+        AnswerInResults(lookups=0)
+
+
+def test_the_second_look_finds_what_the_first_search_missed():
+    class Reader:
+        async def propose(self, context):
+            seen = str(context.observations)
+            return CognitiveProposal(predictions=(Prediction("47" if "47" in seen else "not stated"),))
+
+    async def run():
+        runtime = UnifiedCognitiveRuntime(Reader(), evidence=AnswerInResults(lookups=2))
+        verdicts = []
+        for page in ({"result": "The Oslo office grants 25 holidays."}, OSLO):
+            await runtime.add_observation(page)
+            step = await runtime.step(TASK)
+            verdicts.append((step.proposal.predictions[0].value, step.supported))
+        return verdicts
+
+    assert asyncio.run(run()) == [("not stated", False), ("47", True)]
+
+
 class Model:
     async def propose(self, context):
         return CognitiveProposal(predictions=(Prediction("47"),))

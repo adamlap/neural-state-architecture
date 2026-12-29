@@ -1,0 +1,117 @@
+diff --git a/research/consciousness_harness.py b/research/consciousness_harness.py
+--- a/research/consciousness_harness.py
++++ b/research/consciousness_harness.py
+@@ -3 +3 @@
+-from dataclasses import dataclass
++from dataclasses import asdict, dataclass
+@@ -19 +19,2 @@
+-    def to_dict(self)->dict[str,Any]: return {"config":self.config.__dict__,"summary":dict(self.summary),"observations":[dict(step=o.step,observation=o.observation,action=o.action,metrics=dict(o.metrics)) for o in self.observations]}
++    def to_dict(self) -> dict[str, Any]:
++        return asdict(self)
+@@ -34 +35,6 @@
+     def run_runtime(self,runtime:Any,config:ExperimentConfig,observations:Iterable[Any])->ExperimentResult:
++        substrate = getattr(runtime, "cognitive", None)
++        if substrate is None or substrate.switches != config.switches or runtime.cognitive_state.switches != config.switches:
++            raise ValueError("runtime cognitive switches do not match experiment")
++        if (getattr(runtime, "active", None) is not None) != config.embodied:
++            raise ValueError("runtime embodiment does not match experiment")
+@@ -38 +44,3 @@
+-            runtime.observe(observation); metrics=dict(_runtime_metrics(runtime)); action=runtime.select_action(("observe","reflect","respond")) if config.embodied else None; metrics=dict(_runtime_metrics(runtime)); rows.append(ExperimentObservation(step,observation,action,metrics))
++            runtime.observe(observation)
++            action = runtime.select_action(("observe", "reflect", "respond")) if config.embodied else None
++            rows.append(ExperimentObservation(step, observation, action, _runtime_metrics(runtime)))
+@@ -49 +57,26 @@
++async def restart_probe(runtime, restore, tasks: Sequence[str]) -> dict[str, Any]:
++    """Compare isolated, deterministic, tool-free runs from a committed checkpoint."""
++    if not tasks:
++        raise ValueError("restart probe requires follow-up tasks")
++    resumed = restore()
++    if resumed is runtime:
++        raise ValueError("restore must construct a fresh runtime")
++    if runtime.state != resumed.state:
++        raise ValueError("restored cognitive state differs from checkpoint")
++    trajectory = []
++    for task in tasks:
++        baseline = await runtime.step(task)
++        recovered = await resumed.step(task)
++        trajectory.append({
++            "proposal_equal": baseline.proposal == recovered.proposal,
++            "selection_equal": baseline.selected_action == recovered.selected_action,
++            "support_equal": baseline.supported == recovered.supported,
++            "state_equal": runtime.state == resumed.state,
++        })
++    return {"equivalent": all(all(row.values()) for row in trajectory), "trajectory": trajectory}
++
++
+ def continuity_probe(runtime:Any,interruption_steps:int=1)->dict[str,Any]:
++    """In-process pause only. Use restart_probe for checkpoint continuity."""
+@@ -53,2 +86,11 @@
+-def reproducibility_record(result:ExperimentResult)->dict[str,Any]: return {"seed":result.config.seed,"model":result.config.model_name,"environment":result.config.environment_name,"theory":result.config.theory,"mechanisms":THEORY_MECHANISMS.get(result.config.theory,()),"summary":dict(result.summary),"trajectory":[dict(step=o.step,action=o.action,metrics=dict(o.metrics)) for o in result.observations]}
+-__all__=["ConsciousnessResearchHarness","ExperimentConfig","ExperimentObservation","ExperimentResult","THEORY_MECHANISMS","continuity_probe","paired_effect","reproducibility_record"]
++def reproducibility_record(result: ExperimentResult) -> dict[str, Any]:
++    config = result.config
++    return {
++        "seed": config.seed, "model": config.model_name, "environment": config.environment_name,
++        "theory": config.theory, "mechanisms": THEORY_MECHANISMS.get(config.theory, ()),
++        "config": asdict(config), "summary": dict(result.summary),
++        "trajectory": [dict(step=row.step, action=row.action, metrics=dict(row.metrics)) for row in result.observations],
++    }
++
++
++__all__=["ConsciousnessResearchHarness","ExperimentConfig","ExperimentObservation","ExperimentResult","THEORY_MECHANISMS","continuity_probe","paired_effect","reproducibility_record","restart_probe"]
+diff --git a/tests/test_consciousness_harness_go3.py b/tests/test_consciousness_harness_go3.py
+--- a/tests/test_consciousness_harness_go3.py
++++ b/tests/test_consciousness_harness_go3.py
+@@ -1 +1,5 @@
++import json
++
++import pytest
++
+ from nsa.cognition.substrate import CognitiveSwitches
+@@ -17 +21,18 @@
+     assert x["theory"]=="higher_order" and "self_model" in x["mechanisms"] and len(x["trajectory"])==2
++    assert json.loads(json.dumps(x))["config"]["switches"]["self_model"]
++
++
++def test_runtime_rejects_mislabeled_control_before_observing():
++    from types import SimpleNamespace
++
++    from nsa.cognition.substrate import CognitiveState, CognitiveSubstrate
++
++    runtime = SimpleNamespace(cognitive=CognitiveSubstrate(), cognitive_state=CognitiveState())
++    control = ExperimentConfig(switches=CognitiveSwitches(recurrence=False))
++    with pytest.raises(ValueError, match="switches"):
++        ConsciousnessResearchHarness().run_runtime(runtime, control, [1.0])
++    with pytest.raises(ValueError, match="embodiment"):
++        ConsciousnessResearchHarness().run_runtime(runtime, ExperimentConfig(embodied=True), [1.0])
+diff --git a/tests/test_governed_recovery.py b/tests/test_governed_recovery.py
+--- a/tests/test_governed_recovery.py
++++ b/tests/test_governed_recovery.py
+@@ -47 +47,25 @@
++@pytest.mark.asyncio
++async def test_restart_probe_requires_fresh_instance_and_checks_future_behavior(tmp_path):
++    from research.consciousness_harness import restart_probe
++
++    class Fixed:
++        def propose(self, context):
++            return CognitiveProposal(rationale=str(context.state.cycle_count))
++
++    path = tmp_path / "probe.json"
++    runtime = GovernedCognitiveRuntime.local(Fixed(), clock=lambda: 1.0)
++    runner = PersistentCognitionRunner(
++        runtime, PersistentGoal("test", "continue"), is_complete=lambda *_: False,
++        checkpoint_writer=runtime.checkpoint_writer(path),
++    )
++    await runner.run(max_cycles=1)
++
++    def restore():
++        return GovernedCognitiveRuntime.restore_local(path, Fixed(), clock=lambda: 1.0)[0]
++
++    with pytest.raises(ValueError, match="fresh"):
++        await restart_probe(runtime, lambda: runtime, ["next"])
++    report = await restart_probe(runtime, restore, ["next", "again"])
++    assert report["equivalent"], report
++
++
+ @pytest.mark.asyncio
+ async def test_pending_appraisal_survives_restart_once(saved):

@@ -46,6 +46,52 @@ def saved(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_restart_probe_requires_fresh_instance_and_checks_future_behavior(tmp_path):
+    from research.consciousness_harness import restart_probe
+
+    class Fixed:
+        def propose(self, context):
+            return CognitiveProposal(rationale=str(context.state.cycle_count))
+
+    path = tmp_path / "probe.json"
+    runtime = GovernedCognitiveRuntime.local(Fixed(), clock=lambda: 1.0)
+    runner = PersistentCognitionRunner(
+        runtime, PersistentGoal("test", "continue"), is_complete=lambda *_: False,
+        checkpoint_writer=runtime.checkpoint_writer(path),
+    )
+    await runner.run(max_cycles=1)
+
+    def restore():
+        return GovernedCognitiveRuntime.restore_local(path, Fixed(), clock=lambda: 1.0)[0]
+
+    with pytest.raises(ValueError, match="fresh"):
+        await restart_probe(runtime, lambda: runtime, ["next"])
+    report = await restart_probe(runtime, restore, ["next", "again"])
+    assert report["equivalent"], report
+
+
+@pytest.mark.asyncio
+async def test_pending_appraisal_survives_restart_once(saved):
+    path, _, checkpoint = saved
+
+    def judge(items):
+        return [{"pressure": item["pressure"] / 1000} for item in items]
+
+    def restore():
+        return GovernedCognitiveRuntime.restore_local(path, Model(), principal="alice", appraiser=judge)[0]
+
+    runtime = restore()
+    await runtime.add_observation({"pressure": 950})
+    runtime.checkpoint_writer(path)(replace(checkpoint, last_revision=runtime.state.revision), runtime.state)
+    resumed = restore()
+    for instance in (runtime, resumed):
+        await instance.step("forecast")
+        await instance.step("forecast")
+        assert instance.state.trends[0].count == 1 and not instance.state.pending_appraisals
+    assert resumed.state.trends == runtime.state.trends
+
+
+@pytest.mark.asyncio
 async def test_controlled_restart_preserves_only_active_memory(tmp_path):
     path = tmp_path / "controlled.json"
     runtime = GovernedCognitiveRuntime.local(Model(), working_memory_controls=True, max_memory=2)

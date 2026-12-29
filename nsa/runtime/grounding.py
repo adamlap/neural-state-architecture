@@ -72,8 +72,11 @@ class AnswerInResults:
     With ``named``, the line or record holding the answer must also mention every name
     in the task, so that a figure for Bergen does not support an answer about Oslo.
 
-    Answers in ``nothing_found`` say that the answer is not there. They need at least one
-    result, because not having looked is no evidence. They are also rejected when a line
+    Answers in ``nothing_found`` say that the answer is not there. They need at least
+    ``lookups`` results, because not having looked is no evidence. Use 2 when a search can
+    miss: a model is just as sure that something is not there when the search failed to
+    return it. The second search must be able to return something new, such as other
+    words or the next page. These answers are also rejected when a line
     mentions every name in the task and at least the share ``overlooked`` of its other
     words, because the answer was then probably missed; None turns this off. Whether the
     search itself was good enough is not checked.
@@ -87,6 +90,11 @@ class AnswerInResults:
     nothing_found: frozenset[str] = frozenset(("unknown", "not found", "not stated"))
     overlooked: float | None = 0.5
     answer: Callable[[CognitiveProposal], str] = first_prediction
+    lookups: int = 1
+
+    def __post_init__(self) -> None:
+        if self.lookups < 1:
+            raise ValueError("lookups must be >= 1")
 
     def __call__(
         self, proposal: CognitiveProposal, observations: Sequence[Any], task: str = "",
@@ -105,7 +113,7 @@ class AnswerInResults:
             missed = self.overlooked is not None and words and any(
                 len(words & set(passage)) >= self.overlooked * len(words) for passage in about
             )
-            return bool(results) and not missed
+            return len(results) >= self.lookups and not missed
         phrase = _tokens(answer)
         return bool(phrase) and any(_contains(passage, phrase) for passage in about)
 

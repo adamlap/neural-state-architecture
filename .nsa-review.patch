@@ -1,0 +1,15 @@
+diff --git a/nsa/runtime/retrieval.py b/nsa/runtime/retrieval.py
+--- a/nsa/runtime/retrieval.py
++++ b/nsa/runtime/retrieval.py
+@@ -60 +60 @@
+-    With ``fallback``, every usable record is returned when the match is weak: no
++    With ``fallback``, return the last ``max_records`` usable records on a weak match: no
+@@ -112 +112 @@
+-            return tuple(usable)
++            return tuple(usable[-self.max_records:])
+diff --git a/tests/test_defaults.py b/tests/test_defaults.py
+--- a/tests/test_defaults.py
++++ b/tests/test_defaults.py
+@@ -58,2 +57,0 @@
+-def test_a_question_in_other_words_still_sees_everything(task):
+-    # The second shares "port", but every record has that word, so it settles nothing.

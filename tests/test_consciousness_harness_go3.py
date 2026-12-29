@@ -1,3 +1,7 @@
+import json
+
+import pytest
+
 from nsa.cognition.substrate import CognitiveSwitches
 from research.consciousness_harness import ConsciousnessResearchHarness, ExperimentConfig, paired_effect, reproducibility_record
 
@@ -15,3 +19,17 @@ def test_paired_effect():
 def test_reproducibility_record():
     r=ConsciousnessResearchHarness().run_cell(ExperimentConfig(theory="higher_order",steps=2),[0.,1.]); x=reproducibility_record(r)
     assert x["theory"]=="higher_order" and "self_model" in x["mechanisms"] and len(x["trajectory"])==2
+    assert json.loads(json.dumps(x))["config"]["switches"]["self_model"]
+
+
+def test_runtime_rejects_mislabeled_control_before_observing():
+    from types import SimpleNamespace
+
+    from nsa.cognition.substrate import CognitiveState, CognitiveSubstrate
+
+    runtime = SimpleNamespace(cognitive=CognitiveSubstrate(), cognitive_state=CognitiveState())
+    control = ExperimentConfig(switches=CognitiveSwitches(recurrence=False))
+    with pytest.raises(ValueError, match="switches"):
+        ConsciousnessResearchHarness().run_runtime(runtime, control, [1.0])
+    with pytest.raises(ValueError, match="embodiment"):
+        ConsciousnessResearchHarness().run_runtime(runtime, ExperimentConfig(embodied=True), [1.0])

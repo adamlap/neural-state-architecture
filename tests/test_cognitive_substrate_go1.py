@@ -50,6 +50,32 @@ def test_ablation_switches_disable_mechanisms_without_changing_runtime_shape():
     assert state.metrics.recurrence == 0.0
 
 
+def test_feedback_changes_forecast_not_just_metrics():
+    def run(**options):
+        substrate = CognitiveSubstrate(switches=CognitiveSwitches(**options))
+        first = substrate.transition(CognitiveState(), 0.0)
+        second = substrate.transition(first, 1.0)
+        third = substrate.transition(second, 1.0)
+        assert third.self_model.predicted_self == second.self_model.internal_state
+        return second, third
+
+    full, future = run()
+    control, baseline = run(recurrence=False)
+    assert full.prediction.predictions != control.prediction.predictions
+    assert future.prediction.mean_error < baseline.prediction.mean_error
+    assert full.metrics.recurrence > 0 == control.metrics.recurrence
+    assert run(workspace=False)[0].prediction == control.prediction
+
+
+def test_broadcast_counts_affected_consumers_not_occupied_slots():
+    for enabled, expected in ((True, 1.0), (False, 0.0)):
+        switches = CognitiveSwitches(integration=enabled, self_model=enabled)
+        substrate = CognitiveSubstrate(switches=switches, workspace_capacity=8)
+        result = substrate.transition(CognitiveState(), 0.0)
+        assert len(result.workspace.active) == 2
+        assert result.metrics.broadcast_coverage == expected
+
+
 def test_information_gain_is_bounded_and_state_dependent():
     substrate = CognitiveSubstrate()
     assert substrate.information_gain(0.0, 1.0) == 0.0

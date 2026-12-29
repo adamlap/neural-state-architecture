@@ -121,6 +121,33 @@ same check cost many correct answers (54 to 32). Most of its unanswered cases ma
 most one lookup, so a retry had little new to go on. The check here is exact and its lookup tool never errs; a looser one will do less. It was not run
 with unlinked retrieval.
 
+### When a search can miss: look twice before "not stated"
+
+`AnswerInResults(lookups=2)` accepts "not stated" only after two lookups. The second must
+be able to return something new, such as the next page or other words.
+
+144 unseen questions in other words than the notes (3B, seeds 101 to 103; three lines a
+search; replayed on recorded answers, not run live). The rule was fixed on 96 development
+questions, where it scored 70 against 53 for one lookup:
+
+| Looks again | Right | Random choice, same share | Looked again |
+|---|---:|---:|---:|
+| Never | 64 | | 0% |
+| Answer improbable (below 0.8) | 65 | 67 | 9% |
+| **Answer is "not stated"** | **97** | 92 (p = 0.007) | 88% |
+| Always | 96 | | 100% |
+
+- Probability fails here. When the search misses, the model says "not stated" and is
+  sure of it, rightly: the line is not in what it saw. Only the search is at fault.
+- A first search with twice as many lines is the same as always looking twice, and costs
+  one call less. Prefer that when everything fits; use this rule when it does not.
+- It has a cost: of 48 questions the notes do not answer, 48 were right with one lookup
+  and 46 with the rule (32 development ones: 30 and 26).
+- The second page held 45 more entries and the model used 31. With the entry already on
+  the first page, it answered only 16 of 37: it often misses a line in other words.
+
+(`experiments/cognitive_allocation/look_again.py`)
+
 ## When speed matters: think again only when unsure
 
 ```python
@@ -159,5 +186,5 @@ The limit was chosen on 128 development questions and frozen. On 256 unseen ones
 Ideas, not results. Each must beat retrieval alone on fresh cases.
 
 1. Questions whose answer needs every dependency checked: 17 of 30 correct at best.
-2. Seeker: only when memory has no clear match for the question.
+2. Seeker: only when the answer is "not stated". Answer probability was tested as its trigger and failed.
 3. Vector memory: only when the original text is gone.

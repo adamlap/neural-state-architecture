@@ -107,6 +107,7 @@ def _decode(value: Any) -> Any:
         return {key: _decode(item) for key, item in data.items()}
     cls = _TYPES.get(tag)
     if cls is CognitiveRuntimeState and type(data) is dict:
+        data = {"pending_appraisals": {"type": "tuple", "data": []}, **data}
         data = {"latent": None, "trends": {"type": "tuple", "data": []}, **data}  # absent from older checkpoints
     if cls in _ENUMS and type(data) is str:
         return cls(data)

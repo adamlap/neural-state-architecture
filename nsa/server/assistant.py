@@ -1644,7 +1644,8 @@ class SensoryAssistant:
             ])
             answer, blocked = self._reply(f"{prompt}\n{QUOTE_FIRST}" if self.quote_first else prompt)
             quote = ""
-            if self.quote_first:
+            status = "unverified"
+            if self.quote_first and not blocked:
                 quote, answer = split_quote(answer)
                 lines, exact = real_lines(quote, retrieved + recent)
                 quote = "\n".join(lines)
@@ -1655,10 +1656,22 @@ class SensoryAssistant:
                 elif lines and not exact:
                     # The answer came from a line that does not exist: ask again with the real one.
                     answer, blocked = self._reply("\n".join([SYSTEM_HINT, "Log:", *lines, f"Question: {question}"]))
+                abstained = answer.casefold().rstrip(".!") in {"i did not observe it", "not observed", "unknown"}
+                if abstained or not answer:
+                    status = "abstained"
+                elif not lines or any(time not in quote for time in re.findall(r"\b\d\d:\d\d:\d\d\b", answer)
+                                      if len(lines) == 1):
+                    blocked = True
+                elif quote and answer.rstrip(".").casefold() == quote.casefold():
+                    status = "supported"
+            if blocked:
+                answer, status = "", "unsupported"
+            elif not answer:
+                status = "abstained"
             self.questions_answered += 1
         self._log("ask", question=question, answer=answer[:500], seconds=round(time.perf_counter() - started, 2), recent=recent[-5:], retrieved=retrieved[:3])
         return {"answer": answer, "quote": quote, "model": self.model, "seconds": round(time.perf_counter() - started, 2), "recent_log": recent, "retrieved": retrieved,
-                "blocked": blocked}
+                "blocked": blocked, "evidence_status": status}
 
 
 class LazyOllamaBackend:

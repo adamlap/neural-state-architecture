@@ -57,7 +57,7 @@ class MemoryRetriever:
     With ``linked``, records naming a rare query word come first, followed by
     records that share another rare word with them (one hop).
 
-    With ``fallback``, every usable record is returned when the match is weak: no
+    With ``fallback``, return the last ``max_records`` usable records on a weak match: no
     word that is rare in memory matched, and nothing was similar enough. A question
     in other words then sees all of memory instead of nothing, or the wrong part.
     """
@@ -109,7 +109,7 @@ class MemoryRetriever:
         ranked = []
         close = similarities is not None and any(value >= self.min_similarity for value in similarities)
         if self.fallback and not close and not self._names_something(usable, wanted):
-            return tuple(usable)
+            return tuple(usable[-self.max_records:])
         for index, record in enumerate(usable):
             shared = len(wanted & terms(record.content))
             score = float(shared)

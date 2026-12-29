@@ -37,7 +37,7 @@ if TYPE_CHECKING:
 
 
 _CONTENT = ("memory", "beliefs", "predictions", "observations", "goals", "information_needs", "last_action_result",
-            "latent", "trends")
+            "latent", "trends", "pending_appraisals")
 _CONTROLLER_FIELDS = frozenset({
     "persistent", "persistent_goal_id", "persistent_cycle", "previous_error",
     "progress_assessment", "strategy_recommendation",
@@ -452,6 +452,14 @@ def _validate_records(snapshot: dict, record_ids: list[str], context: dict,
         expected = admitted[field] if controlled and field == "memory" else admitted[field][-len(retained):]
         if tuple(expected) != retained:
             raise ValueError(f"inconsistent {field} records")
+    sources = iter(admitted["observations"])
+    previous_revision = 0
+    for revision, value in state.pending_appraisals:
+        if type(revision) is not int or not previous_revision < revision <= state.revision:
+            raise ValueError("invalid pending appraisal revision")
+        if not any(source == value for source in sources):
+            raise ValueError("pending appraisal lacks admitted observation")
+        previous_revision = revision
     pending = iter(reversed(admitted["observations"]))
     for observation in reversed(state.observations):
         if observation == {"kind": "rejected_answer",

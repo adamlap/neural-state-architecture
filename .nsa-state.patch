@@ -1,0 +1,89 @@
+--- a/nsa/runtime/unified_runtime.py
++++ b/nsa/runtime/unified_runtime.py
+@@ -155 +155,2 @@
+     trends: tuple[Trend, ...] = ()
++    pending_appraisals: tuple[tuple[int, Any], ...] = ()
+@@ -290 +291,0 @@
+-        self._unjudged: tuple[Any, ...] = ()  # added between steps, awaiting the appraiser
+@@ -328,3 +328,4 @@
++            pending = current.pending_appraisals
+             if self.appraiser is not None:
+-                self._unjudged = (self._unjudged + (observation,))[-self._limits[0]:]
+-            self._state = self._replace(current, observations=observations)
++                pending = (pending + ((current.revision + 1, observation),))[-self._limits[0]:]
++            self._state = self._replace(current, observations=observations, pending_appraisals=pending)
+@@ -348 +349,2 @@
+-                before, forgets, waiting = self._state, self._forgets, self._unjudged
++                before, forgets = self._state, self._forgets
++                waiting = tuple(value for _, value in before.pending_appraisals)
+@@ -530 +532,5 @@
+                     trends=trends,
++                    pending_appraisals=tuple(
++                        entry for entry in current.pending_appraisals
++                        if self.appraiser is None or entry[0] > before.revision or self._forgets != forgets
++                    ),
+@@ -701,3 +707,0 @@
+-                self._unjudged = tuple(
+-                    item for item in self._unjudged if not any(item is judged for judged in waiting)
+-                )
+@@ -928,3 +931,5 @@
+                 trends=() if clear_derived_anticipation else current.trends,
++                pending_appraisals=tuple(
++                    entry for entry in current.pending_appraisals if entry[1] not in observations
++                ),
+             )
+-            self._unjudged = tuple(o for o in self._unjudged if o not in observations)
+diff --git a/nsa/runtime/goal_store.py b/nsa/runtime/goal_store.py
+--- a/nsa/runtime/goal_store.py
++++ b/nsa/runtime/goal_store.py
+@@ -110 +110,2 @@
++        data = {"pending_appraisals": {"type": "tuple", "data": []}, **data}
+         data = {"latent": None, "trends": {"type": "tuple", "data": []}, **data}  # absent from older checkpoints
+diff --git a/nsa/runtime/governed_cognitive.py b/nsa/runtime/governed_cognitive.py
+--- a/nsa/runtime/governed_cognitive.py
++++ b/nsa/runtime/governed_cognitive.py
+@@ -40 +40 @@
+-            "latent", "trends")
++            "latent", "trends", "pending_appraisals")
+@@ -455 +455,9 @@
++    sources = iter(admitted["observations"])
++    previous_revision = 0
++    for revision, value in state.pending_appraisals:
++        if type(revision) is not int or not previous_revision < revision <= state.revision:
++            raise ValueError("invalid pending appraisal revision")
++        if not any(source == value for source in sources):
++            raise ValueError("pending appraisal lacks admitted observation")
++        previous_revision = revision
+     pending = iter(reversed(admitted["observations"]))
+diff --git a/tests/test_trends.py b/tests/test_trends.py
+--- a/tests/test_trends.py
++++ b/tests/test_trends.py
+@@ -148 +148 @@
+-        return runtime.state.trends, runtime._unjudged
++        return runtime.state.trends, runtime.state.pending_appraisals
+diff --git a/tests/test_governed_recovery.py b/tests/test_governed_recovery.py
+--- a/tests/test_governed_recovery.py
++++ b/tests/test_governed_recovery.py
+@@ -45 +45,21 @@
+     return path, runtime, result.checkpoint
++
++
++@pytest.mark.asyncio
++async def test_pending_appraisal_survives_restart_once(saved):
++    path, _, checkpoint = saved
++
++    def judge(items):
++        return [{"pressure": item["pressure"] / 1000} for item in items]
++
++    def restore():
++        return GovernedCognitiveRuntime.restore_local(path, Model(), principal="alice", appraiser=judge)[0]
++
++    runtime = restore()
++    await runtime.add_observation({"pressure": 950})
++    runtime.checkpoint_writer(path)(replace(checkpoint, last_revision=runtime.state.revision), runtime.state)
++    resumed = restore()
++    for instance in (runtime, resumed):
++        await instance.step("forecast")
++        await instance.step("forecast")
++        assert instance.state.trends[0].count == 1 and not instance.state.pending_appraisals
++    assert resumed.state.trends == runtime.state.trends

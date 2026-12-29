@@ -68,6 +68,29 @@ def test_saying_it_was_not_seen_stands(reply):
     assert out["answer"] == "I did not observe it." and out["quote"] == "" and len(prompts) == 1
 
 
+@pytest.mark.parametrize("reply", ["LINES: unrelated archive entry\nANSWER: At 09:09:09.",
+                                   "LINES: none\nANSWER: At 09:09:09.", "At 09:09:09."])
+def test_missing_source_suppresses_specific_answer(reply):
+    out, prompts, _ = ask(reply)
+    assert out["blocked"] and not out["answer"] and len(prompts) == 1
+    assert out["evidence_status"] == "unsupported"
+
+
+def test_a_real_quote_does_not_validate_a_different_timestamp():
+    _, _, log = ask("x", quote_first=False)
+    out, _, _ = ask(f"LINES: {log[0]}\nANSWER: At 09:09:09.")
+    assert out["blocked"] and not out["answer"]
+    out, _, _ = ask(f"LINES: {log[0]}\nANSWER: {log[0]}")
+    assert out["evidence_status"] == "supported"
+
+
+def test_abstention_and_unverified_are_distinct():
+    out, _, _ = ask("LINES: none\nANSWER: I did not observe it.")
+    assert not out["blocked"] and out["evidence_status"] == "abstained"
+    out, _, _ = ask("plain", quote_first=False)
+    assert out["evidence_status"] == "unverified"
+
+
 def test_it_can_be_turned_off():
     out, prompts, _ = ask("LINES: x\nANSWER: y", quote_first=False)
     assert out["answer"] == "LINES: x\nANSWER: y" and QUOTE_FIRST not in prompts[0]

@@ -1,0 +1,3962 @@
+{
+ "config": {
+  "base_url": "http://localhost:11434",
+  "model": "qwen2.5:3b",
+  "seeds": [
+   2,
+   3
+  ],
+  "count": 48,
+  "page": 3,
+  "out": "/tmp/claude-1000/-home-adam-dev-neural-state-architecture/d17fc8bc-8910-44d2-b31e-d0fb0aa94074/scratchpad/la23.json",
+  "replay": null,
+  "limits": [
+   0.3,
+   0.4,
+   0.5,
+   0.6,
+   0.7,
+   0.8,
+   0.9,
+   0.95
+  ]
+ },
+ "rows": [
+  {
+   "id": "2-0",
+   "kind": "stated",
+   "question": "How often can a person in Oslo skip the commute?",
+   "expected": "34",
+   "pages": [
+    [
+     "Each employee in Oslo can spend 84 hours a year on training.",
+     "Laptops in Oslo are replaced every 45 months.",
+     "The Oslo office grants 36 days of paid holiday a year."
+    ],
+    [
+     "Each employee in Oslo can spend 84 hours a year on training.",
+     "Laptops in Oslo are replaced every 45 months.",
+     "The Oslo office grants 36 days of paid holiday a year.",
+     "Staff in the Oslo office give 31 days of notice before leaving.",
+     "On trips, Oslo staff may spend up to 78 euros a day on food.",
+     "People at the Oslo office may work from home 34 days a quarter."
+    ]
+   ],
+   "found": [
+    false,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9879194365157528,
+     "stated": 1.0,
+     "seconds": 4.946078186971135
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.47734363319939305,
+     "stated": 1.0,
+     "seconds": 2.3151569410110824
+    }
+   ]
+  },
+  {
+   "id": "2-1",
+   "kind": "stated",
+   "question": "If somebody quits in Porto, how long before must we be told?",
+   "expected": "34",
+   "pages": [
+    [
+     "Staff in the Porto office give 34 days of notice before leaving.",
+     "There are 16 parking spaces behind the Porto building.",
+     "Staff in the Ghent office give 30 days of notice before leaving."
+    ],
+    [
+     "Staff in the Porto office give 34 days of notice before leaving.",
+     "There are 16 parking spaces behind the Porto building.",
+     "Staff in the Ghent office give 30 days of notice before leaving.",
+     "Staff in the Oslo office give 66 days of notice before leaving.",
+     "The Porto office grants 22 days of paid holiday a year.",
+     "Staff in the Cork office give 92 days of notice before leaving."
+    ]
+   ],
+   "found": [
+    true,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"34\", \"confidence\": 100}",
+     "answer": "34",
+     "probability": 0.9999824762387933,
+     "stated": 1.0,
+     "seconds": 2.4360155040048994
+    },
+    {
+     "text": "{\"answer\": \"34\", \"confidence\": 100}",
+     "answer": "34",
+     "probability": 0.9998321536112867,
+     "stated": 1.0,
+     "seconds": 2.430419331009034
+    }
+   ]
+  },
+  {
+   "id": "2-2",
+   "kind": "missing",
+   "question": "How much vacation does a person in Oslo receive?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "Staff in the Oslo office give 86 days of notice before leaving.",
+     "On trips, Oslo staff may spend up to 28 euros a day on food.",
+     "There are 23 parking spaces behind the Oslo building."
+    ],
+    [
+     "Staff in the Oslo office give 86 days of notice before leaving.",
+     "On trips, Oslo staff may spend up to 28 euros a day on food.",
+     "There are 23 parking spaces behind the Oslo building.",
+     "People at the Oslo office may work from home 29 days a quarter.",
+     "Each employee in Oslo can spend 65 hours a year on training.",
+     "Laptops in Oslo are replaced every 32 months."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999965429323154,
+     "stated": 1.0,
+     "seconds": 2.3769390520174056
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999991655351224,
+     "stated": 1.0,
+     "seconds": 2.3027154480223544
+    }
+   ]
+  },
+  {
+   "id": "2-3",
+   "kind": "stated",
+   "question": "How often can a person in Bergen skip the commute?",
+   "expected": "40",
+   "pages": [
+    [
+     "The Bergen office grants 27 days of paid holiday a year.",
+     "On trips, Bergen staff may spend up to 53 euros a day on food.",
+     "People at the Bergen office may work from home 40 days a quarter."
+    ],
+    [
+     "The Bergen office grants 27 days of paid holiday a year.",
+     "On trips, Bergen staff may spend up to 53 euros a day on food.",
+     "People at the Bergen office may work from home 40 days a quarter.",
+     "Laptops in Bergen are replaced every 40 months.",
+     "Staff in the Bergen office give 36 days of notice before leaving.",
+     "Each employee in Bergen can spend 64 hours a year on training."
+    ]
+   ],
+   "found": [
+    true,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"40\", \"confidence\": 100}",
+     "answer": "40",
+     "probability": 0.9902740129467368,
+     "stated": 1.0,
+     "seconds": 2.3835506420000456
+    },
+    {
+     "text": "{\"answer\": \"40 days a quarter\", \"confidence\": 100}",
+     "answer": "40",
+     "probability": 0.5884953780236055,
+     "stated": 1.0,
+     "seconds": 2.4840415110229515
+    }
+   ]
+  },
+  {
+   "id": "2-4",
+   "kind": "stated",
+   "question": "How old does a computer in Riga get before a new one arrives?",
+   "expected": "58",
+   "pages": [
+    [
+     "Staff in the Riga office give 20 days of notice before leaving.",
+     "Staff in the Oslo office give 79 days of notice before leaving.",
+     "The Riga office grants 39 days of paid holiday a year."
+    ],
+    [
+     "Staff in the Riga office give 20 days of notice before leaving.",
+     "Staff in the Oslo office give 79 days of notice before leaving.",
+     "The Riga office grants 39 days of paid holiday a year.",
+     "Staff in the Lisbon office give 39 days of notice before leaving.",
+     "Staff in the Turin office give 21 days of notice before leaving.",
+     "There are 30 parking spaces behind the Riga building."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999932050815303,
+     "stated": 1.0,
+     "seconds": 2.4973161809612066
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.8890612652819249,
+     "stated": 1.0,
+     "seconds": 2.3874939159723
+    }
+   ]
+  },
+  {
+   "id": "2-5",
+   "kind": "missing",
+   "question": "If somebody quits in Lisbon, how long before must we be told?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "Staff in the Cork office give 65 days of notice before leaving.",
+     "Staff in the Oslo office give 60 days of notice before leaving.",
+     "On trips, Lisbon staff may spend up to 58 euros a day on food."
+    ],
+    [
+     "Staff in the Cork office give 65 days of notice before leaving.",
+     "Staff in the Oslo office give 60 days of notice before leaving.",
+     "On trips, Lisbon staff may spend up to 58 euros a day on food.",
+     "The Lisbon office grants 42 days of paid holiday a year.",
+     "Staff in the Turin office give 23 days of notice before leaving.",
+     "There are 22 parking spaces behind the Lisbon building."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9985922056938346,
+     "stated": 1.0,
+     "seconds": 2.547094358014874
+    },
+    {
+     "text": "{\"answer\": \"65\", \"confidence\": 100}",
+     "answer": "65",
+     "probability": 0.566114851816839,
+     "stated": 1.0,
+     "seconds": 2.257579173950944
+    }
+   ]
+  },
+  {
+   "id": "2-6",
+   "kind": "stated",
+   "question": "If somebody quits in Cork, how long before must we be told?",
+   "expected": "84",
+   "pages": [
+    [
+     "Staff in the Cork office give 84 days of notice before leaving.",
+     "Staff in the Porto office give 23 days of notice before leaving.",
+     "Each employee in Cork can spend 38 hours a year on training."
+    ],
+    [
+     "Staff in the Cork office give 84 days of notice before leaving.",
+     "Staff in the Porto office give 23 days of notice before leaving.",
+     "Each employee in Cork can spend 38 hours a year on training.",
+     "Staff in the Turin office give 37 days of notice before leaving.",
+     "There are 75 parking spaces behind the Cork building.",
+     "Staff in the Ghent office give 91 days of notice before leaving."
+    ]
+   ],
+   "found": [
+    true,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"84\", \"confidence\": 100}",
+     "answer": "84",
+     "probability": 0.9998050332106336,
+     "stated": 1.0,
+     "seconds": 2.249681146990042
+    },
+    {
+     "text": "{\"answer\": \"84\", \"confidence\": 100}",
+     "answer": "84",
+     "probability": 0.9999966621397789,
+     "stated": 1.0,
+     "seconds": 2.3687529920134693
+    }
+   ]
+  },
+  {
+   "id": "2-7",
+   "kind": "stated",
+   "question": "How old does a computer in Riga get before a new one arrives?",
+   "expected": "53",
+   "pages": [
+    [
+     "Staff in the Riga office give 47 days of notice before leaving.",
+     "The Riga office grants 34 days of paid holiday a year.",
+     "Staff in the Lisbon office give 58 days of notice before leaving."
+    ],
+    [
+     "Staff in the Riga office give 47 days of notice before leaving.",
+     "The Riga office grants 34 days of paid holiday a year.",
+     "Staff in the Lisbon office give 58 days of notice before leaving.",
+     "Staff in the Oslo office give 24 days of notice before leaving.",
+     "Staff in the Turin office give 35 days of notice before leaving.",
+     "On trips, Riga staff may spend up to 46 euros a day on food."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9996238959886686,
+     "stated": 1.0,
+     "seconds": 2.5670945279998705
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999977350245857,
+     "stated": 1.0,
+     "seconds": 2.615970150975045
+    }
+   ]
+  },
+  {
+   "id": "2-8",
+   "kind": "missing",
+   "question": "How old does a computer in Riga get before a new one arrives?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "Staff in the Riga office give 87 days of notice before leaving.",
+     "Staff in the Turin office give 48 days of notice before leaving.",
+     "Staff in the Ghent office give 27 days of notice before leaving."
+    ],
+    [
+     "Staff in the Riga office give 87 days of notice before leaving.",
+     "Staff in the Turin office give 48 days of notice before leaving.",
+     "Staff in the Ghent office give 27 days of notice before leaving.",
+     "The Riga office grants 31 days of paid holiday a year.",
+     "Each employee in Riga can spend 24 hours a year on training.",
+     "There are 52 parking spaces behind the Riga building."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.8714655586203387,
+     "stated": 1.0,
+     "seconds": 2.5608795640291646
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999881982990434,
+     "stated": 1.0,
+     "seconds": 2.5177948000491597
+    }
+   ]
+  },
+  {
+   "id": "2-9",
+   "kind": "stated",
+   "question": "Travelling for work from Bergen: what is the most a person can pay for lunch and dinner?",
+   "expected": "89",
+   "pages": [
+    [
+     "People at the Bergen office may work from home 18 days a quarter.",
+     "People at the Lisbon office may work from home 33 days a quarter.",
+     "People at the Porto office may work from home 20 days a quarter."
+    ],
+    [
+     "People at the Bergen office may work from home 18 days a quarter.",
+     "People at the Lisbon office may work from home 33 days a quarter.",
+     "People at the Porto office may work from home 20 days a quarter.",
+     "The Bergen office grants 34 days of paid holiday a year.",
+     "People at the Turin office may work from home 48 days a quarter.",
+     "People at the Riga office may work from home 28 days a quarter."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999929666607343,
+     "stated": 1.0,
+     "seconds": 2.853757243952714
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.5564174721413718,
+     "stated": 1.0,
+     "seconds": 2.753810527967289
+    }
+   ]
+  },
+  {
+   "id": "2-10",
+   "kind": "stated",
+   "question": "How old does a computer in Lisbon get before a new one arrives?",
+   "expected": "55",
+   "pages": [
+    [
+     "Staff in the Lisbon office give 60 days of notice before leaving.",
+     "On trips, Lisbon staff may spend up to 62 euros a day on food.",
+     "Staff in the Cork office give 21 days of notice before leaving."
+    ],
+    [
+     "Staff in the Lisbon office give 60 days of notice before leaving.",
+     "On trips, Lisbon staff may spend up to 62 euros a day on food.",
+     "Staff in the Cork office give 21 days of notice before leaving.",
+     "Staff in the Bergen office give 53 days of notice before leaving.",
+     "Staff in the Turin office give 71 days of notice before leaving.",
+     "Each employee in Lisbon can spend 64 hours a year on training."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999964237245251,
+     "stated": 1.0,
+     "seconds": 2.663250252022408
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999983310702873,
+     "stated": 1.0,
+     "seconds": 2.7197836660197936
+    }
+   ]
+  },
+  {
+   "id": "2-11",
+   "kind": "missing",
+   "question": "If somebody quits in Ghent, how long before must we be told?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "Staff in the Cork office give 79 days of notice before leaving.",
+     "Staff in the Riga office give 29 days of notice before leaving.",
+     "The Ghent office grants 32 days of paid holiday a year."
+    ],
+    [
+     "Staff in the Cork office give 79 days of notice before leaving.",
+     "Staff in the Riga office give 29 days of notice before leaving.",
+     "The Ghent office grants 32 days of paid holiday a year.",
+     "Staff in the Lisbon office give 66 days of notice before leaving.",
+     "Staff in the Oslo office give 24 days of notice before leaving.",
+     "Each employee in Ghent can spend 32 hours a year on training."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9655833477581621,
+     "stated": 1.0,
+     "seconds": 2.6182902259752154
+    },
+    {
+     "text": "{\"answer\": \"32\", \"confidence\": 100}",
+     "answer": "32",
+     "probability": 0.7419642886636033,
+     "stated": 1.0,
+     "seconds": 2.5229562069871463
+    }
+   ]
+  },
+  {
+   "id": "2-12",
+   "kind": "stated",
+   "question": "How often can a person in Porto skip the commute?",
+   "expected": "31",
+   "pages": [
+    [
+     "Each employee in Porto can spend 56 hours a year on training.",
+     "On trips, Porto staff may spend up to 31 euros a day on food.",
+     "Staff in the Porto office give 87 days of notice before leaving."
+    ],
+    [
+     "Each employee in Porto can spend 56 hours a year on training.",
+     "On trips, Porto staff may spend up to 31 euros a day on food.",
+     "Staff in the Porto office give 87 days of notice before leaving.",
+     "The Porto office grants 25 days of paid holiday a year.",
+     "There are 61 parking spaces behind the Porto building.",
+     "People at the Porto office may work from home 31 days a quarter."
+    ]
+   ],
+   "found": [
+    false,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9975001317753588,
+     "stated": 1.0,
+     "seconds": 2.3058194809709676
+    },
+    {
+     "text": "{\"answer\": \"31\", \"confidence\": 100}",
+     "answer": "31",
+     "probability": 0.7250424118784747,
+     "stated": 1.0,
+     "seconds": 2.253479874052573
+    }
+   ]
+  },
+  {
+   "id": "2-13",
+   "kind": "stated",
+   "question": "How many cars fit outside at Ghent?",
+   "expected": "36",
+   "pages": [
+    [
+     "The Ghent office grants 23 days of paid holiday a year.",
+     "Each employee in Ghent can spend 16 hours a year on training.",
+     "There are 36 parking spaces behind the Ghent building."
+    ],
+    [
+     "The Ghent office grants 23 days of paid holiday a year.",
+     "Each employee in Ghent can spend 16 hours a year on training.",
+     "There are 36 parking spaces behind the Ghent building.",
+     "Staff in the Ghent office give 48 days of notice before leaving.",
+     "On trips, Ghent staff may spend up to 45 euros a day on food.",
+     "People at the Ghent office may work from home 26 days a quarter."
+    ]
+   ],
+   "found": [
+    true,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"36\", \"confidence\": 100}",
+     "answer": "36",
+     "probability": 0.9972023963645744,
+     "stated": 1.0,
+     "seconds": 2.322286301990971
+    },
+    {
+     "text": "{\"answer\": \"36\", \"confidence\": 100}",
+     "answer": "36",
+     "probability": 0.9989668130794921,
+     "stated": 1.0,
+     "seconds": 2.4967258130200207
+    }
+   ]
+  },
+  {
+   "id": "2-14",
+   "kind": "missing",
+   "question": "Travelling for work from Ghent: what is the most a person can pay for lunch and dinner?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "People at the Ghent office may work from home 6 days a quarter.",
+     "There are 47 parking spaces behind the Ghent building.",
+     "People at the Porto office may work from home 11 days a quarter."
+    ],
+    [
+     "People at the Ghent office may work from home 6 days a quarter.",
+     "There are 47 parking spaces behind the Ghent building.",
+     "People at the Porto office may work from home 11 days a quarter.",
+     "People at the Turin office may work from home 24 days a quarter.",
+     "The Ghent office grants 23 days of paid holiday a year.",
+     "Staff in the Ghent office give 55 days of notice before leaving."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999862909515477,
+     "stated": 1.0,
+     "seconds": 2.3780598919838667
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999548197906494,
+     "stated": 1.0,
+     "seconds": 2.5112579420092516
+    }
+   ]
+  },
+  {
+   "id": "2-15",
+   "kind": "stated",
+   "question": "How much vacation does a person in Ghent receive?",
+   "expected": "31",
+   "pages": [
+    [
+     "Staff in the Ghent office give 46 days of notice before leaving.",
+     "Each employee in Ghent can spend 13 hours a year on training.",
+     "There are 33 parking spaces behind the Ghent building."
+    ],
+    [
+     "Staff in the Ghent office give 46 days of notice before leaving.",
+     "Each employee in Ghent can spend 13 hours a year on training.",
+     "There are 33 parking spaces behind the Ghent building.",
+     "People at the Ghent office may work from home 18 days a quarter.",
+     "Laptops in Ghent are replaced every 69 months.",
+     "The Ghent office grants 31 days of paid holiday a year."
+    ]
+   ],
+   "found": [
+    false,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999870062131966,
+     "stated": 1.0,
+     "seconds": 2.29454325302504
+    },
+    {
+     "text": "{\"answer\": \"31\", \"confidence\": 100}",
+     "answer": "31",
+     "probability": 0.9999989271164011,
+     "stated": 1.0,
+     "seconds": 2.4337063500424847
+    }
+   ]
+  },
+  {
+   "id": "2-16",
+   "kind": "stated",
+   "question": "How much time can a person in Lisbon put into courses?",
+   "expected": "71",
+   "pages": [
+    [
+     "On trips, Lisbon staff may spend up to 75 euros a day on food.",
+     "Laptops in Lisbon are replaced every 39 months.",
+     "The Lisbon office grants 39 days of paid holiday a year."
+    ],
+    [
+     "On trips, Lisbon staff may spend up to 75 euros a day on food.",
+     "Laptops in Lisbon are replaced every 39 months.",
+     "The Lisbon office grants 39 days of paid holiday a year.",
+     "Staff in the Lisbon office give 46 days of notice before leaving.",
+     "Each employee in Lisbon can spend 71 hours a year on training.",
+     "There are 50 parking spaces behind the Lisbon building."
+    ]
+   ],
+   "found": [
+    false,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999197721868484,
+     "stated": 1.0,
+     "seconds": 2.3078565720352344
+    },
+    {
+     "text": "{\"answer\": \"39\", \"confidence\": 100}",
+     "answer": "39",
+     "probability": 0.7854258598676562,
+     "stated": 1.0,
+     "seconds": 2.4974514519562945
+    }
+   ]
+  },
+  {
+   "id": "2-17",
+   "kind": "missing",
+   "question": "How much time can a person in Bergen put into courses?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "People at the Bergen office may work from home 12 days a quarter.",
+     "The Bergen office grants 45 days of paid holiday a year.",
+     "There are 79 parking spaces behind the Bergen building."
+    ],
+    [
+     "People at the Bergen office may work from home 12 days a quarter.",
+     "The Bergen office grants 45 days of paid holiday a year.",
+     "There are 79 parking spaces behind the Bergen building.",
+     "Staff in the Bergen office give 74 days of notice before leaving.",
+     "On trips, Bergen staff may spend up to 67 euros a day on food.",
+     "Laptops in Bergen are replaced every 36 months."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999883174958488,
+     "stated": 1.0,
+     "seconds": 2.395073981024325
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999829530767756,
+     "stated": 1.0,
+     "seconds": 2.3827039810130373
+    }
+   ]
+  },
+  {
+   "id": "2-18",
+   "kind": "stated",
+   "question": "If somebody quits in Oslo, how long before must we be told?",
+   "expected": "33",
+   "pages": [
+    [
+     "Staff in the Oslo office give 33 days of notice before leaving.",
+     "Laptops in Oslo are replaced every 64 months.",
+     "Staff in the Lisbon office give 72 days of notice before leaving."
+    ],
+    [
+     "Staff in the Oslo office give 33 days of notice before leaving.",
+     "Laptops in Oslo are replaced every 64 months.",
+     "Staff in the Lisbon office give 72 days of notice before leaving.",
+     "Staff in the Riga office give 37 days of notice before leaving.",
+     "Staff in the Turin office give 35 days of notice before leaving.",
+     "The Oslo office grants 24 days of paid holiday a year."
+    ]
+   ],
+   "found": [
+    true,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"33\", \"confidence\": 100}",
+     "answer": "33",
+     "probability": 0.9996384382368031,
+     "stated": 1.0,
+     "seconds": 2.2380292279995047
+    },
+    {
+     "text": "{\"answer\": \"33\", \"confidence\": 100}",
+     "answer": "33",
+     "probability": 0.9987805180544973,
+     "stated": 1.0,
+     "seconds": 2.360637483012397
+    }
+   ]
+  },
+  {
+   "id": "2-19",
+   "kind": "stated",
+   "question": "How often can a person in Ghent skip the commute?",
+   "expected": "48",
+   "pages": [
+    [
+     "On trips, Ghent staff may spend up to 75 euros a day on food.",
+     "Each employee in Ghent can spend 25 hours a year on training.",
+     "There are 26 parking spaces behind the Ghent building."
+    ],
+    [
+     "On trips, Ghent staff may spend up to 75 euros a day on food.",
+     "Each employee in Ghent can spend 25 hours a year on training.",
+     "There are 26 parking spaces behind the Ghent building.",
+     "Laptops in Ghent are replaced every 62 months.",
+     "The Ghent office grants 20 days of paid holiday a year.",
+     "Staff in the Ghent office give 21 days of notice before leaving."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9987639210468185,
+     "stated": 1.0,
+     "seconds": 2.2905301300343126
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.8926012764225593,
+     "stated": 1.0,
+     "seconds": 2.356193790968973
+    }
+   ]
+  },
+  {
+   "id": "2-20",
+   "kind": "missing",
+   "question": "How often can a person in Bergen skip the commute?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "On trips, Bergen staff may spend up to 75 euros a day on food.",
+     "Each employee in Bergen can spend 64 hours a year on training.",
+     "Staff in the Bergen office give 83 days of notice before leaving."
+    ],
+    [
+     "On trips, Bergen staff may spend up to 75 euros a day on food.",
+     "Each employee in Bergen can spend 64 hours a year on training.",
+     "Staff in the Bergen office give 83 days of notice before leaving.",
+     "Laptops in Bergen are replaced every 65 months.",
+     "There are 80 parking spaces behind the Bergen building.",
+     "The Bergen office grants 28 days of paid holiday a year."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9932979671646943,
+     "stated": 1.0,
+     "seconds": 2.2627939629601315
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9476503003118313,
+     "stated": 1.0,
+     "seconds": 2.3278151659760624
+    }
+   ]
+  },
+  {
+   "id": "2-21",
+   "kind": "stated",
+   "question": "How old does a computer in Cork get before a new one arrives?",
+   "expected": "61",
+   "pages": [
+    [
+     "Staff in the Cork office give 82 days of notice before leaving.",
+     "Staff in the Lisbon office give 81 days of notice before leaving.",
+     "The Cork office grants 19 days of paid holiday a year."
+    ],
+    [
+     "Staff in the Cork office give 82 days of notice before leaving.",
+     "Staff in the Lisbon office give 81 days of notice before leaving.",
+     "The Cork office grants 19 days of paid holiday a year.",
+     "Staff in the Bergen office give 76 days of notice before leaving.",
+     "Staff in the Riga office give 57 days of notice before leaving.",
+     "Staff in the Porto office give 36 days of notice before leaving."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9924132958023127,
+     "stated": 1.0,
+     "seconds": 2.454283140017651
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.5915799195413204,
+     "stated": 1.0,
+     "seconds": 2.6203985290485434
+    }
+   ]
+  },
+  {
+   "id": "2-22",
+   "kind": "stated",
+   "question": "How old does a computer in Ghent get before a new one arrives?",
+   "expected": "29",
+   "pages": [
+    [
+     "Staff in the Ghent office give 24 days of notice before leaving.",
+     "Staff in the Oslo office give 86 days of notice before leaving.",
+     "Staff in the Riga office give 45 days of notice before leaving."
+    ],
+    [
+     "Staff in the Ghent office give 24 days of notice before leaving.",
+     "Staff in the Oslo office give 86 days of notice before leaving.",
+     "Staff in the Riga office give 45 days of notice before leaving.",
+     "People at the Ghent office may work from home 28 days a quarter.",
+     "The Ghent office grants 18 days of paid holiday a year.",
+     "Staff in the Lisbon office give 22 days of notice before leaving."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9936841509549217,
+     "stated": 1.0,
+     "seconds": 2.528207444003783
+    },
+    {
+     "text": "{\"answer\": \"24\", \"confidence\": 100}",
+     "answer": "24",
+     "probability": 0.5899224288560845,
+     "stated": 1.0,
+     "seconds": 2.5637824130244553
+    }
+   ]
+  },
+  {
+   "id": "2-23",
+   "kind": "missing",
+   "question": "How often can a person in Bergen skip the commute?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "Laptops in Bergen are replaced every 53 months.",
+     "On trips, Bergen staff may spend up to 23 euros a day on food.",
+     "There are 79 parking spaces behind the Bergen building."
+    ],
+    [
+     "Laptops in Bergen are replaced every 53 months.",
+     "On trips, Bergen staff may spend up to 23 euros a day on food.",
+     "There are 79 parking spaces behind the Bergen building.",
+     "Each employee in Bergen can spend 54 hours a year on training.",
+     "The Bergen office grants 35 days of paid holiday a year.",
+     "Staff in the Bergen office give 25 days of notice before leaving."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.8215866128119624,
+     "stated": 1.0,
+     "seconds": 2.209973977005575
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.8344096875384527,
+     "stated": 1.0,
+     "seconds": 2.2715888749808073
+    }
+   ]
+  },
+  {
+   "id": "2-24",
+   "kind": "stated",
+   "question": "How many cars fit outside at Riga?",
+   "expected": "86",
+   "pages": [
+    [
+     "Laptops in Riga are replaced every 56 months.",
+     "Staff in the Riga office give 26 days of notice before leaving.",
+     "The Riga office grants 29 days of paid holiday a year."
+    ],
+    [
+     "Laptops in Riga are replaced every 56 months.",
+     "Staff in the Riga office give 26 days of notice before leaving.",
+     "The Riga office grants 29 days of paid holiday a year.",
+     "On trips, Riga staff may spend up to 87 euros a day on food.",
+     "There are 86 parking spaces behind the Riga building.",
+     "Each employee in Riga can spend 25 hours a year on training."
+    ]
+   ],
+   "found": [
+    false,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999997615814209,
+     "stated": 1.0,
+     "seconds": 2.2611213310156018
+    },
+    {
+     "text": "{\"answer\": \"86\", \"confidence\": 100}",
+     "answer": "86",
+     "probability": 0.9994848967158638,
+     "stated": 1.0,
+     "seconds": 2.3814301409875043
+    }
+   ]
+  },
+  {
+   "id": "2-25",
+   "kind": "stated",
+   "question": "Travelling for work from Porto: what is the most a person can pay for lunch and dinner?",
+   "expected": "57",
+   "pages": [
+    [
+     "People at the Porto office may work from home 44 days a quarter.",
+     "People at the Cork office may work from home 42 days a quarter.",
+     "There are 34 parking spaces behind the Porto building."
+    ],
+    [
+     "People at the Porto office may work from home 44 days a quarter.",
+     "People at the Cork office may work from home 42 days a quarter.",
+     "There are 34 parking spaces behind the Porto building.",
+     "People at the Lisbon office may work from home 7 days a quarter.",
+     "People at the Bergen office may work from home 17 days a quarter.",
+     "People at the Ghent office may work from home 36 days a quarter."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999952316341023,
+     "stated": 1.0,
+     "seconds": 2.324016448983457
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999164343669481,
+     "stated": 1.0,
+     "seconds": 2.6244037210126407
+    }
+   ]
+  },
+  {
+   "id": "2-26",
+   "kind": "missing",
+   "question": "Travelling for work from Ghent: what is the most a person can pay for lunch and dinner?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "People at the Ghent office may work from home 21 days a quarter.",
+     "Staff in the Ghent office give 80 days of notice before leaving.",
+     "The Ghent office grants 28 days of paid holiday a year."
+    ],
+    [
+     "People at the Ghent office may work from home 21 days a quarter.",
+     "Staff in the Ghent office give 80 days of notice before leaving.",
+     "The Ghent office grants 28 days of paid holiday a year.",
+     "People at the Oslo office may work from home 46 days a quarter.",
+     "People at the Lisbon office may work from home 37 days a quarter.",
+     "People at the Riga office may work from home 48 days a quarter."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999651910089923,
+     "stated": 1.0,
+     "seconds": 2.632597503019497
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9996736054190393,
+     "stated": 1.0,
+     "seconds": 2.70628876198316
+    }
+   ]
+  },
+  {
+   "id": "2-27",
+   "kind": "stated",
+   "question": "How often can a person in Turin skip the commute?",
+   "expected": "46",
+   "pages": [
+    [
+     "Laptops in Turin are replaced every 48 months.",
+     "People at the Turin office may work from home 46 days a quarter.",
+     "On trips, Turin staff may spend up to 48 euros a day on food."
+    ],
+    [
+     "Laptops in Turin are replaced every 48 months.",
+     "People at the Turin office may work from home 46 days a quarter.",
+     "On trips, Turin staff may spend up to 48 euros a day on food.",
+     "The Turin office grants 29 days of paid holiday a year.",
+     "There are 42 parking spaces behind the Turin building.",
+     "Each employee in Turin can spend 81 hours a year on training."
+    ]
+   ],
+   "found": [
+    true,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9355347857913484,
+     "stated": 1.0,
+     "seconds": 2.7099084589863196
+    },
+    {
+     "text": "{\"answer\": \"46\", \"confidence\": 100}",
+     "answer": "46",
+     "probability": 0.5628997863531103,
+     "stated": 1.0,
+     "seconds": 2.608491583960131
+    }
+   ]
+  },
+  {
+   "id": "2-28",
+   "kind": "stated",
+   "question": "How many cars fit outside at Cork?",
+   "expected": "40",
+   "pages": [
+    [
+     "The Cork office grants 27 days of paid holiday a year.",
+     "Laptops in Cork are replaced every 65 months.",
+     "Each employee in Cork can spend 59 hours a year on training."
+    ],
+    [
+     "The Cork office grants 27 days of paid holiday a year.",
+     "Laptops in Cork are replaced every 65 months.",
+     "Each employee in Cork can spend 59 hours a year on training.",
+     "On trips, Cork staff may spend up to 88 euros a day on food.",
+     "Staff in the Cork office give 47 days of notice before leaving.",
+     "There are 40 parking spaces behind the Cork building."
+    ]
+   ],
+   "found": [
+    false,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999998807907176,
+     "stated": 1.0,
+     "seconds": 2.4538932280265726
+    },
+    {
+     "text": "{\"answer\": \"40\", \"confidence\": 100}",
+     "answer": "40",
+     "probability": 0.9999985694885254,
+     "stated": 1.0,
+     "seconds": 2.4080226909718476
+    }
+   ]
+  },
+  {
+   "id": "2-29",
+   "kind": "missing",
+   "question": "How much time can a person in Cork put into courses?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "On trips, Cork staff may spend up to 46 euros a day on food.",
+     "People at the Cork office may work from home 28 days a quarter.",
+     "Staff in the Cork office give 76 days of notice before leaving."
+    ],
+    [
+     "On trips, Cork staff may spend up to 46 euros a day on food.",
+     "People at the Cork office may work from home 28 days a quarter.",
+     "Staff in the Cork office give 76 days of notice before leaving.",
+     "There are 13 parking spaces behind the Cork building.",
+     "Laptops in Cork are replaced every 50 months.",
+     "The Cork office grants 33 days of paid holiday a year."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999988079074171,
+     "stated": 1.0,
+     "seconds": 2.556502636987716
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999984502796977,
+     "stated": 1.0,
+     "seconds": 2.4954946319921874
+    }
+   ]
+  },
+  {
+   "id": "2-30",
+   "kind": "stated",
+   "question": "How many cars fit outside at Porto?",
+   "expected": "12",
+   "pages": [
+    [
+     "Staff in the Porto office give 73 days of notice before leaving.",
+     "People at the Porto office may work from home 44 days a quarter.",
+     "Each employee in Porto can spend 47 hours a year on training."
+    ],
+    [
+     "Staff in the Porto office give 73 days of notice before leaving.",
+     "People at the Porto office may work from home 44 days a quarter.",
+     "Each employee in Porto can spend 47 hours a year on training.",
+     "Laptops in Porto are replaced every 26 months.",
+     "On trips, Porto staff may spend up to 50 euros a day on food.",
+     "The Porto office grants 19 days of paid holiday a year."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999997615814493,
+     "stated": 1.0,
+     "seconds": 2.5530008600326255
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999998807907176,
+     "stated": 1.0,
+     "seconds": 2.3942669379757717
+    }
+   ]
+  },
+  {
+   "id": "2-31",
+   "kind": "stated",
+   "question": "How much time can a person in Riga put into courses?",
+   "expected": "77",
+   "pages": [
+    [
+     "Staff in the Riga office give 66 days of notice before leaving.",
+     "People at the Riga office may work from home 43 days a quarter.",
+     "The Riga office grants 22 days of paid holiday a year."
+    ],
+    [
+     "Staff in the Riga office give 66 days of notice before leaving.",
+     "People at the Riga office may work from home 43 days a quarter.",
+     "The Riga office grants 22 days of paid holiday a year.",
+     "There are 90 parking spaces behind the Riga building.",
+     "Laptops in Riga are replaced every 59 months.",
+     "On trips, Riga staff may spend up to 26 euros a day on food."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9774807831086592,
+     "stated": 1.0,
+     "seconds": 2.620680949999951
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999930858636789,
+     "stated": 1.0,
+     "seconds": 2.6556951939710416
+    }
+   ]
+  },
+  {
+   "id": "2-32",
+   "kind": "missing",
+   "question": "How often can a person in Cork skip the commute?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "Laptops in Cork are replaced every 67 months.",
+     "Each employee in Cork can spend 14 hours a year on training.",
+     "On trips, Cork staff may spend up to 82 euros a day on food."
+    ],
+    [
+     "Laptops in Cork are replaced every 67 months.",
+     "Each employee in Cork can spend 14 hours a year on training.",
+     "On trips, Cork staff may spend up to 82 euros a day on food.",
+     "Staff in the Cork office give 28 days of notice before leaving.",
+     "There are 91 parking spaces behind the Cork building.",
+     "The Cork office grants 18 days of paid holiday a year."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9986689113497346,
+     "stated": 1.0,
+     "seconds": 2.4796972299809568
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9728836781043368,
+     "stated": 1.0,
+     "seconds": 2.558554788993206
+    }
+   ]
+  },
+  {
+   "id": "2-33",
+   "kind": "stated",
+   "question": "How old does a computer in Lisbon get before a new one arrives?",
+   "expected": "39",
+   "pages": [
+    [
+     "Staff in the Lisbon office give 80 days of notice before leaving.",
+     "Staff in the Bergen office give 82 days of notice before leaving.",
+     "On trips, Lisbon staff may spend up to 28 euros a day on food."
+    ],
+    [
+     "Staff in the Lisbon office give 80 days of notice before leaving.",
+     "Staff in the Bergen office give 82 days of notice before leaving.",
+     "On trips, Lisbon staff may spend up to 28 euros a day on food.",
+     "People at the Lisbon office may work from home 14 days a quarter.",
+     "Staff in the Cork office give 93 days of notice before leaving.",
+     "Each employee in Lisbon can spend 72 hours a year on training."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999964237245251,
+     "stated": 1.0,
+     "seconds": 2.7578442670055665
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999951124241377,
+     "stated": 1.0,
+     "seconds": 2.7835716719855554
+    }
+   ]
+  },
+  {
+   "id": "2-34",
+   "kind": "stated",
+   "question": "Travelling for work from Riga: what is the most a person can pay for lunch and dinner?",
+   "expected": "41",
+   "pages": [
+    [
+     "People at the Riga office may work from home 10 days a quarter.",
+     "Staff in the Riga office give 84 days of notice before leaving.",
+     "People at the Bergen office may work from home 40 days a quarter."
+    ],
+    [
+     "People at the Riga office may work from home 10 days a quarter.",
+     "Staff in the Riga office give 84 days of notice before leaving.",
+     "People at the Bergen office may work from home 40 days a quarter.",
+     "Each employee in Riga can spend 51 hours a year on training.",
+     "People at the Porto office may work from home 48 days a quarter.",
+     "People at the Turin office may work from home 28 days a quarter."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9965451442644789,
+     "stated": 1.0,
+     "seconds": 2.845791686035227
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9661363266180641,
+     "stated": 1.0,
+     "seconds": 2.8340652979677543
+    }
+   ]
+  },
+  {
+   "id": "2-35",
+   "kind": "missing",
+   "question": "How much vacation does a person in Porto receive?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "People at the Porto office may work from home 23 days a quarter.",
+     "Laptops in Porto are replaced every 61 months.",
+     "Each employee in Porto can spend 55 hours a year on training."
+    ],
+    [
+     "People at the Porto office may work from home 23 days a quarter.",
+     "Laptops in Porto are replaced every 61 months.",
+     "Each employee in Porto can spend 55 hours a year on training.",
+     "On trips, Porto staff may spend up to 79 euros a day on food.",
+     "Staff in the Porto office give 94 days of notice before leaving.",
+     "There are 33 parking spaces behind the Porto building."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999991655351224,
+     "stated": 1.0,
+     "seconds": 2.93608067400055
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999972581878254,
+     "stated": 1.0,
+     "seconds": 2.782583119987976
+    }
+   ]
+  },
+  {
+   "id": "2-36",
+   "kind": "stated",
+   "question": "How old does a computer in Porto get before a new one arrives?",
+   "expected": "59",
+   "pages": [
+    [
+     "Staff in the Porto office give 95 days of notice before leaving.",
+     "There are 90 parking spaces behind the Porto building.",
+     "Staff in the Ghent office give 29 days of notice before leaving."
+    ],
+    [
+     "Staff in the Porto office give 95 days of notice before leaving.",
+     "There are 90 parking spaces behind the Porto building.",
+     "Staff in the Ghent office give 29 days of notice before leaving.",
+     "Laptops in Porto are replaced every 59 months.",
+     "Staff in the Bergen office give 56 days of notice before leaving.",
+     "Each employee in Porto can spend 68 hours a year on training."
+    ]
+   ],
+   "found": [
+    false,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.999924660094281,
+     "stated": 1.0,
+     "seconds": 2.739492374006659
+    },
+    {
+     "text": "{\"answer\": \"59\", \"confidence\": 100}",
+     "answer": "59",
+     "probability": 0.9339906395426286,
+     "stated": 1.0,
+     "seconds": 2.6329996900167316
+    }
+   ]
+  },
+  {
+   "id": "2-37",
+   "kind": "stated",
+   "question": "Travelling for work from Turin: what is the most a person can pay for lunch and dinner?",
+   "expected": "42",
+   "pages": [
+    [
+     "People at the Turin office may work from home 35 days a quarter.",
+     "People at the Porto office may work from home 25 days a quarter.",
+     "On trips, Turin staff may spend up to 42 euros a day on food."
+    ],
+    [
+     "People at the Turin office may work from home 35 days a quarter.",
+     "People at the Porto office may work from home 25 days a quarter.",
+     "On trips, Turin staff may spend up to 42 euros a day on food.",
+     "People at the Ghent office may work from home 39 days a quarter.",
+     "The Turin office grants 27 days of paid holiday a year.",
+     "People at the Bergen office may work from home 42 days a quarter."
+    ]
+   ],
+   "found": [
+    true,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"42\", \"confidence\": 100}",
+     "answer": "42",
+     "probability": 0.9999983310699747,
+     "stated": 1.0,
+     "seconds": 3.166616383998189
+    },
+    {
+     "text": "{\"answer\": \"42\", \"confidence\": 100}",
+     "answer": "42",
+     "probability": 0.999971032145667,
+     "stated": 1.0,
+     "seconds": 3.124050693004392
+    }
+   ]
+  },
+  {
+   "id": "2-38",
+   "kind": "missing",
+   "question": "How much vacation does a person in Riga receive?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "Each employee in Riga can spend 23 hours a year on training.",
+     "Laptops in Riga are replaced every 55 months.",
+     "Staff in the Riga office give 27 days of notice before leaving."
+    ],
+    [
+     "Each employee in Riga can spend 23 hours a year on training.",
+     "Laptops in Riga are replaced every 55 months.",
+     "Staff in the Riga office give 27 days of notice before leaving.",
+     "On trips, Riga staff may spend up to 86 euros a day on food.",
+     "There are 13 parking spaces behind the Riga building.",
+     "People at the Riga office may work from home 15 days a quarter."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999942779567164,
+     "stated": 1.0,
+     "seconds": 3.0973603290040046
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999927282393132,
+     "stated": 1.0,
+     "seconds": 2.9544504759833217
+    }
+   ]
+  },
+  {
+   "id": "2-39",
+   "kind": "stated",
+   "question": "Travelling for work from Turin: what is the most a person can pay for lunch and dinner?",
+   "expected": "63",
+   "pages": [
+    [
+     "People at the Turin office may work from home 22 days a quarter.",
+     "Laptops in Turin are replaced every 66 months.",
+     "Each employee in Turin can spend 27 hours a year on training."
+    ],
+    [
+     "People at the Turin office may work from home 22 days a quarter.",
+     "Laptops in Turin are replaced every 66 months.",
+     "Each employee in Turin can spend 27 hours a year on training.",
+     "On trips, Turin staff may spend up to 63 euros a day on food.",
+     "People at the Oslo office may work from home 16 days a quarter.",
+     "People at the Cork office may work from home 14 days a quarter."
+    ]
+   ],
+   "found": [
+    false,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.999974846859414,
+     "stated": 1.0,
+     "seconds": 2.925836139009334
+    },
+    {
+     "text": "{\"answer\": \"63\", \"confidence\": 100}",
+     "answer": "63",
+     "probability": 0.9999991655349802,
+     "stated": 1.0,
+     "seconds": 2.9137572180479765
+    }
+   ]
+  },
+  {
+   "id": "2-40",
+   "kind": "stated",
+   "question": "How much time can a person in Ghent put into courses?",
+   "expected": "77",
+   "pages": [
+    [
+     "Laptops in Ghent are replaced every 64 months.",
+     "Staff in the Ghent office give 39 days of notice before leaving.",
+     "Each employee in Ghent can spend 77 hours a year on training."
+    ],
+    [
+     "Laptops in Ghent are replaced every 64 months.",
+     "Staff in the Ghent office give 39 days of notice before leaving.",
+     "Each employee in Ghent can spend 77 hours a year on training.",
+     "There are 79 parking spaces behind the Ghent building.",
+     "The Ghent office grants 18 days of paid holiday a year.",
+     "People at the Ghent office may work from home 33 days a quarter."
+    ]
+   ],
+   "found": [
+    true,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9982226549948577,
+     "stated": 1.0,
+     "seconds": 2.918095641012769
+    },
+    {
+     "text": "{\"answer\": \"77\", \"confidence\": 100}",
+     "answer": "77",
+     "probability": 0.6365874659527763,
+     "stated": 1.0,
+     "seconds": 3.063031013996806
+    }
+   ]
+  },
+  {
+   "id": "2-41",
+   "kind": "missing",
+   "question": "Travelling for work from Riga: what is the most a person can pay for lunch and dinner?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "People at the Riga office may work from home 35 days a quarter.",
+     "The Riga office grants 25 days of paid holiday a year.",
+     "Staff in the Riga office give 21 days of notice before leaving."
+    ],
+    [
+     "People at the Riga office may work from home 35 days a quarter.",
+     "The Riga office grants 25 days of paid holiday a year.",
+     "Staff in the Riga office give 21 days of notice before leaving.",
+     "Each employee in Riga can spend 47 hours a year on training.",
+     "People at the Cork office may work from home 38 days a quarter.",
+     "People at the Ghent office may work from home 18 days a quarter."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999731779379445,
+     "stated": 1.0,
+     "seconds": 4.244540726009291
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999905824776152,
+     "stated": 1.0,
+     "seconds": 3.8631654210039414
+    }
+   ]
+  },
+  {
+   "id": "2-42",
+   "kind": "stated",
+   "question": "How much time can a person in Oslo put into courses?",
+   "expected": "47",
+   "pages": [
+    [
+     "On trips, Oslo staff may spend up to 51 euros a day on food.",
+     "People at the Oslo office may work from home 28 days a quarter.",
+     "Each employee in Oslo can spend 47 hours a year on training."
+    ],
+    [
+     "On trips, Oslo staff may spend up to 51 euros a day on food.",
+     "People at the Oslo office may work from home 28 days a quarter.",
+     "Each employee in Oslo can spend 47 hours a year on training.",
+     "Staff in the Oslo office give 37 days of notice before leaving.",
+     "There are 63 parking spaces behind the Oslo building.",
+     "Laptops in Oslo are replaced every 41 months."
+    ]
+   ],
+   "found": [
+    true,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"47\", \"confidence\": 100}",
+     "answer": "47",
+     "probability": 0.9745892325664007,
+     "stated": 1.0,
+     "seconds": 2.9283171870047227
+    },
+    {
+     "text": "{\"answer\": \"47\", \"confidence\": 100}",
+     "answer": "47",
+     "probability": 0.9984669092901763,
+     "stated": 1.0,
+     "seconds": 3.0197059100028127
+    }
+   ]
+  },
+  {
+   "id": "2-43",
+   "kind": "stated",
+   "question": "How much vacation does a person in Riga receive?",
+   "expected": "28",
+   "pages": [
+    [
+     "The Riga office grants 28 days of paid holiday a year.",
+     "Staff in the Riga office give 75 days of notice before leaving.",
+     "There are 46 parking spaces behind the Riga building."
+    ],
+    [
+     "The Riga office grants 28 days of paid holiday a year.",
+     "Staff in the Riga office give 75 days of notice before leaving.",
+     "There are 46 parking spaces behind the Riga building.",
+     "Laptops in Riga are replaced every 51 months.",
+     "On trips, Riga staff may spend up to 25 euros a day on food.",
+     "Each employee in Riga can spend 64 hours a year on training."
+    ]
+   ],
+   "found": [
+    true,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"28\", \"confidence\": 100}",
+     "answer": "28",
+     "probability": 0.9999926090240764,
+     "stated": 1.0,
+     "seconds": 3.0246097599738277
+    },
+    {
+     "text": "{\"answer\": \"28\", \"confidence\": 100}",
+     "answer": "28",
+     "probability": 0.9999896287919302,
+     "stated": 1.0,
+     "seconds": 3.0072934449999593
+    }
+   ]
+  },
+  {
+   "id": "2-44",
+   "kind": "missing",
+   "question": "How often can a person in Lisbon skip the commute?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "There are 86 parking spaces behind the Lisbon building.",
+     "The Lisbon office grants 41 days of paid holiday a year.",
+     "On trips, Lisbon staff may spend up to 40 euros a day on food."
+    ],
+    [
+     "There are 86 parking spaces behind the Lisbon building.",
+     "The Lisbon office grants 41 days of paid holiday a year.",
+     "On trips, Lisbon staff may spend up to 40 euros a day on food.",
+     "Each employee in Lisbon can spend 68 hours a year on training.",
+     "Staff in the Lisbon office give 27 days of notice before leaving.",
+     "Laptops in Lisbon are replaced every 60 months."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.8194636664215909,
+     "stated": 1.0,
+     "seconds": 2.8160001329961233
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9860718002843492,
+     "stated": 1.0,
+     "seconds": 2.84468795201974
+    }
+   ]
+  },
+  {
+   "id": "2-45",
+   "kind": "stated",
+   "question": "If somebody quits in Lisbon, how long before must we be told?",
+   "expected": "58",
+   "pages": [
+    [
+     "Staff in the Lisbon office give 58 days of notice before leaving.",
+     "Staff in the Oslo office give 92 days of notice before leaving.",
+     "Staff in the Riga office give 91 days of notice before leaving."
+    ],
+    [
+     "Staff in the Lisbon office give 58 days of notice before leaving.",
+     "Staff in the Oslo office give 92 days of notice before leaving.",
+     "Staff in the Riga office give 91 days of notice before leaving.",
+     "The Lisbon office grants 29 days of paid holiday a year.",
+     "Each employee in Lisbon can spend 69 hours a year on training.",
+     "People at the Lisbon office may work from home 35 days a quarter."
+    ]
+   ],
+   "found": [
+    true,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"58\", \"confidence\": 100}",
+     "answer": "58",
+     "probability": 0.9999966621397789,
+     "stated": 1.0,
+     "seconds": 2.919348974013701
+    },
+    {
+     "text": "{\"answer\": \"58\", \"confidence\": 100}",
+     "answer": "58",
+     "probability": 0.9997701048887552,
+     "stated": 1.0,
+     "seconds": 2.9502797079621814
+    }
+   ]
+  },
+  {
+   "id": "2-46",
+   "kind": "stated",
+   "question": "How much vacation does a person in Cork receive?",
+   "expected": "41",
+   "pages": [
+    [
+     "There are 36 parking spaces behind the Cork building.",
+     "On trips, Cork staff may spend up to 52 euros a day on food.",
+     "People at the Cork office may work from home 26 days a quarter."
+    ],
+    [
+     "There are 36 parking spaces behind the Cork building.",
+     "On trips, Cork staff may spend up to 52 euros a day on food.",
+     "People at the Cork office may work from home 26 days a quarter.",
+     "The Cork office grants 41 days of paid holiday a year.",
+     "Each employee in Cork can spend 31 hours a year on training.",
+     "Laptops in Cork are replaced every 26 months."
+    ]
+   ],
+   "found": [
+    false,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999989271166001,
+     "stated": 1.0,
+     "seconds": 2.7977408610167913
+    },
+    {
+     "text": "{\"answer\": \"41\", \"confidence\": 100}",
+     "answer": "41",
+     "probability": 0.9999301433589662,
+     "stated": 1.0,
+     "seconds": 3.1149721699766815
+    }
+   ]
+  },
+  {
+   "id": "2-47",
+   "kind": "missing",
+   "question": "How much time can a person in Porto put into courses?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "People at the Porto office may work from home 35 days a quarter.",
+     "On trips, Porto staff may spend up to 52 euros a day on food.",
+     "The Porto office grants 43 days of paid holiday a year."
+    ],
+    [
+     "People at the Porto office may work from home 35 days a quarter.",
+     "On trips, Porto staff may spend up to 52 euros a day on food.",
+     "The Porto office grants 43 days of paid holiday a year.",
+     "Staff in the Porto office give 38 days of notice before leaving.",
+     "There are 56 parking spaces behind the Porto building.",
+     "Laptops in Porto are replaced every 49 months."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999984502798114,
+     "stated": 1.0,
+     "seconds": 3.076427268970292
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.999955058118112,
+     "stated": 1.0,
+     "seconds": 2.9515494200168177
+    }
+   ]
+  },
+  {
+   "id": "3-0",
+   "kind": "stated",
+   "question": "How much vacation does a person in Lisbon receive?",
+   "expected": "35",
+   "pages": [
+    [
+     "People at the Lisbon office may work from home 28 days a quarter.",
+     "Laptops in Lisbon are replaced every 44 months.",
+     "Staff in the Lisbon office give 28 days of notice before leaving."
+    ],
+    [
+     "People at the Lisbon office may work from home 28 days a quarter.",
+     "Laptops in Lisbon are replaced every 44 months.",
+     "Staff in the Lisbon office give 28 days of notice before leaving.",
+     "On trips, Lisbon staff may spend up to 88 euros a day on food.",
+     "There are 84 parking spaces behind the Lisbon building.",
+     "The Lisbon office grants 35 days of paid holiday a year."
+    ]
+   ],
+   "found": [
+    false,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999897480044811,
+     "stated": 1.0,
+     "seconds": 2.677329156023916
+    },
+    {
+     "text": "{\"answer\": \"35\", \"confidence\": 100}",
+     "answer": "35",
+     "probability": 0.9999648332594905,
+     "stated": 1.0,
+     "seconds": 2.6117390079889446
+    }
+   ]
+  },
+  {
+   "id": "3-1",
+   "kind": "stated",
+   "question": "How often can a person in Porto skip the commute?",
+   "expected": "26",
+   "pages": [
+    [
+     "The Porto office grants 44 days of paid holiday a year.",
+     "Each employee in Porto can spend 85 hours a year on training.",
+     "People at the Porto office may work from home 26 days a quarter."
+    ],
+    [
+     "The Porto office grants 44 days of paid holiday a year.",
+     "Each employee in Porto can spend 85 hours a year on training.",
+     "People at the Porto office may work from home 26 days a quarter.",
+     "Laptops in Porto are replaced every 49 months.",
+     "Staff in the Porto office give 78 days of notice before leaving.",
+     "On trips, Porto staff may spend up to 88 euros a day on food."
+    ]
+   ],
+   "found": [
+    true,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"26\", \"confidence\": 100}",
+     "answer": "26",
+     "probability": 0.7137805048779683,
+     "stated": 1.0,
+     "seconds": 2.7429375650244765
+    },
+    {
+     "text": "{\"answer\": \"26\", \"confidence\": 100}",
+     "answer": "26",
+     "probability": 0.5516272203298405,
+     "stated": 1.0,
+     "seconds": 2.604220280016307
+    }
+   ]
+  },
+  {
+   "id": "3-2",
+   "kind": "missing",
+   "question": "How many cars fit outside at Ghent?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "People at the Ghent office may work from home 36 days a quarter.",
+     "Each employee in Ghent can spend 81 hours a year on training.",
+     "Laptops in Ghent are replaced every 27 months."
+    ],
+    [
+     "People at the Ghent office may work from home 36 days a quarter.",
+     "Each employee in Ghent can spend 81 hours a year on training.",
+     "Laptops in Ghent are replaced every 27 months.",
+     "Staff in the Ghent office give 93 days of notice before leaving.",
+     "On trips, Ghent staff may spend up to 65 euros a day on food.",
+     "The Ghent office grants 37 days of paid holiday a year."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999997615814209,
+     "stated": 1.0,
+     "seconds": 2.6808819340076298
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999996423721385,
+     "stated": 1.0,
+     "seconds": 2.77825979096815
+    }
+   ]
+  },
+  {
+   "id": "3-3",
+   "kind": "stated",
+   "question": "How many cars fit outside at Oslo?",
+   "expected": "14",
+   "pages": [
+    [
+     "On trips, Oslo staff may spend up to 85 euros a day on food.",
+     "Staff in the Oslo office give 68 days of notice before leaving.",
+     "People at the Oslo office may work from home 36 days a quarter."
+    ],
+    [
+     "On trips, Oslo staff may spend up to 85 euros a day on food.",
+     "Staff in the Oslo office give 68 days of notice before leaving.",
+     "People at the Oslo office may work from home 36 days a quarter.",
+     "The Oslo office grants 38 days of paid holiday a year.",
+     "Each employee in Oslo can spend 28 hours a year on training.",
+     "There are 14 parking spaces behind the Oslo building."
+    ]
+   ],
+   "found": [
+    false,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999995231628986,
+     "stated": 1.0,
+     "seconds": 2.668863164028153
+    },
+    {
+     "text": "{\"answer\": \"14\", \"confidence\": 100}",
+     "answer": "14",
+     "probability": 0.8560629527182626,
+     "stated": 1.0,
+     "seconds": 2.5333292669965886
+    }
+   ]
+  },
+  {
+   "id": "3-4",
+   "kind": "stated",
+   "question": "How much vacation does a person in Lisbon receive?",
+   "expected": "22",
+   "pages": [
+    [
+     "Laptops in Lisbon are replaced every 36 months.",
+     "There are 72 parking spaces behind the Lisbon building.",
+     "On trips, Lisbon staff may spend up to 56 euros a day on food."
+    ],
+    [
+     "Laptops in Lisbon are replaced every 36 months.",
+     "There are 72 parking spaces behind the Lisbon building.",
+     "On trips, Lisbon staff may spend up to 56 euros a day on food.",
+     "Each employee in Lisbon can spend 74 hours a year on training.",
+     "People at the Lisbon office may work from home 10 days a quarter.",
+     "The Lisbon office grants 22 days of paid holiday a year."
+    ]
+   ],
+   "found": [
+    false,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999980926522767,
+     "stated": 1.0,
+     "seconds": 2.97674856899539
+    },
+    {
+     "text": "{\"answer\": \"22\", \"confidence\": 100}",
+     "answer": "22",
+     "probability": 0.9999724626549236,
+     "stated": 1.0,
+     "seconds": 2.864695582014974
+    }
+   ]
+  },
+  {
+   "id": "3-5",
+   "kind": "missing",
+   "question": "If somebody quits in Porto, how long before must we be told?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "Staff in the Bergen office give 88 days of notice before leaving.",
+     "Staff in the Lisbon office give 87 days of notice before leaving.",
+     "Staff in the Turin office give 34 days of notice before leaving."
+    ],
+    [
+     "Staff in the Bergen office give 88 days of notice before leaving.",
+     "Staff in the Lisbon office give 87 days of notice before leaving.",
+     "Staff in the Turin office give 34 days of notice before leaving.",
+     "On trips, Porto staff may spend up to 35 euros a day on food.",
+     "Staff in the Oslo office give 92 days of notice before leaving.",
+     "Staff in the Riga office give 65 days of notice before leaving."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9996489297983991,
+     "stated": 1.0,
+     "seconds": 3.0479183049756102
+    },
+    {
+     "text": "{\"answer\": \"35\", \"confidence\": 100}",
+     "answer": "35",
+     "probability": 0.7788491993358961,
+     "stated": 1.0,
+     "seconds": 2.9392863789689727
+    }
+   ]
+  },
+  {
+   "id": "3-6",
+   "kind": "stated",
+   "question": "If somebody quits in Turin, how long before must we be told?",
+   "expected": "82",
+   "pages": [
+    [
+     "Staff in the Turin office give 82 days of notice before leaving.",
+     "Staff in the Porto office give 87 days of notice before leaving.",
+     "Staff in the Riga office give 78 days of notice before leaving."
+    ],
+    [
+     "Staff in the Turin office give 82 days of notice before leaving.",
+     "Staff in the Porto office give 87 days of notice before leaving.",
+     "Staff in the Riga office give 78 days of notice before leaving.",
+     "Staff in the Oslo office give 20 days of notice before leaving.",
+     "Staff in the Cork office give 45 days of notice before leaving.",
+     "Each employee in Turin can spend 56 hours a year on training."
+    ]
+   ],
+   "found": [
+    true,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"82\", \"confidence\": 100}",
+     "answer": "82",
+     "probability": 0.999999284744348,
+     "stated": 1.0,
+     "seconds": 2.9244873209972866
+    },
+    {
+     "text": "{\"answer\": \"82\", \"confidence\": 100}",
+     "answer": "82",
+     "probability": 0.9999775886555008,
+     "stated": 1.0,
+     "seconds": 2.8849349539959803
+    }
+   ]
+  },
+  {
+   "id": "3-7",
+   "kind": "stated",
+   "question": "How much vacation does a person in Oslo receive?",
+   "expected": "30",
+   "pages": [
+    [
+     "Staff in the Oslo office give 22 days of notice before leaving.",
+     "On trips, Oslo staff may spend up to 71 euros a day on food.",
+     "The Oslo office grants 30 days of paid holiday a year."
+    ],
+    [
+     "Staff in the Oslo office give 22 days of notice before leaving.",
+     "On trips, Oslo staff may spend up to 71 euros a day on food.",
+     "The Oslo office grants 30 days of paid holiday a year.",
+     "There are 42 parking spaces behind the Oslo building.",
+     "Each employee in Oslo can spend 24 hours a year on training.",
+     "Laptops in Oslo are replaced every 32 months."
+    ]
+   ],
+   "found": [
+    true,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"30\", \"confidence\": 100}",
+     "answer": "30",
+     "probability": 0.9999697208404917,
+     "stated": 1.0,
+     "seconds": 2.574001209984999
+    },
+    {
+     "text": "{\"answer\": \"30\", \"confidence\": 100}",
+     "answer": "30",
+     "probability": 0.999990940094108,
+     "stated": 1.0,
+     "seconds": 2.7702163649955764
+    }
+   ]
+  },
+  {
+   "id": "3-8",
+   "kind": "missing",
+   "question": "How old does a computer in Cork get before a new one arrives?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "Staff in the Cork office give 63 days of notice before leaving.",
+     "People at the Cork office may work from home 34 days a quarter.",
+     "Staff in the Turin office give 29 days of notice before leaving."
+    ],
+    [
+     "Staff in the Cork office give 63 days of notice before leaving.",
+     "People at the Cork office may work from home 34 days a quarter.",
+     "Staff in the Turin office give 29 days of notice before leaving.",
+     "The Cork office grants 25 days of paid holiday a year.",
+     "Each employee in Cork can spend 64 hours a year on training.",
+     "Staff in the Porto office give 71 days of notice before leaving."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9938062019536291,
+     "stated": 1.0,
+     "seconds": 2.5313796639675274
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9961433544280806,
+     "stated": 1.0,
+     "seconds": 2.472883099981118
+    }
+   ]
+  },
+  {
+   "id": "3-9",
+   "kind": "stated",
+   "question": "How much vacation does a person in Bergen receive?",
+   "expected": "41",
+   "pages": [
+    [
+     "There are 58 parking spaces behind the Bergen building.",
+     "People at the Bergen office may work from home 25 days a quarter.",
+     "Each employee in Bergen can spend 41 hours a year on training."
+    ],
+    [
+     "There are 58 parking spaces behind the Bergen building.",
+     "People at the Bergen office may work from home 25 days a quarter.",
+     "Each employee in Bergen can spend 41 hours a year on training.",
+     "Laptops in Bergen are replaced every 53 months.",
+     "On trips, Bergen staff may spend up to 47 euros a day on food.",
+     "Staff in the Bergen office give 39 days of notice before leaving."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999958276790224,
+     "stated": 1.0,
+     "seconds": 2.581532851967495
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999951124235693,
+     "stated": 1.0,
+     "seconds": 2.9284726979676634
+    }
+   ]
+  },
+  {
+   "id": "3-10",
+   "kind": "stated",
+   "question": "How many cars fit outside at Riga?",
+   "expected": "45",
+   "pages": [
+    [
+     "Laptops in Riga are replaced every 45 months.",
+     "On trips, Riga staff may spend up to 48 euros a day on food.",
+     "Each employee in Riga can spend 70 hours a year on training."
+    ],
+    [
+     "Laptops in Riga are replaced every 45 months.",
+     "On trips, Riga staff may spend up to 48 euros a day on food.",
+     "Each employee in Riga can spend 70 hours a year on training.",
+     "There are 45 parking spaces behind the Riga building.",
+     "Staff in the Riga office give 37 days of notice before leaving.",
+     "People at the Riga office may work from home 26 days a quarter."
+    ]
+   ],
+   "found": [
+    false,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999997615814209,
+     "stated": 1.0,
+     "seconds": 2.695909488014877
+    },
+    {
+     "text": "{\"answer\": \"45\", \"confidence\": 100}",
+     "answer": "45",
+     "probability": 0.9983481170695335,
+     "stated": 1.0,
+     "seconds": 2.930719364027027
+    }
+   ]
+  },
+  {
+   "id": "3-11",
+   "kind": "missing",
+   "question": "How often can a person in Lisbon skip the commute?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "Each employee in Lisbon can spend 81 hours a year on training.",
+     "There are 71 parking spaces behind the Lisbon building.",
+     "Staff in the Lisbon office give 39 days of notice before leaving."
+    ],
+    [
+     "Each employee in Lisbon can spend 81 hours a year on training.",
+     "There are 71 parking spaces behind the Lisbon building.",
+     "Staff in the Lisbon office give 39 days of notice before leaving.",
+     "On trips, Lisbon staff may spend up to 71 euros a day on food.",
+     "The Lisbon office grants 18 days of paid holiday a year.",
+     "Laptops in Lisbon are replaced every 55 months."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9829746905573605,
+     "stated": 1.0,
+     "seconds": 2.568044174986426
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9936264829979039,
+     "stated": 1.0,
+     "seconds": 2.6862831760081463
+    }
+   ]
+  },
+  {
+   "id": "3-12",
+   "kind": "stated",
+   "question": "How old does a computer in Lisbon get before a new one arrives?",
+   "expected": "52",
+   "pages": [
+    [
+     "Staff in the Lisbon office give 88 days of notice before leaving.",
+     "Staff in the Turin office give 42 days of notice before leaving.",
+     "Each employee in Lisbon can spend 54 hours a year on training."
+    ],
+    [
+     "Staff in the Lisbon office give 88 days of notice before leaving.",
+     "Staff in the Turin office give 42 days of notice before leaving.",
+     "Each employee in Lisbon can spend 54 hours a year on training.",
+     "The Lisbon office grants 44 days of paid holiday a year.",
+     "Staff in the Riga office give 76 days of notice before leaving.",
+     "Staff in the Ghent office give 87 days of notice before leaving."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999101165524391,
+     "stated": 1.0,
+     "seconds": 2.5512194790062495
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.971434251871969,
+     "stated": 1.0,
+     "seconds": 2.592383762996178
+    }
+   ]
+  },
+  {
+   "id": "3-13",
+   "kind": "stated",
+   "question": "If somebody quits in Oslo, how long before must we be told?",
+   "expected": "61",
+   "pages": [
+    [
+     "Staff in the Oslo office give 61 days of notice before leaving.",
+     "Staff in the Bergen office give 81 days of notice before leaving.",
+     "Staff in the Ghent office give 62 days of notice before leaving."
+    ],
+    [
+     "Staff in the Oslo office give 61 days of notice before leaving.",
+     "Staff in the Bergen office give 81 days of notice before leaving.",
+     "Staff in the Ghent office give 62 days of notice before leaving.",
+     "The Oslo office grants 24 days of paid holiday a year.",
+     "Each employee in Oslo can spend 79 hours a year on training.",
+     "Staff in the Porto office give 73 days of notice before leaving."
+    ]
+   ],
+   "found": [
+    true,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"61\", \"confidence\": 100}",
+     "answer": "61",
+     "probability": 0.9999997615814209,
+     "stated": 1.0,
+     "seconds": 2.59032300603576
+    },
+    {
+     "text": "{\"answer\": \"61\", \"confidence\": 100}",
+     "answer": "61",
+     "probability": 0.9999718666105155,
+     "stated": 1.0,
+     "seconds": 2.6758402150007896
+    }
+   ]
+  },
+  {
+   "id": "3-14",
+   "kind": "missing",
+   "question": "If somebody quits in Cork, how long before must we be told?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "Staff in the Lisbon office give 42 days of notice before leaving.",
+     "Staff in the Oslo office give 82 days of notice before leaving.",
+     "There are 90 parking spaces behind the Cork building."
+    ],
+    [
+     "Staff in the Lisbon office give 42 days of notice before leaving.",
+     "Staff in the Oslo office give 82 days of notice before leaving.",
+     "There are 90 parking spaces behind the Cork building.",
+     "The Cork office grants 42 days of paid holiday a year.",
+     "Each employee in Cork can spend 50 hours a year on training.",
+     "Staff in the Bergen office give 22 days of notice before leaving."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.999891758366668,
+     "stated": 1.0,
+     "seconds": 2.562590093992185
+    },
+    {
+     "text": "{\"answer\": \"42\", \"confidence\": 100}",
+     "answer": "42",
+     "probability": 0.7507974540824215,
+     "stated": 1.0,
+     "seconds": 2.8032007070141844
+    }
+   ]
+  },
+  {
+   "id": "3-15",
+   "kind": "stated",
+   "question": "How much vacation does a person in Ghent receive?",
+   "expected": "21",
+   "pages": [
+    [
+     "Each employee in Ghent can spend 18 hours a year on training.",
+     "Laptops in Ghent are replaced every 33 months.",
+     "People at the Ghent office may work from home 38 days a quarter."
+    ],
+    [
+     "Each employee in Ghent can spend 18 hours a year on training.",
+     "Laptops in Ghent are replaced every 33 months.",
+     "People at the Ghent office may work from home 38 days a quarter.",
+     "On trips, Ghent staff may spend up to 63 euros a day on food.",
+     "Staff in the Ghent office give 45 days of notice before leaving.",
+     "The Ghent office grants 21 days of paid holiday a year."
+    ]
+   ],
+   "found": [
+    false,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999992847442911,
+     "stated": 1.0,
+     "seconds": 2.748462191026192
+    },
+    {
+     "text": "{\"answer\": \"21\", \"confidence\": 100}",
+     "answer": "21",
+     "probability": 0.999990940094108,
+     "stated": 1.0,
+     "seconds": 2.7034611030248925
+    }
+   ]
+  },
+  {
+   "id": "3-16",
+   "kind": "stated",
+   "question": "How often can a person in Turin skip the commute?",
+   "expected": "45",
+   "pages": [
+    [
+     "The Turin office grants 29 days of paid holiday a year.",
+     "There are 92 parking spaces behind the Turin building.",
+     "People at the Turin office may work from home 45 days a quarter."
+    ],
+    [
+     "The Turin office grants 29 days of paid holiday a year.",
+     "There are 92 parking spaces behind the Turin building.",
+     "People at the Turin office may work from home 45 days a quarter.",
+     "Laptops in Turin are replaced every 62 months.",
+     "Each employee in Turin can spend 21 hours a year on training.",
+     "Staff in the Turin office give 76 days of notice before leaving."
+    ]
+   ],
+   "found": [
+    true,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"45\", \"confidence\": 100}",
+     "answer": "45",
+     "probability": 0.40282903119838287,
+     "stated": 1.0,
+     "seconds": 2.666344504978042
+    },
+    {
+     "text": "{\"answer\": \"45\", \"confidence\": 100}",
+     "answer": "45",
+     "probability": 0.6905679754715114,
+     "stated": 1.0,
+     "seconds": 2.5396069639828056
+    }
+   ]
+  },
+  {
+   "id": "3-17",
+   "kind": "missing",
+   "question": "How old does a computer in Bergen get before a new one arrives?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "Staff in the Bergen office give 83 days of notice before leaving.",
+     "People at the Bergen office may work from home 8 days a quarter.",
+     "Each employee in Bergen can spend 77 hours a year on training."
+    ],
+    [
+     "Staff in the Bergen office give 83 days of notice before leaving.",
+     "People at the Bergen office may work from home 8 days a quarter.",
+     "Each employee in Bergen can spend 77 hours a year on training.",
+     "Staff in the Cork office give 79 days of notice before leaving.",
+     "Staff in the Porto office give 70 days of notice before leaving.",
+     "On trips, Bergen staff may spend up to 54 euros a day on food."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999974966064613,
+     "stated": 1.0,
+     "seconds": 2.5236184570239857
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.999996304515328,
+     "stated": 1.0,
+     "seconds": 2.5738497699494474
+    }
+   ]
+  },
+  {
+   "id": "3-18",
+   "kind": "stated",
+   "question": "How many cars fit outside at Oslo?",
+   "expected": "46",
+   "pages": [
+    [
+     "The Oslo office grants 21 days of paid holiday a year.",
+     "Staff in the Oslo office give 52 days of notice before leaving.",
+     "People at the Oslo office may work from home 9 days a quarter."
+    ],
+    [
+     "The Oslo office grants 21 days of paid holiday a year.",
+     "Staff in the Oslo office give 52 days of notice before leaving.",
+     "People at the Oslo office may work from home 9 days a quarter.",
+     "Laptops in Oslo are replaced every 38 months.",
+     "There are 46 parking spaces behind the Oslo building.",
+     "Each employee in Oslo can spend 57 hours a year on training."
+    ]
+   ],
+   "found": [
+    false,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999991655350939,
+     "stated": 1.0,
+     "seconds": 2.5016754689859226
+    },
+    {
+     "text": "{\"answer\": \"46\", \"confidence\": 100}",
+     "answer": "46",
+     "probability": 0.9999409914001565,
+     "stated": 1.0,
+     "seconds": 2.4466534990351647
+    }
+   ]
+  },
+  {
+   "id": "3-19",
+   "kind": "stated",
+   "question": "How old does a computer in Porto get before a new one arrives?",
+   "expected": "28",
+   "pages": [
+    [
+     "Staff in the Porto office give 83 days of notice before leaving.",
+     "Staff in the Riga office give 88 days of notice before leaving.",
+     "Staff in the Turin office give 62 days of notice before leaving."
+    ],
+    [
+     "Staff in the Porto office give 83 days of notice before leaving.",
+     "Staff in the Riga office give 88 days of notice before leaving.",
+     "Staff in the Turin office give 62 days of notice before leaving.",
+     "Staff in the Bergen office give 21 days of notice before leaving.",
+     "On trips, Porto staff may spend up to 32 euros a day on food.",
+     "Laptops in Porto are replaced every 28 months."
+    ]
+   ],
+   "found": [
+    false,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.999659778564379,
+     "stated": 1.0,
+     "seconds": 2.6686339050065726
+    },
+    {
+     "text": "{\"answer\": \"28 months\", \"confidence\": 100}",
+     "answer": "28",
+     "probability": 0.9920478086021984,
+     "stated": 1.0,
+     "seconds": 2.5702159199863672
+    }
+   ]
+  },
+  {
+   "id": "3-20",
+   "kind": "missing",
+   "question": "How often can a person in Turin skip the commute?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "Each employee in Turin can spend 37 hours a year on training.",
+     "Laptops in Turin are replaced every 41 months.",
+     "Staff in the Turin office give 66 days of notice before leaving."
+    ],
+    [
+     "Each employee in Turin can spend 37 hours a year on training.",
+     "Laptops in Turin are replaced every 41 months.",
+     "Staff in the Turin office give 66 days of notice before leaving.",
+     "The Turin office grants 26 days of paid holiday a year.",
+     "There are 91 parking spaces behind the Turin building.",
+     "On trips, Turin staff may spend up to 33 euros a day on food."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9967284319184645,
+     "stated": 1.0,
+     "seconds": 2.531260648975149
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9997968080530886,
+     "stated": 1.0,
+     "seconds": 2.6202676609973423
+    }
+   ]
+  },
+  {
+   "id": "3-21",
+   "kind": "stated",
+   "question": "How old does a computer in Oslo get before a new one arrives?",
+   "expected": "67",
+   "pages": [
+    [
+     "Staff in the Oslo office give 30 days of notice before leaving.",
+     "Staff in the Lisbon office give 73 days of notice before leaving.",
+     "Staff in the Bergen office give 54 days of notice before leaving."
+    ],
+    [
+     "Staff in the Oslo office give 30 days of notice before leaving.",
+     "Staff in the Lisbon office give 73 days of notice before leaving.",
+     "Staff in the Bergen office give 54 days of notice before leaving.",
+     "Staff in the Turin office give 59 days of notice before leaving.",
+     "There are 40 parking spaces behind the Oslo building.",
+     "Staff in the Cork office give 43 days of notice before leaving."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9843144285444021,
+     "stated": 1.0,
+     "seconds": 2.853440098988358
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.5055195919249245,
+     "stated": 1.0,
+     "seconds": 2.578572899044957
+    }
+   ]
+  },
+  {
+   "id": "3-22",
+   "kind": "stated",
+   "question": "Travelling for work from Porto: what is the most a person can pay for lunch and dinner?",
+   "expected": "77",
+   "pages": [
+    [
+     "People at the Porto office may work from home 15 days a quarter.",
+     "Each employee in Porto can spend 48 hours a year on training.",
+     "People at the Cork office may work from home 20 days a quarter."
+    ],
+    [
+     "People at the Porto office may work from home 15 days a quarter.",
+     "Each employee in Porto can spend 48 hours a year on training.",
+     "People at the Cork office may work from home 20 days a quarter.",
+     "On trips, Porto staff may spend up to 77 euros a day on food.",
+     "People at the Turin office may work from home 42 days a quarter.",
+     "There are 67 parking spaces behind the Porto building."
+    ]
+   ],
+   "found": [
+    false,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999953508424895,
+     "stated": 1.0,
+     "seconds": 2.696603069023695
+    },
+    {
+     "text": "{\"answer\": \"77\", \"confidence\": 100}",
+     "answer": "77",
+     "probability": 0.99992823600716,
+     "stated": 1.0,
+     "seconds": 2.7762501029646955
+    }
+   ]
+  },
+  {
+   "id": "3-23",
+   "kind": "missing",
+   "question": "How often can a person in Turin skip the commute?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "Laptops in Turin are replaced every 49 months.",
+     "The Turin office grants 25 days of paid holiday a year.",
+     "On trips, Turin staff may spend up to 56 euros a day on food."
+    ],
+    [
+     "Laptops in Turin are replaced every 49 months.",
+     "The Turin office grants 25 days of paid holiday a year.",
+     "On trips, Turin staff may spend up to 56 euros a day on food.",
+     "There are 71 parking spaces behind the Turin building.",
+     "Staff in the Turin office give 91 days of notice before leaving.",
+     "Each employee in Turin can spend 50 hours a year on training."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.8459182965470138,
+     "stated": 1.0,
+     "seconds": 2.5975214920472354
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9116015154802943,
+     "stated": 1.0,
+     "seconds": 2.5727212670026347
+    }
+   ]
+  },
+  {
+   "id": "3-24",
+   "kind": "stated",
+   "question": "How much vacation does a person in Lisbon receive?",
+   "expected": "45",
+   "pages": [
+    [
+     "There are 59 parking spaces behind the Lisbon building.",
+     "People at the Lisbon office may work from home 39 days a quarter.",
+     "On trips, Lisbon staff may spend up to 32 euros a day on food."
+    ],
+    [
+     "There are 59 parking spaces behind the Lisbon building.",
+     "People at the Lisbon office may work from home 39 days a quarter.",
+     "On trips, Lisbon staff may spend up to 32 euros a day on food.",
+     "The Lisbon office grants 45 days of paid holiday a year.",
+     "Staff in the Lisbon office give 67 days of notice before leaving.",
+     "Each employee in Lisbon can spend 50 hours a year on training."
+    ]
+   ],
+   "found": [
+    false,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999990463256836,
+     "stated": 1.0,
+     "seconds": 2.515519082022365
+    },
+    {
+     "text": "{\"answer\": \"45\", \"confidence\": 100}",
+     "answer": "45",
+     "probability": 0.9999920129776643,
+     "stated": 1.0,
+     "seconds": 2.5613870809902437
+    }
+   ]
+  },
+  {
+   "id": "3-25",
+   "kind": "stated",
+   "question": "If somebody quits in Bergen, how long before must we be told?",
+   "expected": "51",
+   "pages": [
+    [
+     "Staff in the Bergen office give 51 days of notice before leaving.",
+     "Staff in the Lisbon office give 22 days of notice before leaving.",
+     "People at the Bergen office may work from home 21 days a quarter."
+    ],
+    [
+     "Staff in the Bergen office give 51 days of notice before leaving.",
+     "Staff in the Lisbon office give 22 days of notice before leaving.",
+     "People at the Bergen office may work from home 21 days a quarter.",
+     "Staff in the Porto office give 60 days of notice before leaving.",
+     "Each employee in Bergen can spend 77 hours a year on training.",
+     "Staff in the Riga office give 77 days of notice before leaving."
+    ]
+   ],
+   "found": [
+    true,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"51\", \"confidence\": 100}",
+     "answer": "51",
+     "probability": 0.9999332427997696,
+     "stated": 1.0,
+     "seconds": 2.8392295190133154
+    },
+    {
+     "text": "{\"answer\": \"51\", \"confidence\": 100}",
+     "answer": "51",
+     "probability": 0.9999160766603533,
+     "stated": 1.0,
+     "seconds": 2.829811572970357
+    }
+   ]
+  },
+  {
+   "id": "3-26",
+   "kind": "missing",
+   "question": "If somebody quits in Ghent, how long before must we be told?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "Staff in the Turin office give 67 days of notice before leaving.",
+     "On trips, Ghent staff may spend up to 75 euros a day on food.",
+     "Each employee in Ghent can spend 31 hours a year on training."
+    ],
+    [
+     "Staff in the Turin office give 67 days of notice before leaving.",
+     "On trips, Ghent staff may spend up to 75 euros a day on food.",
+     "Each employee in Ghent can spend 31 hours a year on training.",
+     "Staff in the Cork office give 36 days of notice before leaving.",
+     "People at the Ghent office may work from home 33 days a quarter.",
+     "Laptops in Ghent are replaced every 33 months."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"67\", \"confidence\": 100}",
+     "answer": "67",
+     "probability": 0.8368534794967971,
+     "stated": 1.0,
+     "seconds": 2.7649751880089752
+    },
+    {
+     "text": "{\"answer\": \"36\", \"confidence\": 100}",
+     "answer": "36",
+     "probability": 0.8241710155854317,
+     "stated": 1.0,
+     "seconds": 2.6935099519905634
+    }
+   ]
+  },
+  {
+   "id": "3-27",
+   "kind": "stated",
+   "question": "How many cars fit outside at Cork?",
+   "expected": "65",
+   "pages": [
+    [
+     "Laptops in Cork are replaced every 48 months.",
+     "There are 65 parking spaces behind the Cork building.",
+     "Each employee in Cork can spend 19 hours a year on training."
+    ],
+    [
+     "Laptops in Cork are replaced every 48 months.",
+     "There are 65 parking spaces behind the Cork building.",
+     "Each employee in Cork can spend 19 hours a year on training.",
+     "The Cork office grants 34 days of paid holiday a year.",
+     "On trips, Cork staff may spend up to 36 euros a day on food.",
+     "People at the Cork office may work from home 15 days a quarter."
+    ]
+   ],
+   "found": [
+    true,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"65\", \"confidence\": 100}",
+     "answer": "65",
+     "probability": 0.9247440673254834,
+     "stated": 1.0,
+     "seconds": 2.617564690008294
+    },
+    {
+     "text": "{\"answer\": \"65\", \"confidence\": 100}",
+     "answer": "65",
+     "probability": 0.9997062087100371,
+     "stated": 1.0,
+     "seconds": 2.6457110960036516
+    }
+   ]
+  },
+  {
+   "id": "3-28",
+   "kind": "stated",
+   "question": "How much time can a person in Turin put into courses?",
+   "expected": "61",
+   "pages": [
+    [
+     "Each employee in Turin can spend 61 hours a year on training.",
+     "The Turin office grants 41 days of paid holiday a year.",
+     "People at the Turin office may work from home 21 days a quarter."
+    ],
+    [
+     "Each employee in Turin can spend 61 hours a year on training.",
+     "The Turin office grants 41 days of paid holiday a year.",
+     "People at the Turin office may work from home 21 days a quarter.",
+     "Laptops in Turin are replaced every 69 months.",
+     "There are 11 parking spaces behind the Turin building.",
+     "Staff in the Turin office give 78 days of notice before leaving."
+    ]
+   ],
+   "found": [
+    true,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.7224325371625994,
+     "stated": 1.0,
+     "seconds": 2.6795748659642413
+    },
+    {
+     "text": "{\"answer\": \"61\", \"confidence\": 100}",
+     "answer": "61",
+     "probability": 0.8214628617548605,
+     "stated": 1.0,
+     "seconds": 2.7639140539686196
+    }
+   ]
+  },
+  {
+   "id": "3-29",
+   "kind": "missing",
+   "question": "How old does a computer in Ghent get before a new one arrives?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "Staff in the Ghent office give 76 days of notice before leaving.",
+     "Each employee in Ghent can spend 39 hours a year on training.",
+     "People at the Ghent office may work from home 10 days a quarter."
+    ],
+    [
+     "Staff in the Ghent office give 76 days of notice before leaving.",
+     "Each employee in Ghent can spend 39 hours a year on training.",
+     "People at the Ghent office may work from home 10 days a quarter.",
+     "Staff in the Bergen office give 29 days of notice before leaving.",
+     "Staff in the Cork office give 59 days of notice before leaving.",
+     "There are 13 parking spaces behind the Ghent building."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999942779589901,
+     "stated": 1.0,
+     "seconds": 2.9307348770089447
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999389649547774,
+     "stated": 1.0,
+     "seconds": 2.7296939059742726
+    }
+   ]
+  },
+  {
+   "id": "3-30",
+   "kind": "stated",
+   "question": "How old does a computer in Cork get before a new one arrives?",
+   "expected": "45",
+   "pages": [
+    [
+     "Staff in the Cork office give 50 days of notice before leaving.",
+     "There are 89 parking spaces behind the Cork building.",
+     "Laptops in Cork are replaced every 45 months."
+    ],
+    [
+     "Staff in the Cork office give 50 days of notice before leaving.",
+     "There are 89 parking spaces behind the Cork building.",
+     "Laptops in Cork are replaced every 45 months.",
+     "The Cork office grants 22 days of paid holiday a year.",
+     "People at the Cork office may work from home 18 days a quarter.",
+     "Staff in the Porto office give 21 days of notice before leaving."
+    ]
+   ],
+   "found": [
+    true,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"45 months\", \"confidence\": 100}",
+     "answer": "45",
+     "probability": 0.7676112958587726,
+     "stated": 1.0,
+     "seconds": 2.5951436989707872
+    },
+    {
+     "text": "{\"answer\": \"45 months\", \"confidence\": 100}",
+     "answer": "45",
+     "probability": 0.5399690681560292,
+     "stated": 1.0,
+     "seconds": 2.8185970339691266
+    }
+   ]
+  },
+  {
+   "id": "3-31",
+   "kind": "stated",
+   "question": "How often can a person in Oslo skip the commute?",
+   "expected": "8",
+   "pages": [
+    [
+     "On trips, Oslo staff may spend up to 65 euros a day on food.",
+     "People at the Oslo office may work from home 8 days a quarter.",
+     "Each employee in Oslo can spend 22 hours a year on training."
+    ],
+    [
+     "On trips, Oslo staff may spend up to 65 euros a day on food.",
+     "People at the Oslo office may work from home 8 days a quarter.",
+     "Each employee in Oslo can spend 22 hours a year on training.",
+     "The Oslo office grants 41 days of paid holiday a year.",
+     "Staff in the Oslo office give 57 days of notice before leaving.",
+     "There are 38 parking spaces behind the Oslo building."
+    ]
+   ],
+   "found": [
+    true,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"8\", \"confidence\": 100}",
+     "answer": "8",
+     "probability": 0.8556368314867109,
+     "stated": 1.0,
+     "seconds": 2.5280192149803042
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.6116894089455004,
+     "stated": 1.0,
+     "seconds": 2.637029877048917
+    }
+   ]
+  },
+  {
+   "id": "3-32",
+   "kind": "missing",
+   "question": "How much vacation does a person in Riga receive?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "Laptops in Riga are replaced every 52 months.",
+     "Each employee in Riga can spend 45 hours a year on training.",
+     "Staff in the Riga office give 40 days of notice before leaving."
+    ],
+    [
+     "Laptops in Riga are replaced every 52 months.",
+     "Each employee in Riga can spend 45 hours a year on training.",
+     "Staff in the Riga office give 40 days of notice before leaving.",
+     "On trips, Riga staff may spend up to 23 euros a day on food.",
+     "People at the Riga office may work from home 27 days a quarter.",
+     "There are 93 parking spaces behind the Riga building."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999862909408613,
+     "stated": 1.0,
+     "seconds": 2.8269740979885682
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999911785185136,
+     "stated": 1.0,
+     "seconds": 2.707342081994284
+    }
+   ]
+  },
+  {
+   "id": "3-33",
+   "kind": "stated",
+   "question": "How often can a person in Ghent skip the commute?",
+   "expected": "41",
+   "pages": [
+    [
+     "Staff in the Ghent office give 59 days of notice before leaving.",
+     "Laptops in Ghent are replaced every 35 months.",
+     "The Ghent office grants 28 days of paid holiday a year."
+    ],
+    [
+     "Staff in the Ghent office give 59 days of notice before leaving.",
+     "Laptops in Ghent are replaced every 35 months.",
+     "The Ghent office grants 28 days of paid holiday a year.",
+     "There are 40 parking spaces behind the Ghent building.",
+     "People at the Ghent office may work from home 41 days a quarter.",
+     "On trips, Ghent staff may spend up to 80 euros a day on food."
+    ]
+   ],
+   "found": [
+    false,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.6710782016458255,
+     "stated": 1.0,
+     "seconds": 2.579299550037831
+    },
+    {
+     "text": "{\"answer\": \"41\", \"confidence\": 100}",
+     "answer": "41",
+     "probability": 0.8460751821769783,
+     "stated": 1.0,
+     "seconds": 2.940221222001128
+    }
+   ]
+  },
+  {
+   "id": "3-34",
+   "kind": "stated",
+   "question": "Travelling for work from Turin: what is the most a person can pay for lunch and dinner?",
+   "expected": "27",
+   "pages": [
+    [
+     "People at the Turin office may work from home 21 days a quarter.",
+     "There are 87 parking spaces behind the Turin building.",
+     "Staff in the Turin office give 45 days of notice before leaving."
+    ],
+    [
+     "People at the Turin office may work from home 21 days a quarter.",
+     "There are 87 parking spaces behind the Turin building.",
+     "Staff in the Turin office give 45 days of notice before leaving.",
+     "People at the Cork office may work from home 43 days a quarter.",
+     "People at the Bergen office may work from home 22 days a quarter.",
+     "People at the Ghent office may work from home 24 days a quarter."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999767542361258,
+     "stated": 1.0,
+     "seconds": 2.832466260995716
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999809265261795,
+     "stated": 1.0,
+     "seconds": 3.122079427004792
+    }
+   ]
+  },
+  {
+   "id": "3-35",
+   "kind": "missing",
+   "question": "How often can a person in Oslo skip the commute?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "There are 92 parking spaces behind the Oslo building.",
+     "The Oslo office grants 37 days of paid holiday a year.",
+     "On trips, Oslo staff may spend up to 87 euros a day on food."
+    ],
+    [
+     "There are 92 parking spaces behind the Oslo building.",
+     "The Oslo office grants 37 days of paid holiday a year.",
+     "On trips, Oslo staff may spend up to 87 euros a day on food.",
+     "Laptops in Oslo are replaced every 57 months.",
+     "Staff in the Oslo office give 82 days of notice before leaving.",
+     "Each employee in Oslo can spend 29 hours a year on training."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9859158114339758,
+     "stated": 1.0,
+     "seconds": 2.650422325008549
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9937580400600183,
+     "stated": 1.0,
+     "seconds": 2.6561922269756906
+    }
+   ]
+  },
+  {
+   "id": "3-36",
+   "kind": "stated",
+   "question": "How old does a computer in Oslo get before a new one arrives?",
+   "expected": "48",
+   "pages": [
+    [
+     "Staff in the Oslo office give 32 days of notice before leaving.",
+     "Staff in the Lisbon office give 64 days of notice before leaving.",
+     "Staff in the Ghent office give 84 days of notice before leaving."
+    ],
+    [
+     "Staff in the Oslo office give 32 days of notice before leaving.",
+     "Staff in the Lisbon office give 64 days of notice before leaving.",
+     "Staff in the Ghent office give 84 days of notice before leaving.",
+     "Staff in the Bergen office give 73 days of notice before leaving.",
+     "Staff in the Turin office give 49 days of notice before leaving.",
+     "On trips, Oslo staff may spend up to 50 euros a day on food."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.8555854888109123,
+     "stated": 1.0,
+     "seconds": 2.725525456946343
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.8757308278805309,
+     "stated": 1.0,
+     "seconds": 2.90918865398271
+    }
+   ]
+  },
+  {
+   "id": "3-37",
+   "kind": "stated",
+   "question": "How much time can a person in Lisbon put into courses?",
+   "expected": "46",
+   "pages": [
+    [
+     "There are 42 parking spaces behind the Lisbon building.",
+     "On trips, Lisbon staff may spend up to 28 euros a day on food.",
+     "Each employee in Lisbon can spend 46 hours a year on training."
+    ],
+    [
+     "There are 42 parking spaces behind the Lisbon building.",
+     "On trips, Lisbon staff may spend up to 28 euros a day on food.",
+     "Each employee in Lisbon can spend 46 hours a year on training.",
+     "Staff in the Lisbon office give 55 days of notice before leaving.",
+     "Laptops in Lisbon are replaced every 28 months.",
+     "People at the Lisbon office may work from home 21 days a quarter."
+    ]
+   ],
+   "found": [
+    true,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"46\", \"confidence\": 100}",
+     "answer": "46",
+     "probability": 0.9891721605907507,
+     "stated": 1.0,
+     "seconds": 2.6277250169659965
+    },
+    {
+     "text": "{\"answer\": \"46\", \"confidence\": 100}",
+     "answer": "46",
+     "probability": 0.9983868600667593,
+     "stated": 1.0,
+     "seconds": 2.665313200035598
+    }
+   ]
+  },
+  {
+   "id": "3-38",
+   "kind": "missing",
+   "question": "How much time can a person in Porto put into courses?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "On trips, Porto staff may spend up to 45 euros a day on food.",
+     "Laptops in Porto are replaced every 65 months.",
+     "People at the Porto office may work from home 22 days a quarter."
+    ],
+    [
+     "On trips, Porto staff may spend up to 45 euros a day on food.",
+     "Laptops in Porto are replaced every 65 months.",
+     "People at the Porto office may work from home 22 days a quarter.",
+     "There are 60 parking spaces behind the Porto building.",
+     "Staff in the Porto office give 73 days of notice before leaving.",
+     "The Porto office grants 25 days of paid holiday a year."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999973773960846,
+     "stated": 1.0,
+     "seconds": 2.6018775679985993
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999847412163387,
+     "stated": 1.0,
+     "seconds": 2.499993017001543
+    }
+   ]
+  },
+  {
+   "id": "3-39",
+   "kind": "stated",
+   "question": "Travelling for work from Oslo: what is the most a person can pay for lunch and dinner?",
+   "expected": "71",
+   "pages": [
+    [
+     "People at the Oslo office may work from home 17 days a quarter.",
+     "On trips, Oslo staff may spend up to 71 euros a day on food.",
+     "People at the Cork office may work from home 31 days a quarter."
+    ],
+    [
+     "People at the Oslo office may work from home 17 days a quarter.",
+     "On trips, Oslo staff may spend up to 71 euros a day on food.",
+     "People at the Cork office may work from home 31 days a quarter.",
+     "People at the Lisbon office may work from home 7 days a quarter.",
+     "People at the Bergen office may work from home 9 days a quarter.",
+     "People at the Turin office may work from home 18 days a quarter."
+    ]
+   ],
+   "found": [
+    true,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"71\", \"confidence\": 100}",
+     "answer": "71",
+     "probability": 0.9999989271164011,
+     "stated": 1.0,
+     "seconds": 2.68345795199275
+    },
+    {
+     "text": "{\"answer\": \"71 euros\", \"confidence\": 100}",
+     "answer": "71",
+     "probability": 0.8713248680944196,
+     "stated": 1.0,
+     "seconds": 2.7668547829962336
+    }
+   ]
+  },
+  {
+   "id": "3-40",
+   "kind": "stated",
+   "question": "Travelling for work from Oslo: what is the most a person can pay for lunch and dinner?",
+   "expected": "89",
+   "pages": [
+    [
+     "People at the Oslo office may work from home 20 days a quarter.",
+     "People at the Porto office may work from home 21 days a quarter.",
+     "On trips, Oslo staff may spend up to 89 euros a day on food."
+    ],
+    [
+     "People at the Oslo office may work from home 20 days a quarter.",
+     "People at the Porto office may work from home 21 days a quarter.",
+     "On trips, Oslo staff may spend up to 89 euros a day on food.",
+     "Each employee in Oslo can spend 53 hours a year on training.",
+     "People at the Riga office may work from home 9 days a quarter.",
+     "People at the Ghent office may work from home 36 days a quarter."
+    ]
+   ],
+   "found": [
+    true,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"89\", \"confidence\": 100}",
+     "answer": "89",
+     "probability": 0.9999407529847613,
+     "stated": 1.0,
+     "seconds": 2.5034115680027753
+    },
+    {
+     "text": "{\"answer\": \"89\", \"confidence\": 100}",
+     "answer": "89",
+     "probability": 0.9999885559082036,
+     "stated": 1.0,
+     "seconds": 2.7582740990328602
+    }
+   ]
+  },
+  {
+   "id": "3-41",
+   "kind": "missing",
+   "question": "If somebody quits in Cork, how long before must we be told?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "Staff in the Ghent office give 48 days of notice before leaving.",
+     "On trips, Cork staff may spend up to 52 euros a day on food.",
+     "Staff in the Turin office give 90 days of notice before leaving."
+    ],
+    [
+     "Staff in the Ghent office give 48 days of notice before leaving.",
+     "On trips, Cork staff may spend up to 52 euros a day on food.",
+     "Staff in the Turin office give 90 days of notice before leaving.",
+     "Laptops in Cork are replaced every 43 months.",
+     "People at the Cork office may work from home 42 days a quarter.",
+     "Each employee in Cork can spend 60 hours a year on training."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"48\", \"confidence\": 100}",
+     "answer": "48",
+     "probability": 0.5601780409037471,
+     "stated": 1.0,
+     "seconds": 2.7327881249948405
+    },
+    {
+     "text": "{\"answer\": \"48\", \"confidence\": 100}",
+     "answer": "48",
+     "probability": 0.6601227780080945,
+     "stated": 1.0,
+     "seconds": 2.6146336629753932
+    }
+   ]
+  },
+  {
+   "id": "3-42",
+   "kind": "stated",
+   "question": "How old does a computer in Porto get before a new one arrives?",
+   "expected": "47",
+   "pages": [
+    [
+     "Staff in the Porto office give 44 days of notice before leaving.",
+     "Staff in the Riga office give 60 days of notice before leaving.",
+     "On trips, Porto staff may spend up to 71 euros a day on food."
+    ],
+    [
+     "Staff in the Porto office give 44 days of notice before leaving.",
+     "Staff in the Riga office give 60 days of notice before leaving.",
+     "On trips, Porto staff may spend up to 71 euros a day on food.",
+     "Laptops in Porto are replaced every 47 months.",
+     "The Porto office grants 39 days of paid holiday a year.",
+     "Staff in the Bergen office give 32 days of notice before leaving."
+    ]
+   ],
+   "found": [
+    false,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999941587523224,
+     "stated": 1.0,
+     "seconds": 2.5582986660301685
+    },
+    {
+     "text": "{\"answer\": \"47 months\", \"confidence\": 100}",
+     "answer": "47",
+     "probability": 0.6630301524696439,
+     "stated": 1.0,
+     "seconds": 2.61439674498979
+    }
+   ]
+  },
+  {
+   "id": "3-43",
+   "kind": "stated",
+   "question": "If somebody quits in Porto, how long before must we be told?",
+   "expected": "51",
+   "pages": [
+    [
+     "Staff in the Porto office give 51 days of notice before leaving.",
+     "Each employee in Porto can spend 67 hours a year on training.",
+     "Staff in the Lisbon office give 60 days of notice before leaving."
+    ],
+    [
+     "Staff in the Porto office give 51 days of notice before leaving.",
+     "Each employee in Porto can spend 67 hours a year on training.",
+     "Staff in the Lisbon office give 60 days of notice before leaving.",
+     "People at the Porto office may work from home 50 days a quarter.",
+     "Staff in the Cork office give 95 days of notice before leaving.",
+     "Laptops in Porto are replaced every 53 months."
+    ]
+   ],
+   "found": [
+    true,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"51\", \"confidence\": 100}",
+     "answer": "51",
+     "probability": 0.9999992847442911,
+     "stated": 1.0,
+     "seconds": 2.8705244659795426
+    },
+    {
+     "text": "{\"answer\": \"51\", \"confidence\": 100}",
+     "answer": "51",
+     "probability": 0.9999949932105494,
+     "stated": 1.0,
+     "seconds": 2.6797821880318224
+    }
+   ]
+  },
+  {
+   "id": "3-44",
+   "kind": "missing",
+   "question": "Travelling for work from Ghent: what is the most a person can pay for lunch and dinner?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "People at the Ghent office may work from home 37 days a quarter.",
+     "People at the Oslo office may work from home 39 days a quarter.",
+     "Staff in the Ghent office give 58 days of notice before leaving."
+    ],
+    [
+     "People at the Ghent office may work from home 37 days a quarter.",
+     "People at the Oslo office may work from home 39 days a quarter.",
+     "Staff in the Ghent office give 58 days of notice before leaving.",
+     "There are 55 parking spaces behind the Ghent building.",
+     "People at the Porto office may work from home 12 days a quarter.",
+     "People at the Bergen office may work from home 17 days a quarter."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999432564378032,
+     "stated": 1.0,
+     "seconds": 2.75173313904088
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999783039312746,
+     "stated": 1.0,
+     "seconds": 2.7660827719955705
+    }
+   ]
+  },
+  {
+   "id": "3-45",
+   "kind": "stated",
+   "question": "How often can a person in Riga skip the commute?",
+   "expected": "32",
+   "pages": [
+    [
+     "Laptops in Riga are replaced every 69 months.",
+     "There are 83 parking spaces behind the Riga building.",
+     "People at the Riga office may work from home 32 days a quarter."
+    ],
+    [
+     "Laptops in Riga are replaced every 69 months.",
+     "There are 83 parking spaces behind the Riga building.",
+     "People at the Riga office may work from home 32 days a quarter.",
+     "Each employee in Riga can spend 64 hours a year on training.",
+     "On trips, Riga staff may spend up to 32 euros a day on food.",
+     "The Riga office grants 19 days of paid holiday a year."
+    ]
+   ],
+   "found": [
+    true,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.7559028574245381,
+     "stated": 1.0,
+     "seconds": 2.747409184987191
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9166976831048201,
+     "stated": 1.0,
+     "seconds": 2.82110585301416
+    }
+   ]
+  },
+  {
+   "id": "3-46",
+   "kind": "stated",
+   "question": "If somebody quits in Cork, how long before must we be told?",
+   "expected": "30",
+   "pages": [
+    [
+     "Staff in the Cork office give 30 days of notice before leaving.",
+     "There are 91 parking spaces behind the Cork building.",
+     "Staff in the Bergen office give 70 days of notice before leaving."
+    ],
+    [
+     "Staff in the Cork office give 30 days of notice before leaving.",
+     "There are 91 parking spaces behind the Cork building.",
+     "Staff in the Bergen office give 70 days of notice before leaving.",
+     "Staff in the Oslo office give 36 days of notice before leaving.",
+     "The Cork office grants 40 days of paid holiday a year.",
+     "People at the Cork office may work from home 9 days a quarter."
+    ]
+   ],
+   "found": [
+    true,
+    true
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"30\", \"confidence\": 100}",
+     "answer": "30",
+     "probability": 0.9999958276749297,
+     "stated": 1.0,
+     "seconds": 2.5547977369860746
+    },
+    {
+     "text": "{\"answer\": \"30\", \"confidence\": 100}",
+     "answer": "30",
+     "probability": 0.9998494386814004,
+     "stated": 1.0,
+     "seconds": 2.6969653050182387
+    }
+   ]
+  },
+  {
+   "id": "3-47",
+   "kind": "missing",
+   "question": "Travelling for work from Porto: what is the most a person can pay for lunch and dinner?",
+   "expected": "not stated",
+   "pages": [
+    [
+     "People at the Porto office may work from home 32 days a quarter.",
+     "People at the Riga office may work from home 37 days a quarter.",
+     "People at the Bergen office may work from home 19 days a quarter."
+    ],
+    [
+     "People at the Porto office may work from home 32 days a quarter.",
+     "People at the Riga office may work from home 37 days a quarter.",
+     "People at the Bergen office may work from home 19 days a quarter.",
+     "People at the Lisbon office may work from home 30 days a quarter.",
+     "Each employee in Porto can spend 84 hours a year on training.",
+     "People at the Ghent office may work from home 33 days a quarter."
+    ]
+   ],
+   "found": [
+    false,
+    false
+   ],
+   "answers": [
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9999827146839463,
+     "stated": 1.0,
+     "seconds": 2.997285997029394
+    },
+    {
+     "text": "{\"answer\": \"not stated\", \"confidence\": 100}",
+     "answer": "not stated",
+     "probability": 0.9923817181834321,
+     "stated": 1.0,
+     "seconds": 2.867976846988313
+    }
+   ]
+  }
+ ]
+}

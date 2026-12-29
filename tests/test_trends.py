@@ -145,7 +145,7 @@ def test_forgetting_clears_the_averages_even_during_a_step():
         await runtime.step("a", observations=["1", "0"])
         await runtime.add_observation("1")
         await forget()
-        return runtime.state.trends, runtime._unjudged
+        return runtime.state.trends, runtime.state.pending_appraisals
 
     assert asyncio.run(go(False)) == ((), ())
     assert asyncio.run(go(True)) == ((), ())

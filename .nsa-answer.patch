@@ -1,0 +1,53 @@
+diff --git a/nsa/server/assistant.py b/nsa/server/assistant.py
+--- a/nsa/server/assistant.py
++++ b/nsa/server/assistant.py
+@@ -1647 +1647,2 @@
+-            if self.quote_first:
++            status = "unverified"
++            if self.quote_first and not blocked:
+@@ -1657,2 +1658,14 @@
+                     answer, blocked = self._reply("\n".join([SYSTEM_HINT, "Log:", *lines, f"Question: {question}"]))
++                abstained = answer.casefold().rstrip(".!") in {"i did not observe it", "not observed", "unknown"}
++                if abstained or not answer:
++                    status = "abstained"
++                elif not lines or any(time not in quote for time in re.findall(r"\b\d\d:\d\d:\d\d\b", answer)
++                                      if len(lines) == 1):
++                    blocked = True
++                elif quote and answer.rstrip(".").casefold() == quote.casefold():
++                    status = "supported"
++            if blocked:
++                answer, status = "", "unsupported"
++            elif not answer:
++                status = "abstained"
+             self.questions_answered += 1
+@@ -1661 +1674 @@
+-                "blocked": blocked}
++                "blocked": blocked, "evidence_status": status}
+diff --git a/tests/test_assistant_quote.py b/tests/test_assistant_quote.py
+--- a/tests/test_assistant_quote.py
++++ b/tests/test_assistant_quote.py
+@@ -71 +71,24 @@
++@pytest.mark.parametrize("reply", ["LINES: unrelated archive entry\nANSWER: At 09:09:09.",
++                                   "LINES: none\nANSWER: At 09:09:09.", "At 09:09:09."])
++def test_missing_source_suppresses_specific_answer(reply):
++    out, prompts, _ = ask(reply)
++    assert out["blocked"] and not out["answer"] and len(prompts) == 1
++    assert out["evidence_status"] == "unsupported"
++
++
++def test_a_real_quote_does_not_validate_a_different_timestamp():
++    _, _, log = ask("x", quote_first=False)
++    out, _, _ = ask(f"LINES: {log[0]}\nANSWER: At 09:09:09.")
++    assert out["blocked"] and not out["answer"]
++    out, _, _ = ask(f"LINES: {log[0]}\nANSWER: {log[0]}")
++    assert out["evidence_status"] == "supported"
++
++
++def test_abstention_and_unverified_are_distinct():
++    out, _, _ = ask("LINES: none\nANSWER: I did not observe it.")
++    assert not out["blocked"] and out["evidence_status"] == "abstained"
++    out, _, _ = ask("plain", quote_first=False)
++    assert out["evidence_status"] == "unverified"
++
++
+ def test_it_can_be_turned_off():

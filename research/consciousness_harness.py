@@ -1,6 +1,6 @@
 """Reproducible consciousness-property research harness."""
 from __future__ import annotations
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from math import sqrt
 from statistics import mean, stdev
 from typing import Any, Iterable, Mapping, Sequence
@@ -16,7 +16,8 @@ class ExperimentObservation:
 @dataclass(frozen=True)
 class ExperimentResult:
     config:ExperimentConfig; observations:tuple[ExperimentObservation,...]; summary:Mapping[str,float]
-    def to_dict(self)->dict[str,Any]: return {"config":self.config.__dict__,"summary":dict(self.summary),"observations":[dict(step=o.step,observation=o.observation,action=o.action,metrics=dict(o.metrics)) for o in self.observations]}
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
 def _summary(rows:Sequence[ExperimentObservation])->dict[str,float]:
     if not rows:return {"n":0.0}
     keys={k for r in rows for k in r.metrics}; return {"n":float(len(rows)),**{k:mean(float(r.metrics.get(k,0)) for r in rows) for k in keys}}
@@ -32,10 +33,17 @@ class ConsciousnessResearchHarness:
             rows.append(ExperimentObservation(step,observation,action,metrics))
         return ExperimentResult(config,tuple(rows),_summary(rows))
     def run_runtime(self,runtime:Any,config:ExperimentConfig,observations:Iterable[Any])->ExperimentResult:
+        substrate = getattr(runtime, "cognitive", None)
+        if substrate is None or substrate.switches != config.switches or runtime.cognitive_state.switches != config.switches:
+            raise ValueError("runtime cognitive switches do not match experiment")
+        if (getattr(runtime, "active", None) is not None) != config.embodied:
+            raise ValueError("runtime embodiment does not match experiment")
         rows=[]
         for step,observation in enumerate(observations):
             if step>=config.steps:break
-            runtime.observe(observation); metrics=dict(_runtime_metrics(runtime)); action=runtime.select_action(("observe","reflect","respond")) if config.embodied else None; metrics=dict(_runtime_metrics(runtime)); rows.append(ExperimentObservation(step,observation,action,metrics))
+            runtime.observe(observation)
+            action = runtime.select_action(("observe", "reflect", "respond")) if config.embodied else None
+            rows.append(ExperimentObservation(step, observation, action, _runtime_metrics(runtime)))
         return ExperimentResult(config,tuple(rows),_summary(rows))
     @staticmethod
     def ablation_matrix(base:ExperimentConfig)->tuple[ExperimentConfig,...]:
@@ -46,9 +54,41 @@ class ConsciousnessResearchHarness:
 def paired_effect(baseline:Sequence[float],treatment:Sequence[float])->dict[str,float]:
     if len(baseline)!=len(treatment) or not baseline:raise ValueError("baseline and treatment must have equal non-zero length")
     d=[float(b)-float(a) for a,b in zip(baseline,treatment)]; delta=mean(d); sd=stdev(d) if len(d)>1 else 0.; return {"n":float(len(d)),"mean_difference":delta,"std_difference":sd,"standard_error":sd/sqrt(len(d)),"effect_size":delta/sd if sd else 0.}
+async def restart_probe(runtime, restore, tasks: Sequence[str]) -> dict[str, Any]:
+    """Compare isolated, deterministic, tool-free runs from a committed checkpoint."""
+    if not tasks:
+        raise ValueError("restart probe requires follow-up tasks")
+    resumed = restore()
+    if resumed is runtime:
+        raise ValueError("restore must construct a fresh runtime")
+    if runtime.state != resumed.state:
+        raise ValueError("restored cognitive state differs from checkpoint")
+    trajectory = []
+    for task in tasks:
+        baseline = await runtime.step(task)
+        recovered = await resumed.step(task)
+        trajectory.append({
+            "proposal_equal": baseline.proposal == recovered.proposal,
+            "selection_equal": baseline.selected_action == recovered.selected_action,
+            "support_equal": baseline.supported == recovered.supported,
+            "state_equal": runtime.state == resumed.state,
+        })
+    return {"equivalent": all(all(row.values()) for row in trajectory), "trajectory": trajectory}
+
+
 def continuity_probe(runtime:Any,interruption_steps:int=1)->dict[str,Any]:
+    """In-process pause only. Use restart_probe for checkpoint continuity."""
     before=runtime.snapshot(); stopped=runtime.continuous_stop()
     for _ in range(max(0,interruption_steps)):runtime.continuous_tick()
     after=runtime.snapshot(); return {"stopped":stopped,"state_preserved":before["state"]==after["state"],"cognitive_cycle_before":(before.get("cognitive_state") or {}).get("cycle",0),"cognitive_cycle_after":(after.get("cognitive_state") or {}).get("cycle",0)}
-def reproducibility_record(result:ExperimentResult)->dict[str,Any]: return {"seed":result.config.seed,"model":result.config.model_name,"environment":result.config.environment_name,"theory":result.config.theory,"mechanisms":THEORY_MECHANISMS.get(result.config.theory,()),"summary":dict(result.summary),"trajectory":[dict(step=o.step,action=o.action,metrics=dict(o.metrics)) for o in result.observations]}
-__all__=["ConsciousnessResearchHarness","ExperimentConfig","ExperimentObservation","ExperimentResult","THEORY_MECHANISMS","continuity_probe","paired_effect","reproducibility_record"]
+def reproducibility_record(result: ExperimentResult) -> dict[str, Any]:
+    config = result.config
+    return {
+        "seed": config.seed, "model": config.model_name, "environment": config.environment_name,
+        "theory": config.theory, "mechanisms": THEORY_MECHANISMS.get(config.theory, ()),
+        "config": asdict(config), "summary": dict(result.summary),
+        "trajectory": [dict(step=row.step, action=row.action, metrics=dict(row.metrics)) for row in result.observations],
+    }
+
+
+__all__=["ConsciousnessResearchHarness","ExperimentConfig","ExperimentObservation","ExperimentResult","THEORY_MECHANISMS","continuity_probe","paired_effect","reproducibility_record","restart_probe"]

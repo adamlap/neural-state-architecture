@@ -17,6 +17,7 @@ before 0.6.0 were not documented here; see git history.
 ### Ready-made evidence check
 
 - `AnswerInResults`: `evidence=AnswerInResults()` rejects answers that no tool result supports. Off by default; meant for answers copied from results, not worked out.
+- `AnswerInResults(lookups=2)` accepts "not stated" only after two lookups, for searches that can miss.
 - An `evidence` check may offer `for_task(task)` to take the task into account.
 
 ### Better defaults

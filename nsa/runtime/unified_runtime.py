@@ -153,6 +153,7 @@ class CognitiveRuntimeState:
     )
     latent: LatentState | None = None
     trends: tuple[Trend, ...] = ()
+    pending_appraisals: tuple[tuple[int, Any], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -287,7 +288,6 @@ class UnifiedCognitiveRuntime:
         self.anticipator = anticipator
         self.evidence = evidence
         self.appraiser = getattr(model, "judge", None) if appraiser is _DEFAULT else appraiser
-        self._unjudged: tuple[Any, ...] = ()  # added between steps, awaiting the appraiser
         # Optional independent evaluator for information returned by a governed tool.
         # Its result never grants tool authority or marks memory verified.
         self.evidence_evaluator = evidence_evaluator
@@ -325,9 +325,10 @@ class UnifiedCognitiveRuntime:
             current = self._state
             observation = copy.deepcopy(observation)
             observations = (current.observations + (observation,))[-self._limits[0]:]
+            pending = current.pending_appraisals
             if self.appraiser is not None:
-                self._unjudged = (self._unjudged + (observation,))[-self._limits[0]:]
-            self._state = self._replace(current, observations=observations)
+                pending = (pending + ((current.revision + 1, observation),))[-self._limits[0]:]
+            self._state = self._replace(current, observations=observations, pending_appraisals=pending)
             return self.state
 
     async def step(
@@ -345,7 +346,8 @@ class UnifiedCognitiveRuntime:
         """
         async with self._step_lock:
             async with self._lock:
-                before, forgets, waiting = self._state, self._forgets, self._unjudged
+                before, forgets = self._state, self._forgets
+                waiting = tuple(value for _, value in before.pending_appraisals)
             incoming = tuple(copy.deepcopy(tuple(observations)))
             available = (before.observations + incoming)[-self._limits[0]:]
             active_task = task or before.active_task
@@ -528,6 +530,10 @@ class UnifiedCognitiveRuntime:
                         else proposal.latent
                     ),
                     trends=trends,
+                    pending_appraisals=tuple(
+                        entry for entry in current.pending_appraisals
+                        if self.appraiser is None or entry[0] > before.revision or self._forgets != forgets
+                    ),
                     workspace=workspace,
                     last_action_id=current.last_action_id,
                     last_action_result=current.last_action_result,
@@ -698,9 +704,6 @@ class UnifiedCognitiveRuntime:
                     )
 
                 self._state = next_state
-                self._unjudged = tuple(
-                    item for item in self._unjudged if not any(item is judged for judged in waiting)
-                )
                 step_result = CognitiveRuntimeStep(
                     revision_before=current.revision,
                     revision_after=next_state.revision,
@@ -926,8 +929,10 @@ class UnifiedCognitiveRuntime:
                 last_action_result=None if drop_result else current.last_action_result,
                 latent=None if clear_derived_anticipation else current.latent,
                 trends=() if clear_derived_anticipation else current.trends,
+                pending_appraisals=tuple(
+                    entry for entry in current.pending_appraisals if entry[1] not in observations
+                ),
             )
-            self._unjudged = tuple(o for o in self._unjudged if o not in observations)
             return self.state
 
     async def _judge(self, observations: tuple[Any, ...]) -> tuple[Mapping[str, float], ...]:

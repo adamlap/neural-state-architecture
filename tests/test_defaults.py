@@ -55,9 +55,9 @@ def test_linked_retrieval_shows_a_memory_that_another_points_to():
 
 
 @pytest.mark.parametrize("task", ["Where do I send letters?", "Which port do outgoing letters use?"])
-def test_a_question_in_other_words_still_sees_everything(task):
-    # The second shares "port", but every record has that word, so it settles nothing.
-    assert len(shown(task)) == len(RECORDS)
+def test_weak_matches_keep_the_latest_records_within_budget(task):
+    assert shown(task) == [record.record_id for record in RECORDS[-5:]]
+    assert shown(task, retriever=MemoryRetriever(fallback=True, max_records=2)) == ["m7", "m8"]
 
 
 def test_a_retriever_of_your_own_keeps_its_limit():
