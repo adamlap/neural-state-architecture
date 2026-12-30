@@ -157,3 +157,36 @@ tools whose output you trust in `trusted_tools`.
   with security on, and images on `/api/chat`.
 
 The older [`NSAProxyRuntime` server](NSA_OLLAMA_SERVER.md) is separate and unchanged.
+
+### Operator-owned tool registration foundation
+
+The governed runtime now has an operator-side registry for binding approved
+callables to the reference monitor and publishing their trusted capability,
+risk and reversibility descriptors to the cognitive runtime:
+
+```python
+from nsa.api.governed_tools import GovernedTool, GovernedToolRegistry
+
+registry = GovernedToolRegistry()
+registry.register(runtime, GovernedTool(
+    name="lookup_status",
+    function=lookup_status,
+    capability="ticket.read",
+    parameters={
+        "type": "object",
+        "properties": {"ticket": {"type": "string"}},
+        "required": ["ticket"],
+        "additionalProperties": False,
+    },
+))
+```
+
+Registration is an operator/application setup operation. A model request cannot
+register a callable or grant itself a capability. Tool declarations are emitted
+only for names already registered. The monitor remains the execution authority;
+the descriptor registry supplies trusted risk/capability metadata. Tools marked
+`requires_trusted=True` are refused after the session has admitted untrusted
+content. This is the A2 registration foundation, not yet an enabled HTTP tool
+calling profile; the API adapter continues to reject tools until proposal
+parsing, execution/result round-tripping, approval and replay handling are
+integrated and tested end-to-end.
