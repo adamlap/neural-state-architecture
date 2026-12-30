@@ -214,6 +214,17 @@ class LocalGovernedChatAdapter:
             answer = metadata.get("openai_message")
             if not isinstance(answer, dict):
                 raise APIError(502, "governed runtime produced no answer", "upstream_error")
+            # Do not admit a response that the compatibility content guard will
+            # withhold from the caller. The outer Engine repeats this check as
+            # defence in depth before formatting the response.
+            guard = getattr(self.provider, "guard", None)
+            if guard is not None:
+                guarded_text = "\\n".join(
+                    str(answer.get(name) or "") for name in ("content", "reasoning", "reasoning_content")
+                )
+                refusal = guard.refusal(guarded_text)
+                if refusal:
+                    answer = {"role": "assistant", "content": f"Blocked by NSA policy: {refusal}."}
             await conversation.runtime.add_observation(
                 copy.deepcopy(answer),
                 kind="inferred",
