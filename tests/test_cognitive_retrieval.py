@@ -236,3 +236,44 @@ def test_embedding_finds_a_paraphrase_that_words_miss_and_embeds_records_once():
 def test_malformed_embeddings_are_rejected(embed):
     with pytest.raises(ValueError):
         MemoryRetriever(embed=embed).retrieve((record("a", "x y"),), ("x",), now=1.0)
+
+
+VECTORS = {
+    "where do we keep the ladder?": (1.0, 0.0), "the steps are in the shed": (0.9, 0.44),
+    "we said where the meeting is and what we do with the keep list": (0.0, 1.0),
+    "part qx77 fits the pump": (0.0, 1.0), "which pump takes qx77?": (0.6, 0.8), "the shed is locked": (0.5, 0.87),
+}
+
+
+def by_meaning(**options):
+    return MemoryRetriever(embed=lambda texts: [VECTORS[text.casefold()] for text in texts], by_meaning=True, **options)
+
+
+def test_by_meaning_is_not_outweighed_by_everyday_words():
+    chatter = record("chatter", "we said where the meeting is and what we do with the keep list")
+    answer = record("answer", "The steps are in the shed")
+    question = ["Where do we keep the ladder?"]
+    plain = MemoryRetriever(max_records=1, embed=by_meaning().embed)
+    assert [r.record_id for r in plain.retrieve([chatter, answer], question, 2.0)] == ["chatter"]
+    assert [r.record_id for r in by_meaning(max_records=1).retrieve([chatter, answer], question, 2.0)] == ["answer"]
+
+
+def test_by_meaning_keeps_the_last_place_for_a_rare_word():
+    memory = [record("steps", "The steps are in the shed"), record("shed", "The shed is locked"),
+              record("part", "Part QX77 fits the pump")]
+    VECTORS["qx77?"] = (1.0, 0.0)
+    found = by_meaning(max_records=2).retrieve(memory, ["QX77?"], 2.0)
+    assert [r.record_id for r in found] == ["steps", "part"]
+
+
+def test_by_meaning_never_returns_rejected_or_expired_records():
+    memory = [record("rejected", "The steps are in the shed", MemoryValidation.REJECTED),
+              record("expired", "The shed is locked", expires_at=1.0)]
+    assert by_meaning().retrieve(memory, ["Where do we keep the ladder?"], 2.0) == ()
+
+
+def test_by_meaning_needs_an_embedder():
+    with pytest.raises(ValueError):
+        MemoryRetriever(by_meaning=True)
+    with pytest.raises(ValueError):
+        by_meaning(linked=True)
