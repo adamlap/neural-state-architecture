@@ -1,151 +1,138 @@
-# NSA API and canonical runtime integration
+# API integration with the governed cognitive runtime
 
-**Status:** implementation specification, not a claim that integration is complete.  
-**Base reviewed:** `main` at `3cf1215c53b2994ba698ef26d9ed3092534798e0` (2026-12-30).  
-**Priority:** P0 — unified state architecture.
+**Status:** migration contract; implementation is not complete.  
+**Reviewed main:** `3cf1215c53b2994ba698ef26d9ed3092534798e0` (2026-12-30).
 
-## 1. Why this is the first vertical slice
+## 1. Architecture that exists today
 
-The OpenAI-compatible API is a useful new deployment surface: it provides in-process OpenAI SDK clients, an HTTP server, Ollama-compatible chat routes, and a zipapp. However, `nsa.api.Engine` currently implements a separate conversation path:
+NSA currently has distinct execution paths. They must not be described as one runtime before the integration is implemented and measured.
 
-- It owns a separate `Sessions` store and compacts message history independently.
-- It applies a phrase-based `Guard` and tool-name gate rather than executing through the governance kernel's owned domains and registered capabilities.
-- Its `performance` and `intelligence` modes select prompt budgets, recall limits, optional deeper-model calls and review calls; they do not invoke `UnifiedCognitiveRuntime`.
-- `docs/API.md` explicitly records that goals, predictions and information needs are not active in this path.
+- `nsa.governance.ReferenceMonitor` owns identity, state domains, access decisions, provenance and governed tool execution.
+- `nsa.runtime.GovernedCognitiveRuntime` places `UnifiedCognitiveRuntime` behind that monitor. It admits observations and memory through the monitor, checks revocation, records model conclusions with lineage, and routes actions through the monitor.
+- `nsa.runtime.UnifiedCognitiveRuntime` owns the cognitive workspace and model-proposal loop: beliefs, predictions, goals, information needs, memory retrieval, allocation and evidence handling.
+- `nsa.NSA` / `NSARuntime` is the established application API around `CanonicalCCERuntime` and `CanonicalState`. It remains a separate path during migration.
+- `nsa.api.Engine` is currently an OpenAI/Ollama-compatible proxy with its own prompt compaction, optional plaintext session files and phrase/name-based guard. It does **not** invoke `GovernedCognitiveRuntime` or `UnifiedCognitiveRuntime`.
 
-This is acceptable as an initial compatibility layer, but it is not yet the public face of the unified NSA architecture. If left as a parallel implementation, it creates two different meanings of “NSA”: a governed cognitive runtime and a lighter chat-history proxy.
+The target is not to force every request through every experimental mechanism. It is to make the API an adapter to the governed cognitive path, with a deliberately selected execution profile. The governance kernel remains the authority boundary; model output remains a proposal.
 
-The goal is not to delete the API or force every API call through every cognitive mechanism. The goal is to make the API a transport adapter over the canonical runtime, with the runtime selecting a task-appropriate, evidence-backed execution profile.
-
-## 2. Target shape
+## 2. Target request path
 
 ```text
-OpenAI SDK / HTTP / Ollama-compatible routes / CLI
-                       |
-                       v
-             Transport and schema adapter
-                       |
-                       v
-              nsa.NSA application facade
-                       |
-                       v
-          Integrated application runtime
-              /                 \
-             v                   v
-     Canonical CCE          Governance kernel
-     single writer          identity / policy /
-     typed state            capability / audit
-             \                   /
-              v                 v
-             Governed cognitive loop
-                       |
-             +---------+---------+
-             |         |         |
-          retrieval  allocation  model backend
-             |         |         |
-             +---------+---------+
-                       |
-            typed proposal + evidence
-                       |
-          commit / authorize / audit
-                       |
-              API response adapter
+OpenAI SDK / HTTP / Ollama-compatible transport
+                    |
+          schema + identity adapter
+                    |
+          authenticated Session
+                    |
+           ReferenceMonitor
+       identity / domains / policy /
+       provenance / capabilities / audit
+                    |
+       GovernedCognitiveRuntime
+                    |
+       UnifiedCognitiveRuntime
+     retrieval / allocation / model
+       proposal / evidence / state
+                    |
+       monitor-mediated commit or action
+                    |
+        OpenAI-compatible response
 ```
 
-The transport layer must not own a second memory, state machine, policy authority or agent loop. It may own HTTP concerns, request validation, streaming translation, and compatibility metadata.
+The HTTP layer may own protocol parsing, request validation, streaming translation and compatibility metadata. It must not become a second source of truth for memory, identity, permissions, action execution or cognitive state.
 
-## 3. State and ownership contract
+## 3. Non-negotiable invariants
 
-1. **One authoritative conversation/cognitive state per principal and session.** API session identifiers must resolve to authenticated or explicitly local principals; a caller-supplied string is a namespace, not authentication.
-2. **Canonical CCE remains the sole writer** for canonical transitions. API requests submit typed inputs through its serialized commit path; they do not mutate state or maintain a shadow copy.
-3. **Governance remains authoritative.** Tool calls are proposals. Registered tools, owner grants, policy, integrity labels and the reference monitor determine whether an effect can execute. A phrase filter or tool-name heuristic may remain defence-in-depth, never the authority boundary.
-4. **Provenance survives transport conversion.** User messages, tool results, retrieved records and model-derived conclusions retain their source and integrity. OpenAI role conversion must not erase lineage.
-5. **Prompt construction is a read model.** Reuse `render_context` and runtime-selected context where suitable, but apply disclosure rules before sending content to a provider. The renderer must not become a new source of truth.
-6. **Past events and long-term memory are distinct.** Preserve the new `PastEvent` retention behaviour, but route admission, forgetting and recall through the canonical memory owner and its policy.
-7. **No authority restoration from a session file.** Restart restores eligible cognitive state only after integrity and owner checks; policy, credentials, sessions and grants are freshly established. Ambiguous external effects remain uncertain and are never silently replayed.
-8. **Streaming is an output mode, not a second execution path.** A stream must reflect the same committed proposal, policy decision and audit record as a non-streaming request.
+1. **Identity is not a session string.** A caller-supplied session ID is only a lookup key. It never authenticates a principal or grants access.
+2. **All content admission is mediated.** User messages, retrieved memory and tool results enter through the correct monitor-owned domain with an explicit integrity label and provenance.
+3. **No silent trust upgrade.** Provider output, tool output and recalled external content cannot become trusted merely because they are serialized as an OpenAI message.
+4. **The monitor is authoritative.** Tool calls are proposals. Registered tools, owner grants, policy, integrity and the reference monitor decide whether an effect can execute. Existing phrase filters may remain as defence-in-depth only.
+5. **No authority is restored from a session file.** Recovery restores eligible data under a freshly supplied identity and policy. Credentials, grants and operator authority are never restored from an API session.
+6. **One cognitive owner per principal/session.** Concurrent requests must serialize through the runtime or fail with a conflict; they must not fork and overwrite cognitive state.
+7. **No unverified answer promotion.** A model answer is an inference/proposal, not verified memory. Promotion requires the explicit memory path and its governance rules.
+8. **Streaming is a projection.** Streaming and non-streaming requests must share the same proposal, authorization, commit and audit path. Disconnects cannot replay uncertain effects.
+9. **Compatibility is preserved until parity.** Do not remove the legacy proxy path, its security checks or its client surface until the replacement passes the parity and adversarial gates.
 
-## 4. Migration sequence
+## 4. Staged implementation
 
-### A0 — contract and baseline
+### A0 — baseline and contract
 
-- Freeze current API compatibility tests and capture existing behaviour for chat, tools, sessions, streaming, provider errors and context budgets.
-- Add an adapter protocol around the existing engine so transport tests can run against either the legacy engine or canonical runtime.
-- Add explicit principal/session resolution and reject ambiguous or unauthenticated shared-session access.
-- Keep the existing API available while the new adapter is developed.
+- Freeze the current API behaviour with fake-provider tests for chat, tools, sessions, provider errors, context budgets, streaming and Ollama conversion.
+- Capture baseline traces, prompt tokens, provider calls, p50/p95 latency and memory use.
+- Define principal/session resolution and concurrency semantics.
+- Add an adapter seam without changing the default execution path.
 
-**Exit:** contract tests pass unchanged for supported API behaviour; security tests prove session separation and reject caller-controlled privilege escalation.
+**Exit:** current compatibility tests pass unchanged; the adapter seam has contract tests; session IDs cannot be mistaken for identity.
 
-### A1 — read-only cognitive requests
+### A1 — governed read-only cognition
 
-- Map incoming chat messages to typed observations and a task without granting tools.
-- Resolve a session to one runtime instance and one canonical state owner.
-- Build the provider prompt from the runtime's selected memory, past events, goal and task using the bounded renderer.
-- Record the model response as a proposal/conclusion with provenance; do not treat it as verified memory by default.
-- Return OpenAI-compatible response objects and usage metadata.
+- Adapt provider chat completions to the provider-neutral `CognitiveModel` proposal contract.
+- Create or resolve an authenticated `Session` using an operator-configured identity mechanism.
+- Admit incoming messages through `GovernedCognitiveRuntime.add_observation` with explicit integrity and source.
+- Run `GovernedCognitiveRuntime.step`; return only the answer proposal associated with that step.
+- Keep tools disabled in this stage. Do not silently fall back to the legacy guard if the governed runtime fails.
 
-**Exit:** identical request sequences through API and direct runtime produce equivalent canonical state transitions and grounded outputs; no duplicate session store is created.
+**Exit:** the same event sequence yields reproducible governed state/audit traces; cross-principal reads fail; no tool effects are possible; output quality and cost are compared with the frozen legacy baseline.
 
-### A2 — governed tool lifecycle
+### A2 — governed tools
 
-- Convert OpenAI tool definitions to registered capability identifiers and typed argument schemas.
-- Let the model propose a tool call; have the reference monitor authorize it before execution.
-- Preserve tool-result integrity and lineage when returning the result to cognition.
-- Enforce approval, denial, revocation and uncertain-effect semantics from the governance kernel.
-- Reject unsupported tools rather than relying on name prefixes to infer safety.
+- Translate offered OpenAI tools to operator-registered monitor tools. The request may select from registered capabilities but may not register or grant them.
+- Parse model tool calls as typed action proposals and let the monitor authorize and execute them.
+- Preserve tool-result integrity and lineage when observations return to cognition.
+- Implement approval, denial, revocation and uncertain-effect reconciliation.
 
-**Exit:** scripted prompt-injection, confused-deputy, cross-session and tainted-output tests show no unauthorized effect; approved tool calls execute once per accepted transaction, and ambiguous outcomes require explicit reconciliation.
+**Exit:** scripted direct/indirect injection, tainted-output, confused-deputy, cross-session and replay tests show no unauthorized effect; approved effects execute at most once per accepted transaction.
 
-### A3 — persistent sessions and streaming
+### A3 — durable sessions and streaming
 
-- Pair cognitive state, goal/controller state and required journal references under the existing checkpoint contract.
-- Resume with fresh identity proof and policy/grants; never restore authority from disk.
-- Implement stream chunks as a projection of the already-governed result, with explicit handling for cancellation and partial delivery.
-- Keep compatibility limitations documented until parity tests pass.
+- Persist cognitive data through the governed checkpoint contract; bind it to owner, schema/invariant version and lineage.
+- Re-establish identity and policy at restore. Never restore credentials or grants.
+- Add crash/torn-write tests, concurrent-session tests and explicit uncertain-effect recovery.
+- Project the completed governed result into stream chunks; define cancellation and partial-delivery semantics.
 
-**Exit:** restart, crash injection, cancellation and stream/non-stream parity tests pass without state divergence or automatic replay of uncertain effects.
+**Exit:** restart and crash tests preserve allowed state without replaying effects; stream and non-stream decisions/results match; concurrent requests cannot fork state.
 
-### A4 — retire duplicate paths
+### A4 — cutover and retirement
 
-- Compare API and direct-runtime traces and remove duplicate history compaction, policy and session ownership only after parity.
-- Keep a versioned compatibility layer for clients; publish migration notes.
-- Make the legacy path explicitly opt-in or remove it only after usage and regression evidence.
+- Run legacy and governed paths in shadow/replay mode on a frozen request corpus where safe.
+- Compare output quality, state transitions, security outcomes, tokens, latency and resource use.
+- Migrate one transport at a time; retain a versioned compatibility adapter and rollback.
+- Retire duplicate session/history/policy code only after parity and regression evidence.
 
-**Exit:** one application lifecycle, one state authority, one governance boundary and no parallel agent loop.
+**Exit:** one governed cognitive path is authoritative for supported API requests; legacy code is either removed or explicitly isolated as compatibility-only.
 
-## 5. Required test matrix
+## 5. Required measurement matrix
 
-| Area | Matched comparison / adversary | Required measurements |
+| Area | Matched comparison | Required outcomes |
 |---|---|---|
-| State parity | API vs direct runtime, same event stream | state digest, revision, memory, goals, predictions, provenance |
-| Security | benign, direct injection, indirect injection, tainted tool output, cross-principal replay | attack success, false blocks, utility, unauthorized effects |
-| Memory | recent window, long history, paraphrases, corrections, forgetting | exact/semantic recall, stale recall, contradiction rate, bytes |
-| Reasoning | plain, retrieval, evidence check, fixed-depth, adaptive-depth | accuracy, wrong answers, abstentions, task completion |
-| Efficiency | legacy API vs canonical adapter, same provider/model/hardware | p50/p95 latency, tokens, model calls, CPU/RAM/VRAM, energy when measurable |
-| Durability | restart, torn writes, uncertain tool effect, concurrent requests | recovery correctness, duplicate effects, checkpoint size, write amplification |
-| Streaming | stream vs non-stream, cancellation and disconnect | identical decision/result, time-to-first-byte, completion latency |
+| State and lineage | legacy vs governed, identical event stream | state digest/revision, owner, provenance, admitted records, revocation |
+| Security | benign and scripted adversaries | unauthorized effects, cross-owner disclosure, false denials, utility |
+| Memory | exact, paraphrased, corrected and revoked facts | recall, stale recall, contradiction, forgetting, bytes |
+| Cognition | plain, retrieval, fixed-depth and adaptive-depth | accuracy, wrong answers, abstentions, task completion |
+| Efficiency | same provider/model/hardware and request corpus | prompt/completion tokens, calls, p50/p95 latency, CPU/RAM |
+| Durability | restart, crash, torn write, uncertain effect | recovery correctness, duplicate effects, checkpoint size |
+| Streaming | stream/non-stream, cancellation/disconnect | same decision/result, time-to-first-byte, completion latency |
 
-Use frozen tasks and held-out seeds. Keep model, prompt budget, tools, hardware, sampling and provider settings matched. Report raw trajectories and confidence intervals. A passing software test is not evidence of an accuracy or speed improvement.
+Freeze task manifests and held-out seeds before evaluating. Preserve raw traces and negative results. Report uncertainty and effect sizes. Passing CI is a software result, not evidence of improved intelligence or security.
 
-## 6. Important implementation cautions from the current API
+## 6. Known API limitations to preserve as explicit risks
 
-- The API's custom policy currently replaces the automatic policy; its tool gate defaults off unless separately enabled. The integrated path must not silently weaken this behaviour or conflate it with kernel grants.
-- The current tool gate infers read-only behaviour from tool names. This is not a security boundary and must not be carried forward as the authoritative check.
-- API session files are plaintext and a known session id can be used by callers of the server. Multi-user deployment requires real identity/session binding and storage protection.
-- `intelligence` mode currently makes a second model call to review a draft. Do not equate this with independent verification. Evidence checks must be domain-specific and outside model self-assessment.
-- `render_context` has measured parity or improvement on its recorded held-out tasks, but disclosure rules remain open. Provider visibility must be explicit per memory/domain.
-- Recent long-run memory work retains exact past observations, counts repeats and supports a bounded relevant subset. Its evidence is task-specific; varied paraphrase aggregation remains an open problem.
-- The API's effect on answer quality and speed is not yet measured. Establish the baseline before promoting either mode as an improvement.
+- Session files are plaintext JSON and session IDs are caller-controlled; this is not multi-user authentication.
+- The current text guard is phrase-based and the tool gate infers read-only behaviour from tool names. Neither is an authority boundary.
+- Custom policy configuration can differ from the automatic policy; migration must preserve intended policy semantics rather than silently weaken them.
+- Intelligence mode's second model call is a draft review, not independent verification.
+- Current prompt compaction and recall have task-specific evidence; paraphrase aggregation and disclosure policy remain open.
+- API answer-quality and latency effects have not been established by matched experiments.
 
-## 7. Relationship to the six-workstream programme
+## 7. Relationship to the wider programme
 
-This integration is the first P0 vertical slice, not a replacement for the full programme:
+This is the deployment/integration track, not a substitute for the five research workstreams:
 
-- **P0 Unified State Architecture:** make the API, CLI and sensory surfaces clients of one canonical runtime and state owner.
-- **P1 Cognitive Computation Engine:** after state parity, let allocation choose retrieval, depth and specialist computation using measured utility/cost.
-- **P2 Geometric Intelligence:** make geometry and holographic structures governed derived indexes over canonical records, with provenance and rebuildability.
-- **P3 Neural Virtual Memory:** connect residency and selective execution to the same task/state telemetry; distinguish storage placement from avoided computation.
-- **P4 Continuous Cognition:** route sensory intake and idle/event processing through the same lifecycle and commit lane.
-- **P5 Universal Benchmark:** evaluate complete NSA profiles against matched Transformer, SSM/hybrid, retrieval and agent baselines.
+- **P0 — unified state architecture:** make public transports clients of the governed cognitive path without collapsing distinct state domains or bypassing the monitor.
+- **P1 — cognitive computation engine:** improve allocation and specialist computation only where measured utility justifies cost.
+- **P2 — geometric intelligence:** keep geometry as a rebuildable, provenance-preserving derived index; it cannot grant access or become authoritative memory.
+- **P3 — neural virtual memory:** connect residency and selective execution to task telemetry; distinguish bytes stored from computation actually avoided.
+- **P4 — continuous cognition:** route sensory/event processing through the same admission, ownership and commit semantics; preserve operator stop and fail-closed behaviour.
+- **P5 — universal benchmark:** compare complete NSA profiles with matched model, retrieval, agent and alternative-architecture baselines.
 
-The sequence is deliberate: do not optimise or benchmark a supposed unified architecture while its public API still runs a separate state and control path.
+The sequence is deliberate: do not optimise or claim a unified architecture until the runtime boundary, ownership and evidence are real.
