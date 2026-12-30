@@ -29,7 +29,7 @@ class GovernedChatAdapter(Protocol):
 
     def complete(
         self, request: dict, *, session_id: str | None, mode: str,
-    ) -> dict | Iterator[dict]:
+    ) -> dict:
         """Execute one request through the governed runtime."""
         ...
 
