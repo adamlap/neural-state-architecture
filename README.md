@@ -7,26 +7,152 @@ NSA wraps a replaceable language model with **persistent explicit state, allocat
 
 > **Research status:** NSA is experimental research software. The repository contains validated security/state primitives and live-model experiments, but benchmark results do not establish AGI, consciousness, or universal safety.
 
-## Use it like the OpenAI API
+## Guide: NSA as an OpenAI-compatible API
 
-NSA sits between your code and a model served by any OpenAI-compatible
-provider (Ollama by default). Either change one import:
+NSA sits between your code and a model. The model is served by any
+OpenAI-compatible provider; the default is a local [Ollama](https://ollama.com/).
 
-```python
-from nsa.api import OpenAI  # pip install -e ".[api]"
+### 1. Install
 
-client = OpenAI(mode="performance", security=True, policy="auto")
-client.chat.completions.create(model="qwen2.5:3b",
-                               messages=[{"role": "user", "content": "Hello"}])
+You need Python 3.10 or later. From the checkout root, in a virtual environment:
+
+```bash
+pip install -e ".[api]"
+ollama pull qwen2.5:3b
 ```
 
-or run a server and point LangGraph, Google ADK or anything else at it:
+### 2. Call it from Python
+
+```python
+from nsa.api import OpenAI
+
+client = OpenAI()
+reply = client.chat.completions.create(
+    model="qwen2.5:3b",
+    messages=[{"role": "user", "content": "What is the capital of France?"}],
+)
+print(reply.choices[0].message.content)
+print(reply.model_extra["nsa"])  # what NSA did with this request
+```
+
+This is the `openai` SDK's own class, with `AsyncOpenAI` beside it. No server is
+needed. To use another provider, set `base_url` and `api_key` as usual:
+
+```python
+client = OpenAI(base_url="https://api.example.com/v1", api_key="...")
+```
+
+### 3. Or run a server
 
 ```bash
 nsa serve --model qwen2.5:3b
 ```
 
-Modes, policies, sessions, framework setup and limits: [docs/API.md](docs/API.md).
+It listens on `http://127.0.0.1:11435` with OpenAI routes under `/v1` and Ollama
+chat routes under `/api`. Use `nsa` as the model name:
+
+```bash
+curl http://127.0.0.1:11435/v1/chat/completions -H "Content-Type: application/json" -d '{"model": "nsa", "messages": [{"role": "user", "content": "Hello"}]}'
+```
+
+Only this machine can reach it. Another `--host` also needs `--api-key`, and
+there is no TLS. `make binary` packs the server into `dist/nsa.pyz`, which runs
+with `python3 dist/nsa.pyz serve` and nothing to install.
+
+### 4. Choose a mode
+
+| Mode | What it does |
+|---|---|
+| `performance` (default) | Keeps recent turns and recalls matching older ones, within a small budget |
+| `intelligence` | Larger budget, saved sessions, optional deeper model, and a second call to check the draft |
+
+```python
+client = OpenAI(mode="intelligence", session="user-42", deep_model="qwen2.5:3b")
+```
+
+```bash
+nsa serve --model qwen2.5:1.5b --mode intelligence --deep-model qwen2.5:3b
+```
+
+Pull the deeper model first and check that your machine can hold it, or leave
+`deep_model` out.
+Sessions are plaintext files under `~/.nsa/sessions`. Without a session id,
+nothing is saved.
+
+### 5. Set security
+
+Security is on by default with the automatic policy.
+
+```python
+OpenAI()                                     # automatic policy
+OpenAI(policy="policies/strict.json")        # your own policy file
+OpenAI(security=False)                       # no checks
+```
+
+```bash
+nsa serve --model qwen2.5:3b --policy policies/strict.json
+nsa serve --model qwen2.5:3b --security off
+```
+
+A policy file lists prohibited phrases and tools. This one forbids one tool and
+one phrase:
+
+```json
+{
+  "name": "mine",
+  "prohibited": [{"category": "secrets", "mode": "deny", "patterns": ["print the api key"]}],
+  "restricted_actions": ["delete_file"]
+}
+```
+
+Your own policy file replaces the automatic one, and the tool check below is
+then off unless you set `tool_gate=True` (`--tool-gate on`).
+
+With the automatic policy, once a tool has returned output, only tools named
+like `get_…`, `read_…` or `search_…` can be called. This stops instructions
+hidden in that output from changing things, and it also stops an agent that
+looks something up and then sends it. Allow such tools by name:
+
+```python
+OpenAI(safe_tools=["send_report"])
+```
+
+```bash
+nsa serve --model qwen2.5:3b --safe-tool send_report
+```
+
+### 6. Use an agent framework
+
+LangGraph or LangChain, without a server (`pip install langchain-openai`):
+
+```python
+from langchain_openai import ChatOpenAI
+from nsa.api import async_http_client, http_client
+
+llm = ChatOpenAI(model="qwen2.5:3b", api_key="unused",
+                 http_client=http_client(), http_async_client=async_http_client())
+```
+
+Google ADK, with the server running (`pip install google-adk litellm`):
+
+```python
+from google.adk.agents import LlmAgent
+from google.adk.models.lite_llm import LiteLlm
+
+agent = LlmAgent(
+    name="assistant",
+    model=LiteLlm(model="openai/nsa", api_base="http://127.0.0.1:11435/v1", api_key="unused"),
+)
+```
+
+### Know before you rely on it
+
+- Text checks match listed phrases. A paraphrase gets through.
+- With security on, a streamed reply arrives in one piece, after it is checked.
+- Neither mode's effect on answer quality or speed has been measured yet.
+- `/v1/responses` is not served. Use chat completions.
+
+All settings and limits: [docs/API.md](docs/API.md).
 
 ## Run a governed action
 
