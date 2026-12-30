@@ -42,6 +42,39 @@ The server listens on `127.0.0.1:11435`. It serves `/v1/chat/completions`,
 started it with. To listen on another address you must set `--api-key` (or
 `NSA_API_KEY`). The server has no TLS; put a proxy in front of it on a network.
 
+
+## Governed cognitive profile (experimental, in-process)
+
+A separate in-process profile now connects chat to
+`GovernedCognitiveRuntime` and `UnifiedCognitiveRuntime`. It is deliberately
+single-principal, read-only and memory-only; it does not change the default
+`nsa serve` path:
+
+```python
+from nsa.api import Engine, LocalGovernedChatAdapter, Settings
+
+settings = Settings(model="qwen2.5:3b")
+provider = Engine(settings)
+adapter = LocalGovernedChatAdapter(provider, principal="local-operator")
+api = Engine(settings, runtime_adapter=adapter)
+
+try:
+    reply = api.chat(
+        {"model": "nsa", "messages": [{"role": "user", "content": "Hello"}]},
+        session="conversation-1",
+    )
+finally:
+    adapter.close()
+```
+
+The operator fixes the principal. A session id is only an in-memory conversation
+lookup key, not an authentication credential; every session belongs to that one
+configured principal. Sessions are isolated from one another but are lost on
+process restart. Tools and external actions are disabled. The existing text
+content guard remains active before and after governed execution. This profile
+is not suitable for a multi-user server and is not yet wired into `nsa serve`.
+It is an integration milestone, not a replacement for the default proxy path.
+
 ## Frameworks
 
 LangGraph or LangChain, without a server:
