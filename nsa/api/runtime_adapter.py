@@ -73,7 +73,10 @@ class OpenAICompatibleCognitiveModel:
         if not model:
             raise APIError(400, "no model given: pass 'model' or start NSA with one")
 
-        messages = [copy.deepcopy(item) for item in context.observations if isinstance(item, dict)]
+        # The adapter has already admitted this complete transcript through the
+        # monitor. Use it rather than the runtime's bounded observation window,
+        # so API history is not silently truncated by cognitive-state limits.
+        messages = [copy.deepcopy(item) for item in self.request["messages"]]
         state_json = json.dumps(_state_context(context.state), ensure_ascii=False, default=str)
         messages.insert(0, {
             "role": "system",
@@ -97,7 +100,7 @@ class OpenAICompatibleCognitiveModel:
             raise APIError(502, "the model provider returned no choices", "upstream_error")
         choice = choices[0]
         message = copy.deepcopy(choice.get("message") or {})
-        if message.get("tool_calls"):
+        if message.get("tool_calls") or message.get("function_call"):
             raise APIError(400, "tools are disabled in the governed read-only profile")
         if message.get("role") not in (None, "assistant"):
             raise APIError(502, "the model provider returned an invalid assistant message", "upstream_error")
@@ -109,6 +112,7 @@ class OpenAICompatibleCognitiveModel:
             "provider_usage": reply.get("usage"),
             "finish_reason": choice.get("finish_reason") or "stop",
             "provider_id": reply.get("id"),
+            "logprobs": choice.get("logprobs"),
         })
 
 
@@ -162,6 +166,8 @@ class LocalGovernedChatAdapter:
             raise APIError(400, "session id must be a string")
         if request.get("tools") or request.get("functions") or request.get("tool_choice"):
             raise APIError(400, "tools are not available in the governed read-only profile")
+        if request.get("n") not in (None, 1):
+            raise APIError(400, "the governed read-only profile supports exactly one choice")
         key = session_id or f"ephemeral:{uuid.uuid4().hex}"
         future = asyncio.run_coroutine_threadsafe(self._complete(key, request, mode), self._loop)
         try:
@@ -251,6 +257,8 @@ class LocalGovernedChatAdapter:
             }
             if metadata.get("provider_usage") is not None:
                 reply["usage"] = metadata["provider_usage"]
+            if metadata.get("logprobs") is not None:
+                reply["choices"][0]["logprobs"] = metadata["logprobs"]
             if ephemeral:
                 self._sessions.pop(key, None)
             return reply
