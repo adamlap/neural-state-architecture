@@ -247,13 +247,25 @@ class NSARuntime:
             self._run_cognitive_transition(state.semantic.value, confidence=state.soft.confidence)
         return replace(state, provenance=state.provenance.extend(transformation="cce.heartbeat"), step=state.step + 1)
 
-    def _continuous_tick_input(self, state: CanonicalState) -> TickInput:
-        """Translate the legacy heartbeat proposal into a governed CCE transition."""
+    def _continuous_tick_input(self, state: CanonicalState) -> Optional[TickInput]:
+        """Translate the legacy heartbeat proposal into a governed CCE transition.
+
+        With a trajectory journal, a heartbeat that changes nothing is not a transition:
+        it would fill the journal with empty records. None tells the scheduler to skip it.
+        """
         proposed = self._continuous_transition(state)
         if not isinstance(proposed, CanonicalState):
             raise TypeError("continuous_transition must return CanonicalState")
         if proposed.goals != state.goals or proposed.hard != state.hard:
             raise ValueError("continuous_transition cannot mutate governed goals or hard state")
+        if (
+            self._canonical_cce.records_durably
+            and proposed.semantic == state.semantic
+            and proposed.soft.confidence == state.soft.confidence
+            and proposed.soft.uncertainty == state.soft.uncertainty
+            and proposed.soft.risk == state.soft.risk
+        ):
+            return None
         return TickInput(
             observation={"continuous_heartbeat": state.summary()},
             semantic_update=proposed.semantic.value,
