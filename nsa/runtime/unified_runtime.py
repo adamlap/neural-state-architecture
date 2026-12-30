@@ -29,6 +29,7 @@ from nsa.runtime.allocation import (
     AllocationInputs, CognitiveAllocator, DecisionRecord, Depth, StrategyPerformance,
 )
 from nsa.runtime.focus import CognitiveFocus, need_key
+from nsa.runtime.past_events import MAX_SHOWN, PastEvent, describe, relevant, remember
 from nsa.runtime.retrieval import MemoryRetriever, observation_text
 from nsa.runtime.seeking import InformationSeeker
 from nsa.runtime.state_contracts import (
@@ -155,6 +156,7 @@ class CognitiveRuntimeState:
     trends: tuple[Trend, ...] = ()
     pending_appraisals: tuple[tuple[int, Any], ...] = ()
     pending_retrieval: tuple[tuple[int, int], ...] = ()
+    past_events: tuple[PastEvent, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -209,6 +211,8 @@ class UnifiedCognitiveRuntime:
 
     * ``retriever`` shows the model only the memories relevant to the current task,
       goals, needs and new text observations, or all of them if none clearly match.
+      Observations beyond ``max_observations`` stay as ``state.past_events``, identical
+      ones once with a count, and the model is shown the few that match.
     * ``focus`` merges repeated goals and needs, and shows the few that matter most.
     * ``appraiser`` is the model's own ``judge`` method, if it has one (below).
 
@@ -248,6 +252,7 @@ class UnifiedCognitiveRuntime:
         max_information_needs: int = 128,
         max_goals: int = 128,
         max_latent_values: int = 1_048_576,
+        max_past_events: int = 2048,
         clock=time.time,
         allocator: CognitiveAllocator | None = None,
         deep_model: CognitiveModel | None = None,
@@ -268,6 +273,9 @@ class UnifiedCognitiveRuntime:
         if type(max_latent_values) is not int or max_latent_values < 1:
             raise ValueError("max_latent_values must be a positive integer")
         self._max_latent_values = max_latent_values
+        if type(max_past_events) is not int or max_past_events < 0:
+            raise ValueError("max_past_events must be a non-negative integer")
+        self._max_past_events = max_past_events
         self._forgets = 0  # lets a step notice that content was withdrawn meanwhile
         if any(not isinstance(value, int) or value < 1 for value in limits):
             raise ValueError("runtime retention limits must be positive integers")
@@ -285,6 +293,10 @@ class UnifiedCognitiveRuntime:
         self._timer = timer
         self.focus = CognitiveFocus() if focus is _DEFAULT else focus
         self.retriever = MemoryRetriever(fallback=True) if retriever is _DEFAULT else retriever
+        # Past events have their own places, so that they never crowd out memory.
+        self._event_search = replace(
+            self.retriever, max_records=MAX_SHOWN, fallback=False, max_content_tokens=None, count_tokens=None,
+        ) if type(self.retriever) is MemoryRetriever and max_past_events else None
         self.seeker = seeker
         self.anticipator = anticipator
         self.evidence = evidence
@@ -338,6 +350,7 @@ class UnifiedCognitiveRuntime:
                               if index >= offset)
             self._state = self._replace(
                 current, observations=observations, pending_appraisals=pending,
+                past_events=self._keep(current, current.observations[:offset]),
                 pending_retrieval=positions + ((current.revision + 1, len(observations) - 1),),
             )
 
@@ -379,7 +392,7 @@ class UnifiedCognitiveRuntime:
             judgements = await self._judge(waiting + incoming)
             model = self.model
             retriever = self.retriever
-            visible = copy.deepcopy(replace(before, memory=(), anticipation_state=AnticipationState()))
+            visible = copy.deepcopy(replace(before, memory=(), past_events=(), anticipation_state=AnticipationState()))
             if retriever is None:
                 visible = replace(visible, memory=before.memory)
             if self.appraiser is not None:
@@ -413,6 +426,9 @@ class UnifiedCognitiveRuntime:
                 )
                 visible = replace(visible, memory=records)
                 retrieved_ids = tuple(record.record_id for record in records)
+                if self._event_search is not None and before.past_events:
+                    shown = await asyncio.to_thread(relevant, before.past_events, self._event_search, query)
+                    visible = replace(visible, past_events=self._within_budget(shown, records))
                 metadata["retrieved_memory_ids"] = retrieved_ids
             def make_context(extra: Mapping[str, Any]) -> CognitiveContext:
                 return CognitiveContext(
@@ -724,6 +740,9 @@ class UnifiedCognitiveRuntime:
                     (revision, index - dropped) for revision, index in current.pending_retrieval
                     if revision > before.revision and index >= dropped
                 ))
+                next_state = replace(
+                    next_state, past_events=self._keep(current, (current.observations + incoming)[:dropped]),
+                )
                 self._state = next_state
                 step_result = CognitiveRuntimeStep(
                     revision_before=current.revision,
@@ -942,12 +961,14 @@ class UnifiedCognitiveRuntime:
             self._forgets += clear_derived_anticipation
             retained = {index: item for index, item in enumerate(current.observations) if item not in observations}
             positions = {old: new for new, old in enumerate(retained)}
+            texts = {describe(item) for item in observations}
             self._state = self._replace(
                 current,
                 memory=tuple(r for r in current.memory if r.record_id not in gone),
                 beliefs=tuple(b for b in current.beliefs if b not in beliefs),
                 predictions=tuple(p for p in current.predictions if p not in predictions),
                 observations=tuple(retained.values()),
+                past_events=tuple(event for event in current.past_events if event.text not in texts),
                 pending_retrieval=tuple(
                     (revision, positions[index]) for revision, index in current.pending_retrieval if index in positions
                 ),
@@ -963,6 +984,24 @@ class UnifiedCognitiveRuntime:
                 ),
             )
             return self.state
+
+    def _keep(self, current: CognitiveRuntimeState, leaving: tuple[Any, ...]) -> tuple[PastEvent, ...]:
+        if self._event_search is None:
+            return current.past_events
+        return remember(current.past_events, leaving, self._max_past_events)
+
+    def _within_budget(self, events: tuple[PastEvent, ...], records: Sequence[MemoryRecord]) -> tuple[PastEvent, ...]:
+        """What fits in the retriever's token limit after the memories."""
+        limit, count = self.retriever.max_content_tokens, self.retriever.count_tokens
+        if limit is None or count is None:
+            return events
+        limit -= sum(count(record.content) for record in records)
+        kept = []
+        for event in events:
+            if (cost := count(event.text)) <= limit:
+                kept.append(event)
+                limit -= cost
+        return tuple(kept)
 
     async def _judge(self, observations: tuple[Any, ...]) -> tuple[Mapping[str, float], ...]:
         if self.appraiser is None or not observations:

@@ -1,6 +1,7 @@
 import pytest
 
 from nsa.cognition.model import CognitiveContext, CognitiveProposal
+from nsa.runtime.past_events import PastEvent
 from nsa.runtime.prompt_context import REJECTED, render_context
 from nsa.runtime.state_contracts import MemoryKind, MemoryRecord, MemoryValidation
 from nsa.runtime.unified_runtime import CognitiveRuntimeState, UnifiedCognitiveRuntime
@@ -20,10 +21,10 @@ def context(memory=(), observations=(), **options):
 
 
 def test_public_instructions_are_the_ones_measured():
-    from experiments.cognitive_allocation.shared_context import CHECK
+    from experiments.cognitive_allocation.shared_context import ONE_LINE
     from nsa import COPIED_ANSWER
 
-    assert COPIED_ANSWER == CHECK
+    assert COPIED_ANSWER == ONE_LINE
 
 
 def test_empty_parts_are_left_out():
@@ -39,9 +40,38 @@ def test_shows_each_part_once_with_the_task_last():
     ), "One number.")
     assert text == (
         "Notes:\n- billing uses 4000\n\n"
-        "Observed so far, oldest first:\n- billing: up\n- seen\n\n"
+        "Observed so far, oldest first:\n- billing: up\n- seen (2 times)\n\n"
         f"Current goal: find the port\n{REJECTED}\nQuestion: Which port?\nOne number."
     )
+
+
+def test_past_events_keep_their_order_and_count():
+    past = (PastEvent("closed", 9, 9), PastEvent("tripped", 2, 5, 2), PastEvent("opened", 1, 1),
+            PastEvent("rang", 3, 4, 2))
+    text = render_context(CognitiveContext(CognitiveRuntimeState(past_events=past), ["rang"], task="Which?"))
+    assert text == (
+        "Some earlier events, oldest first:\n- opened\n- tripped (2 times)\n- closed\n\n"
+        "Observed so far, oldest first:\n- rang (3 times)\n\nQuestion: Which?"
+    )
+
+
+def test_a_reading_is_shown_as_its_newest_value():
+    past = PastEvent("Fan 2 set to 30.", 0, 1, 2)
+    text = render_context(CognitiveContext(
+        CognitiveRuntimeState(past_events=(past,)),
+        ["Fan 2 set to 4.5.", "Fan 3 set to 50.", "Fan 2 set to 8.", "7 of 9 done", "8 of 10 done"], task="Go",
+    ))
+    # Lines that differ in two numbers are not one reading.
+    assert text == (
+        "Some earlier events, oldest first:\n- Fan 2 set to 30. (2 times)\n\n"
+        "Observed so far, oldest first:\n- Fan 2 set to 4.5.\n- Fan 3 set to 50.\n- Fan 2 set to 8.\n"
+        "- 7 of 9 done\n- 8 of 10 done\n\nTask: Go"
+    )
+    text = render_context(CognitiveContext(
+        CognitiveRuntimeState(past_events=(past,)), ["Fan 2 set to 4.5.", "Fan 2 set to 8."], task="Go",
+    ))
+    assert text == ("Observed so far, oldest first:\n"
+                    "- Fan 2 set to 8. (before that, oldest first: 30 (2 times), 4.5)\n\nTask: Go")
 
 
 def test_observed_text_cannot_pose_as_a_section():

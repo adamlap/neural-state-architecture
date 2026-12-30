@@ -81,11 +81,11 @@ def read_answer(said: str) -> str:
 
 
 def ask(base_url: str, model: str, prompt: str, *, temperature: float = 0.0, seed: int = 0,
-        reply_format: dict = REPLY, num_predict: int = 40) -> dict:
+        reply_format: dict = REPLY, num_predict: int = 40, num_ctx: int = 1024) -> dict:
     body = {
         "model": model, "stream": False, "logprobs": True, "format": reply_format, "keep_alive": "10m",
         "messages": [{"role": "user", "content": prompt}],
-        "options": {"temperature": temperature, "seed": seed, "num_ctx": 1024, "num_predict": num_predict},
+        "options": {"temperature": temperature, "seed": seed, "num_ctx": num_ctx, "num_predict": num_predict},
     }
     request = urllib.request.Request(
         base_url + "/api/chat", json.dumps(body).encode(), {"Content-Type": "application/json"},

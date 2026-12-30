@@ -55,6 +55,8 @@ STRICT = QUOTE.replace("Then answer ", "A note about another subject or another 
 CHECK = (QUOTE.replace("Then answer ", "Say whether it really gives what the question asks for. Then answer ")
          .replace("if no note is about that", "if it does not")
          .replace('"answer": "<number', '"gives_answer": <true or false>, "answer": "<number'))
+# "The note" can be read as a whole section when the prompt also lists events.
+ONE_LINE = CHECK.replace("copy the note that", "copy the one line above that").replace("<copied note, or none>", "<that one line, or none>")
 CHECK_FORMAT = {**QUOTE_FORMAT, "required": ["note", "gives_answer", *REPLY_FORMAT["required"]],
                 "properties": {"note": {"type": "string"}, "gives_answer": {"type": "boolean"},
                                **REPLY_FORMAT["properties"]}}
@@ -72,6 +74,7 @@ ARMS = {
     "shared_quote": lambda context: render_context(context, QUOTE),
     "shared_strict": lambda context: render_context(context, STRICT),
     "shared_check": lambda context: render_context(context, CHECK),
+    "shared_line": lambda context: render_context(context, ONE_LINE),
 }
 
 

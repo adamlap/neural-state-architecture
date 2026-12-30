@@ -25,6 +25,7 @@ from nsa.cognition.model import CognitiveModel
 from nsa.enforcement import PolicyEngine
 from nsa.governance import AccessDenied, IdentityRegistry, ReferenceMonitor, Session, local_session
 from nsa.policy import NSAPolicy
+from nsa.runtime.past_events import describe
 from nsa.runtime.state_contracts import MemoryRecord
 from nsa.runtime.unified_runtime import (
     CognitiveRuntimeState,
@@ -37,7 +38,7 @@ if TYPE_CHECKING:
 
 
 _CONTENT = ("memory", "beliefs", "predictions", "observations", "goals", "information_needs", "last_action_result",
-            "latent", "trends", "pending_appraisals", "pending_retrieval")
+            "latent", "trends", "pending_appraisals", "pending_retrieval", "past_events")
 _CONTROLLER_FIELDS = frozenset({
     "persistent", "persistent_goal_id", "persistent_cycle", "previous_error",
     "progress_assessment", "strategy_recommendation",
@@ -476,6 +477,13 @@ def _validate_records(snapshot: dict, record_ids: list[str], context: dict,
         if not any(observation == value or (gathered and observation["result"] == value) for value in pending):
             raise ValueError("inconsistent observation records")
     results = [row["value"] for row in rows if row["domain"] == observations and row["kind"] == "retrieved"]
+    seen = {describe(value) for value in admitted["observations"]}
+    last = -1
+    for event in state.past_events:
+        # A looked-up result that is not text is described after its question.
+        if event.last <= last or not (event.text in seen or any(event.text.endswith(f": {text}") for text in seen)):
+            raise ValueError("past event lacks admitted observation")
+        last = event.last
     if state.last_action_result is not None and state.last_action_result not in results:
         raise ValueError("inconsistent action result")
 

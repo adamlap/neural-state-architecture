@@ -25,6 +25,7 @@ from nsa.runtime.persistent_cognition import (
 )
 from nsa.cognition.latent_state import LatentSlot, LatentState
 from nsa.cognition.trends import Trend
+from nsa.runtime.past_events import PastEvent
 from nsa.runtime.state_contracts import (
     MemoryKind,
     MemoryRecord,
@@ -41,7 +42,7 @@ from nsa.runtime.unified_runtime import (
 
 _RECORDS = (
     PersistentGoal, PersistentGoalCheckpoint, CognitiveRuntimeState, RuntimeSelfModel,
-    LatentState, LatentSlot, Trend, PredictionCalibration, Prediction, PredictionOutcome, PredictionRecord, WorkspaceSnapshot,
+    LatentState, LatentSlot, Trend, PastEvent, PredictionCalibration, Prediction, PredictionOutcome, PredictionRecord, WorkspaceSnapshot,
     MemoryRecord, DecisionRecord, StrategyPerformance, AnticipationState, AnticipationAssessment,
     InformationNeedProposal, progress.ProgressSignal, progress.ProgressAssessment,
     progress.ProgressMonitorSnapshot, strategy.StrategyExperience, strategy.StrategyScore,
@@ -108,6 +109,7 @@ def _decode(value: Any) -> Any:
     cls = _TYPES.get(tag)
     if cls is CognitiveRuntimeState and type(data) is dict:
         data = {"pending_appraisals": {"type": "tuple", "data": []}, **data}
+        data = {"past_events": {"type": "tuple", "data": []}, **data}
         data = {"pending_retrieval": {"type": "tuple", "data": []}, **data}
         data = {"latent": None, "trends": {"type": "tuple", "data": []}, **data}  # absent from older checkpoints
     if cls in _ENUMS and type(data) is str:
