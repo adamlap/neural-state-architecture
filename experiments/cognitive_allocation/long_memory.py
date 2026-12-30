@@ -8,7 +8,7 @@ One stream of 300 events per seed, then questions about it:
 * varied: the same, but each time logged with other details.
 * never: something that did not happen.
 
-Seeds below 100 are for development (a house); the others are about a harbour.
+Seeds below 100 are about a house, below 200 about a harbour, others about a theatre.
 
 Set before the held-out run (seeds 101 to 104, ``--copy``, all arms):
 
@@ -18,6 +18,17 @@ Set before the held-out run (seeds 101 to 104, ``--copy``, all arms):
   and on "never".
 * "everything" is the simple rival. Losing to it is reported, not hidden.
 * "varied" is expected to fail: nothing here joins events worded differently.
+
+Set before the second held-out run (seeds 201 to 204, a theatre, ``--copy --arms short``,
+``--how once`` and ``--how check``; the first answer of "check" is a third version, one
+call with the closest lines repeated):
+
+* ``ask_from_line`` is recommended if it gets more right than one call (McNemar p < 0.05)
+  with at most 5% of the "never" questions fewer.
+* If it does not beat its own first answer the same way, the second call is not shown to
+  be worth its time, and that is reported.
+* For notes alone (``shared_context`` seeds 116 and 117, shared_check and checked) it is
+  recommended only if it gets at least as many right, with and without an answer there.
 
     uv run --no-sync python -m experiments.cognitive_allocation.long_memory --seeds 1 --out results/<name>.json
 """
@@ -35,6 +46,7 @@ from experiments.cognitive_allocation.effort_signals import ask
 from experiments.cognitive_allocation.handbook import NOT_STATED
 from experiments.cognitive_allocation.shared_context import CHECK_FORMAT, ONE_LINE
 from nsa.cognition.model import CognitiveProposal
+from nsa.runtime.line_check import ask_from_line
 from nsa.runtime.past_events import remember
 from nsa.runtime.prompt_context import render_context
 from nsa.runtime.unified_runtime import CognitiveRuntimeState, UnifiedCognitiveRuntime
@@ -51,6 +63,17 @@ WORLDS = {
         "left": "{p} left a {t} in the {r}.", "ask_left": "What did {p} leave in the {r}?",
         "more": ["at breakfast", "during the storm", "while {p} was out", "after midnight", "just before lunch", "as {p} came home", "again"],
         "filler": ["{p} walked through the {r}.", "The light in the {r} was switched on.", "{p} opened a window in the {r}."],
+    },
+    "theatre": {
+        "people": ["Rosa", "Stefan", "Tilda", "Ulrik", "Vera", "Wilma", "Yusuf", "Zoe"],
+        "places": ["balcony", "orchestra pit", "dressing room", "foyer", "workshop", "box office"],
+        "things": ["mask", "violin", "wig", "script", "cape", "sword", "crown", "fan"],
+        "devices": ["spotlight", "fog machine", "curtain motor", "mixer", "projector", "turntable"],
+        "set": "{d} dimmed or raised to {v} percent.", "ask_set": "At what percentage does the {d} run right now?",
+        "fault": "The {d} went dead.", "ask_fault": "On how many occasions was the {d} dead?",
+        "left": "In the {r}, {p} mislaid a {t}.", "ask_left": "Which item did {p} lose in the {r}?",
+        "more": ["during rehearsal", "in the second act", "while {p} was singing", "before the doors opened", "after the interval", "as {p} bowed", "yet again"],
+        "filler": ["{p} rehearsed in the {r}.", "Somebody cleaned the {r}.", "{p} waited in the {r}."],
     },
     "harbour": {
         "people": ["Ivar", "Johan", "Karin", "Lena", "Mats", "Nora", "Olof", "Petra"],
@@ -71,7 +94,7 @@ REPLY = (f'Answer with one number or one word, or "{NOT_STATED}" if nothing abov
 
 def build_stream(seed: int, length: int, questions: int) -> tuple[list[str], list[dict]]:
     rng = random.Random(seed)
-    world = WORLDS["house" if seed < 100 else "harbour"]
+    world = WORLDS["house" if seed < 100 else "harbour" if seed < 200 else "theatre"]
     events = [rng.choice(world["filler"]).format(p=rng.choice(world["people"]), r=rng.choice(world["places"]))
               for _ in range(length)]
     free = rng.sample(range(length), length)
@@ -127,9 +150,20 @@ ARMS = {
 class Model:
     def __init__(self, args) -> None:
         self.args, self.reply, self.prompt = args, {}, ""
+        self.first, self.lines, self.replies = None, (), []
+
+    def ask(self, prompt):
+        self.replies.append(ask(self.args.base_url, self.args.model, prompt, num_ctx=self.args.num_ctx,
+                                reply_format=CHECK_FORMAT, num_predict=250))
+        return self.replies[-1]["text"]
 
     async def propose(self, context):
         self.prompt = render_context(context, ONE_LINE if self.args.copy else REPLY)
+        if self.args.how == "check":
+            checked = await ask_from_line(context, lambda prompt: asyncio.to_thread(self.ask, prompt), ONE_LINE)
+            self.reply, self.first = self.replies[-1], self.replies[0]
+            self.lines = checked.lines
+            return CognitiveProposal()
         self.reply = {"answer": "", "text": ""} if self.args.search_only else await asyncio.to_thread(
             ask, self.args.base_url, self.args.model, self.prompt, num_ctx=self.args.num_ctx,
             **({"reply_format": CHECK_FORMAT, "num_predict": 250} if self.args.copy else {}))
@@ -146,6 +180,8 @@ async def main() -> None:
     parser.add_argument("--questions", type=int, default=5, help="of each kind")
     parser.add_argument("--arms", nargs="+", choices=list(ARMS), default=list(ARMS))
     parser.add_argument("--copy", action="store_true", help="have the model copy the line it answers from")
+    parser.add_argument("--how", choices=["once", "check"], default="once",
+                        help="with --copy: ask once, or use ask_from_line")
     parser.add_argument("--search-only", action="store_true", help="do not ask the model")
     parser.add_argument("--out", required=True)
     args = parser.parse_args()
@@ -164,6 +200,8 @@ async def main() -> None:
                 answer = model.reply["answer"]
                 rows.append({**case, "arm": arm, "answer": answer, "text": model.reply["text"], "prompt": model.prompt,
                              "right": bool(re.search(rf"\b{re.escape(case['expected'])}\b", answer)),
+                             "lines": list(model.lines), "first": model.first and model.first["answer"],
+                             "first_text": model.first and model.first["text"],
                              "seconds": time.perf_counter() - started})
             with open(args.out, "w") as handle:  # keep what is done if this is stopped
                 json.dump({"config": vars(args), "rows": rows}, handle, indent=1)

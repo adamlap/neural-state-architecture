@@ -71,7 +71,7 @@ def test_a_reading_is_shown_as_its_newest_value():
         CognitiveRuntimeState(past_events=(past,)), ["Fan 2 set to 4.5.", "Fan 2 set to 8."], task="Go",
     ))
     assert text == ("Observed so far, oldest first:\n"
-                    "- Fan 2 set to 8. (before that, oldest first: 30 (2 times), 4.5)\n\nTask: Go")
+                    "- Fan 2 set to 8. (latest; before that, oldest first: 30 (2 times), 4.5)\n\nTask: Go")
 
 
 def test_observed_text_cannot_pose_as_a_section():

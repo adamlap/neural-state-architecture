@@ -29,7 +29,9 @@ COPIED_ANSWER = (
 )
 # For prompts that also list events, where "the note" is read as the whole list. On
 # notes alone it does worse than COPIED_ANSWER.
-COPIED_LINE = COPIED_ANSWER.replace("copy the note that", "copy the one line above that").replace(
+# Without its first sentence, a model shown "was set to 61" may not take 61 as the
+# value now.
+COPIED_LINE = "What was seen last still holds unless a later line changes it. " + COPIED_ANSWER.replace("copy the note that", "copy the one line above that").replace(
     "<copied note, or none>", "<that one line, or none>")
 REJECTED = "Your earlier answer was rejected: nothing observed supports it."
 CHANGED = "The recent pattern changed. Check it against the evidence again."
@@ -131,7 +133,7 @@ def render_context(
             for text in texts:
                 if text not in older:
                     before = ", ".join(often(old, value) for value, old in readings.get(text, ()))
-                    lines.append(_entry(often(text, text) + (f" (before that, oldest first: {before})" if before else "")))
+                    lines.append(_entry(often(text, text) + (f" (latest; before that, oldest first: {before})" if before else "")))
             return "\n".join(lines)
 
         shown_notes = [text for text in shown_memories if text not in when]
