@@ -21,10 +21,10 @@ def context(memory=(), observations=(), **options):
 
 
 def test_public_instructions_are_the_ones_measured():
-    from experiments.cognitive_allocation.shared_context import ONE_LINE
-    from nsa import COPIED_ANSWER
+    from experiments.cognitive_allocation.shared_context import CHECK, ONE_LINE
+    from nsa import COPIED_ANSWER, COPIED_LINE
 
-    assert COPIED_ANSWER == ONE_LINE
+    assert (COPIED_ANSWER, COPIED_LINE) == (CHECK, ONE_LINE)
 
 
 def test_empty_parts_are_left_out():

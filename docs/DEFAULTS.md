@@ -126,6 +126,41 @@ it when answers are copied from notes. Qwen 3B, held-out cases, rules set before
   Copying without judging the note did so for 6. Saying "the notes may use other words"
   helped on one set and hurt on the next.
 
+## Remembering a long run
+
+Observations beyond `max_observations` (128) are kept as past events: their exact text,
+identical ones once with a count, up to `max_past_events` (2048; 0 turns it off). Each step
+shows the model at most 8 that share words with the task, goals or new observations. They
+are saved in checkpoints, and forgetting an observation removes them. No model writes them.
+
+300 events, then questions worded differently from the log. Qwen 3B with `COPIED_LINE`, 88
+held-out questions, rules set beforehand (`experiments/cognitive_allocation/long_memory.py`):
+
+| | Last 128 only (before) | 128 and past events (default) | 20 and past events | All 300 in the prompt |
+|---|---:|---:|---:|---:|
+| Happened once, long ago (20) | 0 | 17 | 18 | 13 |
+| Latest value of a setting (24) | 17 | 14 | 14 | 16 |
+| How often, same words (12) | 2 | 11 | 11 | 12 |
+| How often, other details each time (12) | 1 | 1 | 1 | 1 |
+| Never happened (20) | 20 | 19 | 20 | 18 |
+| **All (88)** | 40 | **62** | **64** | 60 |
+| Seconds per question | 5.3 | 14.7 | 7.7 | 6.0 |
+
+- Keeping past events helps (62 against 40, p < 0.001).
+- It is not shown to beat putting everything in the prompt while that still fits (p = 0.83
+  and 0.54). It keeps working when it does not.
+- **For question answering, `max_observations=20` is recommended:** as accurate and twice as
+  fast. It is not the default, because the evidence check accepts only observations still in
+  the window.
+- The latest value is not better, perhaps worse (p = 0.55). The right line was shown each
+  time; the model copied another one about the same device.
+- Events worded differently each time are not counted together.
+- Showing repeats with a count did not hurt fault finding: 61 of 80, against 59 before, on the
+  same cases.
+- `COPIED_LINE` is for prompts that list events. "The note" in `COPIED_ANSWER` was read as the
+  whole list. On notes alone keep `COPIED_ANSWER`: 47 of 60 held-out notes questions right,
+  against 40 with `COPIED_LINE` (p = 0.016).
+
 ## Off, and why
 
 | Part | Evidence | What would change it |

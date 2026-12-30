@@ -20,13 +20,17 @@ from nsa.runtime.state_contracts import MemoryRecord, MemoryValidation
 # Reply instructions for answers that are copied from notes, not worked out. The
 # model names its source and judges it before answering. See docs/DEFAULTS.md.
 COPIED_ANSWER = (
-    "First copy the one line above that is about what the question asks, even if it uses other words. "
+    "First copy the note that is about what the question asks, even if it uses other words. "
     "Say whether it really gives what the question asks for. Then answer from it with one number "
     'or one name, or "not stated" if it does not. '
     "Also give your confidence that the answer is right, from 0 to 100.\n"
-    'Reply with JSON only: {"note": "<that one line, or none>", "gives_answer": <true or false>, '
+    'Reply with JSON only: {"note": "<copied note, or none>", "gives_answer": <true or false>, '
     '"answer": "<number or name>", "confidence": <0 to 100>}'
 )
+# For prompts that also list events, where "the note" is read as the whole list. On
+# notes alone it does worse than COPIED_ANSWER.
+COPIED_LINE = COPIED_ANSWER.replace("copy the note that", "copy the one line above that").replace(
+    "<copied note, or none>", "<that one line, or none>")
 REJECTED = "Your earlier answer was rejected: nothing observed supports it."
 CHANGED = "The recent pattern changed. Check it against the evidence again."
 
@@ -160,4 +164,4 @@ def render_context(
     return text
 
 
-__all__ = ["COPIED_ANSWER", "render_context"]
+__all__ = ["COPIED_ANSWER", "COPIED_LINE", "render_context"]

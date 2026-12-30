@@ -381,8 +381,13 @@ items, not release commitments. Measure each change against the simpler path.
    median and p95 latency, resident memory, tokens and model calls by size.
 6. **Allocation (partial).** Default strategy rewards use pre-step context.
    Compare cost-aware routing with fixed and random policies on held-out tasks.
-7. **Reasoning.** Test evidence checks, contradiction handling and memory
-   consolidation across tasks. Report wrong answers separately from abstentions.
+7. **Reasoning (partial).** Observations that leave the recent window are kept
+   word for word, repeats with a count, and shown when they match (62 of 88
+   held-out questions about 300 events, against 40 before). Still open: events
+   worded differently are not counted together, and the model often misses the
+   latest value although it is shown. Try condensing only for the first.
+   Test contradiction handling and evidence checks across tasks. Report wrong
+   answers separately from abstentions.
 8. **Prediction.** Compare calibrated forecasts and simulated action outcomes
    with simple baselines before using them in live decisions.
 9. **Continuity.** Run bounded long-horizon restart and broadcast ablations.

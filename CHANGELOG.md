@@ -9,6 +9,12 @@ before 0.6.0 were not documented here; see git history.
 
 - `nsa.api.OpenAI` / `AsyncOpenAI`, `nsa serve` and `make binary`: security on or off, automatic or custom policy, performance or intelligence mode. See `docs/API.md`.
 
+### Remembering a long run
+
+- Observations that leave the recent window are kept word for word as `state.past_events`, identical ones once with a count, and the matching ones are shown to the model. On questions about 300 events, correct answers rose from 40 to 62 of 88 with Qwen 3B. `max_past_events=0` turns it off. Older checkpoints still open; versions before this one cannot open new ones.
+- `render_context` shows how often an observation was repeated, and readings that differ in one number as the newest value.
+- `COPIED_LINE`: like `COPIED_ANSWER`, for prompts that also list events.
+
 ### One prompt for NSA's state
 
 - `render_context(context, instructions, max_tokens=..., count_tokens=...)` writes the runtime's state as a prompt for any text model and holds the whole prompt under the limit.

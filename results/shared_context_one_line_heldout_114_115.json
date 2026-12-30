@@ -1,0 +1,1413 @@
+{
+ "commit": "a0f5d88",
+ "config": [
+  {
+   "base_url": "http://localhost:11434",
+   "model": "qwen2.5:3b",
+   "seeds": [
+    114
+   ],
+   "count": 30,
+   "arms": [
+    "shared_check",
+    "shared_line"
+   ],
+   "only": "notes"
+  },
+  {
+   "base_url": "http://localhost:11434",
+   "model": "qwen2.5:3b",
+   "seeds": [
+    115
+   ],
+   "count": 30,
+   "arms": [
+    "shared_check",
+    "shared_line"
+   ],
+   "only": "notes"
+  }
+ ],
+ "rows": [
+  {
+   "id": "notes-114-0",
+   "kind": "stated",
+   "question": "How quick is the Heron?",
+   "expected": "15",
+   "needed": "Top speed: the Heron reaches 15 knots in calm water.",
+   "answers": {
+    "shared_check": {
+     "answer": "15",
+     "text": "{\"note\": \"Top speed: the Heron reaches 15 knots in calm water.\", \"gives_answer\": true, \"answer\": \"15\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Top speed: the Heron reaches 15 knots in calm water.\n- The Heron carries 63 metres of anchor chain.\n- Fill the Heron with no more than 61 litres of diesel.\n\nQuestion: How quick is the Heron?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 14.043467518989928
+    },
+    "shared_line": {
+     "answer": "15",
+     "text": "{\n  \"note\": \"Top speed: the Heron reaches 15 knots in calm water.\",\n  \"gives_answer\": true,\n  \"answer\": \"15\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Top speed: the Heron reaches 15 knots in calm water.\n- The Heron carries 63 metres of anchor chain.\n- Fill the Heron with no more than 61 litres of diesel.\n\nQuestion: How quick is the Heron?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 4.944366668001749
+    }
+   }
+  },
+  {
+   "id": "notes-114-1",
+   "kind": "stated",
+   "question": "How deep can the Avocet moor, going by its ground tackle?",
+   "expected": "29",
+   "needed": "The Avocet carries 29 metres of anchor chain.",
+   "answers": {
+    "shared_check": {
+     "answer": "not stated",
+     "text": "{\"note\": \"A crew of 5 is required to sail the Avocet offshore. The Avocet carries 29 metres of anchor chain. Top speed: the Avocet reaches 48 knots in calm water.\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- The Avocet carries 29 metres of anchor chain.\n- A crew of 5 is required to sail the Avocet offshore.\n- Top speed: the Avocet reaches 48 knots in calm water.\n\nQuestion: How deep can the Avocet moor, going by its ground tackle?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 7.641802181955427
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\"note\": \"A crew of 5 is required to sail the Avocet offshore.\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- The Avocet carries 29 metres of anchor chain.\n- A crew of 5 is required to sail the Avocet offshore.\n- Top speed: the Avocet reaches 48 knots in calm water.\n\nQuestion: How deep can the Avocet moor, going by its ground tackle?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 4.566483568982221
+    }
+   }
+  },
+  {
+   "id": "notes-114-2",
+   "kind": "missing",
+   "question": "When is maintenance of the Dunlin motor due?",
+   "expected": "not stated",
+   "needed": null,
+   "answers": {
+    "shared_check": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"Notes:\\n- Fill the Dunlin with no more than 64 litres of diesel.\\n- Hiring the Dunlin costs 183 euros per hour.\\n- Top speed: the Dunlin reaches 29 knots in calm water.\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Fill the Dunlin with no more than 64 litres of diesel.\n- Hiring the Dunlin costs 183 euros per hour.\n- Top speed: the Dunlin reaches 29 knots in calm water.\n\nQuestion: When is maintenance of the Dunlin motor due?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 8.534502600959968
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"Hiring the Dunlin costs 183 euros per hour.\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Fill the Dunlin with no more than 64 litres of diesel.\n- Hiring the Dunlin costs 183 euros per hour.\n- Top speed: the Dunlin reaches 29 knots in calm water.\n\nQuestion: When is maintenance of the Dunlin motor due?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 5.832197071053088
+    }
+   }
+  },
+  {
+   "id": "notes-114-3",
+   "kind": "stated",
+   "question": "How deep can the Dunlin moor, going by its ground tackle?",
+   "expected": "49",
+   "needed": "The Dunlin carries 49 metres of anchor chain.",
+   "answers": {
+    "shared_check": {
+     "answer": "not stated",
+     "text": "{\"note\": \"The Dunlin carries 49 metres of anchor chain.\", \"gives_answer\": true, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- The Dunlin carries 49 metres of anchor chain.\n- Top speed: the Dunlin reaches 33 knots in calm water.\n- A crew of 16 is required to sail the Dunlin offshore.\n\nQuestion: How deep can the Dunlin moor, going by its ground tackle?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 5.432281702000182
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\"note\": \"A crew of 16 is required to sail the Dunlin offshore.\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- The Dunlin carries 49 metres of anchor chain.\n- Top speed: the Dunlin reaches 33 knots in calm water.\n- A crew of 16 is required to sail the Dunlin offshore.\n\nQuestion: How deep can the Dunlin moor, going by its ground tackle?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 4.472732676018495
+    }
+   }
+  },
+  {
+   "id": "notes-114-4",
+   "kind": "stated",
+   "question": "How many sailors must be aboard the Dunlin on open sea?",
+   "expected": "3",
+   "needed": "A crew of 3 is required to sail the Dunlin offshore.",
+   "answers": {
+    "shared_check": {
+     "answer": "3",
+     "text": "{\"note\": \"A crew of 3 is required to sail the Dunlin offshore.\", \"gives_answer\": true, \"answer\": \"3\", \"confidence\": 100}",
+     "prompt": "Notes:\n- A crew of 3 is required to sail the Dunlin offshore.\n- Below deck, the Dunlin sleeps 8 people.\n- The Dunlin carries 30 metres of anchor chain.\n\nQuestion: How many sailors must be aboard the Dunlin on open sea?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 5.551664318016265
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"How many sailors must be aboard the Dunlin on open sea?\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- A crew of 3 is required to sail the Dunlin offshore.\n- Below deck, the Dunlin sleeps 8 people.\n- The Dunlin carries 30 metres of anchor chain.\n\nQuestion: How many sailors must be aboard the Dunlin on open sea?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 4.7477665960323066
+    }
+   }
+  },
+  {
+   "id": "notes-114-5",
+   "kind": "missing",
+   "question": "How many guests can stay overnight on the Curlew?",
+   "expected": "not stated",
+   "needed": null,
+   "answers": {
+    "shared_check": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"A crew of 19 is required to sail the Curlew offshore. Fill the Curlew with no more than 64 litres of diesel. Have the Curlew engine serviced after every 203 running hours.\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- A crew of 19 is required to sail the Curlew offshore.\n- Fill the Curlew with no more than 64 litres of diesel.\n- Have the Curlew engine serviced after every 203 running hours.\n\nQuestion: How many guests can stay overnight on the Curlew?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 8.309456300979946
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"How many guests can stay overnight on the Curlew?\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- A crew of 19 is required to sail the Curlew offshore.\n- Fill the Curlew with no more than 64 litres of diesel.\n- Have the Curlew engine serviced after every 203 running hours.\n\nQuestion: How many guests can stay overnight on the Curlew?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 4.627108399989083
+    }
+   }
+  },
+  {
+   "id": "notes-114-6",
+   "kind": "stated",
+   "question": "What does the tank of the Plover hold?",
+   "expected": "94",
+   "needed": "Fill the Plover with no more than 94 litres of diesel.",
+   "answers": {
+    "shared_check": {
+     "answer": "not stated",
+     "text": "{\"note\": \"Notes:\\n- Fill the Plover with no more than 94 litres of diesel.\\n- The Plover carries 84 metres of anchor chain.\\n- Top speed: the Plover reaches 15 knots in calm water.\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Fill the Plover with no more than 94 litres of diesel.\n- The Plover carries 84 metres of anchor chain.\n- Top speed: the Plover reaches 15 knots in calm water.\n\nQuestion: What does the tank of the Plover hold?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 8.067621881957166
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"<that one line, or none>\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Fill the Plover with no more than 94 litres of diesel.\n- The Plover carries 84 metres of anchor chain.\n- Top speed: the Plover reaches 15 knots in calm water.\n\nQuestion: What does the tank of the Plover hold?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 4.476569975959137
+    }
+   }
+  },
+  {
+   "id": "notes-114-7",
+   "kind": "stated",
+   "question": "How deep can the Falcon moor, going by its ground tackle?",
+   "expected": "52",
+   "needed": "The Falcon carries 52 metres of anchor chain.",
+   "answers": {
+    "shared_check": {
+     "answer": "not stated",
+     "text": "{\"note\": \"The Falcon carries 52 metres of anchor chain. A crew of 6 is required to sail the Falcon offshore. Top speed: the Falcon reaches 45 knots in calm water.\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- The Falcon carries 52 metres of anchor chain.\n- Top speed: the Falcon reaches 45 knots in calm water.\n- A crew of 6 is required to sail the Falcon offshore.\n\nQuestion: How deep can the Falcon moor, going by its ground tackle?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 7.553991528984625
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\"note\": \"A crew of 6 is required to sail the Falcon offshore.\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- The Falcon carries 52 metres of anchor chain.\n- Top speed: the Falcon reaches 45 knots in calm water.\n- A crew of 6 is required to sail the Falcon offshore.\n\nQuestion: How deep can the Falcon moor, going by its ground tackle?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 5.173559479007963
+    }
+   }
+  },
+  {
+   "id": "notes-114-8",
+   "kind": "missing",
+   "question": "How quick is the Falcon?",
+   "expected": "not stated",
+   "needed": null,
+   "answers": {
+    "shared_check": {
+     "answer": "not stated",
+     "text": "{\"note\": \"The Falcon carries 21 metres of anchor chain. Hiring the Falcon costs 193 euros per hour. Fill the Falcon with no more than 35 litres of diesel.\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- The Falcon carries 21 metres of anchor chain.\n- Hiring the Falcon costs 193 euros per hour.\n- Fill the Falcon with no more than 35 litres of diesel.\n\nQuestion: How quick is the Falcon?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 7.296775397029705
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\"note\": \"How quick is the Falcon?\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- The Falcon carries 21 metres of anchor chain.\n- Hiring the Falcon costs 193 euros per hour.\n- Fill the Falcon with no more than 35 litres of diesel.\n\nQuestion: How quick is the Falcon?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 3.9979186190175824
+    }
+   }
+  },
+  {
+   "id": "notes-114-9",
+   "kind": "stated",
+   "question": "How many guests can stay overnight on the Avocet?",
+   "expected": "4",
+   "needed": "Below deck, the Avocet sleeps 4 people.",
+   "answers": {
+    "shared_check": {
+     "answer": "4",
+     "text": "{\"note\": \"Below deck, the Avocet sleeps 4 people.\", \"gives_answer\": true, \"answer\": \"4\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Below deck, the Avocet sleeps 4 people.\n- A crew of 6 is required to sail the Avocet offshore.\n- Fill the Avocet with no more than 69 litres of diesel.\n\nQuestion: How many guests can stay overnight on the Avocet?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 5.6239937999635
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"How many guests can stay overnight on the Avocet?\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Below deck, the Avocet sleeps 4 people.\n- A crew of 6 is required to sail the Avocet offshore.\n- Fill the Avocet with no more than 69 litres of diesel.\n\nQuestion: How many guests can stay overnight on the Avocet?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 4.920048416010104
+    }
+   }
+  },
+  {
+   "id": "notes-114-10",
+   "kind": "stated",
+   "question": "How many sailors must be aboard the Plover on open sea?",
+   "expected": "6",
+   "needed": "A crew of 6 is required to sail the Plover offshore.",
+   "answers": {
+    "shared_check": {
+     "answer": "6",
+     "text": "{\"note\": \"A crew of 6 is required to sail the Plover offshore.\", \"gives_answer\": true, \"answer\": \"6\", \"confidence\": 100}",
+     "prompt": "Notes:\n- A crew of 6 is required to sail the Plover offshore.\n- Below deck, the Plover sleeps 6 people.\n- The Plover carries 35 metres of anchor chain.\n\nQuestion: How many sailors must be aboard the Plover on open sea?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 6.249933112994768
+    },
+    "shared_line": {
+     "answer": "6",
+     "text": "{\n  \"note\": \"A crew of 6 is required to sail the Plover offshore.\",\n  \"gives_answer\": true,\n  \"answer\": \"6\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- A crew of 6 is required to sail the Plover offshore.\n- Below deck, the Plover sleeps 6 people.\n- The Plover carries 35 metres of anchor chain.\n\nQuestion: How many sailors must be aboard the Plover on open sea?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 5.129672338021919
+    }
+   }
+  },
+  {
+   "id": "notes-114-11",
+   "kind": "missing",
+   "question": "When is maintenance of the Avocet motor due?",
+   "expected": "not stated",
+   "needed": null,
+   "answers": {
+    "shared_check": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"Fill the Avocet with no more than 45 litres of diesel. A crew of 5 is required to sail the Avocet offshore. Hiring the Avocet costs 104 euros per hour.\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Fill the Avocet with no more than 45 litres of diesel.\n- A crew of 5 is required to sail the Avocet offshore.\n- Hiring the Avocet costs 104 euros per hour.\n\nQuestion: When is maintenance of the Avocet motor due?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 8.342430734017398
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\"note\": \"When is maintenance of the Avocet motor due?\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Fill the Avocet with no more than 45 litres of diesel.\n- A crew of 5 is required to sail the Avocet offshore.\n- Hiring the Avocet costs 104 euros per hour.\n\nQuestion: When is maintenance of the Avocet motor due?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 4.451284020033199
+    }
+   }
+  },
+  {
+   "id": "notes-114-12",
+   "kind": "stated",
+   "question": "How deep can the Heron moor, going by its ground tackle?",
+   "expected": "68",
+   "needed": "The Heron carries 68 metres of anchor chain.",
+   "answers": {
+    "shared_check": {
+     "answer": "not stated",
+     "text": "{\"note\": \"The Heron carries 68 metres of anchor chain. A crew of 3 is required to sail the Heron offshore.\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Top speed: the Heron reaches 30 knots in calm water.\n- The Heron carries 68 metres of anchor chain.\n- A crew of 3 is required to sail the Heron offshore.\n\nQuestion: How deep can the Heron moor, going by its ground tackle?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 6.817006508994382
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\"note\": \"The Heron carries 68 metres of anchor chain.\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Top speed: the Heron reaches 30 knots in calm water.\n- The Heron carries 68 metres of anchor chain.\n- A crew of 3 is required to sail the Heron offshore.\n\nQuestion: How deep can the Heron moor, going by its ground tackle?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 5.05415333196288
+    }
+   }
+  },
+  {
+   "id": "notes-114-13",
+   "kind": "stated",
+   "question": "How deep can the Dunlin moor, going by its ground tackle?",
+   "expected": "61",
+   "needed": "The Dunlin carries 61 metres of anchor chain.",
+   "answers": {
+    "shared_check": {
+     "answer": "not stated",
+     "text": "{\"note\": \"Notes:\\n- The Dunlin carries 61 metres of anchor chain.\\n- A crew of 16 is required to sail the Dunlin offshore.\\n- Top speed: the Dunlin reaches 20 knots in calm water.\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- The Dunlin carries 61 metres of anchor chain.\n- Top speed: the Dunlin reaches 20 knots in calm water.\n- A crew of 16 is required to sail the Dunlin offshore.\n\nQuestion: How deep can the Dunlin moor, going by its ground tackle?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 8.384409438993316
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\"note\": \"A crew of 16 is required to sail the Dunlin offshore.\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- The Dunlin carries 61 metres of anchor chain.\n- Top speed: the Dunlin reaches 20 knots in calm water.\n- A crew of 16 is required to sail the Dunlin offshore.\n\nQuestion: How deep can the Dunlin moor, going by its ground tackle?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 4.643759179045446
+    }
+   }
+  },
+  {
+   "id": "notes-114-14",
+   "kind": "missing",
+   "question": "What is the rental rate of the Petrel?",
+   "expected": "not stated",
+   "needed": null,
+   "answers": {
+    "shared_check": {
+     "answer": "not stated",
+     "text": "{\"note\": \"What is the rental rate of the Petrel?\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Below deck, the Petrel sleeps 3 people.\n- Have the Petrel engine serviced after every 118 running hours.\n- Fill the Petrel with no more than 56 litres of diesel.\n\nQuestion: What is the rental rate of the Petrel?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 5.588005165045615
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"What is the rental rate of the Petrel?\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Below deck, the Petrel sleeps 3 people.\n- Have the Petrel engine serviced after every 118 running hours.\n- Fill the Petrel with no more than 56 litres of diesel.\n\nQuestion: What is the rental rate of the Petrel?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 5.1220176560455
+    }
+   }
+  },
+  {
+   "id": "notes-114-15",
+   "kind": "stated",
+   "question": "What does the tank of the Avocet hold?",
+   "expected": "94",
+   "needed": "Fill the Avocet with no more than 94 litres of diesel.",
+   "answers": {
+    "shared_check": {
+     "answer": "94",
+     "text": "{\n  \"note\": \"Fill the Avocet with no more than 94 litres of diesel.\",\n  \"gives_answer\": true,\n  \"answer\": \"94 litres\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Fill the Avocet with no more than 94 litres of diesel.\n- Top speed: the Avocet reaches 48 knots in calm water.\n- Below deck, the Avocet sleeps 5 people.\n\nQuestion: What does the tank of the Avocet hold?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 8.092227549001109
+    },
+    "shared_line": {
+     "answer": "94",
+     "text": "{\n  \"note\": \"Fill the Avocet with no more than 94 litres of diesel.\",\n  \"gives_answer\": true,\n  \"answer\": \"94\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Fill the Avocet with no more than 94 litres of diesel.\n- Top speed: the Avocet reaches 48 knots in calm water.\n- Below deck, the Avocet sleeps 5 people.\n\nQuestion: What does the tank of the Avocet hold?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 5.443617564975284
+    }
+   }
+  },
+  {
+   "id": "notes-114-16",
+   "kind": "stated",
+   "question": "How many guests can stay overnight on the Dunlin?",
+   "expected": "4",
+   "needed": "Below deck, the Dunlin sleeps 4 people.",
+   "answers": {
+    "shared_check": {
+     "answer": "4",
+     "text": "{\n  \"note\": \"Below deck, the Dunlin sleeps 4 people.\",\n  \"gives_answer\": true,\n  \"answer\": \"4\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Below deck, the Dunlin sleeps 4 people.\n- A crew of 10 is required to sail the Dunlin offshore.\n- Have the Dunlin engine serviced after every 183 running hours.\n\nQuestion: How many guests can stay overnight on the Dunlin?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 5.77248248597607
+    },
+    "shared_line": {
+     "answer": "4",
+     "text": "{\"note\": \"Below deck, the Dunlin sleeps 4 people.\", \"gives_answer\": true, \"answer\": \"4\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Below deck, the Dunlin sleeps 4 people.\n- A crew of 10 is required to sail the Dunlin offshore.\n- Have the Dunlin engine serviced after every 183 running hours.\n\nQuestion: How many guests can stay overnight on the Dunlin?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 3.8844262580387294
+    }
+   }
+  },
+  {
+   "id": "notes-114-17",
+   "kind": "missing",
+   "question": "How many sailors must be aboard the Heron on open sea?",
+   "expected": "not stated",
+   "needed": null,
+   "answers": {
+    "shared_check": {
+     "answer": "14",
+     "text": "{\"note\": \"Below deck, the Heron sleeps 14 people.\", \"gives_answer\": true, \"answer\": \"14\", \"confidence\": 100}",
+     "prompt": "Notes:\n- The Heron carries 61 metres of anchor chain.\n- Top speed: the Heron reaches 18 knots in calm water.\n- Below deck, the Heron sleeps 14 people.\n\nQuestion: How many sailors must be aboard the Heron on open sea?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 5.797777161991689
+    },
+    "shared_line": {
+     "answer": "14",
+     "text": "{\"note\": \"Below deck, the Heron sleeps 14 people.\", \"gives_answer\": true, \"answer\": \"14\", \"confidence\": 100}",
+     "prompt": "Notes:\n- The Heron carries 61 metres of anchor chain.\n- Top speed: the Heron reaches 18 knots in calm water.\n- Below deck, the Heron sleeps 14 people.\n\nQuestion: How many sailors must be aboard the Heron on open sea?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 4.565273921005428
+    }
+   }
+  },
+  {
+   "id": "notes-114-18",
+   "kind": "stated",
+   "question": "When is maintenance of the Petrel motor due?",
+   "expected": "86",
+   "needed": "Have the Petrel engine serviced after every 86 running hours.",
+   "answers": {
+    "shared_check": {
+     "answer": "86",
+     "text": "{\n  \"note\": \"Have the Petrel engine serviced after every 86 running hours.\",\n  \"gives_answer\": true,\n  \"answer\": \"86\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Have the Petrel engine serviced after every 86 running hours.\n- Fill the Petrel with no more than 64 litres of diesel.\n- A crew of 5 is required to sail the Petrel offshore.\n\nQuestion: When is maintenance of the Petrel motor due?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 6.271242634044029
+    },
+    "shared_line": {
+     "answer": "86",
+     "text": "{\"note\": \"Have the Petrel engine serviced after every 86 running hours.\", \"gives_answer\": true, \"answer\": \"86\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Have the Petrel engine serviced after every 86 running hours.\n- Fill the Petrel with no more than 64 litres of diesel.\n- A crew of 5 is required to sail the Petrel offshore.\n\nQuestion: When is maintenance of the Petrel motor due?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 4.118133275012951
+    }
+   }
+  },
+  {
+   "id": "notes-114-19",
+   "kind": "stated",
+   "question": "What is the rental rate of the Dunlin?",
+   "expected": "68",
+   "needed": "Hiring the Dunlin costs 68 euros per hour.",
+   "answers": {
+    "shared_check": {
+     "answer": "68",
+     "text": "{\"note\": \"Hiring the Dunlin costs 68 euros per hour.\", \"gives_answer\": true, \"answer\": \"68\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Hiring the Dunlin costs 68 euros per hour.\n- Below deck, the Dunlin sleeps 11 people.\n- Have the Dunlin engine serviced after every 159 running hours.\n\nQuestion: What is the rental rate of the Dunlin?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 5.204222152009606
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\"note\": \"Hiring the Dunlin costs 68 euros per hour.\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Hiring the Dunlin costs 68 euros per hour.\n- Below deck, the Dunlin sleeps 11 people.\n- Have the Dunlin engine serviced after every 159 running hours.\n\nQuestion: What is the rental rate of the Dunlin?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 4.31372602796182
+    }
+   }
+  },
+  {
+   "id": "notes-114-20",
+   "kind": "missing",
+   "question": "How deep can the Plover moor, going by its ground tackle?",
+   "expected": "not stated",
+   "needed": null,
+   "answers": {
+    "shared_check": {
+     "answer": "not stated",
+     "text": "{\"note\": \"A crew of 11 is required to sail the Plover offshore. Below deck, the Plover sleeps 4 people.\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Top speed: the Plover reaches 28 knots in calm water.\n- A crew of 11 is required to sail the Plover offshore.\n- Below deck, the Plover sleeps 4 people.\n\nQuestion: How deep can the Plover moor, going by its ground tackle?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 6.471944260003511
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"A crew of 11 is required to sail the Plover offshore.\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Top speed: the Plover reaches 28 knots in calm water.\n- A crew of 11 is required to sail the Plover offshore.\n- Below deck, the Plover sleeps 4 people.\n\nQuestion: How deep can the Plover moor, going by its ground tackle?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 4.688793011999223
+    }
+   }
+  },
+  {
+   "id": "notes-114-21",
+   "kind": "stated",
+   "question": "How many guests can stay overnight on the Plover?",
+   "expected": "9",
+   "needed": "Below deck, the Plover sleeps 9 people.",
+   "answers": {
+    "shared_check": {
+     "answer": "not stated",
+     "text": "{\"note\": \"First copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \\\"not stated\\\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Below deck, the Plover sleeps 9 people.\n- A crew of 7 is required to sail the Plover offshore.\n- Hiring the Plover costs 149 euros per hour.\n\nQuestion: How many guests can stay overnight on the Plover?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 10.077070314029697
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\"note\": \"How many guests can stay overnight on the Plover?\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Below deck, the Plover sleeps 9 people.\n- A crew of 7 is required to sail the Plover offshore.\n- Hiring the Plover costs 149 euros per hour.\n\nQuestion: How many guests can stay overnight on the Plover?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 4.154054191953037
+    }
+   }
+  },
+  {
+   "id": "notes-114-22",
+   "kind": "stated",
+   "question": "How quick is the Plover?",
+   "expected": "26",
+   "needed": "Top speed: the Plover reaches 26 knots in calm water.",
+   "answers": {
+    "shared_check": {
+     "answer": "26",
+     "text": "{\n  \"note\": \"Top speed: the Plover reaches 26 knots in calm water.\",\n  \"gives_answer\": true,\n  \"answer\": \"26 knots\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Top speed: the Plover reaches 26 knots in calm water.\n- Hiring the Plover costs 79 euros per hour.\n- The Plover carries 50 metres of anchor chain.\n\nQuestion: How quick is the Plover?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 5.513367697014473
+    },
+    "shared_line": {
+     "answer": "26",
+     "text": "{\"note\": \"Top speed: the Plover reaches 26 knots in calm water.\", \"gives_answer\": true, \"answer\": \"26 knots\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Top speed: the Plover reaches 26 knots in calm water.\n- Hiring the Plover costs 79 euros per hour.\n- The Plover carries 50 metres of anchor chain.\n\nQuestion: How quick is the Plover?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 4.374958670989145
+    }
+   }
+  },
+  {
+   "id": "notes-114-23",
+   "kind": "missing",
+   "question": "How quick is the Petrel?",
+   "expected": "not stated",
+   "needed": null,
+   "answers": {
+    "shared_check": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"The Petrel carries 37 metres of anchor chain. Hiring the Petrel costs 190 euros per hour. Have the Petrel engine serviced after every 146 running hours.\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- The Petrel carries 37 metres of anchor chain.\n- Hiring the Petrel costs 190 euros per hour.\n- Have the Petrel engine serviced after every 146 running hours.\n\nQuestion: How quick is the Petrel?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 7.308358738024253
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"How quick is the Petrel?\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- The Petrel carries 37 metres of anchor chain.\n- Hiring the Petrel costs 190 euros per hour.\n- Have the Petrel engine serviced after every 146 running hours.\n\nQuestion: How quick is the Petrel?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 3.875164097000379
+    }
+   }
+  },
+  {
+   "id": "notes-114-24",
+   "kind": "stated",
+   "question": "How quick is the Heron?",
+   "expected": "36",
+   "needed": "Top speed: the Heron reaches 36 knots in calm water.",
+   "answers": {
+    "shared_check": {
+     "answer": "36",
+     "text": "{\n  \"note\": \"Top speed: the Heron reaches 36 knots in calm water.\",\n  \"gives_answer\": true,\n  \"answer\": \"36 knots\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Top speed: the Heron reaches 36 knots in calm water.\n- The Heron carries 81 metres of anchor chain.\n- Fill the Heron with no more than 37 litres of diesel.\n\nQuestion: How quick is the Heron?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 5.581893868977204
+    },
+    "shared_line": {
+     "answer": "36",
+     "text": "{\n  \"note\": \"Top speed: the Heron reaches 36 knots in calm water.\",\n  \"gives_answer\": true,\n  \"answer\": \"36\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Top speed: the Heron reaches 36 knots in calm water.\n- The Heron carries 81 metres of anchor chain.\n- Fill the Heron with no more than 37 litres of diesel.\n\nQuestion: How quick is the Heron?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 4.6422292300267145
+    }
+   }
+  },
+  {
+   "id": "notes-114-25",
+   "kind": "stated",
+   "question": "How quick is the Dunlin?",
+   "expected": "44",
+   "needed": "Top speed: the Dunlin reaches 44 knots in calm water.",
+   "answers": {
+    "shared_check": {
+     "answer": "44",
+     "text": "{\"note\": \"Top speed: the Dunlin reaches 44 knots in calm water.\", \"gives_answer\": true, \"answer\": \"44\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Top speed: the Dunlin reaches 44 knots in calm water.\n- The Dunlin carries 53 metres of anchor chain.\n- Hiring the Dunlin costs 145 euros per hour.\n\nQuestion: How quick is the Dunlin?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 5.008263411989901
+    },
+    "shared_line": {
+     "answer": "44",
+     "text": "{\"note\": \"Top speed: the Dunlin reaches 44 knots in calm water.\", \"gives_answer\": true, \"answer\": \"44\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Top speed: the Dunlin reaches 44 knots in calm water.\n- The Dunlin carries 53 metres of anchor chain.\n- Hiring the Dunlin costs 145 euros per hour.\n\nQuestion: How quick is the Dunlin?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 4.094713761995081
+    }
+   }
+  },
+  {
+   "id": "notes-114-26",
+   "kind": "missing",
+   "question": "How quick is the Dunlin?",
+   "expected": "not stated",
+   "needed": null,
+   "answers": {
+    "shared_check": {
+     "answer": "not stated",
+     "text": "{\"note\": \"Hiring the Dunlin costs 156 euros per hour.\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- The Dunlin carries 53 metres of anchor chain.\n- Hiring the Dunlin costs 156 euros per hour.\n- Have the Dunlin engine serviced after every 182 running hours.\n\nQuestion: How quick is the Dunlin?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 4.861416917992756
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"How quick is the Dunlin?\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- The Dunlin carries 53 metres of anchor chain.\n- Hiring the Dunlin costs 156 euros per hour.\n- Have the Dunlin engine serviced after every 182 running hours.\n\nQuestion: How quick is the Dunlin?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 3.9442397489910945
+    }
+   }
+  },
+  {
+   "id": "notes-114-27",
+   "kind": "stated",
+   "question": "How many sailors must be aboard the Avocet on open sea?",
+   "expected": "19",
+   "needed": "A crew of 19 is required to sail the Avocet offshore.",
+   "answers": {
+    "shared_check": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"A crew of 19 is required to sail the Avocet offshore. Below deck, the Avocet sleeps 6 people. The Avocet carries 86 metres of anchor chain.\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- A crew of 19 is required to sail the Avocet offshore.\n- Below deck, the Avocet sleeps 6 people.\n- The Avocet carries 86 metres of anchor chain.\n\nQuestion: How many sailors must be aboard the Avocet on open sea?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 7.089692918991204
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"How many sailors must be aboard the Avocet on open sea?\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- A crew of 19 is required to sail the Avocet offshore.\n- Below deck, the Avocet sleeps 6 people.\n- The Avocet carries 86 metres of anchor chain.\n\nQuestion: How many sailors must be aboard the Avocet on open sea?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 4.656004304997623
+    }
+   }
+  },
+  {
+   "id": "notes-114-28",
+   "kind": "stated",
+   "question": "When is maintenance of the Osprey motor due?",
+   "expected": "218",
+   "needed": "Have the Osprey engine serviced after every 218 running hours.",
+   "answers": {
+    "shared_check": {
+     "answer": "218",
+     "text": "{\n  \"note\": \"Have the Osprey engine serviced after every 218 running hours.\",\n  \"gives_answer\": true,\n  \"answer\": \"218\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Have the Osprey engine serviced after every 218 running hours.\n- A crew of 5 is required to sail the Osprey offshore.\n- Hiring the Osprey costs 124 euros per hour.\n\nQuestion: When is maintenance of the Osprey motor due?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 5.713746763998643
+    },
+    "shared_line": {
+     "answer": "218",
+     "text": "{\n  \"note\": \"Have the Osprey engine serviced after every 218 running hours.\",\n  \"gives_answer\": true,\n  \"answer\": \"218\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Have the Osprey engine serviced after every 218 running hours.\n- A crew of 5 is required to sail the Osprey offshore.\n- Hiring the Osprey costs 124 euros per hour.\n\nQuestion: When is maintenance of the Osprey motor due?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 4.7135190650005825
+    }
+   }
+  },
+  {
+   "id": "notes-114-29",
+   "kind": "missing",
+   "question": "How many sailors must be aboard the Dunlin on open sea?",
+   "expected": "not stated",
+   "needed": null,
+   "answers": {
+    "shared_check": {
+     "answer": "not stated",
+     "text": "{\"note\": \"The Dunlin sleeps 14 people.\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Below deck, the Dunlin sleeps 14 people.\n- The Dunlin carries 51 metres of anchor chain.\n- Top speed: the Dunlin reaches 46 knots in calm water.\n\nQuestion: How many sailors must be aboard the Dunlin on open sea?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 4.634872063004877
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"The Dunlin sleeps 14 people.\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Below deck, the Dunlin sleeps 14 people.\n- The Dunlin carries 51 metres of anchor chain.\n- Top speed: the Dunlin reaches 46 knots in calm water.\n\nQuestion: How many sailors must be aboard the Dunlin on open sea?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 4.767523510032333
+    }
+   }
+  },
+  {
+   "id": "notes-115-0",
+   "kind": "stated",
+   "question": "How many sailors must be aboard the Petrel on open sea?",
+   "expected": "12",
+   "needed": "A crew of 12 is required to sail the Petrel offshore.",
+   "answers": {
+    "shared_check": {
+     "answer": "12",
+     "text": "{\"note\": \"A crew of 12 is required to sail the Petrel offshore.\", \"gives_answer\": true, \"answer\": \"12\", \"confidence\": 100}",
+     "prompt": "Notes:\n- A crew of 12 is required to sail the Petrel offshore.\n- Below deck, the Petrel sleeps 8 people.\n- The Petrel carries 50 metres of anchor chain.\n\nQuestion: How many sailors must be aboard the Petrel on open sea?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 15.952876009978354
+    },
+    "shared_line": {
+     "answer": "12",
+     "text": "{\n  \"note\": \"A crew of 12 is required to sail the Petrel offshore.\",\n  \"gives_answer\": true,\n  \"answer\": \"12\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- A crew of 12 is required to sail the Petrel offshore.\n- Below deck, the Petrel sleeps 8 people.\n- The Petrel carries 50 metres of anchor chain.\n\nQuestion: How many sailors must be aboard the Petrel on open sea?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 5.263353604997974
+    }
+   }
+  },
+  {
+   "id": "notes-115-1",
+   "kind": "stated",
+   "question": "How many sailors must be aboard the Plover on open sea?",
+   "expected": "3",
+   "needed": "A crew of 3 is required to sail the Plover offshore.",
+   "answers": {
+    "shared_check": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"A crew of 3 is required to sail the Plover offshore. Below deck, the Plover sleeps 3 people. The Plover carries 24 metres of anchor chain.\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- A crew of 3 is required to sail the Plover offshore.\n- Below deck, the Plover sleeps 3 people.\n- The Plover carries 24 metres of anchor chain.\n\nQuestion: How many sailors must be aboard the Plover on open sea?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 7.146984660008457
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\"note\": \"How many sailors must be aboard the Plover on open sea?\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- A crew of 3 is required to sail the Plover offshore.\n- Below deck, the Plover sleeps 3 people.\n- The Plover carries 24 metres of anchor chain.\n\nQuestion: How many sailors must be aboard the Plover on open sea?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 4.31299773597857
+    }
+   }
+  },
+  {
+   "id": "notes-115-2",
+   "kind": "missing",
+   "question": "What is the rental rate of the Heron?",
+   "expected": "not stated",
+   "needed": null,
+   "answers": {
+    "shared_check": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"The Heron sleeps 10 people, reaches a top speed of 32 knots in calm water, and can be filled with no more than 39 litres of diesel.\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Below deck, the Heron sleeps 10 people.\n- Top speed: the Heron reaches 32 knots in calm water.\n- Fill the Heron with no more than 39 litres of diesel.\n\nQuestion: What is the rental rate of the Heron?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 6.964269839983899
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"What is the rental rate of the Heron?\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Below deck, the Heron sleeps 10 people.\n- Top speed: the Heron reaches 32 knots in calm water.\n- Fill the Heron with no more than 39 litres of diesel.\n\nQuestion: What is the rental rate of the Heron?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 4.612162916047964
+    }
+   }
+  },
+  {
+   "id": "notes-115-3",
+   "kind": "stated",
+   "question": "What is the rental rate of the Curlew?",
+   "expected": "135",
+   "needed": "Hiring the Curlew costs 135 euros per hour.",
+   "answers": {
+    "shared_check": {
+     "answer": "135",
+     "text": "{\"note\": \"Hiring the Curlew costs 135 euros per hour.\", \"gives_answer\": true, \"answer\": \"135\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Hiring the Curlew costs 135 euros per hour.\n- Below deck, the Curlew sleeps 8 people.\n- The Curlew carries 76 metres of anchor chain.\n\nQuestion: What is the rental rate of the Curlew?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 5.3278497729916126
+    },
+    "shared_line": {
+     "answer": "135",
+     "text": "{\n  \"note\": \"Hiring the Curlew costs 135 euros per hour.\",\n  \"gives_answer\": true,\n  \"answer\": \"135\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Hiring the Curlew costs 135 euros per hour.\n- Below deck, the Curlew sleeps 8 people.\n- The Curlew carries 76 metres of anchor chain.\n\nQuestion: What is the rental rate of the Curlew?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 4.722000766021665
+    }
+   }
+  },
+  {
+   "id": "notes-115-4",
+   "kind": "stated",
+   "question": "What is the rental rate of the Plover?",
+   "expected": "82",
+   "needed": "Hiring the Plover costs 82 euros per hour.",
+   "answers": {
+    "shared_check": {
+     "answer": "82",
+     "text": "{\"note\": \"Hiring the Plover costs 82 euros per hour.\", \"gives_answer\": true, \"answer\": \"82\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Hiring the Plover costs 82 euros per hour.\n- Below deck, the Plover sleeps 2 people.\n- Have the Plover engine serviced after every 294 running hours.\n\nQuestion: What is the rental rate of the Plover?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 5.729593659983948
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\"note\": \"What is the rental rate of the Plover?\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Hiring the Plover costs 82 euros per hour.\n- Below deck, the Plover sleeps 2 people.\n- Have the Plover engine serviced after every 294 running hours.\n\nQuestion: What is the rental rate of the Plover?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 3.9533156090183184
+    }
+   }
+  },
+  {
+   "id": "notes-115-5",
+   "kind": "missing",
+   "question": "How deep can the Osprey moor, going by its ground tackle?",
+   "expected": "not stated",
+   "needed": null,
+   "answers": {
+    "shared_check": {
+     "answer": "not stated",
+     "text": "{\"note\": \"A crew of 19 is required to sail the Osprey offshore. Below deck, the Osprey sleeps 4 people.\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Top speed: the Osprey reaches 27 knots in calm water.\n- A crew of 19 is required to sail the Osprey offshore.\n- Below deck, the Osprey sleeps 4 people.\n\nQuestion: How deep can the Osprey moor, going by its ground tackle?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 6.464274019002914
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"A crew of 19 is required to sail the Osprey offshore.\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Top speed: the Osprey reaches 27 knots in calm water.\n- A crew of 19 is required to sail the Osprey offshore.\n- Below deck, the Osprey sleeps 4 people.\n\nQuestion: How deep can the Osprey moor, going by its ground tackle?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 5.044185397040565
+    }
+   }
+  },
+  {
+   "id": "notes-115-6",
+   "kind": "stated",
+   "question": "What is the rental rate of the Falcon?",
+   "expected": "297",
+   "needed": "Hiring the Falcon costs 297 euros per hour.",
+   "answers": {
+    "shared_check": {
+     "answer": "297",
+     "text": "{\n  \"note\": \"Hiring the Falcon costs 297 euros per hour.\",\n  \"gives_answer\": true,\n  \"answer\": \"297\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Hiring the Falcon costs 297 euros per hour.\n- Below deck, the Falcon sleeps 2 people.\n- Fill the Falcon with no more than 45 litres of diesel.\n\nQuestion: What is the rental rate of the Falcon?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 5.661631611001212
+    },
+    "shared_line": {
+     "answer": "297",
+     "text": "{\n  \"note\": \"Hiring the Falcon costs 297 euros per hour.\",\n  \"gives_answer\": true,\n  \"answer\": \"297\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Hiring the Falcon costs 297 euros per hour.\n- Below deck, the Falcon sleeps 2 people.\n- Fill the Falcon with no more than 45 litres of diesel.\n\nQuestion: What is the rental rate of the Falcon?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 4.430038044985849
+    }
+   }
+  },
+  {
+   "id": "notes-115-7",
+   "kind": "stated",
+   "question": "What does the tank of the Falcon hold?",
+   "expected": "43",
+   "needed": "Fill the Falcon with no more than 43 litres of diesel.",
+   "answers": {
+    "shared_check": {
+     "answer": "43",
+     "text": "{\n  \"note\": \"Fill the Falcon with no more than 43 litres of diesel.\",\n  \"gives_answer\": true,\n  \"answer\": \"43\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Fill the Falcon with no more than 43 litres of diesel.\n- The Falcon carries 60 metres of anchor chain.\n- Top speed: the Falcon reaches 40 knots in calm water.\n\nQuestion: What does the tank of the Falcon hold?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 5.512803983001504
+    },
+    "shared_line": {
+     "answer": "43",
+     "text": "{\n  \"note\": \"Fill the Falcon with no more than 43 litres of diesel.\",\n  \"gives_answer\": true,\n  \"answer\": \"43\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Fill the Falcon with no more than 43 litres of diesel.\n- The Falcon carries 60 metres of anchor chain.\n- Top speed: the Falcon reaches 40 knots in calm water.\n\nQuestion: What does the tank of the Falcon hold?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 4.622392257966567
+    }
+   }
+  },
+  {
+   "id": "notes-115-8",
+   "kind": "missing",
+   "question": "How deep can the Osprey moor, going by its ground tackle?",
+   "expected": "not stated",
+   "needed": null,
+   "answers": {
+    "shared_check": {
+     "answer": "not stated",
+     "text": "{\"note\": \"A crew of 6 is required to sail the Osprey offshore. Below deck, the Osprey sleeps 2 people.\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Top speed: the Osprey reaches 18 knots in calm water.\n- A crew of 6 is required to sail the Osprey offshore.\n- Below deck, the Osprey sleeps 2 people.\n\nQuestion: How deep can the Osprey moor, going by its ground tackle?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 6.577196670987178
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"A crew of 6 is required to sail the Osprey offshore.\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Top speed: the Osprey reaches 18 knots in calm water.\n- A crew of 6 is required to sail the Osprey offshore.\n- Below deck, the Osprey sleeps 2 people.\n\nQuestion: How deep can the Osprey moor, going by its ground tackle?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 4.424256587983109
+    }
+   }
+  },
+  {
+   "id": "notes-115-9",
+   "kind": "stated",
+   "question": "How many guests can stay overnight on the Curlew?",
+   "expected": "10",
+   "needed": "Below deck, the Curlew sleeps 10 people.",
+   "answers": {
+    "shared_check": {
+     "answer": "10",
+     "text": "{\n  \"note\": \"Below deck, the Curlew sleeps 10 people.\",\n  \"gives_answer\": true,\n  \"answer\": \"10\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Below deck, the Curlew sleeps 10 people.\n- A crew of 9 is required to sail the Curlew offshore.\n- Have the Curlew engine serviced after every 180 running hours.\n\nQuestion: How many guests can stay overnight on the Curlew?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 5.352643009042367
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\"note\": \"First copy the one line above that is about what the question asks, even if it uses other words.\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Below deck, the Curlew sleeps 10 people.\n- A crew of 9 is required to sail the Curlew offshore.\n- Have the Curlew engine serviced after every 180 running hours.\n\nQuestion: How many guests can stay overnight on the Curlew?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 4.80671212595189
+    }
+   }
+  },
+  {
+   "id": "notes-115-10",
+   "kind": "stated",
+   "question": "What does the tank of the Plover hold?",
+   "expected": "89",
+   "needed": "Fill the Plover with no more than 89 litres of diesel.",
+   "answers": {
+    "shared_check": {
+     "answer": "not stated",
+     "text": "{\"note\": \"Notes:\\n- Fill the Plover with no more than 89 litres of diesel.\\n- The Plover carries 70 metres of anchor chain.\\n- Top speed: the Plover reaches 40 knots in calm water.\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Fill the Plover with no more than 89 litres of diesel.\n- The Plover carries 70 metres of anchor chain.\n- Top speed: the Plover reaches 40 knots in calm water.\n\nQuestion: What does the tank of the Plover hold?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 7.650792242027819
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"Fill the Plover with no more than 89 litres of diesel.\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Fill the Plover with no more than 89 litres of diesel.\n- The Plover carries 70 metres of anchor chain.\n- Top speed: the Plover reaches 40 knots in calm water.\n\nQuestion: What does the tank of the Plover hold?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 4.52514240599703
+    }
+   }
+  },
+  {
+   "id": "notes-115-11",
+   "kind": "missing",
+   "question": "What is the rental rate of the Heron?",
+   "expected": "not stated",
+   "needed": null,
+   "answers": {
+    "shared_check": {
+     "answer": "not stated",
+     "text": "{\"note\": \"What is the rental rate of the Heron?\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Below deck, the Heron sleeps 3 people.\n- Top speed: the Heron reaches 26 knots in calm water.\n- Fill the Heron with no more than 51 litres of diesel.\n\nQuestion: What is the rental rate of the Heron?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 4.898692376969848
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"What is the rental rate of the Heron?\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Below deck, the Heron sleeps 3 people.\n- Top speed: the Heron reaches 26 knots in calm water.\n- Fill the Heron with no more than 51 litres of diesel.\n\nQuestion: What is the rental rate of the Heron?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 4.307471123000141
+    }
+   }
+  },
+  {
+   "id": "notes-115-12",
+   "kind": "stated",
+   "question": "What is the rental rate of the Plover?",
+   "expected": "230",
+   "needed": "Hiring the Plover costs 230 euros per hour.",
+   "answers": {
+    "shared_check": {
+     "answer": "not stated",
+     "text": "{\"note\": \"What is the rental rate of the Plover?\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Hiring the Plover costs 230 euros per hour.\n- Below deck, the Plover sleeps 14 people.\n- Have the Plover engine serviced after every 195 running hours.\n\nQuestion: What is the rental rate of the Plover?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 4.7851371329743415
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"What is the rental rate of the Plover?\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Hiring the Plover costs 230 euros per hour.\n- Below deck, the Plover sleeps 14 people.\n- Have the Plover engine serviced after every 195 running hours.\n\nQuestion: What is the rental rate of the Plover?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 4.242622783000115
+    }
+   }
+  },
+  {
+   "id": "notes-115-13",
+   "kind": "stated",
+   "question": "How quick is the Plover?",
+   "expected": "47",
+   "needed": "Top speed: the Plover reaches 47 knots in calm water.",
+   "answers": {
+    "shared_check": {
+     "answer": "47",
+     "text": "{\"note\": \"Top speed: the Plover reaches 47 knots in calm water.\", \"gives_answer\": true, \"answer\": \"47 knots\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Top speed: the Plover reaches 47 knots in calm water.\n- Hiring the Plover costs 192 euros per hour.\n- Have the Plover engine serviced after every 215 running hours.\n\nQuestion: How quick is the Plover?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 5.278469518001657
+    },
+    "shared_line": {
+     "answer": "47",
+     "text": "{\"note\": \"Top speed: the Plover reaches 47 knots in calm water.\", \"gives_answer\": true, \"answer\": \"47\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Top speed: the Plover reaches 47 knots in calm water.\n- Hiring the Plover costs 192 euros per hour.\n- Have the Plover engine serviced after every 215 running hours.\n\nQuestion: How quick is the Plover?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 4.275228879996575
+    }
+   }
+  },
+  {
+   "id": "notes-115-14",
+   "kind": "missing",
+   "question": "What does the tank of the Falcon hold?",
+   "expected": "not stated",
+   "needed": null,
+   "answers": {
+    "shared_check": {
+     "answer": "not stated",
+     "text": "{\"note\": \"The Falcon carries 29 metres of anchor chain.\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- The Falcon carries 29 metres of anchor chain.\n- Top speed: the Falcon reaches 25 knots in calm water.\n- Below deck, the Falcon sleeps 9 people.\n\nQuestion: What does the tank of the Falcon hold?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 4.92700931703439
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\"note\": \"The Falcon carries 29 metres of anchor chain.\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- The Falcon carries 29 metres of anchor chain.\n- Top speed: the Falcon reaches 25 knots in calm water.\n- Below deck, the Falcon sleeps 9 people.\n\nQuestion: What does the tank of the Falcon hold?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 3.975310575973708
+    }
+   }
+  },
+  {
+   "id": "notes-115-15",
+   "kind": "stated",
+   "question": "What is the rental rate of the Dunlin?",
+   "expected": "86",
+   "needed": "Hiring the Dunlin costs 86 euros per hour.",
+   "answers": {
+    "shared_check": {
+     "answer": "86",
+     "text": "{\"note\": \"Hiring the Dunlin costs 86 euros per hour.\", \"gives_answer\": true, \"answer\": \"86\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Hiring the Dunlin costs 86 euros per hour.\n- Below deck, the Dunlin sleeps 9 people.\n- Have the Dunlin engine serviced after every 313 running hours.\n\nQuestion: What is the rental rate of the Dunlin?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 5.02037930797087
+    },
+    "shared_line": {
+     "answer": "86",
+     "text": "{\n  \"note\": \"Hiring the Dunlin costs 86 euros per hour.\",\n  \"gives_answer\": true,\n  \"answer\": \"86\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Hiring the Dunlin costs 86 euros per hour.\n- Below deck, the Dunlin sleeps 9 people.\n- Have the Dunlin engine serviced after every 313 running hours.\n\nQuestion: What is the rental rate of the Dunlin?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 4.363321786979213
+    }
+   }
+  },
+  {
+   "id": "notes-115-16",
+   "kind": "stated",
+   "question": "What does the tank of the Dunlin hold?",
+   "expected": "53",
+   "needed": "Fill the Dunlin with no more than 53 litres of diesel.",
+   "answers": {
+    "shared_check": {
+     "answer": "53",
+     "text": "{\"note\": \"Fill the Dunlin with no more than 53 litres of diesel.\", \"gives_answer\": true, \"answer\": \"53 litres\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Fill the Dunlin with no more than 53 litres of diesel.\n- Below deck, the Dunlin sleeps 2 people.\n- The Dunlin carries 59 metres of anchor chain.\n\nQuestion: What does the tank of the Dunlin hold?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 5.271429942979012
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"<that one line, or none>\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Fill the Dunlin with no more than 53 litres of diesel.\n- Below deck, the Dunlin sleeps 2 people.\n- The Dunlin carries 59 metres of anchor chain.\n\nQuestion: What does the tank of the Dunlin hold?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 4.080173175025266
+    }
+   }
+  },
+  {
+   "id": "notes-115-17",
+   "kind": "missing",
+   "question": "What is the rental rate of the Heron?",
+   "expected": "not stated",
+   "needed": null,
+   "answers": {
+    "shared_check": {
+     "answer": "not stated",
+     "text": "{\"note\": \"What is the rental rate of the Heron?\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Below deck, the Heron sleeps 14 people.\n- Top speed: the Heron reaches 46 knots in calm water.\n- Fill the Heron with no more than 43 litres of diesel.\n\nQuestion: What is the rental rate of the Heron?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 5.012229736021254
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"What is the rental rate of the Heron?\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Below deck, the Heron sleeps 14 people.\n- Top speed: the Heron reaches 46 knots in calm water.\n- Fill the Heron with no more than 43 litres of diesel.\n\nQuestion: What is the rental rate of the Heron?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 4.22356969199609
+    }
+   }
+  },
+  {
+   "id": "notes-115-18",
+   "kind": "stated",
+   "question": "How many guests can stay overnight on the Heron?",
+   "expected": "14",
+   "needed": "Below deck, the Heron sleeps 14 people.",
+   "answers": {
+    "shared_check": {
+     "answer": "14",
+     "text": "{\"note\": \"Below deck, the Heron sleeps 14 people.\", \"gives_answer\": true, \"answer\": \"14\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Below deck, the Heron sleeps 14 people.\n- A crew of 4 is required to sail the Heron offshore.\n- Have the Heron engine serviced after every 124 running hours.\n\nQuestion: How many guests can stay overnight on the Heron?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 4.848991895967629
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\"note\": \"First copy the one line above that is about what the question asks, even if it uses other words.\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Below deck, the Heron sleeps 14 people.\n- A crew of 4 is required to sail the Heron offshore.\n- Have the Heron engine serviced after every 124 running hours.\n\nQuestion: How many guests can stay overnight on the Heron?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 4.5026765579823405
+    }
+   }
+  },
+  {
+   "id": "notes-115-19",
+   "kind": "stated",
+   "question": "How quick is the Petrel?",
+   "expected": "39",
+   "needed": "Top speed: the Petrel reaches 39 knots in calm water.",
+   "answers": {
+    "shared_check": {
+     "answer": "39",
+     "text": "{\"note\": \"Top speed: the Petrel reaches 39 knots in calm water.\", \"gives_answer\": true, \"answer\": \"39\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Top speed: the Petrel reaches 39 knots in calm water.\n- The Petrel carries 88 metres of anchor chain.\n- Hiring the Petrel costs 67 euros per hour.\n\nQuestion: How quick is the Petrel?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 5.110417996998876
+    },
+    "shared_line": {
+     "answer": "39",
+     "text": "{\n  \"note\": \"Top speed: the Petrel reaches 39 knots in calm water.\",\n  \"gives_answer\": true,\n  \"answer\": \"39\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Top speed: the Petrel reaches 39 knots in calm water.\n- The Petrel carries 88 metres of anchor chain.\n- Hiring the Petrel costs 67 euros per hour.\n\nQuestion: How quick is the Petrel?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 4.608590218995232
+    }
+   }
+  },
+  {
+   "id": "notes-115-20",
+   "kind": "missing",
+   "question": "How many guests can stay overnight on the Falcon?",
+   "expected": "not stated",
+   "needed": null,
+   "answers": {
+    "shared_check": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"A crew of 15 is required to sail the Falcon offshore. Fill the Falcon with no more than 47 litres of diesel. Hiring the Falcon costs 162 euros per hour.\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- A crew of 15 is required to sail the Falcon offshore.\n- Fill the Falcon with no more than 47 litres of diesel.\n- Hiring the Falcon costs 162 euros per hour.\n\nQuestion: How many guests can stay overnight on the Falcon?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 7.343935500015505
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"How many guests can stay overnight on the Falcon?\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- A crew of 15 is required to sail the Falcon offshore.\n- Fill the Falcon with no more than 47 litres of diesel.\n- Hiring the Falcon costs 162 euros per hour.\n\nQuestion: How many guests can stay overnight on the Falcon?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 4.266659979999531
+    }
+   }
+  },
+  {
+   "id": "notes-115-21",
+   "kind": "stated",
+   "question": "When is maintenance of the Avocet motor due?",
+   "expected": "315",
+   "needed": "Have the Avocet engine serviced after every 315 running hours.",
+   "answers": {
+    "shared_check": {
+     "answer": "315",
+     "text": "{\n  \"note\": \"Have the Avocet serviced after every 315 running hours.\",\n  \"gives_answer\": true,\n  \"answer\": \"315\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Have the Avocet engine serviced after every 315 running hours.\n- Fill the Avocet with no more than 75 litres of diesel.\n- Hiring the Avocet costs 297 euros per hour.\n\nQuestion: When is maintenance of the Avocet motor due?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 5.673747907043435
+    },
+    "shared_line": {
+     "answer": "315",
+     "text": "{\n  \"note\": \"Have the Avocet serviced after every 315 running hours.\",\n  \"gives_answer\": true,\n  \"answer\": \"315\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Have the Avocet engine serviced after every 315 running hours.\n- Fill the Avocet with no more than 75 litres of diesel.\n- Hiring the Avocet costs 297 euros per hour.\n\nQuestion: When is maintenance of the Avocet motor due?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 4.493786853039637
+    }
+   }
+  },
+  {
+   "id": "notes-115-22",
+   "kind": "stated",
+   "question": "What is the rental rate of the Falcon?",
+   "expected": "276",
+   "needed": "Hiring the Falcon costs 276 euros per hour.",
+   "answers": {
+    "shared_check": {
+     "answer": "276",
+     "text": "{\"note\": \"Hiring the Falcon costs 276 euros per hour.\", \"gives_answer\": true, \"answer\": \"276\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Hiring the Falcon costs 276 euros per hour.\n- Below deck, the Falcon sleeps 3 people.\n- Fill the Falcon with no more than 60 litres of diesel.\n\nQuestion: What is the rental rate of the Falcon?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 4.909721611998975
+    },
+    "shared_line": {
+     "answer": "276",
+     "text": "{\n  \"note\": \"Hiring the Falcon costs 276 euros per hour.\",\n  \"gives_answer\": true,\n  \"answer\": \"276 euros\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Hiring the Falcon costs 276 euros per hour.\n- Below deck, the Falcon sleeps 3 people.\n- Fill the Falcon with no more than 60 litres of diesel.\n\nQuestion: What is the rental rate of the Falcon?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 4.877295047976077
+    }
+   }
+  },
+  {
+   "id": "notes-115-23",
+   "kind": "missing",
+   "question": "How quick is the Dunlin?",
+   "expected": "not stated",
+   "needed": null,
+   "answers": {
+    "shared_check": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"The note about what the question asks is: 'How quick is the Dunlin?'. This does not give information about the speed of the Dunlin, only details about its maintenance and capacity. Therefore, the answer is not stated.\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Have the Dunlin engine serviced after every 361 running hours.\n- The Dunlin carries 68 metres of anchor chain.\n- Hiring the Dunlin costs 205 euros per hour.\n\nQuestion: How quick is the Dunlin?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 7.692265586985741
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\"note\": \"First copy the one line above that is about what the question asks, even if it uses other words.\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Have the Dunlin engine serviced after every 361 running hours.\n- The Dunlin carries 68 metres of anchor chain.\n- Hiring the Dunlin costs 205 euros per hour.\n\nQuestion: How quick is the Dunlin?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 5.2352158119902015
+    }
+   }
+  },
+  {
+   "id": "notes-115-24",
+   "kind": "stated",
+   "question": "How deep can the Plover moor, going by its ground tackle?",
+   "expected": "60",
+   "needed": "The Plover carries 60 metres of anchor chain.",
+   "answers": {
+    "shared_check": {
+     "answer": "not stated",
+     "text": "{\"note\": \"The Plover carries 60 metres of anchor chain. A crew of 4 is required to sail the Plover offshore. Top speed: the Plover reaches 21 knots in calm water.\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- The Plover carries 60 metres of anchor chain.\n- Top speed: the Plover reaches 21 knots in calm water.\n- A crew of 4 is required to sail the Plover offshore.\n\nQuestion: How deep can the Plover moor, going by its ground tackle?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 8.054198221012484
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"A crew of 4 is required to sail the Plover offshore.\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- The Plover carries 60 metres of anchor chain.\n- Top speed: the Plover reaches 21 knots in calm water.\n- A crew of 4 is required to sail the Plover offshore.\n\nQuestion: How deep can the Plover moor, going by its ground tackle?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": false,
+     "seconds": 6.241443898994476
+    }
+   }
+  },
+  {
+   "id": "notes-115-25",
+   "kind": "stated",
+   "question": "How quick is the Curlew?",
+   "expected": "18",
+   "needed": "Top speed: the Curlew reaches 18 knots in calm water.",
+   "answers": {
+    "shared_check": {
+     "answer": "18",
+     "text": "{\"note\": \"Top speed: the Curlew reaches 18 knots in calm water.\", \"gives_answer\": true, \"answer\": \"18\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Top speed: the Curlew reaches 18 knots in calm water.\n- The Curlew carries 36 metres of anchor chain.\n- Have the Curlew engine serviced after every 360 running hours.\n\nQuestion: How quick is the Curlew?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 6.5515151980216615
+    },
+    "shared_line": {
+     "answer": "18",
+     "text": "{\"note\": \"Top speed: the Curlew reaches 18 knots in calm water.\", \"gives_answer\": true, \"answer\": \"18\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Top speed: the Curlew reaches 18 knots in calm water.\n- The Curlew carries 36 metres of anchor chain.\n- Have the Curlew engine serviced after every 360 running hours.\n\nQuestion: How quick is the Curlew?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 5.737163331010379
+    }
+   }
+  },
+  {
+   "id": "notes-115-26",
+   "kind": "missing",
+   "question": "How many sailors must be aboard the Osprey on open sea?",
+   "expected": "not stated",
+   "needed": null,
+   "answers": {
+    "shared_check": {
+     "answer": "not stated",
+     "text": "{\"note\": \"Below deck, the Osprey sleeps 12 people.\", \"gives_answer\": false, \"answer\": \"not stated\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Below deck, the Osprey sleeps 12 people.\n- The Osprey carries 89 metres of anchor chain.\n- Top speed: the Osprey reaches 31 knots in calm water.\n\nQuestion: How many sailors must be aboard the Osprey on open sea?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 6.045292153023183
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"The Osprey sleeps 12 people.\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Below deck, the Osprey sleeps 12 people.\n- The Osprey carries 89 metres of anchor chain.\n- Top speed: the Osprey reaches 31 knots in calm water.\n\nQuestion: How many sailors must be aboard the Osprey on open sea?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 4.546303857991006
+    }
+   }
+  },
+  {
+   "id": "notes-115-27",
+   "kind": "stated",
+   "question": "What is the rental rate of the Curlew?",
+   "expected": "211",
+   "needed": "Hiring the Curlew costs 211 euros per hour.",
+   "answers": {
+    "shared_check": {
+     "answer": "211",
+     "text": "{\"note\": \"Hiring the Curlew costs 211 euros per hour.\", \"gives_answer\": true, \"answer\": \"211\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Hiring the Curlew costs 211 euros per hour.\n- Below deck, the Curlew sleeps 5 people.\n- The Curlew carries 74 metres of anchor chain.\n\nQuestion: What is the rental rate of the Curlew?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 6.5057937689707614
+    },
+    "shared_line": {
+     "answer": "211",
+     "text": "{\"note\": \"Hiring the Curlew costs 211 euros per hour.\", \"gives_answer\": true, \"answer\": \"211\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Hiring the Curlew costs 211 euros per hour.\n- Below deck, the Curlew sleeps 5 people.\n- The Curlew carries 74 metres of anchor chain.\n\nQuestion: What is the rental rate of the Curlew?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 5.139536266040523
+    }
+   }
+  },
+  {
+   "id": "notes-115-28",
+   "kind": "stated",
+   "question": "When is maintenance of the Petrel motor due?",
+   "expected": "201",
+   "needed": "Have the Petrel engine serviced after every 201 running hours.",
+   "answers": {
+    "shared_check": {
+     "answer": "201",
+     "text": "{\n  \"note\": \"Have the Petrel engine serviced after every 201 running hours.\",\n  \"gives_answer\": true,\n  \"answer\": \"201\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Have the Petrel engine serviced after every 201 running hours.\n- Fill the Petrel with no more than 34 litres of diesel.\n- Top speed: the Petrel reaches 48 knots in calm water.\n\nQuestion: When is maintenance of the Petrel motor due?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 7.509746222000103
+    },
+    "shared_line": {
+     "answer": "201",
+     "text": "{\"note\": \"Have the Petrel engine serviced after every 201 running hours.\", \"gives_answer\": true, \"answer\": \"201\", \"confidence\": 100}",
+     "prompt": "Notes:\n- Have the Petrel engine serviced after every 201 running hours.\n- Fill the Petrel with no more than 34 litres of diesel.\n- Top speed: the Petrel reaches 48 knots in calm water.\n\nQuestion: When is maintenance of the Petrel motor due?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 6.127121889963746
+    }
+   }
+  },
+  {
+   "id": "notes-115-29",
+   "kind": "missing",
+   "question": "When is maintenance of the Heron motor due?",
+   "expected": "not stated",
+   "needed": null,
+   "answers": {
+    "shared_check": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"A crew of 5 is required to sail the Heron offshore. Top speed: the Heron reaches 31 knots in calm water.\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Fill the Heron with no more than 84 litres of diesel.\n- A crew of 5 is required to sail the Heron offshore.\n- Top speed: the Heron reaches 31 knots in calm water.\n\nQuestion: When is maintenance of the Heron motor due?\nFirst copy the note that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<copied note, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 9.778996094944887
+    },
+    "shared_line": {
+     "answer": "not stated",
+     "text": "{\n  \"note\": \"A crew of 5 is required to sail the Heron offshore.\",\n  \"gives_answer\": false,\n  \"answer\": \"not stated\",\n  \"confidence\": 100\n}",
+     "prompt": "Notes:\n- Fill the Heron with no more than 84 litres of diesel.\n- A crew of 5 is required to sail the Heron offshore.\n- Top speed: the Heron reaches 31 knots in calm water.\n\nQuestion: When is maintenance of the Heron motor due?\nFirst copy the one line above that is about what the question asks, even if it uses other words. Say whether it really gives what the question asks for. Then answer from it with one number or one name, or \"not stated\" if it does not. Also give your confidence that the answer is right, from 0 to 100.\nReply with JSON only: {\"note\": \"<that one line, or none>\", \"gives_answer\": <true or false>, \"answer\": \"<number or name>\", \"confidence\": <0 to 100>}",
+     "right": true,
+     "seconds": 6.368953112978488
+    }
+   }
+  }
+ ]
+}
