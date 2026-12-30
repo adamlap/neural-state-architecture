@@ -7,7 +7,7 @@ import urllib.error
 import urllib.request
 import uuid
 from collections.abc import Iterator
-from typing import Any
+from typing import Any, Protocol
 
 from nsa.api import context as ctx
 from nsa.api.config import MODES, Settings
@@ -18,6 +18,22 @@ REVIEW = ("Check your answer above against the conversation. Fix mistakes and cl
 REMOVED = "[removed by NSA policy]"
 
 
+class GovernedChatAdapter(Protocol):
+    """Explicit execution seam for a governed runtime.
+
+    Implementations must resolve/authenticate the principal independently of
+    the caller-controlled session_id, admit all content through the governance
+    kernel, and fail closed. Engine never falls back to the legacy proxy when
+    an adapter is configured.
+    """
+
+    def complete(
+        self, request: dict, *, session_id: str | None, mode: str,
+    ) -> dict | Iterator[dict]:
+        """Execute one request through the governed runtime."""
+        ...
+
+
 class APIError(Exception):
     def __init__(self, status: int, message: str, kind: str = "invalid_request_error") -> None:
         super().__init__(message)
@@ -26,10 +42,15 @@ class APIError(Exception):
 
 
 class Engine:
-    def __init__(self, settings: Settings | None = None) -> None:
+    def __init__(
+        self, settings: Settings | None = None, *,
+        runtime_adapter: GovernedChatAdapter | None = None,
+    ) -> None:
         self.settings = settings or Settings()
         self.guard = Guard(self.settings) if self.settings.security else None
         self.sessions = ctx.Sessions(self.settings.data_dir)
+        # This is an explicit execution choice, never an opportunistic fallback.
+        self.runtime_adapter = runtime_adapter
 
     # -- upstream ---------------------------------------------------------
 
@@ -72,6 +93,11 @@ class Engine:
         messages = request.get("messages")
         if not isinstance(messages, list) or not messages or not all(isinstance(m, dict) for m in messages):
             raise APIError(400, "'messages' must be a non-empty list of objects")
+
+        # A configured governed adapter owns identity resolution, admission,
+        # cognition, policy and persistence. The legacy proxy is not a fallback.
+        if self.runtime_adapter is not None:
+            return self.runtime_adapter.complete(request, session_id=session, mode=mode)
 
         model = request.get("model")
         if model in (None, "", "nsa", "nsa:latest"):
