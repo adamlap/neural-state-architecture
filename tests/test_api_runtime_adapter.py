@@ -8,7 +8,10 @@ from nsa.api.engine import APIError
 
 class Adapter:
     def __init__(self, result=None, error=None):
-        self.result = result or {"id": "governed", "choices": [{"message": {"role": "assistant", "content": "governed"}}]}
+        self.result = result or {
+            "id": "governed",
+            "choices": [{"message": {"role": "assistant", "content": "governed"}}],
+        }
         self.error = error
         self.calls = []
 
