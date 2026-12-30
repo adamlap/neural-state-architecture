@@ -202,6 +202,7 @@ async def main() -> None:
                              "right": bool(re.search(rf"\b{re.escape(case['expected'])}\b", answer)),
                              "lines": list(model.lines), "first": model.first and model.first["answer"],
                              "first_text": model.first and model.first["text"],
+                             "first_probability": model.first and model.first["probability"],
                              "seconds": time.perf_counter() - started})
             with open(args.out, "w") as handle:  # keep what is done if this is stopped
                 json.dump({"config": vars(args), "rows": rows}, handle, indent=1)

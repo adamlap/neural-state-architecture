@@ -213,6 +213,7 @@ set beforehand (`experiments/cognitive_allocation/long_memory.py`), correct answ
 |---|---|---|
 | Information seeker | Removing it raised the full setup from 54 to 68 of 120 | A version that beats retrieval alone |
 | Fast and deep allocator (`AdaptiveDepthAllocator`) | No better than random routing (54 and 53 of 120) | Replaced by the next row |
+| A smaller model first, 3B when its answer is in no closest line or is improbable | Practice questions only, replayed: 72 to 77 of 88 against 78 for always 3B. The rules that lost at most 2 saved 13% of the time or less | A signal that finds more of the small model's right answers: choosing perfectly would take about half the time |
 | Thinking again when the fast answer was improbable (`ConfidenceAllocator`) | Beats random routing, but always using the deeper model is still more accurate (193 against 145 of 256) | Nothing: it saves time, see below |
 | Agreement check | Removing it: 59 against 54, within noise | A clear gain |
 | Linked retrieval | Finds both memories in 200 of 200 two-step questions worded unlike its design task, against 5. But the 3B model answered only 84 of 120 correctly with it, 81 without (p = 0.70) | More correct answers from a model |

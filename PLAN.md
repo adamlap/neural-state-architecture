@@ -381,6 +381,8 @@ items, not release commitments. Measure each change against the simpler path.
    median and p95 latency, resident memory, tokens and model calls by size.
 6. **Allocation (partial).** Default strategy rewards use pre-step context.
    Compare cost-aware routing with fixed and random policies on held-out tasks.
+   Letting a smaller model answer first was replayed on 88 practice questions: no
+   fixed rule kept 3B's accuracy and clearly saved time, so no held-out run was spent.
 7. **Reasoning (partial).** Observations that leave the recent window are kept
    word for word, repeats with a count, and shown when they match (62 of 88
    held-out questions about 300 events, against 40 before). Still open: events
