@@ -14,6 +14,11 @@ before 0.6.0 were not documented here; see git history.
 
 - `nsa.api.OpenAI` / `AsyncOpenAI`, `nsa serve` and `make binary`: security on or off, automatic or custom policy, performance or intelligence mode. See `docs/API.md`.
 
+### Answering from the closest line
+
+- `ask_from_line` repeats the lines closest to the question and asks once more when the answer stands in none of them. On questions about 300 events, correct answers rose from 67 to 81 of 88 with Qwen 3B; on notes in other words, from 45 to 53 of 60. `again=False` saves the second call.
+- `render_context` marks the newest of several readings as the latest, and `COPIED_LINE` says that what was seen last still holds.
+
 ### Remembering a long run
 
 - Observations that leave the recent window are kept word for word as `state.past_events`, identical ones once with a count, and the matching ones are shown to the model. On questions about 300 events, correct answers rose from 40 to 62 of 88 with Qwen 3B. `max_past_events=0` turns it off. Older checkpoints still open; versions before this one cannot open new ones.

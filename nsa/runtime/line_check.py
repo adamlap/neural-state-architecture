@@ -90,14 +90,14 @@ def _listed(lines: tuple[str, ...], once: frozenset[str] = frozenset()) -> str:
 
 async def ask_from_line(
     context: Any, ask: Callable[[str], Any | Awaitable[Any]], instructions: str = COPIED_LINE, *,
-    max_tokens: int | None = None, count_tokens: Callable[[str], int] | None = None,
+    again: bool = True, max_tokens: int | None = None, count_tokens: Callable[[str], int] | None = None,
 ) -> LineReply:
     """Ask with ``render_context``, check the answer, and ask once more if needed.
 
     ``ask`` takes a prompt and returns the reply, as JSON text or a mapping with the
     copied line as ``note`` and the ``answer``. The first prompt repeats the closest
     lines before the question; the second holds only those. Both stay within
-    ``max_tokens``, as counted by ``count_tokens``.
+    ``max_tokens``, as counted by ``count_tokens``. ``again=False`` saves the second call.
     """
     async def reply_to(prompt: str) -> dict[str, Any]:
         reply = ask(prompt)
@@ -123,10 +123,10 @@ async def ask_from_line(
     lines = lines_to_reread(shown, str(first.get("note") or ""), str(first.get("answer") or ""), task)
     # The count is added because "how often" cannot be answered from a line without one.
     label = "Question" if task.rstrip().endswith("?") else "Task"
-    again = f"Notes:\n{_listed(lines, _single_events(plain, task))}\n\n{label}: {task}\n{instructions}"
-    if not lines or not fits(again):
+    second = f"Notes:\n{_listed(lines, _single_events(plain, task))}\n\n{label}: {task}\n{instructions}"
+    if not again or not lines or not fits(second):
         return LineReply(first, first)
-    return LineReply(await reply_to(again), first, lines)
+    return LineReply(await reply_to(second), first, lines)
 
 
 __all__ = ["LineReply", "ask_from_line", "lines_to_reread"]

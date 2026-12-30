@@ -153,13 +153,56 @@ held-out questions, rules set beforehand (`experiments/cognitive_allocation/long
   fast. It is not the default, because the evidence check accepts only observations still in
   the window.
 - The latest value is not better, perhaps worse (p = 0.55). The right line was shown each
-  time; the model copied another one about the same device.
+  time; the model copied another one about the same device. `ask_from_line` (next section)
+  was built for this.
 - Events worded differently each time are not counted together.
 - Showing repeats with a count did not hurt fault finding: 61 of 80, against 59 before, on the
   same cases.
 - `COPIED_LINE` is for prompts that list events. "The note" in `COPIED_ANSWER` was read as the
   whole list. On notes alone keep `COPIED_ANSWER`: 47 of 60 held-out notes questions right,
   against 40 with `COPIED_LINE` (p = 0.016).
+
+## Recommended: answer from the closest line
+
+For answers copied from what was observed or noted, ask the model with `ask_from_line`:
+
+```python
+from nsa import COPIED_ANSWER, ask_from_line
+
+async def propose(self, context):
+    result = await ask_from_line(context, self.generate)  # generate: prompt -> JSON text
+    # notes only, no events: ask_from_line(context, self.generate, COPIED_ANSWER)
+    answer = result.reply.get("answer")
+```
+
+It repeats the lines that share the most words with the question just before it. If the
+answer stands in none of them, it asks once more with only those lines and the one the
+model picked. Words are compared; no model judges. It takes `max_tokens` and
+`count_tokens` like `render_context`.
+
+`render_context` now also marks the newest of several readings as the latest, and
+`COPIED_LINE` says that what was seen last still holds. Shown only "was set to 61", the
+model often would not take 61 as the value now.
+
+Qwen 3B, new settings and wording, 300 events with the last 20 and past events shown, rules
+set beforehand (`experiments/cognitive_allocation/long_memory.py`), correct answers:
+
+| | One call | Closest lines repeated, one call | `ask_from_line` |
+|---|---:|---:|---:|
+| Happened once, long ago (20) | 13 | 20 | 20 |
+| Latest value of a setting (24) | 21 | 22 | 23 |
+| How often, same words (12) | 9 | 12 | 12 |
+| How often, other details each time (12) | 4 | 6 | 6 |
+| Never happened (20) | 20 | 20 | 20 |
+| **All (88)** | 67 | **80** | **81** |
+
+- `ask_from_line` beats one call (p < 0.001).
+- **The second call is not shown to be worth it** (81 against 80), and was made for 36 of 88
+  questions. It gained more on practice cases (78 against 69). `again=False` turns it off.
+- On 60 notes questions in other words with `COPIED_ANSWER`: 53 right against 45 (p = 0.008),
+  none made up. Which of the two steps helped there was not recorded.
+- Not for answers that are worked out: they stand in no line, so the model is asked again
+  for nothing. Events worded differently each time are still not counted together.
 
 ## Off, and why
 

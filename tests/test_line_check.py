@@ -95,6 +95,13 @@ async def test_single_events_get_a_count_when_asked_again():
     assert "- The crane jammed. (1 time)\n" in prompts[1]
 
 
+@pytest.mark.asyncio
+async def test_the_second_call_can_be_turned_off():
+    calls = []
+    result = await ask_from_line(context(*SEEN), lambda prompt: calls.append(prompt) or {"answer": "x"}, again=False)
+    assert (len(calls), result.reply, result.lines) == (1, {"answer": "x"}, ())
+
+
 @pytest.mark.parametrize("limit", [9, 16, 24, 30, 45, 60])
 @pytest.mark.asyncio
 async def test_every_prompt_stays_within_the_limit(limit):

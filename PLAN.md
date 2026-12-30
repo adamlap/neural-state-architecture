@@ -384,8 +384,9 @@ items, not release commitments. Measure each change against the simpler path.
 7. **Reasoning (partial).** Observations that leave the recent window are kept
    word for word, repeats with a count, and shown when they match (62 of 88
    held-out questions about 300 events, against 40 before). Still open: events
-   worded differently are not counted together, and the model often misses the
-   latest value although it is shown. Try condensing only for the first.
+   worded differently are not counted together. `ask_from_line` repeats the
+   lines closest to the question and checks the answer against them (81 of 88
+   against 67 for one call); its second call is not yet shown to be worth it.
    Test contradiction handling and evidence checks across tasks. Report wrong
    answers separately from abstentions.
 8. **Prediction.** Compare calibrated forecasts and simulated action outcomes
