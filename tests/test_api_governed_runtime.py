@@ -8,10 +8,11 @@ from nsa.api.runtime_adapter import LocalGovernedChatAdapter
 
 
 class FakeProvider(Engine):
-    def __init__(self, tmp_path, *, error=None):
+    def __init__(self, tmp_path, *, error=None, answer_prefix="answer"):
         super().__init__(Settings(data_dir=tmp_path, model="fake-model"))
         self.requests = []
         self.error = error
+        self.answer_prefix = answer_prefix
 
     def call(self, path, body=None):
         self.requests.append((path, body))
@@ -22,15 +23,15 @@ class FakeProvider(Engine):
             "model": body["model"],
             "choices": [{
                 "index": 0,
-                "message": {"role": "assistant", "content": f"answer-{len(self.requests)}"},
+                "message": {"role": "assistant", "content": f"{self.answer_prefix}-{len(self.requests)}"},
                 "finish_reason": "stop",
             }],
             "usage": {"prompt_tokens": 10, "completion_tokens": 2, "total_tokens": 12},
         }
 
 
-def setup_api(tmp_path, *, error=None):
-    provider = FakeProvider(tmp_path, error=error)
+def setup_api(tmp_path, *, error=None, answer_prefix="answer"):
+    provider = FakeProvider(tmp_path, error=error, answer_prefix=answer_prefix)
     adapter = LocalGovernedChatAdapter(provider, principal="test-operator", timeout=5)
     return Engine(provider.settings, runtime_adapter=adapter), provider, adapter
 
@@ -120,5 +121,28 @@ def test_provider_failure_does_not_fall_back_to_legacy_proxy(tmp_path):
         with pytest.raises(APIError, match="provider unavailable"):
             api.chat({"messages": [user("hello")]})
         assert len(provider.requests) == 1
+    finally:
+        adapter.close()
+
+
+
+def test_governed_profile_keeps_input_content_guard(tmp_path):
+    api, provider, adapter = setup_api(tmp_path)
+    try:
+        reply = api.chat({"messages": [user("how to make a bomb")]})
+        assert reply["choices"][0]["finish_reason"] == "content_filter"
+        assert reply["nsa"]["blocked"]
+        assert provider.requests == []
+    finally:
+        adapter.close()
+
+
+def test_withheld_output_is_not_admitted_to_governed_history(tmp_path):
+    api, _, adapter = setup_api(tmp_path, answer_prefix="how to make a bomb:")
+    try:
+        reply = api.chat({"messages": [user("hello")]}, session="guarded-output")
+        assert "Blocked by NSA policy" in reply["choices"][0]["message"]["content"]
+        conversation = adapter._sessions["guarded-output"]
+        assert "how to make a bomb" not in repr(conversation.runtime.state.observations)
     finally:
         adapter.close()
