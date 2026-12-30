@@ -155,7 +155,7 @@ class LocalGovernedChatAdapter:
         self._ready.set()
         self._loop.run_forever()
 
-    def complete(self, request: dict, *, session_id: str | None, mode: str) -> dict | Any:
+    def complete(self, request: dict, *, session_id: str | None, mode: str) -> dict:
         if self._closed:
             raise APIError(503, "governed runtime adapter is closed", "service_unavailable")
         if session_id is not None and not isinstance(session_id, str):
@@ -169,8 +169,6 @@ class LocalGovernedChatAdapter:
         except TimeoutError:
             future.cancel()
             raise APIError(504, "governed cognitive request timed out", "timeout") from None
-        if request.get("stream"):
-            return self.provider._chunks(reply, request)
         return reply
 
     async def _complete(self, key: str, request: dict, mode: str) -> dict:
