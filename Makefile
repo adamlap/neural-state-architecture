@@ -321,3 +321,11 @@ clean: ## Remove generated Python/build artifacts
 	find . -type d -name '__pycache__' -prune -exec rm -rf {} +
 	find . -type f \( -name '*.pyc' -o -name '*.pyo' \) -delete
 	rm -rf build dist *.egg-info
+
+# A single file that runs the server with any Python 3.10+: python dist/nsa.pyz serve
+.PHONY: binary
+binary:
+	rm -rf build/pyz && mkdir -p build/pyz dist
+	cp -r nsa build/pyz/nsa
+	find build/pyz -name '__pycache__' -prune -exec rm -rf {} + && find build/pyz -name '*.pyc' -delete
+	$(PYTHON) -m zipapp build/pyz -m 'nsa.api.server:main' -p '/usr/bin/env python3' -o dist/nsa.pyz

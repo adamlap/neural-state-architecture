@@ -14,8 +14,10 @@ dependencies = []
 
 [project.scripts]
 nsa-local = "nsa.cli.local:main"
+nsa = "nsa.api.server:main"
 
 [project.optional-dependencies]
+api = ["openai>=1.40", "httpx>=0.27"]
 ml = [
     "torch>=2.5.0",
     "transformers>=4.40.0",

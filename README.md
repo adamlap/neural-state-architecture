@@ -7,6 +7,27 @@ NSA wraps a replaceable language model with **persistent explicit state, allocat
 
 > **Research status:** NSA is experimental research software. The repository contains validated security/state primitives and live-model experiments, but benchmark results do not establish AGI, consciousness, or universal safety.
 
+## Use it like the OpenAI API
+
+NSA sits between your code and a model served by any OpenAI-compatible
+provider (Ollama by default). Either change one import:
+
+```python
+from nsa.api import OpenAI  # pip install -e ".[api]"
+
+client = OpenAI(mode="performance", security=True, policy="auto")
+client.chat.completions.create(model="qwen2.5:3b",
+                               messages=[{"role": "user", "content": "Hello"}])
+```
+
+or run a server and point LangGraph, Google ADK or anything else at it:
+
+```bash
+nsa serve --model qwen2.5:3b
+```
+
+Modes, policies, sessions, framework setup and limits: [docs/API.md](docs/API.md).
+
 ## Run a governed action
 
 From the checkout root, activate a Python 3.10 or later virtual environment.

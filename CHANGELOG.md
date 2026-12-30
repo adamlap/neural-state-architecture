@@ -5,6 +5,10 @@ before 0.6.0 were not documented here; see git history.
 
 ## [Unreleased]
 
+### OpenAI-compatible API
+
+- `nsa.api.OpenAI` / `AsyncOpenAI`, `nsa serve` and `make binary`: security on or off, automatic or custom policy, performance or intelligence mode. See `docs/API.md`.
+
 ### One prompt for NSA's state
 
 - `render_context(context, instructions, max_tokens=..., count_tokens=...)` writes the runtime's state as a prompt for any text model and holds the whole prompt under the limit.
