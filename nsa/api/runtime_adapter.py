@@ -145,6 +145,7 @@ class LocalGovernedChatAdapter:
         self.principal = principal
         self.policy = policy
         self.timeout = timeout
+        self.guard = None
         self._sessions: dict[str, _Conversation] = {}
         self._loop = asyncio.new_event_loop()
         self._ready = threading.Event()
@@ -153,6 +154,10 @@ class LocalGovernedChatAdapter:
         self._thread.start()
         if not self._ready.wait(timeout=5):
             raise RuntimeError("governed API event loop did not start")
+
+    def set_guard(self, guard: Any) -> None:
+        """Use the API engine's exact content guard for pre-commit screening."""
+        self.guard = guard
 
     def _serve(self) -> None:
         asyncio.set_event_loop(self._loop)
@@ -223,7 +228,7 @@ class LocalGovernedChatAdapter:
             # Do not admit a response that the compatibility content guard will
             # withhold from the caller. The outer Engine repeats this check as
             # defence in depth before formatting the response.
-            guard = getattr(self.provider, "guard", None)
+            guard = self.guard
             if guard is not None:
                 guarded_text = "\\n".join(
                     str(answer.get(name) or "") for name in ("content", "reasoning", "reasoning_content")
