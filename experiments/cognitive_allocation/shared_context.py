@@ -34,6 +34,7 @@ from experiments.cognitive_allocation.run_memory_goals import build_memory, buil
 from experiments.cognitive_allocation.search_by_meaning import build_cases
 from nsa.cognition.model import CognitiveProposal
 from nsa.runtime.embedders import TransformersEmbedder
+from nsa.runtime.line_check import ask_from_line
 from nsa.runtime.prompt_context import render_context
 from nsa.runtime.retrieval import MemoryRetriever
 from nsa.runtime.state_contracts import MemoryKind, MemoryRecord, MemoryValidation
@@ -56,7 +57,7 @@ CHECK = (QUOTE.replace("Then answer ", "Say whether it really gives what the que
          .replace("if no note is about that", "if it does not")
          .replace('"answer": "<number', '"gives_answer": <true or false>, "answer": "<number'))
 # "The note" can be read as a whole section when the prompt also lists events.
-ONE_LINE = CHECK.replace("copy the note that", "copy the one line above that").replace("<copied note, or none>", "<that one line, or none>")
+ONE_LINE = "What was seen last still holds unless a later line changes it. " + CHECK.replace("copy the note that", "copy the one line above that").replace("<copied note, or none>", "<that one line, or none>")
 CHECK_FORMAT = {**QUOTE_FORMAT, "required": ["note", "gives_answer", *REPLY_FORMAT["required"]],
                 "properties": {"note": {"type": "string"}, "gives_answer": {"type": "boolean"},
                                **REPLY_FORMAT["properties"]}}
@@ -75,6 +76,7 @@ ARMS = {
     "shared_strict": lambda context: render_context(context, STRICT),
     "shared_check": lambda context: render_context(context, CHECK),
     "shared_line": lambda context: render_context(context, ONE_LINE),
+    "checked": None,  # ask_from_line with CHECK, up to two calls
 }
 
 
@@ -83,13 +85,20 @@ class Model:
         self.args, self.show, self.reply, self.prompt = args, show, {}, ""
 
     async def propose(self, context):
-        self.prompt = self.show(context)
+        if self.show is None:
+            await ask_from_line(context, self.ask, CHECK)
+        else:
+            await self.ask(self.show(context))
+        return CognitiveProposal()
+
+    async def ask(self, prompt):
+        self.prompt = prompt
         self.reply = await asyncio.to_thread(
             ask, self.args.base_url, self.args.model, self.prompt,
             **({"reply_format": CHECK_FORMAT if "gives_answer" in self.prompt else QUOTE_FORMAT,
                 "num_predict": 100} if '{"note"' in self.prompt else {}),
         )
-        return CognitiveProposal()
+        return self.reply["text"]
 
 
 def cases_for(seed: int, count: int, only: str | None):
