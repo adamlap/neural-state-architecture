@@ -95,9 +95,32 @@ class Engine:
             raise APIError(400, "'messages' must be a non-empty list of objects")
 
         # A configured governed adapter owns identity resolution, admission,
-        # cognition, policy and persistence. The legacy proxy is not a fallback.
+        # cognition and persistence. Keep the existing content guard in front of
+        # and behind it; the legacy proxy is never a fallback.
         if self.runtime_adapter is not None:
-            return self.runtime_adapter.complete(request, session_id=session, mode=mode)
+            if self.guard is not None:
+                if request.get("functions"):
+                    raise APIError(400, "use 'tools'; 'functions' cannot be checked")
+                info = {"mode": mode, "security": True, "policy": self.guard.policy.name}
+                clean, refusal = self._screen(messages)
+                if refusal:
+                    info["blocked"] = refusal
+                    return self._finish(self._blocked(
+                        request.get("model") or settings.model or "nsa", refusal,
+                    ), request, info)
+                request["messages"] = clean
+            else:
+                info = {"mode": mode, "security": False}
+
+            reply = self.runtime_adapter.complete(request, session_id=session, mode=mode)
+            if not isinstance(reply, dict):
+                raise APIError(502, "governed adapter must return a complete response", "upstream_error")
+            if not reply.get("choices"):
+                raise APIError(502, "governed adapter returned no choices", "upstream_error")
+            if self.guard is not None:
+                self._check_reply(reply, request, False, info)
+            info.update(reply.get("nsa") or {})
+            return self._finish(reply, request, info)
 
         model = request.get("model")
         if model in (None, "", "nsa", "nsa:latest"):
