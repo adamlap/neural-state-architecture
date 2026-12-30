@@ -5,6 +5,11 @@ before 0.6.0 were not documented here; see git history.
 
 ## [Unreleased]
 
+### Long-running journals
+
+- Fixed: with a trajectory journal, `NSARuntime` heartbeats that change nothing are no longer recorded. They made up almost all of an idle runtime's journal. Without a journal, a heartbeat still advances the step.
+- Reading `CanonicalCCERuntime.trajectory` copies only the records added since the last read, not the whole history. The copies stay in memory.
+
 ### OpenAI-compatible API
 
 - `nsa.api.OpenAI` / `AsyncOpenAI`, `nsa serve` and `make binary`: security on or off, automatic or custom policy, performance or intelligence mode. See `docs/API.md`.

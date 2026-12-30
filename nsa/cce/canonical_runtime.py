@@ -384,7 +384,7 @@ class CanonicalCCERuntime:
         interval_seconds: float = 0.1,
         enabled: bool = False,
         fail_closed: bool = True,
-        tick_input_provider: Callable[[CanonicalState], TickInput] | None = None,
+        tick_input_provider: Callable[[CanonicalState], TickInput | None] | None = None,
         on_state_commit: Callable[[CanonicalState], None] | None = None,
         max_pending: int = 1024,
     ) -> None:
@@ -418,6 +418,10 @@ class CanonicalCCERuntime:
         )
         self._journal = journal
         self._intake_journal = intake_journal
+        self._view_lock = threading.Lock()
+        self._view_source: CognitiveTrajectory | None = None
+        self._view_last: TrajectoryRecord | None = None
+        self._view: tuple[TrajectoryRecord, ...] = ()
         if max_pending < 1:
             raise ValueError("max_pending must be at least 1")
         self.max_pending = int(max_pending)
@@ -522,8 +526,27 @@ class CanonicalCCERuntime:
 
     @property
     def trajectory(self) -> TrajectorySnapshot:
-        records = tuple(_snapshot_record(record) for record in self._transaction_engine.trajectory.records)
-        return TrajectorySnapshot(records)
+        """Immutable view of the history; only records added since the last read are copied."""
+        with self._view_lock:
+            source = self._transaction_engine.trajectory
+            records = source.records
+            known = len(self._view)
+            if (
+                source is not self._view_source
+                or len(records) < known
+                or (known and records[known - 1] is not self._view_last)
+            ):
+                # A restore or truncation replaced the history.
+                known, self._view = 0, ()
+            if len(records) > known:
+                self._view += tuple(_snapshot_record(record) for record in records[known:])
+            self._view_source, self._view_last = source, records[-1]
+            return TrajectorySnapshot(self._view)
+
+    @property
+    def records_durably(self) -> bool:
+        """Whether committed transitions are appended to a trajectory journal."""
+        return self._journal is not None
 
     @staticmethod
     def encode_trajectory_snapshot(trajectory: TrajectorySnapshot | CognitiveTrajectory) -> dict[str, Any]:
