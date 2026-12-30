@@ -51,6 +51,9 @@ class Engine:
         self.sessions = ctx.Sessions(self.settings.data_dir)
         # This is an explicit execution choice, never an opportunistic fallback.
         self.runtime_adapter = runtime_adapter
+        set_guard = getattr(runtime_adapter, "set_guard", None)
+        if callable(set_guard):
+            set_guard(self.guard)
 
     # -- upstream ---------------------------------------------------------
 
