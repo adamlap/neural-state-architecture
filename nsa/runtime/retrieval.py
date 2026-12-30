@@ -54,6 +54,12 @@ class MemoryRetriever:
     verification, confidence and recency. Rejected and expired records are never
     returned. A good ``min_similarity`` depends on the embedding model.
 
+    With ``by_meaning`` (needs ``embed``), similarity alone decides the order and
+    shared words no longer outweigh it, which matters once long records share
+    everyday words with any query. When there is room for more than one record,
+    the last place goes to the best match on rare words, so an exact name or code
+    the embedding model does not know is still found.
+
     With ``linked``, records naming a rare query word come first, followed by
     records that share another rare word with them (one hop).
 
@@ -69,6 +75,7 @@ class MemoryRetriever:
     min_shared_terms: int = 1
     embed: Embed | None = None
     min_similarity: float = 0.3
+    by_meaning: bool = False
     linked: bool = False
     fallback: bool = False
     max_content_tokens: int | None = None
@@ -83,6 +90,8 @@ class MemoryRetriever:
             raise ValueError("max_content_tokens must be a nonnegative integer")
         elif not callable(self.count_tokens):
             raise ValueError("max_content_tokens requires count_tokens")
+        if self.by_meaning and (self.embed is None or self.linked):
+            raise ValueError("by_meaning requires embed and cannot be combined with linked")
         if self.max_records < 1 or self.min_shared_terms < 1:
             raise ValueError("retrieval limits must be >= 1")
         if not -1.0 <= self.min_similarity <= 1.0:
@@ -120,6 +129,8 @@ class MemoryRetriever:
             similarities = self._similarities(text, [record.content for record in usable])
         words = [terms(record.content) for record in usable]
         close = similarities is not None and any(value >= self.min_similarity for value in similarities)
+        if self.by_meaning and similarities is not None and (close or not self.fallback):
+            return self._fit(self._rank_by_meaning(usable, similarities, words, wanted))
         frequencies = self._rare_words(words) if self.linked or (self.fallback and not close) else None
         if self.fallback and not close and frequencies is not None and not (frequencies[1] & wanted):
             return self._fit(usable, newest_first=True)
@@ -139,6 +150,32 @@ class MemoryRetriever:
         if self.linked and frequencies is not None:
             found = self._follow_links(usable, found, wanted, words, *frequencies)
         return self._fit(found)
+
+    def _rank_by_meaning(
+        self, usable: list[MemoryRecord], similarities: Sequence[float],
+        words: Sequence[frozenset[str]], wanted: frozenset[str],
+    ) -> list[MemoryRecord]:
+        def tie_break(index: int) -> tuple:
+            record = usable[index]
+            return record.validation is MemoryValidation.VERIFIED, record.confidence, record.created_at
+
+        order = sorted(
+            (index for index, value in enumerate(similarities) if value >= self.min_similarity),
+            key=lambda index: (similarities[index], *tie_break(index)), reverse=True,
+        )
+        counts, rare = self._rare_words(words)
+        named = {
+            index: sum(1 / counts[word] for word in shared)
+            for index, record_words in enumerate(words)
+            if len(shared := record_words & wanted & rare) >= self.min_shared_terms
+        }
+        if named:
+            best = max(named, key=lambda index: (named[index], similarities[index], *tie_break(index)))
+            place = self.max_records - 1
+            if best not in order[:self.max_records] and (place or not order):
+                order = [index for index in order if index != best]
+                order.insert(place, best)
+        return [usable[index] for index in order]
 
     def _fit(self, records: list[MemoryRecord], *, newest_first: bool = False) -> tuple[MemoryRecord, ...]:
         remaining = self.max_content_tokens

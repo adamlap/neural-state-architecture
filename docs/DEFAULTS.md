@@ -87,6 +87,9 @@ The optional ceiling sums the token count of each selected record's content.
 It excludes framing, tools, observations and the rest of the request. Oversized
 records are skipped whole so smaller ones can fit. Storage does not change.
 
+With an embedder and long or many records, such as past conversations, add
+`by_meaning=True`: shared everyday words then no longer outrank a closer meaning.
+
 ## Showing state to a text model
 
 A text model needs NSA's state as a prompt. `render_context` writes it: the memories
