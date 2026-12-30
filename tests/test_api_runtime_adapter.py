@@ -69,9 +69,8 @@ def test_governed_adapter_failure_never_falls_back_to_upstream(tmp_path):
     assert len(adapter.calls) == 1
 
 
-def test_governed_adapter_can_return_stream_chunks(tmp_path):
-    chunks = iter([{"choices": [{"delta": {"content": "hello"}}]}])
-    adapter = Adapter(result=chunks)
+def test_governed_adapter_streaming_is_projected_by_the_api_engine(tmp_path):
+    adapter = Adapter()
     engine = LegacyMustNotRun(Settings(data_dir=tmp_path), runtime_adapter=adapter)
 
     result = engine.chat({
@@ -79,4 +78,6 @@ def test_governed_adapter_can_return_stream_chunks(tmp_path):
         "stream": True,
     })
 
-    assert list(result) == [{"choices": [{"delta": {"content": "hello"}}]}]
+    chunks = list(result)
+    assert chunks[0]["choices"][0]["delta"]["content"] == "governed"
+    assert chunks[-1]["choices"][0]["finish_reason"] == "stop"
